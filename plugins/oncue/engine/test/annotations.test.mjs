@@ -69,6 +69,14 @@ test("a page with an html beat ships the handwriting face; one without does not"
   assert.doesNotMatch(readFileSync(without, "utf8"), /font-family:"Hand"/);
 });
 
+test("rebuilding without an html beat in the same folder removes the handwriting face", async () => {
+  const out = join(dir, "reused");
+  await scenes.writeScenes(spec.loadSpec(write({ ...sample, lines })), out, engine);
+  assert.ok(existsSync(join(out, "fonts", "hand-400.woff2")));
+  await scenes.writeScenes(spec.loadSpec(write(sample)), out, engine);
+  assert.equal(existsSync(join(out, "fonts", "hand-400.woff2")), false, "stale hand-400.woff2 left behind");
+});
+
 // Backdrop
 
 const beat = await import("../browser/beat.mjs");

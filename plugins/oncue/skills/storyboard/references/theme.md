@@ -87,7 +87,7 @@ Apply every row whose words the person used. When two rows set the same key, pic
 | technical, dense, dashboard | `radius: "sharp"`, `density: "compact"`, `stroke: "hairline"` |
 | editorial, calm, minimal | `background: "flat"` or `"subtle"`, `density: "airy"`, `header: "logo"` or `"none"`, `stroke: "hairline"` |
 | bold, loud | `type: "large"`, `weight: "heavy"` |
-| 3D, depth, cinematic, space, more motion, less flat | `backdrop: "space"` (video only, about twice the render time) |
+| 3D, depth, cinematic, space, more motion, less flat | `backdrop: "space"` (video only, longer render time) |
 | blur transitions, push through, focus pull, camera-like cuts | `transition: "blur"` (video only), with `backdrop: "space"` or `"calm"` for the matching depth |
 | quiet, understated | `type: "small"`, `background: "subtle"`, `stroke: "hairline"` |
 | light, bright | A light-ground palette (light `ground` and `card`, dark `ink` and `muted`) with `background: "flat"`, or `"subtle"` with a light `panel`: on a light ground the glows in the `panel` and `highlight` colours read as smudges. From a dark palette, move each given colour to a role it passes in (the old `ground` becomes `ink`), derive the rest as tints or shades, and say what moved. |
