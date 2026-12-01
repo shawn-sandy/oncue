@@ -186,8 +186,12 @@ function checkHtmlScene(sc: HtmlScene, at: string): void {
     const [attr, v] = [m[1]!.toLowerCase(), (m[2] ?? m[3] ?? m[4] ?? "").trim()];
     if (!(v.startsWith("data:") || v.startsWith("#") || (attr === "src" && v === "logo.png"))) fail(`${at}.html`, `${attr}="${v}" is not allowed; use logo.png, a data: URI or a #reference`);
   }
-  // Inline style="…" is CSS too: no url(), transitions or animation.
-  for (const m of sc.html.matchAll(/\bstyle\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)) if ((m[1] ?? m[2] ?? "").includes("\\") || CSS_BANNED.test(m[1] ?? m[2] ?? "")) fail(`${at}.html`, "an inline style may not use a backslash, url() other than data:, transition, animation or remote URLs");
+  // Inline style="…" is CSS too: no url(), transitions or animation. Matches quoted and unquoted values. "&" is refused
+  // because the browser decodes character references (&#117;rl( is url() before this check could see them.
+  for (const m of sc.html.matchAll(/\bstyle\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]*))/gi)) {
+    const v = m[1] ?? m[2] ?? m[3] ?? "";
+    if (v.includes("\\") || v.includes("&") || CSS_BANNED.test(v)) fail(`${at}.html`, "an inline style may not use a backslash or &, url() other than data:, transition, animation or remote URLs");
+  }
   if (sc.css !== undefined) {
     if (typeof sc.css !== "string") fail(`${at}.css`, "must be a string");
     // No "<" at all: css is written into a <style> element, so "</style>" would end it and let the rest run as markup.

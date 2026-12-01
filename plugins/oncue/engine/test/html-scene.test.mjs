@@ -92,6 +92,10 @@ for (const [name, patch, msg] of /** @type {[string, Record<string, unknown>, Re
   ["an escaped @import in css", { css: "\\@import 'x.css';" }, /css/],
   ["an escaped url( in an inline style", { html: `<p style="background:\\75 rl(x.png)">a</p>` }, /html/],
   ["a file: url in css", { css: ".a{background:url('file:///etc/hosts')}" }, /css/],
+  ["an entity-encoded url( in an inline style", { html: `<p style="background:&#117;rl(x.png)">a</p>` }, /html/],
+  ["a named-entity inline style", { html: `<p style="background:url&lpar;x.png)">a</p>` }, /html/],
+  ["an unquoted inline style with a url", { html: `<p style=background:url(x.png)>a</p>` }, /html/],
+  ["an unquoted inline style transition", { html: `<p style=transition:all>a</p>` }, /html/],
   ["an empty html", { html: " " }, /html/],
 ])) {
   test(`refuses ${name}`, () => assert.throws(() => write(`bad-${name}`, bad(patch)), msg));
