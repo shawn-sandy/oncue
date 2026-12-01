@@ -29,7 +29,17 @@ This writes one frame per scene, taken just before it fades out, to `build/still
 - Each scene shows what its line is saying at that moment.
 - No warnings about cue words. A warning means an element is spaced evenly instead of landing on its word; fix the cue in `short.json`.
 
-## 2. Render
+## 2. Design approval
+
+Rendering is blocked until the person approves the design. Show them the contact sheet (and the beat list), say what each scene shows, and ask: approve, or change something first. Make the changes they ask for, regenerate the stills and ask again. Only when they say yes in this conversation, record it with their name:
+
+```bash
+node dist/cli.js approve <folder>/short.json --by "<their name>"
+```
+
+This writes `design-approval.json` beside `short.json`, tied to the file's contents. Never run it without their yes, and never to get past the gate. `video` exits with an error until it exists, and again after any edit to `short.json`, so a changed design is reviewed again before it is rendered.
+
+## 3. Render
 
 ```bash
 node dist/cli.js video <folder>/short.json --words <folder>/words.json --audio <folder>/voiceover.mp3 --out <folder>/short.mp4
@@ -39,7 +49,7 @@ Speed depends on the machine: on an Apple M4 Max the 75-second example rendered 
 
 The output is H.264 with AAC audio at the spec's size, starting 0.3s before the first word and holding 1.6s on the last scene.
 
-## 3. Verify and deliver
+## 4. Verify and deliver
 
 Probe the file (`ffprobe` for the spec's `format` size, 30fps, an audio stream) and grab a frame from each scene with `ffmpeg -ss <t> -frames:v 1` to confirm the encoded video, not only the stills. Then send it, and save a copy to the folder the person named when this session can write there.
 

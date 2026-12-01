@@ -3,6 +3,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 const node_fs_1 = require("node:fs");
 const node_path_1 = require("node:path");
+const approval_1 = require("./approval");
 const assemble_1 = require("./assemble");
 const capture_1 = require("./capture");
 const deck_1 = require("./deck");
@@ -108,7 +109,12 @@ async function main() {
             reportFit(p.build, spec, fit);
             return;
         }
+        case "approve":
+            (0, approval_1.approveDesign)((0, node_path_1.resolve)(specFile), opt["by"] ?? "");
+            console.log(`design approved by ${opt["by"].trim()}; video may render until short.json changes.`);
+            return;
         case "video": {
+            (0, approval_1.requireApproval)((0, node_path_1.resolve)(specFile));
             const p = await prepare(loaded, opt);
             const out = (0, node_path_1.resolve)(opt["out"] ?? (0, node_path_1.join)(p.build, p.audio ? "short.mp4" : "preview-silent.mp4"));
             reportFit(p.build, spec, await (0, capture_1.renderVideo)(p.html, p.tl, p.size, out, p.audio));
@@ -156,7 +162,7 @@ function fadeSeconds(value) {
     return n;
 }
 function readHelp() {
-    return "usage: node dist/cli.js <check|script|deck|stills|video> <short.json> [--words words.json --audio vo.mp3] [--out file] [--at t1,t2]\n" +
+    return "usage: node dist/cli.js <check|script|deck|stills|approve|video> <short.json> [--words words.json --audio vo.mp3] [--out file] [--at t1,t2] [--by name]\n" +
         "       node dist/cli.js import <deck.pptx|.odp|.pdf> [--out folder] [--pages folder] | narration <folder> [--approved] | assemble <folder> [--out file] [--fade seconds]";
 }
 main().catch((e) => { console.error(e instanceof Error ? e.message : e); process.exit(1); });

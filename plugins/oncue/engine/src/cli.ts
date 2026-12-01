@@ -6,7 +6,8 @@
  *   node dist/cli.js script   <short.json>                     print the voiceover script, one line per beat
  *   node dist/cli.js deck     <short.json> [--out deck.pptx]    native, editable PowerPoint, 9:16 or 16:9 (VO in speaker notes)
  *   node dist/cli.js stills   <short.json> [--words w.json --audio vo.mp3] [--at 1,5,9]   QA frames (default: one per scene, just before it fades out)
- *   node dist/cli.js video    <short.json> [--words w.json --audio vo.mp3] [--out short.mp4]
+ *   node dist/cli.js approve  <short.json> --by <name>          record the creator's approval of the design (design-approval.json beside the spec)
+ *   node dist/cli.js video    <short.json> [--words w.json --audio vo.mp3] [--out short.mp4]   refuses until the design is approved and unchanged since
  *
  * A finished deck (.pptx, .odp or a PDF export) takes its own route, with no short.json; the original file is never changed:
  *
@@ -22,6 +23,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, join, resolve } from "node:path";
+import { approveDesign, requireApproval } from "./approval";
 import { assemble, audioSeconds } from "./assemble";
 import { renderStills, renderVideo, type Fit, type Size } from "./capture";
 import { deckSize, writeDeck } from "./deck";
@@ -118,7 +120,12 @@ async function main(): Promise<void> {
       reportFit(p.build, spec, fit);
       return;
     }
+    case "approve":
+      approveDesign(resolve(specFile), opt["by"] ?? "");
+      console.log(`design approved by ${opt["by"]!.trim()}; video may render until short.json changes.`);
+      return;
     case "video": {
+      requireApproval(resolve(specFile));
       const p = await prepare(loaded, opt);
       const out = resolve(opt["out"] ?? join(p.build, p.audio ? "short.mp4" : "preview-silent.mp4"));
       reportFit(p.build, spec, await renderVideo(p.html, p.tl, p.size, out, p.audio));
@@ -163,7 +170,7 @@ function fadeSeconds(value: string | undefined): number | undefined {
 }
 
 function readHelp(): string {
-  return "usage: node dist/cli.js <check|script|deck|stills|video> <short.json> [--words words.json --audio vo.mp3] [--out file] [--at t1,t2]\n" +
+  return "usage: node dist/cli.js <check|script|deck|stills|approve|video> <short.json> [--words words.json --audio vo.mp3] [--out file] [--at t1,t2] [--by name]\n" +
     "       node dist/cli.js import <deck.pptx|.odp|.pdf> [--out folder] [--pages folder] | narration <folder> [--approved] | assemble <folder> [--out file] [--fade seconds]";
 }
 

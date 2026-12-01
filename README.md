@@ -229,6 +229,10 @@ The editor previews supported layouts approximately. It does not support arbitra
 
 ## Changelog
 
+### 2.2.0 (2026-12-01)
+
+- Design review before rendering: `video` now refuses to run until the person has approved the design. The animate-short skill shows the stills, lets them change the design, and records their yes with the new `approve <short.json> --by <name>` command, which writes `design-approval.json` beside the spec with a hash of its contents. Editing `short.json` afterwards asks for approval again. `stills`, `deck` and `check` are not gated, and the deck route (`assemble`) is unchanged. `npm run example:video` approves the bundled sample itself.
+
 ### 2.1.0 (2026-11-30)
 
 - New `theme.backdrop` value `calm`, a quieter `space` for long landscape videos: a fifth of the particles, no rings on cue words, and half the camera sway, crystal spin and card tilt. Cue words still swell the crystal. Video only, deterministic like `space`, and it needs the same WebGL.
