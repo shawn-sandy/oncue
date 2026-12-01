@@ -64,9 +64,10 @@ Optional. Each key picks a named scale, and the same scale drives the video and 
 | `header` | `brand` (default), `logo`, `none` | The brand row on every content scene, in the video and the deck: logo and name, logo only, or nothing. `hook` and `cta` scenes have no header either way. |
 | `stroke` | `bold`, `hairline` (default) | Card borders. `bold`: 2px borders on cards, chat bubbles, tiles, the media player and the image card, and a 3px rule in the result panel. `hairline`: 1px borders and a 2px panel rule. In the deck, `hairline` outlines the same five shapes (list items, chat turns, tiles, the player and the image card) with a 0.75pt line in the `rule` colour; `bold` leaves deck shapes unoutlined. |
 | `backdrop` | `none` (default), `space`, `calm` | `space`: a Three.js layer behind the cards. Each scene has its own place in a 3D field of points and a slowly turning crystal; the camera travels there as the scene starts, every cue word swells the crystal, sends out a ring and brightens the field, and the cards tilt slightly with the camera. Coloured from `accent`, `highlight`, `panel` and `ground`. Video only, and rendering takes about twice as long (77 s against 148 s for a 75 s example Short). Needs WebGL in the rendering Chromium (software WebGL works). `calm`: the same layer toned down for long landscape videos, with a fifth of the particles, no rings on cue words, and half the camera sway, crystal spin and card tilt. |
+| `htmlStyle` | `basic` (default), `organic`, `indie`, `neon`, `corporate`, or a `.css` file path | The style kit for `html` beats: how the shared `st-*` classes look. `basic` follows `brand.colors`; the others carry their own palette. A path ending in `.css` is your own kit, relative to `short.json`. Video only. See [Style kits](#style-kits). |
 | `weight` | `heavy`, `semibold` (default) | Heading weight: the titles, hook and cta headlines, the result panel title and the step numbers, at 800 or 600. Other bold text keeps its weight. Video only: PowerPoint bold is on or off, so the deck ignores `weight`. |
 
-`check` rejects an unknown key or value, naming the field and the allowed values: `short.json theme.radius: must be one of sharp, soft, round`, or `short.json theme.shape: is not a theme key; use radius, type, density, background, stroke, weight, header, backdrop`.
+`check` rejects an unknown key or value, naming the field and the allowed values: `short.json theme.radius: must be one of sharp, soft, round`, or `short.json theme.shape: is not a theme key; use radius, type, density, background, stroke, weight, header, backdrop, htmlStyle`.
 
 A theme changes no `vo`, so restyling after the voiceover is recorded is safe: render the stills, deck and video again; nothing is re-recorded. [The theme guide](theme.md) turns words, a DESIGN.md, design tokens, Figma, an image or a site into these values.
 
@@ -132,3 +133,37 @@ Icons are Feather names from `react-icons/fi`: `FiLayers`, `FiBookmark`, `FiFile
 - Class names are yours: the fixed kinds' styles are scoped to their own scenes, so `.tag`, `.card` or `.row` in an html beat carry no template styling. Only `h1` and `h2` margins are reset. Images may only be `logo.png` or `data:` URIs.
 - Refused by `check`: `<script>`, `<style>`, `<link>`, `<iframe>`, `<form>`, `on…` handlers, remote URLs, `transition`, `animation`, `@keyframes`, `@import` and `url()` other than `data:`. Motion must come from `data-fx`, which keeps frame capture deterministic.
 - Deck: the slide shows `kicker`, `title` and `points` (plain bullets); the designed layout exists only in the video.
+- Keep every element inside the frame, decorations included. The fit guard measures every element's box, even one clipped by `overflow:hidden`, so a blob placed half off the frame shrinks the whole beat. Draw such shapes as `radial-gradient` backgrounds on a full-frame element instead.
+
+### Style kits
+
+A style kit styles a shared set of class names, so a beat written with them takes the look of `theme.htmlStyle` and keeps it in both layouts. Pick a kit per Short; a beat's own `css` still applies on top and wins over the kit.
+
+| Kit | Look |
+| --- | --- |
+| `basic` | The brand's own colours: a numbered list with hairline rules and one accent. The default. |
+| `organic` | Warm paper, sage and clay, soft blob shapes, staggered rounded cards. |
+| `indie` | Zine paper with halftone dots, heavy uppercase type, a taped kicker, tilted cards with hard ink shadows. |
+| `neon` | Midnight ground with violet and teal glows, gradient headline, frosted cards with gradient icon tiles. |
+| `corporate` | A navy header band (a side panel in landscape), white body, ruled kicker, numbered rows with an accent bar. |
+
+The markup every kit styles. Leave out what a beat does not need; each kit shows or hides `st-num` and `st-icon` itself:
+
+```html
+<div class="st-frame">
+  <div class="st-head">
+    <p class="st-kicker" data-fx="fade" data-cue="start">How it works</p>
+    <h2 class="st-title" data-fx="up" data-cue="start" data-delay="0.15">Three steps to <span class="st-hi">a finished video</span></h2>
+  </div>
+  <div class="st-list">
+    <div class="st-item" data-fx="up" data-cue="plan" data-spot>
+      <span class="st-num">01</span><span class="st-icon">{{icon:FiEdit3}}</span>
+      <div><b class="st-label">Plan</b><small class="st-desc">Beats, lines and cue words</small></div>
+    </div>
+  </div>
+</div>
+```
+
+`st-frame` fills the frame and keeps the safe area; `st-head` holds `st-kicker` and `st-title`, with `st-hi` marking the accent words; `st-list` holds 2–4 `st-item`s. In the landscape frame every kit puts `st-head` beside `st-list`.
+
+Your own kit: copy `engine/styles/basic.css` next to `short.json`, change it, and set `"theme": { "htmlStyle": "my-style.css" }`. `check` holds it to the same rules as a beat's `css` and fails naming `theme.htmlStyle`, and approving the design covers the file, so editing it asks for approval again. Size everything in `calc(N*var(--u))`: the kit sets `--u` to `1cqw` in the portrait frame and `1cqh` in the landscape one (`.wide & .st-frame{--u:1cqh}`), so text keeps its pixel size in both. Rotate with the `rotate` property, not `transform`, which `data-fx` animates.

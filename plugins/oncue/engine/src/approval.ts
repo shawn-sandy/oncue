@@ -1,6 +1,6 @@
 /**
  * The design gate: `video` renders only a short.json the creator has approved.
- * The approval sits beside the spec and records a hash of the spec, the logo and every image beat's picture,
+ * The approval sits beside the spec and records a hash of the spec, the logo, every image beat's picture and the html style kit,
  * so a later edit to any of them needs a new approval.
  */
 import { createHash } from "node:crypto";
@@ -10,11 +10,12 @@ import type { LoadedSpec } from "./spec";
 
 interface Approval { approvedBy: string; approvedAt: string; sha256: string }
 
-/** Hashes the spec file, the logo and each image beat's picture, so replacing a picture in place changes it too. */
-function hash(specFile: string, { spec, dir, logoPath }: LoadedSpec): string {
+/** Hashes the spec file, the logo, each image beat's picture and the html style kit, so editing any of them in place changes it too. */
+function hash(specFile: string, { spec, dir, logoPath, htmlCss }: LoadedSpec): string {
   if (!existsSync(logoPath)) throw new Error(`brand.logo: file not found: ${logoPath} (paths are relative to short.json)`);
   const h = createHash("sha256").update(readFileSync(specFile)).update(readFileSync(logoPath));
   for (const l of spec.lines) if (l.scene.kind === "image") h.update(readFileSync(resolve(dir, l.scene.src)));
+  if (htmlCss !== undefined) h.update(htmlCss);
   return h.digest("hex");
 }
 const approvalFile = (specFile: string): string => join(dirname(specFile), "design-approval.json");

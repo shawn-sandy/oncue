@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.plain = exports.WIDE = exports.BACKDROPS = exports.HEADERS = exports.DEFAULTS = exports.SCALES = void 0;
+exports.plain = exports.WIDE = exports.HTML_STYLES = exports.BACKDROPS = exports.HEADERS = exports.DEFAULTS = exports.SCALES = void 0;
 exports.look = look;
 exports.checkFormat = checkFormat;
 exports.stageFor = stageFor;
@@ -41,6 +41,13 @@ exports.DEFAULTS = {
 exports.HEADERS = ["brand", "logo", "none"];
 /** The video's backdrop layer: none, a Three.js space that moves on each scene start and pulses on each cue, or calm: the same with fewer particles, no rings and a slower camera for long landscape videos. Video only. */
 exports.BACKDROPS = ["none", "space", "calm"];
+/**
+ * Built-in style kits for html beats, in engine/styles/<name>.css. A kit styles the shared st-* classes (st-frame,
+ * st-head, st-kicker, st-title, st-hi, st-list, st-item, st-num, st-icon, st-label, st-desc) in both layouts.
+ * theme.htmlStyle picks one by name, or names a .css file beside short.json that styles the same classes.
+ */
+exports.HTML_STYLES = ["basic", "organic", "indie", "neon", "corporate"];
+const STYLES_DIR = (0, node_path_1.resolve)(__dirname, "..", "styles");
 function look(spec) {
     const t = spec.theme ?? {};
     return {
@@ -101,6 +108,40 @@ function cssBalanced(css) {
     }
     return depth === 0;
 }
+/** css goes into a <style> element nested under an html beat's wrapper; at names the field to fix. */
+function checkCss(css, at) {
+    // No "<" at all: "</style>" would end the element and let the rest run as markup.
+    // No backslash either: CSS decodes escapes (\75rl( is url(), so no pattern here could see through them.
+    if (css.includes("\\"))
+        fail(at, "may not contain a backslash (CSS escapes would hide banned rules from check)");
+    if (!cssBalanced(css))
+        fail(at, "must have balanced braces and no unterminated comment or string, so it stays inside this beat");
+    if (css.includes("<"))
+        fail(at, 'may not contain "<" (it could close the style element)');
+    if (CSS_BANNED.test(css))
+        fail(at, "may not use @import, @keyframes, animation, transition, image-set(), remote URLs or url() other than data: URIs; motion comes from data-fx");
+}
+/**
+ * The html beats' style kit: theme.htmlStyle's built-in or a .css file relative to short.json, checked like a beat's
+ * css. basic when unset. Undefined when nothing would use it: no html beat and no htmlStyle.
+ */
+function htmlStyleCss(spec, dir) {
+    const v = spec.theme?.htmlStyle;
+    if (v === undefined && !spec.lines.some((l) => l.scene.kind === "html"))
+        return undefined;
+    if (v !== undefined && (typeof v !== "string" || !v.trim()))
+        fail("theme.htmlStyle", "must be a style name or a .css file path");
+    const name = v ?? "basic";
+    const custom = /\.css$/i.test(name);
+    if (!custom && !exports.HTML_STYLES.includes(name))
+        fail("theme.htmlStyle", `must be one of ${exports.HTML_STYLES.join(", ")}, or a .css file beside short.json`);
+    const file = custom ? (0, node_path_1.resolve)(dir, name) : (0, node_path_1.join)(STYLES_DIR, `${name}.css`);
+    if (!(0, node_fs_1.existsSync)(file) || !(0, node_fs_1.statSync)(file).isFile())
+        fail("theme.htmlStyle", `file not found: ${file} (paths are relative to short.json)`);
+    const css = (0, node_fs_1.readFileSync)(file, "utf8");
+    checkCss(css, "theme.htmlStyle");
+    return css;
+}
 function checkHtmlScene(sc, at) {
     str(sc.kicker, `${at}.kicker`);
     str(sc.title, `${at}.title`);
@@ -122,16 +163,7 @@ function checkHtmlScene(sc, at) {
     if (sc.css !== undefined) {
         if (typeof sc.css !== "string")
             fail(`${at}.css`, "must be a string");
-        // No "<" at all: css is written into a <style> element, so "</style>" would end it and let the rest run as markup.
-        // No backslash either: CSS decodes escapes (\75rl( is url(), so no pattern here could see through them.
-        if (sc.css.includes("\\"))
-            fail(`${at}.css`, "may not contain a backslash (CSS escapes would hide banned rules from check)");
-        if (!cssBalanced(sc.css))
-            fail(`${at}.css`, "must have balanced braces and no unterminated comment or string, so it stays inside this beat");
-        if (sc.css.includes("<"))
-            fail(`${at}.css`, 'may not contain "<" (it could close the style element)');
-        if (CSS_BANNED.test(sc.css))
-            fail(`${at}.css`, "may not use @import, @keyframes, animation, transition, image-set(), remote URLs or url() other than data: URIs; motion comes from data-fx");
+        checkCss(sc.css, `${at}.css`);
     }
     for (const m of sc.html.matchAll(/data-fx\s*=\s*["']?([^"'\s>]+)/g))
         if (!FX_NAMES.has(m[1]))
@@ -155,8 +187,10 @@ function checkTheme(theme) {
         return;
     if (!theme || typeof theme !== "object" || Array.isArray(theme))
         fail("theme", "must be an object such as { \"radius\": \"soft\" }");
-    const choices = { ...Object.fromEntries(Object.entries(exports.SCALES).map(([k, v]) => [k, Object.keys(v)])), header: exports.HEADERS, backdrop: exports.BACKDROPS };
+    const choices = { ...Object.fromEntries(Object.entries(exports.SCALES).map(([k, v]) => [k, Object.keys(v)])), header: exports.HEADERS, backdrop: exports.BACKDROPS, htmlStyle: exports.HTML_STYLES };
     for (const [k, v] of Object.entries(theme)) {
+        if (k === "htmlStyle")
+            continue; // a name or a file path; htmlStyleCss checks it once the spec's folder is known
         const allowed = Object.hasOwn(choices, k) ? choices[k] : undefined;
         if (!allowed)
             fail(`theme.${k}`, `is not a theme key; use ${Object.keys(choices).join(", ")}`);
@@ -237,7 +271,8 @@ function loadSpec(file) {
             str(l.scene.alt, `${at}.alt`);
         }
     });
-    return { spec, dir, logoPath: (0, node_path_1.resolve)(dir, b.logo) };
+    const htmlCss = htmlStyleCss(spec, dir);
+    return { spec, dir, logoPath: (0, node_path_1.resolve)(dir, b.logo), ...(htmlCss === undefined ? {} : { htmlCss }) };
 }
 /**
  * Decodes each image beat's picture in full, after loadSpec: a truncated download fails `check` naming its field

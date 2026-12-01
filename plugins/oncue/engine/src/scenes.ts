@@ -146,7 +146,11 @@ export async function writeScenes(loaded: LoadedSpec, outDir: string, engineRoot
     `<!-- ${i + 1} · ${l.scene.kind} -->\n<section class="scene${l.scene.kind === "html" ? " is-html" : ""}${stage.wide ? ` is-${WIDE[l.scene.kind]}` : ""}">${l.scene.kind === "hook" || l.scene.kind === "cta" || l.scene.kind === "html" ? "" : brandRow}\n${body(l.scene, c, i)}\n</section>`).join("\n\n");
 
   // Each html beat's css is nested under its own wrapper, so one beat's rules never reach another.
-  const freeCss = spec.lines.map((l, i) => l.scene.kind === "html" && l.scene.css ? `.free-${i + 1}{${l.scene.css}}` : "").filter(Boolean).join("\n");
+  // The style kit (theme.htmlStyle) is nested under every html beat and comes first. A beat's own css is nested under
+  // .free-N.free-N: one class more than the kit's .free, so it ties with the kit's .wide & rules and, written later,
+  // wins over the kit in both frames.
+  const kit = loaded.htmlCss !== undefined && spec.lines.some((l) => l.scene.kind === "html") ? `.free{${loaded.htmlCss}}\n` : "";
+  const freeCss = kit + spec.lines.map((l, i) => l.scene.kind === "html" && l.scene.css ? `.free-${i + 1}.free-${i + 1}{${l.scene.css}}` : "").filter(Boolean).join("\n");
   const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>${esc(spec.title)}</title>
 <style>
