@@ -4,15 +4,16 @@
  * it like a beat's css, the scenes page nests it under every html beat before the beat's own css, and approval covers
  * a custom file so editing it after approval asks again.
  */
-import { after, test } from "node:test";
+import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import approval from "../dist/approval.js";
 import scenes from "../dist/scenes.js";
 import spec from "../dist/spec.js";
+import { launchBrowser } from "./helpers/browser.mjs";
 
 const engine = fileURLToPath(new URL("..", import.meta.url));
 const example = new URL("../examples/sample/", import.meta.url);
@@ -20,6 +21,12 @@ const sample = JSON.parse(readFileSync(new URL("short.json", example), "utf8"));
 const dir = mkdtempSync(join(tmpdir(), "oncue-html-style-"));
 after(() => rmSync(dir, { recursive: true, force: true }));
 copyFileSync(new URL("logo.png", example), join(dir, "logo.png"));
+
+/** Why the browser test can't run here, or "" when it can. */
+let skip = "";
+before(async () => {
+  try { await (await launchBrowser()).close(); } catch (e) { skip = `Chromium can't launch: ${String(e instanceof Error ? e.message : e).split("\n")[0]}`; }
+});
 
 const STYLES = ["basic", "organic", "indie", "neon", "corporate"];
 const beat = {
@@ -54,11 +61,39 @@ for (const name of STYLES) {
 }
 
 test("an unset htmlStyle uses basic, and a spec without html beats gets no kit", async () => {
-  const basic = readFileSync(join(engine, "styles", "basic.css"), "utf8").slice(0, 60);
-  assert.ok((await page("unset", undefined)).includes(basic));
+  const rule = readFileSync(join(engine, "styles", "basic.css"), "utf8").match(/^\.st-frame\{.*\}$/m)?.[0];
+  assert.ok(rule && (await page("unset", undefined)).includes(rule), "basic's .st-frame rule is on the page");
   const file = write("plain", { htmlStyle: "neon" }, [sample.lines[0]]);
   const html = readFileSync(await scenes.writeScenes(spec.loadSpec(file), join(dir, "out-plain"), engine), "utf8");
   assert.doesNotMatch(html, /\.st-frame/);
+});
+
+for (const v of [42, "", "  "]) {
+  test(`htmlStyle ${JSON.stringify(v)} fails check`, () => {
+    assert.throws(() => load(`bad-${String(v).length}-${typeof v}`, { htmlStyle: v }), /theme\.htmlStyle/);
+  });
+}
+
+test("a beat's own css wins over the kit in both frames", async (t) => {
+  if (skip) { t.skip(skip); return; }
+  const own = { ...beat, scene: { ...beat.scene, html: `<div class="st-frame"><div class="st-head">a</div><div class="st-list">b</div></div>`,
+    css: ".st-head{flex:0 0 55%;color:#123456}" } };
+  const browser = await launchBrowser();
+  try {
+    for (const [name, format] of [["tall", { width: 1080, height: 1920 }], ["wide", { width: 1920, height: 1080 }]]) {
+      const file = join(dir, `prec-${name}.json`);
+      writeFileSync(file, JSON.stringify({ ...sample, format, theme: { htmlStyle: "corporate" }, lines: [sample.lines[0], own] }));
+      const out = await scenes.writeScenes(spec.loadSpec(file), join(dir, `out-prec-${name}`), engine);
+      const tab = await browser.newPage();
+      await tab.goto(pathToFileURL(out).href);
+      const got = await tab.evaluate(() => {
+        const s = getComputedStyle(/** @type {Element} */ (document.querySelector(".free-2 .st-head")));
+        return { basis: s.flexBasis, color: s.color };
+      });
+      assert.deepEqual(got, { basis: "55%", color: "rgb(18, 52, 86)" }, `${name} frame`);
+      await tab.close();
+    }
+  } finally { await browser.close(); }
 });
 
 test("an unknown style name fails naming the built-ins", () => {
