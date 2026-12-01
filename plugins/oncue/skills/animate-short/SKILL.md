@@ -22,14 +22,24 @@ Set up the engine as in `../explainer-video/SKILL.md`. Video needs Playwright wi
 node dist/cli.js stills <folder>/short.json --words <folder>/words.json --audio <folder>/voiceover.mp3
 ```
 
-This writes one frame per scene, taken just before it fades out, to `build/stills/`; pass `--at 3.5,12,20` for specific seconds. Everything cued earlier in the line has entered by then, but typed text and the slow progress lines in steps and media scenes can still be moving, as they are in the video at that moment. Combine them into a contact sheet and look at it:
+This writes one frame per scene, taken just before it fades out, to `build/stills/`; pass `--at 3.5,12,20` for specific seconds. Everything cued earlier in the line has entered by then, but typed text and the slow progress lines in steps and media scenes can still be moving, as they are in the video at that moment. A run without `--at` also writes `build/stills/index.html` (a run with `--at` writes none and removes an older one, so run it without `--at` before the review), one page with every beat's frame, number, kind and narration line. Open it in the browser (`open <folder>/build/stills/index.html` on macOS) for the person to review, and look at it yourself:
 
 - Text fits its card. In a portrait frame, nothing sits in the bottom ~350px (Shorts UI).
 - No `warning: scene N (...) shrunk to ...` lines. The engine shrinks a scene that overflows its frame, which happens most at sizes other than 9:16 and 16:9, and records every scene in `build/fit.json`. A shrunk scene still shows everything, smaller; cut its copy (fewer items, shorter titles) to show it full size. Read `build/fit.json` and each shrunk scene's copy before suggesting a fix. At a square or 4:5 size, the portrait layout's Shorts inset leaves less room, so a scene may shrink that would fit at 1080×1920 or 1920×1080; suggest one of those when the post allows it, and cut copy otherwise.
 - Each scene shows what its line is saying at that moment.
 - No warnings about cue words. A warning means an element is spaced evenly instead of landing on its word; fix the cue in `short.json`.
 
-## 2. Render
+## 2. Design approval
+
+Rendering is blocked until the person approves the design. Open the review page (`build/stills/index.html`) for them and go through the beats, say what each scene shows, and ask: approve, or change something first. Make the changes they ask for, regenerate the stills and ask again. Only when they say yes in this conversation, record it with their name:
+
+```bash
+node dist/cli.js approve <folder>/short.json --by "<their name>"
+```
+
+This writes `design-approval.json` beside `short.json`, tied to the contents of `short.json`, the logo and every image beat's picture. Never run it without their yes, and never to get past the gate. `video` exits with an error until it exists, and again after any change to those, so a changed design is reviewed again before it is rendered.
+
+## 3. Render
 
 ```bash
 node dist/cli.js video <folder>/short.json --words <folder>/words.json --audio <folder>/voiceover.mp3 --out <folder>/short.mp4
@@ -39,7 +49,7 @@ Speed depends on the machine: on an Apple M4 Max the 75-second example rendered 
 
 The output is H.264 with AAC audio at the spec's size, starting 0.3s before the first word and holding 1.6s on the last scene.
 
-## 3. Verify and deliver
+## 4. Verify and deliver
 
 Probe the file (`ffprobe` for the spec's `format` size, 30fps, an audio stream) and grab a frame from each scene with `ffmpeg -ss <t> -frames:v 1` to confirm the encoded video, not only the stills. Then send it, and save a copy to the folder the person named when this session can write there.
 

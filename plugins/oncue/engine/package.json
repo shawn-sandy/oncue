@@ -15,7 +15,7 @@
     "example:check": "node dist/cli.js check examples/sample/short.json",
     "example:deck": "node dist/cli.js deck examples/sample/short.json",
     "example:stills": "node dist/cli.js stills examples/sample/short.json",
-    "example:video": "node dist/cli.js video examples/sample/short.json"
+    "example:video": "node dist/cli.js approve examples/sample/short.json --by \"example:video\" && node dist/cli.js video examples/sample/short.json"
   },
   "engines": {
     "node": ">=22"

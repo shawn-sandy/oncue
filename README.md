@@ -229,6 +229,10 @@ The editor previews supported layouts approximately. It does not support arbitra
 
 ## Changelog
 
+### 2.3.0 (2026-12-01)
+
+- Design review before rendering: `video` now refuses to run until the person has approved the design. The animate-short skill shows the stills, lets them change the design, and records their yes with the new `approve <short.json> --by <name>` command, which writes `design-approval.json` beside the spec with a hash of `short.json`, the logo and every image beat's picture. Changing any of them afterwards, even replacing a picture in place, asks for approval again. A `stills` run without `--at` also writes `build/stills/index.html`, one page showing every beat's frame with its number, kind and narration, to open in a browser for the review. Every `stills` run removes the previous page first, so a page that exists always matches the last run; `--at` writes none. `stills`, `deck` and `check` are not gated, and the deck route (`assemble`) is unchanged. `npm run example:video` approves the bundled sample itself, a deliberate exception for the demo that your own scripts should not copy. The gate stops a design being rendered by mistake or after it changed; `approve` takes a name on trust, so the review step in the skill is what makes it a person's decision, not a lock against someone who runs `approve` on purpose.
+
 ### 2.2.0 (2026-12-01)
 
 - New `html` scene kind: a beat can be a hand-designed HTML fragment with its own scoped CSS, drawn full-bleed on the stage, instead of one of the fixed templates. Elements animate with `data-fx` and `data-cue`, each cue naming an entry in the scene's `cues`; `{{icon:FiName}}` inlines a Feather icon. `check` refuses scripts, remote URLs, `transition`, `animation` and `@keyframes`, so capture stays deterministic. The deck gets the beat's `kicker`, `title` and `points`. The fixed kinds' styles are nested under their own scenes, so class names in an html beat never pick them up; stills of the existing kinds are unchanged.

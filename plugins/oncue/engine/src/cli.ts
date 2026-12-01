@@ -5,8 +5,9 @@
  *   node dist/cli.js check    <short.json>                     validate; print the layout, beats, VO script, estimated length, low-contrast colour pairs and beats that would start too early
  *   node dist/cli.js script   <short.json>                     print the voiceover script, one line per beat
  *   node dist/cli.js deck     <short.json> [--out deck.pptx]    native, editable PowerPoint, 9:16 or 16:9 (VO in speaker notes)
- *   node dist/cli.js stills   <short.json> [--words w.json --audio vo.mp3] [--at 1,5,9]   QA frames (default: one per scene, just before it fades out)
- *   node dist/cli.js video    <short.json> [--words w.json --audio vo.mp3] [--out short.mp4]
+ *   node dist/cli.js stills   <short.json> [--words w.json --audio vo.mp3] [--at 1,5,9]   QA frames (default: one per scene, just before it fades out, plus build/stills/index.html showing them all; --at writes no page and removes an older one)
+ *   node dist/cli.js approve  <short.json> --by <name>          record the creator's approval of the design (design-approval.json beside the spec)
+ *   node dist/cli.js video    <short.json> [--words w.json --audio vo.mp3] [--out short.mp4]   refuses until the design is approved and unchanged since
  *
  * A finished deck (.pptx, .odp or a PDF export) takes its own route, with no short.json; the original file is never changed:
  *
@@ -20,9 +21,11 @@
  * Outputs go to build/ next to short.json unless --out is given.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, join, resolve } from "node:path";
+import { approveDesign, requireApproval } from "./approval";
 import { assemble, audioSeconds } from "./assemble";
+import { contactSheetHtml } from "./sheet";
 import { renderStills, renderVideo, type Fit, type Size } from "./capture";
 import { deckSize, writeDeck } from "./deck";
 import { narrationReport, writeNarration } from "./narration";
@@ -81,7 +84,11 @@ async function main(): Promise<void> {
   const specFile = pos[0];
   if (!cmd || !specFile) { console.log(readHelp()); process.exit(cmd ? 1 : 0); }
   if (cmd === "import" || cmd === "narration" || cmd === "assemble") return deckCommand(cmd, resolve(specFile), opt);
+  // Never leave a page from an earlier spec to be mistaken for this run's, even when validation below fails.
+  const reviewPage = join(dirname(resolve(specFile)), "build", "stills", "index.html");
+  if (cmd === "stills") rmSync(reviewPage, { force: true });
   const loaded = loadSpec(resolve(specFile));
+  if (cmd === "video") requireApproval(resolve(specFile), loaded); // before any await, so the files hashed are the ones about to render
   await checkPictures(loaded);
   const { spec } = loaded;
 
@@ -115,9 +122,17 @@ async function main(): Promise<void> {
       mkdirSync(dir, { recursive: true });
       const { files, fit } = await renderStills(p.html, p.tl, p.size, dir, times);
       for (const f of files) console.log(f);
+      if (!opt["at"]) { // one frame per beat: also write the page that shows them all
+        writeFileSync(reviewPage, contactSheetHtml(spec, files.map((f) => basename(f))));
+        console.log(`review page: ${reviewPage}`);
+      }
       reportFit(p.build, spec, fit);
       return;
     }
+    case "approve":
+      approveDesign(resolve(specFile), loaded, opt["by"] ?? "");
+      console.log(`design approved by ${opt["by"]!.trim()}; video may render until the design changes.`);
+      return;
     case "video": {
       const p = await prepare(loaded, opt);
       const out = resolve(opt["out"] ?? join(p.build, p.audio ? "short.mp4" : "preview-silent.mp4"));
@@ -163,7 +178,7 @@ function fadeSeconds(value: string | undefined): number | undefined {
 }
 
 function readHelp(): string {
-  return "usage: node dist/cli.js <check|script|deck|stills|video> <short.json> [--words words.json --audio vo.mp3] [--out file] [--at t1,t2]\n" +
+  return "usage: node dist/cli.js <check|script|deck|stills|approve|video> <short.json> [--words words.json --audio vo.mp3] [--out file] [--at t1,t2] [--by name]\n" +
     "       node dist/cli.js import <deck.pptx|.odp|.pdf> [--out folder] [--pages folder] | narration <folder> [--approved] | assemble <folder> [--out file] [--fade seconds]";
 }
 
