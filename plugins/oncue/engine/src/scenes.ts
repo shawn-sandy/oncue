@@ -114,13 +114,13 @@ export async function writeScenes(loaded: LoadedSpec, outDir: string, engineRoot
   copyFileSync(resolve(engineRoot, "dist", "render.js"), join(outDir, "render.js"));
   // The Three.js backdrop and three itself ship only with pages that use it. A build folder reused after switching
   // back to none drops them, so nothing stale is served or decides the browser's launch flags.
-  const backdrop = look(spec).backdrop === "space";
+  const backdrop = look(spec).backdrop !== "none";
   if (!backdrop) for (const f of ["beat.mjs", "backdrop.mjs", "three.module.js", "three.core.js"]) rmSync(join(outDir, f), { force: true });
   else {
     for (const f of ["beat.mjs", "backdrop.mjs"]) copyFileSync(join(engineRoot, "browser", f), join(outDir, f));
     for (const f of ["three.module.js", "three.core.js"]) {
       const src = join(engineRoot, "node_modules", "three", "build", f);
-      if (!existsSync(src)) throw new Error(`${src} is missing. Run npm install in the engine folder (theme.backdrop "space" needs three).`);
+      if (!existsSync(src)) throw new Error(`${src} is missing. Run npm install in the engine folder (theme.backdrop "space" or "calm" needs three).`);
       copyFileSync(src, join(outDir, f));
     }
   }
@@ -225,7 +225,7 @@ h2{font-size:${t(80)}}.hookline{font-size:${t(104)}}.cta{font-size:${t(120)}}
 .wide .is-side .center>[data-float]{position:absolute;left:0;top:0;bottom:0;display:flex;align-items:center}
 .wide .is-side .logo-xl,.wide .is-side .logo-lg{width:320px;height:320px}
 </style></head>
-<body><div id="stage"${stage.wide ? ' class="wide"' : ""}${backdrop ? " data-backdrop" : ""}>${blobs}<div id="progress"></div>
+<body><div id="stage"${stage.wide ? ' class="wide"' : ""}${backdrop ? ` data-backdrop="${look(spec).backdrop}"` : ""}>${blobs}<div id="progress"></div>
 ${sceneHtml}
 </div><script src="render.js"></script>${backdrop ? '<script type="module" src="backdrop.mjs"></script>' : ""}</body></html>`;
   const file = join(outDir, "scenes.html");

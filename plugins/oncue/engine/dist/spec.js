@@ -39,8 +39,8 @@ exports.DEFAULTS = {
 };
 /** What content scenes show above the kicker: logo and name, logo only, or nothing. */
 exports.HEADERS = ["brand", "logo", "none"];
-/** The video's backdrop layer: none, or a Three.js space that moves on each scene start and pulses on each cue. Video only. */
-exports.BACKDROPS = ["none", "space"];
+/** The video's backdrop layer: none, a Three.js space that moves on each scene start and pulses on each cue, or calm: the same with fewer particles, no rings and a slower camera for long landscape videos. Video only. */
+exports.BACKDROPS = ["none", "space", "calm"];
 function look(spec) {
     const t = spec.theme ?? {};
     return {

@@ -229,6 +229,10 @@ The editor previews supported layouts approximately. It does not support arbitra
 
 ## Changelog
 
+### 2.1.0 (2026-11-30)
+
+- New `theme.backdrop` value `calm`, a quieter `space` for long landscape videos: a fifth of the particles, no rings on cue words, and half the camera sway, crystal spin and card tilt. Cue words still swell the crystal. Video only, deterministic like `space`, and it needs the same WebGL.
+
 ### 2.0.0 (2026-11-30)
 
 - New default look in the engine: a spec that leaves a `theme` key out now gets soft corners, a flat ground with no glow, 1px hairline borders and semibold headings (`radius: "soft"`, `background: "flat"`, `stroke: "hairline"`, `weight: "semibold"`). It used to get round corners, three blurred background lights, 2px borders and weight 800. This changes the video and the deck of every spec without those keys. To keep the old look, set `"theme": { "radius": "round", "background": "glow", "stroke": "bold", "weight": "heavy" }`.
