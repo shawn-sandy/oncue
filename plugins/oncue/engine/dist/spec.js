@@ -50,7 +50,7 @@ function look(spec) {
         header: t.header ?? exports.DEFAULTS.header, backdrop: t.backdrop ?? exports.DEFAULTS.backdrop,
     };
 }
-const KINDS = new Set(["hook", "list", "card", "chat", "steps", "grid", "media", "image", "cta"]);
+const KINDS = new Set(["hook", "list", "card", "chat", "steps", "grid", "media", "image", "html", "cta"]);
 const HEX = /^#[0-9a-fA-F]{6}$/;
 function fail(path, msg) { throw new Error(`short.json ${path}: ${msg}`); }
 function str(v, path) { if (typeof v !== "string" || !v.trim())
@@ -79,8 +79,36 @@ function stageFor(format) {
     return { wide, width: format.width / scale, height: format.height / scale, scale };
 }
 exports.WIDE = {
-    hook: "stack", list: "side", card: "side", chat: "side", steps: "side", grid: "top", media: "top", image: "side", cta: "stack",
+    hook: "stack", list: "side", card: "side", chat: "side", steps: "side", grid: "top", media: "top", image: "side", html: "side", cta: "stack",
 };
+/** What an html beat may not contain: anything that runs code, loads from the network, or animates by itself (capture steps time frame by frame). */
+const HTML_BANNED = /<\s*(script|style|link|iframe|object|embed|base|meta|form)\b|\son[a-z]+\s*=|\b(?:https?:)?\/\/[\w-]+\.|javascript:/i;
+const CSS_BANNED = /@import|@keyframes|\b(?:animation|transition)(?:-[a-z]+)?\s*:|\b(?:https?:)?\/\/[\w-]+\.|expression\s*\(|url\(\s*(?!['"]?(?:data:|#))/i;
+function checkHtmlScene(sc, at) {
+    str(sc.kicker, `${at}.kicker`);
+    str(sc.title, `${at}.title`);
+    str(sc.html, `${at}.html`);
+    if (HTML_BANNED.test(sc.html))
+        fail(`${at}.html`, "may not contain <script>, <style>, <link>, <iframe>, <form>, inline on… handlers, javascript: or remote URLs; put styles in css and animate with data-fx");
+    for (const m of sc.html.matchAll(/\bsrc\s*=\s*["']?([^"'\s>]*)/gi))
+        if (m[1] !== "logo.png" && !m[1].startsWith("data:"))
+            fail(`${at}.html`, `src "${m[1]}" is not allowed; use logo.png or a data: URI`);
+    if (sc.css !== undefined) {
+        if (typeof sc.css !== "string")
+            fail(`${at}.css`, "must be a string");
+        if (CSS_BANNED.test(sc.css))
+            fail(`${at}.css`, "may not use @import, @keyframes, animation, transition, remote URLs or url() other than data: URIs; motion comes from data-fx");
+    }
+    const cues = sc.cues ?? {};
+    for (const m of sc.html.matchAll(/data-cue\s*=\s*["']([^"']+)["']/g)) {
+        const name = m[1];
+        if (name !== "start" && name !== "line" && !Object.hasOwn(cues, name))
+            fail(`${at}.html`, `data-cue "${name}" has no entry in cues`);
+    }
+    for (const k of Object.keys(cues))
+        if (k === "start" || k === "line")
+            fail(`${at}.cues.${k}`, "is a reserved cue name");
+}
 /** theme is optional; each key it has must be a known key with one of its listed values. */
 function checkTheme(theme) {
     if (theme === undefined)
@@ -155,6 +183,8 @@ function loadSpec(file) {
         str(l.vo, `lines[${i}].vo`);
         if (!l.scene || !KINDS.has(l.scene.kind))
             fail(`lines[${i}].scene.kind`, `must be one of ${[...KINDS].join(", ")}`);
+        if (l.scene.kind === "html")
+            checkHtmlScene(l.scene, `lines[${i}].scene`);
         if (l.scene.kind === "image") {
             const at = `lines[${i}].scene`;
             str(l.scene.src, `${at}.src`);

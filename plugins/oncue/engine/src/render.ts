@@ -10,7 +10,7 @@
  *   data-fx="up|pop|left|right|fade|drawY|drawX|type"
  *   data-dur="0.5"                         entrance length in seconds
  *   data-spot                              glow for ~1.4s after entering, then settle
- *   .content / .center                     the box a scene's content must fit (the fit guard shrinks it otherwise)
+ *   .content / .center / .free                     the box a scene's content must fit (the fit guard shrinks it otherwise)
  */
 
 interface SceneTimingB { start: number; end: number; cues: Record<string, number> }
@@ -162,7 +162,7 @@ function extent(el: Element): DOMRect {
  */
 function fit(): Fit[] {
   return Array.from(document.querySelectorAll<HTMLElement>("section.scene"), (sc, i): Fit => {
-    const box = sc.querySelector<HTMLElement>(".content, .center");
+    const box = sc.querySelector<HTMLElement>(".content, .center, .free");
     if (!box) return { scene: i + 1, scale: 1, fits: true };
     const b = box.getBoundingClientRect();
     const l = Math.max(0, b.left), t = Math.max(0, b.top), r = Math.min(innerWidth, b.right), btm = Math.min(innerHeight, b.bottom);

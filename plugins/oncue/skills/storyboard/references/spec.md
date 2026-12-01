@@ -116,6 +116,19 @@ In the landscape layout, `list`, `card`, `chat`, `steps` and `image` put the kic
 | `grid` | `tiles[]`: `icon`, `label`, `cue?` (2–6; two columns, three in landscape) | Integrations, destinations, options. |
 | `media` | `mediaCue?`, `moments[]`: `time`, `label`, `cue?` (2–4) | Video or audio features. |
 | `image` | `src`, `alt`, `imageCue?`, `caption?`, `captionCue?` | A real picture: a screenshot, photo or drawn diagram. `src` is a PNG or JPEG (`.png`, `.jpg`, `.jpeg`; SVG and WebP are rejected, so turn a diagram into a PNG first), relative to `short.json`; `check` fails naming the field when the file is missing or isn't really a PNG or JPEG, such as a renamed WebP or a truncated download. `alt` is required: it says what the picture shows and becomes the deck's alt text. `caption` is one line of about 40 characters. The picture fills the space the title leaves (under it in the portrait layout, beside it in the landscape one), letterboxed on the `card` colour and never cropped, and pops in on its cue. It keeps at least a third of the frame's short side, so in a square or 4:5 frame a scene with a long title shrinks to fit, with a warning; the video uses a copy at most 2160 px on the long side, the deck a full-size copy, both without the picture's metadata. Pictures come from the visuals skill. |
+| `html` | `kicker`, `title`, `html`, `css?`, `cues?`, `points?` | A beat the fixed kinds cannot express: a freely designed layout. See [Custom html beats](#custom-html-beats). |
 | `cta` | `headline`, `sub?`, `subCue?`, `pill?` (`icon`, `text`, `cue?`), `follow?`, `followCue?` | Last beat: where to get it, follow prompt. |
 
 Icons are Feather names from `react-icons/fi`: `FiLayers`, `FiBookmark`, `FiFileText`, `FiFolder`, `FiGithub`, `FiTerminal`, `FiGlobe`, `FiHardDrive`, `FiBookOpen`, `FiMessageSquare`, `FiSearch`, `FiCode`, `FiEdit3`, `FiPlay`, `FiZap`, `FiShield`, `FiClock`, `FiUsers`, and the rest of the set.
+
+## Custom html beats
+
+`html` draws the model's own markup full-bleed on the stage, so a beat can look like a modern web screen instead of a template. The brand row is not added; the fragment owns the whole frame.
+
+- `html`: a fragment, no `<html>` or `<body>`. `css`: its styles, scoped to this beat (nesting is allowed). Use the theme through `var(--ground)`, `--card`, `--chip`, `--rule`, `--ink`, `--muted`, `--accent`, `--hl`, `--panel`, `--panel-ink`, and the fonts `"Sans"` and `"Mono"`.
+- The container is a size container: use `cqw` and `cqh`, and `#stage.wide` for the landscape frame. `--safe-x`, `--safe-t` and `--safe-b` give the margins that keep text clear of the Shorts captions and buttons, for example `padding: var(--safe-t) var(--safe-x) var(--safe-b)`.
+- Motion: put `data-fx` (`up pop left right fade drawX drawY type`), `data-cue`, `data-delay`, `data-dur` and `data-spot` on elements. Every `data-cue` other than `start` needs an entry in `cues`: `{ "name": { "word": "idea", "nth": 1, "offset": 0 } }`, with the word in this beat's `vo`.
+- `{{icon:FiName}}` becomes an inline Feather icon in the current text colour, in a `.oc-icon` span sized `1em`; set `font-size` on it or its parent to resize.
+- Class names are yours: the fixed kinds' styles are scoped to their own scenes, so `.tag`, `.card` or `.row` in an html beat carry no template styling. Only `h1` and `h2` margins are reset. Images may only be `logo.png` or `data:` URIs.
+- Refused by `check`: `<script>`, `<style>`, `<link>`, `<iframe>`, `<form>`, `on…` handlers, remote URLs, `transition`, `animation`, `@keyframes`, `@import` and `url()` other than `data:`. Motion must come from `data-fx`, which keeps frame capture deterministic.
+- Deck: the slide shows `kicker`, `title` and `points` (plain bullets); the designed layout exists only in the video.

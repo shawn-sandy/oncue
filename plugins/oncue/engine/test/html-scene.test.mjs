@@ -1,0 +1,110 @@
+// @ts-check
+/**
+ * An html beat: a hand-designed fragment with its own CSS, animated through the same cue slots as the fixed kinds.
+ * It must land its cues on words, ship scoped CSS, expand icons, skip the brand row, reach the deck, and refuse
+ * anything that would break deterministic capture.
+ */
+import { after, test } from "node:test";
+import assert from "node:assert/strict";
+import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import JSZip from "jszip";
+import deck from "../dist/deck.js";
+import scenes from "../dist/scenes.js";
+import spec from "../dist/spec.js";
+import timeline from "../dist/timeline.js";
+
+const engine = fileURLToPath(new URL("..", import.meta.url));
+const example = new URL("../examples/sample/", import.meta.url);
+const sample = JSON.parse(readFileSync(new URL("short.json", example), "utf8"));
+const dir = mkdtempSync(join(tmpdir(), "oncue-html-scene-"));
+after(() => rmSync(dir, { recursive: true, force: true }));
+copyFileSync(new URL("logo.png", example), join(dir, "logo.png"));
+
+const scene = {
+  kind: "html", kicker: "Hand drawn", title: "A {designed} beat", points: ["First point", "Second point"],
+  html: `<div class="wrap"><h2 data-fx="up" data-cue="big">Big idea</h2><div class="pill" data-fx="pop" data-cue="tag" data-spot>{{icon:FiCheck}} Done</div></div>`,
+  css: `.wrap{display:grid;place-items:center;height:100%}.pill{border-radius:999px;background:var(--accent);color:var(--ground)}`,
+  cues: { big: { word: "idea" }, tag: { word: "done" } },
+};
+const line = { vo: "Here is the big idea. And we are done.", scene };
+const lines = [sample.lines[0], line];
+
+/** @param {string} name @param {any} s */
+function write(name, s) {
+  const file = join(dir, `${name}.json`);
+  writeFileSync(file, JSON.stringify(s));
+  return spec.loadSpec(file);
+}
+/** @param {Record<string, unknown>} patch */
+const bad = (patch) => ({ ...sample, lines: [sample.lines[0], { vo: line.vo, scene: { ...scene, ...patch } }] });
+
+test("cues land on their words", () => {
+  const { spec: s } = write("tl", { ...sample, lines });
+  const est = timeline.estimateWords(s);
+  const tl = timeline.buildTimeline(s, est.words, est.seconds);
+  assert.deepEqual(tl.warnings, []);
+  const idea = est.words.find((/** @type {{ text: string }} */ w) => w.text === "idea.");
+  assert.ok(idea);
+  assert.equal(tl.scenes[1]?.cues["big"], timeline.LEAD + idea.start);
+});
+
+test("writeScenes emits the fragment full-bleed with scoped css, expanded icons and no brand row", async () => {
+  const out = join(dir, "scenes");
+  const html = readFileSync(await scenes.writeScenes(write("scenes", { ...sample, lines }), out, engine), "utf8");
+  const sec = html.split("<section").slice(1)[1] ?? "";
+  assert.match(sec, /<div class="free free-2">[\s\S]*data-cue="big"/);
+  assert.match(sec, /<svg/);
+  assert.doesNotMatch(sec, /\{\{icon/);
+  assert.doesNotMatch(sec, /class="brand"/);
+  assert.match(html, /\.free-2\{[^}]*\.wrap\{/);
+});
+
+test("the deck gets the header and the points", async () => {
+  const out = join(dir, "html.pptx");
+  await deck.writeDeck(write("deck", { ...sample, lines }), out);
+  const zip = await JSZip.loadAsync(readFileSync(out));
+  const xml = (await zip.file("ppt/slides/slide2.xml")?.async("string")) ?? "";
+  assert.match(xml, /HAND DRAWN/);
+  assert.match(xml, /First point/);
+  assert.match(xml, /Second point/);
+});
+
+for (const [name, patch, msg] of /** @type {[string, Record<string, unknown>, RegExp][]} */ ([
+  ["a script", { html: "<script>1</script>" }, /html/],
+  ["an inline handler", { html: `<p onclick="x()" data-fx="up" data-cue="big">a</p>` }, /html/],
+  ["a remote url", { html: `<img src="https://x.test/a.png">` }, /html/],
+  ["a data-cue with no cues entry", { html: `<p data-fx="up" data-cue="nope">a</p>` }, /nope/],
+  ["a css transition", { css: ".a{transition:all 1s}" }, /css/],
+  ["css keyframes", { css: "@keyframes k{from{top:0}}" }, /css/],
+  ["a remote css url", { css: ".a{background:url(https://x.test/a.png)}" }, /css/],
+  ["an empty html", { html: " " }, /html/],
+])) {
+  test(`refuses ${name}`, () => assert.throws(() => write(`bad-${name}`, bad(patch)), msg));
+}
+
+test("the fixed kinds' css is nested, so class names in an html beat never pick it up", async (t) => {
+  const { launchBrowser } = await import("./helpers/browser.mjs");
+  let browser;
+  try { browser = await launchBrowser(); } catch (e) { return t.skip(`Chromium can't launch: ${String(e).split("\n")[0]}`); }
+  try {
+    const card = sample.lines.find((/** @type {any} */ l) => l.scene.kind === "card");
+    // Every class the templates style, used bare in an html beat.
+    const clash = { ...scene, html: `<div class="tag" id="t">x</div><div class="card" id="c">y</div><h2 id="h">z</h2>`, css: "", cues: {} };
+    const out = join(dir, "scope");
+    const file = await scenes.writeScenes(write("scope", { ...sample, lines: [sample.lines[0], card, { vo: line.vo, scene: clash }] }), out, engine);
+    const page = await browser.newPage();
+    await page.goto(`file://${file}`);
+    const css = await page.evaluate(() => {
+      /** @param {string} sel */
+      const st = (sel) => getComputedStyle(/** @type {Element} */ (document.querySelector(sel)));
+      return { freeTag: st("#t").backgroundColor, freeCard: st("#c").borderTopWidth, freeH2: st("h2#h").margin, tplTag: st("section:nth-of-type(2) .tag").backgroundColor };
+    });
+    assert.equal(css.freeTag, "rgba(0, 0, 0, 0)", "html beat's .tag took the template pill fill");
+    assert.equal(css.freeCard, "0px", "html beat's .card took the template border");
+    assert.equal(css.freeH2, "0px");
+    assert.notEqual(css.tplTag, "rgba(0, 0, 0, 0)", "the card beat lost its own .tag style");
+  } finally { await browser.close(); }
+});

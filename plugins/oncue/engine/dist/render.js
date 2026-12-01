@@ -11,7 +11,7 @@
  *   data-fx="up|pop|left|right|fade|drawY|drawX|type"
  *   data-dur="0.5"                         entrance length in seconds
  *   data-spot                              glow for ~1.4s after entering, then settle
- *   .content / .center                     the box a scene's content must fit (the fit guard shrinks it otherwise)
+ *   .content / .center / .free                     the box a scene's content must fit (the fit guard shrinks it otherwise)
  */
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
 const easeOut = (x) => 1 - Math.pow(1 - x, 3);
@@ -150,7 +150,7 @@ function extent(el) {
  */
 function fit() {
     return Array.from(document.querySelectorAll("section.scene"), (sc, i) => {
-        const box = sc.querySelector(".content, .center");
+        const box = sc.querySelector(".content, .center, .free");
         if (!box)
             return { scene: i + 1, scale: 1, fits: true };
         const b = box.getBoundingClientRect();
