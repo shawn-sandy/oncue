@@ -1,6 +1,6 @@
 ---
 name: explainer-video
-description: OnCue end to end. Make a short explainer, vertical 9:16 or widescreen landscape 16:9, from a topic to a storyboard, an ElevenLabs voiceover, a native PowerPoint deck and a word-synced animated MP4 for YouTube Shorts, Reels, TikTok or a YouTube video. Use when the user asks to make an explainer video, a product short, a wide screen or 16:9 YouTube video, a presentation they can turn into a video, or "a video like the Gleaner one", or names this plugin.
+description: OnCue end to end. Make a short explainer, vertical 9:16 or widescreen landscape 16:9, from a topic to a storyboard, an ElevenLabs voiceover, a native PowerPoint deck and a word-synced animated MP4 for YouTube Shorts, Reels, TikTok or a YouTube video. Use when the user asks to make an explainer video, a product short, a wide screen or 16:9 YouTube video, a presentation they can turn into a video, or names this plugin.
 compatibility: 'Text planning can use supplied sources alone. Rendering needs Node.js 22+ and the bundled engine; stills/video need Playwright Chromium, video needs ffmpeg, audio timing needs ffprobe. Use ElevenLabs creative tools or supplied audio with matching timestamps.'
 argument-hint: '[topic, product, or path to short.json]'
 ---

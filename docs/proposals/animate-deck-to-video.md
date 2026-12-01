@@ -65,7 +65,7 @@ What can be read from it:
 
 What is not there: any rendered frame, and any time for a click. A click step waits for the presenter, so when a build happens is the narration's decision, which is the part OnCue is good at.
 
-Evidence and its limit. The fixture deck from `make-deck.mjs` and the one real deck on this machine (`prompt-triage-promo-deck.pptx`, 13 slides, PowerPoint 16) contain no `<p:timing>` or `<p:transition>` at all (experiments 1 and 2). So the test deck here was built with pptxgenjs and the XML above was written by hand to the schema: three transitions, five click steps, shape targets, paragraph targets and one `afterEffect` with a 750 ms delay. LibreOffice read all of it into its own model (`ooo-entrance-appear`, `ooo-entrance-fade-in`, `ooo-entrance-wipe`, five `on-click`, one `after-previous` beginning at `0.75s`), which shows the XML is well-formed and means what it should (experiment 3). It is not a file PowerPoint itself wrote. A real deck with builds is still needed before step 2 is built; see Resolved decisions.
+Evidence and its limit. The fixture deck from `make-deck.mjs` and the one real deck on this machine (a 13-slide promo deck saved by PowerPoint 16) contain no `<p:timing>` or `<p:transition>` at all (experiments 1 and 2). So the test deck here was built with pptxgenjs and the XML above was written by hand to the schema: three transitions, five click steps, shape targets, paragraph targets and one `afterEffect` with a 750 ms delay. LibreOffice read all of it into its own model (`ooo-entrance-appear`, `ooo-entrance-fade-in`, `ooo-entrance-wipe`, five `on-click`, one `after-previous` beginning at `0.75s`), which shows the XML is well-formed and means what it should (experiment 3). It is not a file PowerPoint itself wrote. A real deck with builds is still needed before step 2 is built; see Resolved decisions.
 
 ## What can be rendered faithfully
 
@@ -178,7 +178,7 @@ Scripts are in the shared notes folder under `animate-deck-experiments/`. All ra
 
 **1. Fixture deck.** `node test/helpers/make-deck.mjs fixture.pptx`, then counted `<p:timing>` and `<p:transition>` in each of its four slide parts: none in any.
 
-**2. Real deck.** Counted `<p:timing>`, `<p:transition>`, `<p:bldP>` and `<p:cTn>` in each of the 13 slide parts of `prompt-triage-promo-deck.pptx`, read in place with `unzip -p`: none in any.
+**2. Real deck.** Counted `<p:timing>`, `<p:transition>`, `<p:bldP>` and `<p:cTn>` in each of the 13 slide parts of that promo deck, read in place with `unzip -p`: none in any.
 
 **3. Animated test deck and what LibreOffice read from it.** `make-animated.mjs` wrote three slides with injected XML:
 

@@ -128,7 +128,7 @@ Each stage is its own skill, so you can stop after any of them or start from an 
 3. **Deck.** The engine writes real PowerPoint text and shapes in your brand colours, on a 9:16 or 16:9 slide by the spec's orientation.
 4. **Video.** Each scene is an HTML page stepped frame by frame in headless Chromium at the spec's size; a scene too big for its frame is shrunk to fit, with a warning, with entrances on cue words, a typing effect, spotlight glows, drawn lines, scene transitions and a progress bar. ffmpeg encodes the frames and lays in the voice.
 
-The worked example is Gleaner's own Short: [examples/gleaner/short.json](plugins/oncue/engine/examples/gleaner/short.json), with its voiceover and transcript beside it.
+The worked example is a generic sample Short about OnCue itself: [examples/sample/short.json](plugins/oncue/engine/examples/sample/short.json). It uses every scene kind except `image` and the default look, and ships without a voiceover, so its stills and video are timed from the script.
 
 ## Troubleshooting
 
@@ -160,7 +160,7 @@ node dist/cli.js video  short.json --words words.json --audio voiceover.mp3 --ou
 
 Without `--words` and `--audio`, timing is estimated from the script and the video is a silent preview. Outputs go to `build/` beside `short.json`; `deck` and `video` take `--out` to write elsewhere. `stills` and `video` also write `build/fit.json`, each scene's `scale` (1 unless the fit guard shrank it) and whether it `fits`.
 
-To try it on the bundled Gleaner Short, run `npm install` in the engine folder, then `npm run example:check`, `example:deck`, `example:stills` or `example:video`. The results land in `examples/gleaner/build/`. `npm install` leaves out Playwright, an optional peer dependency, so run `npm install --no-save --save-dev playwright && npx playwright install chromium` before `example:stills` or `example:video`. Those flags install it on npm 12 too without editing the shipped `package.json`. Any later `npm install` removes it again, so repeat the command after one. Both examples also need ffprobe, because they time the frames to the bundled voiceover, and `example:video` needs ffmpeg as well.
+To try it on the bundled sample Short, run `npm install` in the engine folder, then `npm run example:check`, `example:deck`, `example:stills` or `example:video`. The results land in `examples/sample/build/`. `npm install` leaves out Playwright, an optional peer dependency, so run `npm install --no-save --save-dev playwright && npx playwright install chromium` before `example:stills` or `example:video`. Those flags install it on npm 12 too without editing the shipped `package.json`. Any later `npm install` removes it again, so repeat the command after one. `example:video` also needs ffmpeg, and writes a silent preview because the sample has no voiceover.
 
 To work on the engine, run `npm install` and then `npm run build` in its folder. Sources are strict TypeScript in `src/`; the compiled `dist/` is committed so the skills run without a build step.
 

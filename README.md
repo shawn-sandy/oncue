@@ -165,7 +165,7 @@ Each stage is its own skill, so you can stop after any of them or start from an 
 3. **Deck.** The engine writes real PowerPoint text and shapes in your brand colours, on a 9:16 or 16:9 slide by the spec's orientation.
 4. **Video.** Each scene is an HTML page stepped frame by frame in headless Chromium at the spec's size; a scene too big for its frame is shrunk to fit, with a warning, with entrances on cue words, a typing effect, spotlight glows, drawn lines, scene transitions and a progress bar. ffmpeg encodes the frames and lays in the voice.
 
-The worked example is Gleaner's own Short: [examples/gleaner/short.json](plugins/oncue/engine/examples/gleaner/short.json), with its voiceover and transcript beside it.
+The worked example is a generic sample Short about OnCue itself: [examples/sample/short.json](plugins/oncue/engine/examples/sample/short.json). It uses every scene kind except `image` and the default look, and ships without a voiceover, so its stills and video are timed from the script.
 
 ## Troubleshooting
 
@@ -198,7 +198,7 @@ node dist/cli.js video  short.json --words words.json --audio voiceover.mp3 --ou
 
 Without `--words` and `--audio`, timing is estimated from the script and the video is a silent preview. Outputs go to `build/` beside `short.json`; `deck` and `video` take `--out` to write elsewhere. `stills` and `video` also write `build/fit.json`, each scene's `scale` (1 unless the fit guard shrank it) and whether it `fits`.
 
-To try it on the bundled Gleaner Short, run `npm install` in the engine folder, then `npm run example:check`, `example:deck`, `example:stills` or `example:video`. The results land in `examples/gleaner/build/`. `npm install` leaves out Playwright, an optional peer dependency, so run `npm install --no-save --save-dev playwright && npx playwright install chromium` before `example:stills` or `example:video`. Those flags install it on npm 12 too without editing the shipped `package.json`. Any later `npm install` removes it again, so repeat the command after one. Both examples also need ffprobe, because they time the frames to the bundled voiceover, and `example:video` needs ffmpeg as well.
+To try it on the bundled sample Short, run `npm install` in the engine folder, then `npm run example:check`, `example:deck`, `example:stills` or `example:video`. The results land in `examples/sample/build/`. `npm install` leaves out Playwright, an optional peer dependency, so run `npm install --no-save --save-dev playwright && npx playwright install chromium` before `example:stills` or `example:video`. Those flags install it on npm 12 too without editing the shipped `package.json`. Any later `npm install` removes it again, so repeat the command after one. `example:video` also needs ffmpeg, and writes a silent preview because the sample has no voiceover.
 
 To use an already installed Chromium, set `ONCUE_CHROMIUM_PATH` to its verified absolute executable path for the session. This applies to stills, video and the visuals skill’s diagram recipe. Playwright must still be installed, and the executable must be compatible with it. An unset or empty value keeps Playwright’s default; an invalid path fails instead of silently falling back. `PLAYWRIGHT_BROWSERS_PATH` selects a cache directory and is not an executable override.
 
@@ -228,6 +228,13 @@ Import `short.json`, select a scene, and edit its existing fields, brand colors,
 The editor previews supported layouts approximately. It does not support arbitrary positioning, custom HTML scenes, or importing freeform designs. Run the engine's `check` and render stills from the exported spec before approving the design. The local editor is browser-tested. A private Sites deployment succeeded, but hosted sign-in and import/edit/export testing remain incomplete.
 
 ## Changelog
+
+### 2.0.0 (2026-11-30)
+
+- New default look in the engine: a spec that leaves a `theme` key out now gets soft corners, a flat ground with no glow, 1px hairline borders and semibold headings (`radius: "soft"`, `background: "flat"`, `stroke: "hairline"`, `weight: "semibold"`). It used to get round corners, three blurred background lights, 2px borders and weight 800. This changes the video and the deck of every spec without those keys. To keep the old look, set `"theme": { "radius": "round", "background": "glow", "stroke": "bold", "weight": "heavy" }`.
+- The bundled Gleaner example is gone. `engine/examples/sample/` holds a generic Short about OnCue itself, in the Astro light palette with Inter, using every scene kind except `image`. It ships without a voiceover, so `example:stills` and `example:video` time the frames from the script, and `example:video` writes a silent preview.
+- `chat` scenes no longer draw the highlight-coloured thread line and tick marks beside the bubbles in the video; the bubbles take the full width. The deck never drew them.
+- Tests and eval fixtures use the sample. Tests that need a recorded take generate a tone and estimated word timings instead of reading the old voiceover.
 
 ### 1.14.0 (2026-11-30)
 

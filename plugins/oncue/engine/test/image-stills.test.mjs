@@ -14,8 +14,8 @@ import sharp from "sharp";
 import { launchBrowser } from "./helpers/browser.mjs";
 
 const engine = fileURLToPath(new URL("..", import.meta.url));
-const example = new URL("../examples/gleaner/", import.meta.url);
-const gleaner = JSON.parse(readFileSync(new URL("short.json", example), "utf8"));
+const example = new URL("../examples/sample/", import.meta.url);
+const sample = JSON.parse(readFileSync(new URL("short.json", example), "utf8"));
 const dir = mkdtempSync(join(tmpdir(), "oncue-image-stills-"));
 after(() => rmSync(dir, { recursive: true, force: true }));
 
@@ -49,9 +49,9 @@ async function stills(name, w, h, title, { vo = "Here is the picture of a saved 
   copyFileSync(new URL("logo.png", example), join(folder, "logo.png"));
   await sharp({ create: { width: 3000, height: 2000, channels: 3, background: "#336699" } }).jpeg({ quality: 95 }).toFile(join(folder, "photo.jpg"));
   writeFileSync(join(folder, "short.json"), JSON.stringify({
-    ...gleaner,
+    ...sample,
     format: { width: w, height: h },
-    lines: [gleaner.lines[0], { vo, scene: { kind: "image", kicker: "Saved", title, src: "photo.jpg", alt: "A blue test card", imageCue: { word }, caption: "Solid test colour" } }, ...next],
+    lines: [sample.lines[0], { vo, scene: { kind: "image", kicker: "Saved", title, src: "photo.jpg", alt: "A blue test card", imageCue: { word }, caption: "Solid test colour" } }, ...next],
   }));
   const run = spawnSync(process.execPath, ["dist/cli.js", "stills", join(folder, "short.json")], { cwd: engine, encoding: "utf8" });
   assert.equal(run.status, 0, run.stderr);
@@ -80,7 +80,7 @@ test("a picture cued late in its line shows in the default still, and --at still
   const { folder, run } = await stills("late", 1080, 1920, "A {real} picture", {
     vo: "Three of these arrive early, and the last waits patiently for the very closing word.",
     word: "closing",
-    next: [gleaner.lines[1]],
+    next: [sample.lines[1]],
   });
   const still = run.stdout.trim().split("\n")[1];
   assert.ok(still, run.stdout);

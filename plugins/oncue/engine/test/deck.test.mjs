@@ -9,8 +9,8 @@ import JSZip from "jszip";
 import deck from "../dist/deck.js";
 import spec from "../dist/spec.js";
 
-const example = new URL("../examples/gleaner/", import.meta.url);
-const gleaner = JSON.parse(readFileSync(new URL("short.json", example), "utf8"));
+const example = new URL("../examples/sample/", import.meta.url);
+const sample = JSON.parse(readFileSync(new URL("short.json", example), "utf8"));
 const dir = mkdtempSync(join(tmpdir(), "oncue-deck-"));
 copyFileSync(new URL("logo.png", example), join(dir, "logo.png"));
 after(() => rmSync(dir, { recursive: true, force: true }));
@@ -57,26 +57,26 @@ const sizes = [
 
 for (const [w, h, sw, sh] of sizes) {
   test(`${w}×${h} spec writes a ${sw}×${sh} in deck with every shape on its slide`, async () => {
-    const d = await writeAndMeasure(`gleaner-${w}x${h}`, { ...gleaner, format: { width: w, height: h } });
+    const d = await writeAndMeasure(`sample-${w}x${h}`, { ...sample, format: { width: w, height: h } });
     assert.deepEqual(d.size, [Math.round(sw * EMU), Math.round(sh * EMU)]);
-    assert.equal(d.slides, gleaner.lines.length);
+    assert.equal(d.slides, sample.lines.length);
     assert.deepEqual(d.outside, []);
   });
 }
 
 // Four steps plus a result leave less than a step's height between steps, where the connector line
 // used to get a negative height.
-const stepsLine = gleaner.lines.find((/** @type {any} */ l) => l.scene.kind === "steps");
+const stepsLine = sample.lines.find((/** @type {any} */ l) => l.scene.kind === "steps");
 const fourSteps = { ...stepsLine, scene: { ...stepsLine.scene, steps: [...stepsLine.scene.steps, { title: "Share", desc: "Send the clip to a teammate" }] } };
 for (const [w, h] of [[1080, 1920], [1920, 1080]]) {
   test(`${w}×${h}: a steps scene with four steps and a result keeps every shape valid`, async () => {
-    const d = await writeAndMeasure(`steps-${w}x${h}`, { ...gleaner, format: { width: w, height: h }, lines: [fourSteps] });
+    const d = await writeAndMeasure(`steps-${w}x${h}`, { ...sample, format: { width: w, height: h }, lines: [fourSteps] });
     assert.deepEqual(d.outside, []);
   });
 }
 
 // Far past the documented counts, rows used to get negative heights and moments ran off the slide.
-const of = (/** @type {string} */ kind) => gleaner.lines.find((/** @type {any} */ l) => l.scene.kind === kind);
+const of = (/** @type {string} */ kind) => sample.lines.find((/** @type {any} */ l) => l.scene.kind === kind);
 const times = (/** @type {any[]} */ a, /** @type {number} */ n) => Array.from({ length: n }, (_, i) => ({ ...a[i % a.length], cue: undefined }));
 const crowded = [
   { ...of("list"), scene: { ...of("list").scene, items: times(of("list").scene.items, 25) } },
@@ -86,7 +86,7 @@ const crowded = [
 ];
 for (const [w, h] of [[1080, 1920], [1920, 1080]]) {
   test(`${w}×${h}: crowded list, chat, grid and media scenes keep every shape valid and on the slide`, async () => {
-    const d = await writeAndMeasure(`crowded-${w}x${h}`, { ...gleaner, format: { width: w, height: h }, lines: crowded });
+    const d = await writeAndMeasure(`crowded-${w}x${h}`, { ...sample, format: { width: w, height: h }, lines: crowded });
     assert.deepEqual(d.outside, []);
   });
 }
@@ -96,7 +96,7 @@ for (const [w, h] of [[1080, 1920], [1920, 1080]]) {
 for (const [w, h] of [[1080, 1920], [1920, 1080]]) {
   for (const theme of [{ type: "large", density: "airy" }, { type: "small", density: "compact", radius: "sharp" }]) {
     test(`${w}×${h} under ${JSON.stringify(theme)}: every shape stays valid and on the slide`, async () => {
-      const d = await writeAndMeasure(`theme-${theme.type}-${w}x${h}`, { ...gleaner, format: { width: w, height: h }, theme, lines: [...gleaner.lines, ...crowded, fourSteps] });
+      const d = await writeAndMeasure(`theme-${theme.type}-${w}x${h}`, { ...sample, format: { width: w, height: h }, theme, lines: [...sample.lines, ...crowded, fourSteps] });
       assert.deepEqual(d.outside, []);
     });
   }

@@ -8,15 +8,15 @@ import { spawnSync } from "node:child_process";
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { appendFileSync, copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { COLOURS, makeProject, run } from "./helpers/make-deck.mjs";
 
-const { buildSlideTimeline, readWords, LEAD, TAIL } = createRequire(import.meta.url)("../dist/timeline.js");
-const example = (/** @type {string} */ f) => fileURLToPath(new URL(`../examples/gleaner/${f}`, import.meta.url));
+const { buildSlideTimeline, estimateWords, readWords, LEAD, TAIL } = createRequire(import.meta.url)("../dist/timeline.js");
+const example = (/** @type {string} */ f) => fileURLToPath(new URL(`../examples/sample/${f}`, import.meta.url));
 const tmp = mkdtempSync(join(tmpdir(), "oncue-deck-video-"));
 after(() => rmSync(tmp, { recursive: true, force: true }));
 
@@ -46,25 +46,28 @@ const approve = (/** @type {string} */ out) => writeFileSync(join(out, "narratio
 /** @param {string} out */
 const manifest = (out) => JSON.parse(readFileSync(join(out, "source-manifest.json"), "utf8"));
 
-test("a deck with notes and the Gleaner voiceover becomes a 1920×1080 MP4 with each slide on its words, source untouched", { skip }, async () => {
+test("a deck with notes and a voiceover of the sample becomes a 1920×1080 MP4 with each slide on its words, source untouched", { skip }, async () => {
   const vo = JSON.parse(readFileSync(example("short.json"), "utf8")).lines.map((/** @type {{ vo: string }} */ l) => l.vo);
-  const { deck, out } = await makeProject(join(tmp, "gleaner"), vo.map((/** @type {string} */ notes, /** @type {number} */ i) => ({ text: `Slide ${i + 1}`, notes })));
+  const { deck, out } = await makeProject(join(tmp, "sample"), vo.map((/** @type {string} */ notes, /** @type {number} */ i) => ({ text: `Slide ${i + 1}`, notes })));
   const before = fingerprint(deck);
   approve(out);
   const script = run("narration", out, "--approved");
   assert.equal(script.status, 0, script.stderr);
-  copyFileSync(example("voiceover.mp3"), join(out, "voiceover-01.mp3"));
-  copyFileSync(example("words.json"), join(out, "words-01.json"));
+  // The sample ships no recording: a tone as long as the script, with its words timed the way a silent preview times them.
+  const est = estimateWords({ lines: vo.map((/** @type {string} */ v) => ({ vo: v })) });
+  const tone = spawnSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", `sine=frequency=440:duration=${est.seconds.toFixed(3)}`, join(out, "voiceover-01.mp3")]);
+  assert.equal(tone.status, 0, String(tone.stderr));
+  writeFileSync(join(out, "words-01.json"), JSON.stringify({ words: est.words.map((/** @type {any} */ w) => ({ ...w, type: "word" })) }));
 
   const res = run("assemble", out);
   assert.equal(res.status, 0, res.stderr);
   const mp4 = join(out, "deck.mp4");
   const [video, audio] = streams(mp4).sort((/** @type {any} */ a) => (a.codec_type === "video" ? -1 : 1));
   assert.deepEqual([video.codec_name, video.width, video.height, video.r_frame_rate, audio.codec_name], ["h264", 1920, 1080, "30/1", "aac"]);
-  const audioSeconds = seconds(example("voiceover.mp3"));
+  const audioSeconds = seconds(join(out, "voiceover-01.mp3"));
   assert.ok(Math.abs(seconds(mp4) - (audioSeconds + LEAD + TAIL)) < 0.1, `${seconds(mp4)}s vs ${audioSeconds} + ${LEAD} + ${TAIL}`);
 
-  const spans = buildSlideTimeline(vo.map((/** @type {string} */ v, /** @type {number} */ i) => ({ n: i + 1, vo: v })), readWords(example("words.json")), audioSeconds);
+  const spans = buildSlideTimeline(vo.map((/** @type {string} */ v, /** @type {number} */ i) => ({ n: i + 1, vo: v })), readWords(join(out, "words-01.json")), audioSeconds);
   for (const s of spans) showsSlide(mp4, LEAD + (s.start + s.end) / 2, s.n);
   showsSlide(mp4, 0.05, 1);
   showsSlide(mp4, LEAD + spans[1].start + 0.35, 2);

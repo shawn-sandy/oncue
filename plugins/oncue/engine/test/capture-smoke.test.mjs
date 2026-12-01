@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 
 const engine = fileURLToPath(new URL("..", import.meta.url));
-const example = new URL("../examples/gleaner/", import.meta.url);
+const example = new URL("../examples/sample/", import.meta.url);
 const dir = mkdtempSync(join(tmpdir(), "oncue-browser-smoke-"));
 after(() => rmSync(dir, { recursive: true, force: true }));
 let browserPath = "";

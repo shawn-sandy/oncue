@@ -18,20 +18,20 @@ import timeline from "../dist/timeline.js";
 import { launchBrowser } from "./helpers/browser.mjs";
 
 const engine = fileURLToPath(new URL("..", import.meta.url));
-const example = new URL("../examples/gleaner/", import.meta.url);
-const gleaner = JSON.parse(readFileSync(new URL("short.json", example), "utf8"));
+const example = new URL("../examples/sample/", import.meta.url);
+const sample = JSON.parse(readFileSync(new URL("short.json", example), "utf8"));
 const dir = mkdtempSync(join(tmpdir(), "oncue-backdrop-"));
 after(() => rmSync(dir, { recursive: true, force: true }));
 const FILES = ["three.module.js", "three.core.js", "beat.mjs", "backdrop.mjs"];
 
 let n = 0;
-/** Writes a spec with the Gleaner logo into its own folder and returns the short.json path. @param {unknown} theme */
+/** Writes a spec with the sample logo into its own folder and returns the short.json path. @param {unknown} theme */
 function write(theme) {
   const folder = join(dir, `spec-${n++}`);
   mkdirSync(folder);
   copyFileSync(new URL("logo.png", example), join(folder, "logo.png"));
   const file = join(folder, "short.json");
-  writeFileSync(file, JSON.stringify(theme === undefined ? gleaner : { ...gleaner, theme }));
+  writeFileSync(file, JSON.stringify(theme === undefined ? sample : { ...sample, theme }));
   return file;
 }
 /** Writes the scenes page for a theme and returns its folder. @param {unknown} theme */
@@ -116,8 +116,8 @@ const sha = (/** @type {Buffer} */ b) => createHash("sha1").update(b).digest("he
 
 test("space draws a deterministic layer that differs from none just after a cue", (t) => {
   if (unavailable) { t.skip(unavailable); return; }
-  const est = timeline.estimateWords(gleaner);
-  const tl = timeline.buildTimeline(gleaner, est.words, est.seconds);
+  const est = timeline.estimateWords(sample);
+  const tl = timeline.buildTimeline(sample, est.words, est.seconds);
   const at = (tl.scenes[1]?.cues["item1"] ?? 0) + 0.1;
   const space = write({ backdrop: "space" }), none = write(undefined);
   const a = still(space, at), b = still(space, at);

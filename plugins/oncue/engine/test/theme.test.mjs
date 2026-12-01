@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * Theme tokens: loadSpec checks `theme` and `brand.deckFonts.mono`, `check` warns on low-contrast colour pairs,
- * and both renderers follow each token. A spec without a theme renders as before.
+ * and both renderers follow each token. A spec without a theme renders the DEFAULTS look.
  */
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
@@ -16,8 +16,8 @@ import scenes from "../dist/scenes.js";
 import spec from "../dist/spec.js";
 
 const engine = fileURLToPath(new URL("..", import.meta.url));
-const example = new URL("../examples/gleaner/", import.meta.url);
-const gleaner = JSON.parse(readFileSync(new URL("short.json", example), "utf8"));
+const example = new URL("../examples/sample/", import.meta.url);
+const sample = JSON.parse(readFileSync(new URL("short.json", example), "utf8"));
 const dir = mkdtempSync(join(tmpdir(), "oncue-theme-"));
 copyFileSync(new URL("logo.png", example), join(dir, "logo.png"));
 after(() => rmSync(dir, { recursive: true, force: true }));
@@ -31,18 +31,19 @@ const VALUES = {
   stroke: ["bold", "hairline"],
   weight: ["heavy", "semibold"],
 };
-const DEFAULTS = { radius: "round", type: "regular", density: "regular", background: "glow", header: "brand", stroke: "bold", weight: "heavy" };
-const CONTENT_SCENES = gleaner.lines.filter((/** @type {any} */ l) => l.scene.kind !== "hook" && l.scene.kind !== "cta").length;
+// The look of a spec with no theme: flat, hairline, soft corners and semibold headings.
+const DEFAULTS = { radius: "soft", type: "regular", density: "regular", background: "flat", header: "brand", stroke: "hairline", weight: "semibold" };
+const CONTENT_SCENES = sample.lines.filter((/** @type {any} */ l) => l.scene.kind !== "hook" && l.scene.kind !== "cta").length;
 
 let n = 0;
-/** Writes a spec beside the Gleaner logo and returns its path. @param {Record<string, any>} short */
+/** Writes a spec beside OnCue logo and returns its path. @param {Record<string, any>} short */
 function write(short) {
   const file = join(dir, `short-${n++}.json`);
   writeFileSync(file, JSON.stringify(short));
   return file;
 }
-/** The Gleaner spec with a theme (and optional brand overrides). @param {unknown} theme @param {Record<string, any>} [brand] */
-const themed = (theme, brand = {}) => ({ ...gleaner, theme, brand: { ...gleaner.brand, ...brand } });
+/** The sample spec with a theme (and optional brand overrides). @param {unknown} theme @param {Record<string, any>} [brand] */
+const themed = (theme, brand = {}) => ({ ...sample, theme, brand: { ...sample.brand, ...brand } });
 
 /** Writes the scenes page for a spec and returns its HTML. @param {Record<string, any>} short */
 async function page(short) {
@@ -63,8 +64,8 @@ async function slides(short) {
     .sort((a, b) => Number(/\d+/.exec(a)?.[0]) - Number(/\d+/.exec(b)?.[0]));
   return Promise.all(names.map(async (f) => (await zip.file(f)?.async("string")) ?? ""));
 }
-const LIST = gleaner.lines.findIndex((/** @type {any} */ l) => l.scene.kind === "list");
-const CHAT = gleaner.lines.findIndex((/** @type {any} */ l) => l.scene.kind === "chat");
+const LIST = sample.lines.findIndex((/** @type {any} */ l) => l.scene.kind === "list");
+const CHAT = sample.lines.findIndex((/** @type {any} */ l) => l.scene.kind === "chat");
 /** Corner `adj` values of every rounded rectangle on a slide. @param {string} xml */
 const corners = (xml) => [...xml.matchAll(/prst="roundRect">\s*<a:avLst>\s*<a:gd name="adj" fmla="val (\d+)"/g)].map((m) => Number(m[1]));
 /** Point size (in hundredths) of the run holding `text`. @param {string} xml @param {string} text */
@@ -88,7 +89,7 @@ test("rejects an unknown theme key, naming it", () => {
 // JSON.parse keeps "__proto__" as an own key, and both names exist on every object's prototype.
 for (const key of ["toString", "__proto__"]) {
   test(`rejects theme key ${key}, naming it`, () => {
-    const file = write(gleaner);
+    const file = write(sample);
     writeFileSync(file, readFileSync(file, "utf8").replace(/^\{/, `{"theme":{"${key}":"round"},`));
     assert.throws(() => spec.loadSpec(file), new RegExp(`short\\.json theme\\.${key}\\b`));
   });
@@ -102,13 +103,13 @@ for (const bad of ["round", [], null, 3]) {
 
 test("accepts every theme value, and no theme", () => {
   for (const [key, values] of Object.entries(VALUES)) for (const v of values) assert.equal(spec.loadSpec(write(themed({ [key]: v }))).spec.theme?.[key], v);
-  assert.equal(spec.loadSpec(write(gleaner)).spec.theme, undefined);
+  assert.equal(spec.loadSpec(write(sample)).spec.theme, undefined);
 });
 
 test("brand.deckFonts.mono is optional but must be a font name when given", () => {
-  assert.throws(() => spec.loadSpec(write(themed(undefined, { deckFonts: { ...gleaner.brand.deckFonts, mono: "" } }))), /brand\.deckFonts\.mono/);
-  assert.throws(() => spec.loadSpec(write(themed(undefined, { deckFonts: { ...gleaner.brand.deckFonts, mono: 5 } }))), /brand\.deckFonts\.mono/);
-  assert.equal(spec.loadSpec(write(themed(undefined, { deckFonts: { ...gleaner.brand.deckFonts, mono: "Menlo" } }))).spec.brand.deckFonts.mono, "Menlo");
+  assert.throws(() => spec.loadSpec(write(themed(undefined, { deckFonts: { ...sample.brand.deckFonts, mono: "" } }))), /brand\.deckFonts\.mono/);
+  assert.throws(() => spec.loadSpec(write(themed(undefined, { deckFonts: { ...sample.brand.deckFonts, mono: 5 } }))), /brand\.deckFonts\.mono/);
+  assert.equal(spec.loadSpec(write(themed(undefined, { deckFonts: { ...sample.brand.deckFonts, mono: "Menlo" } }))).spec.brand.deckFonts.mono, "Menlo");
 });
 
 // Contrast
@@ -120,12 +121,12 @@ test("contrast follows the WCAG formula", () => {
   assert.equal(spec.contrast("#336699", "#336699"), 1);
 });
 
-test("the Gleaner palette has no low-contrast pair", () => {
-  assert.deepEqual(spec.contrastWarnings(gleaner.brand.colors), []);
+test("the sample palette has no low-contrast pair", () => {
+  assert.deepEqual(spec.contrastWarnings(sample.brand.colors), []);
 });
 
 test("a drawn pair under 4.5:1 warns naming both keys", () => {
-  const c = gleaner.brand.colors;
+  const c = sample.brand.colors;
   // muted as dark as card is also too dark on ground; only pairs drawing muted may warn.
   const warnings = spec.contrastWarnings({ ...c, muted: c.card });
   assert.ok(warnings.every((w) => /colors\.muted\b/.test(w)), warnings.join("\n"));
@@ -138,19 +139,19 @@ test("a drawn pair under 4.5:1 warns naming both keys", () => {
 
 test("a ratio just under 4.5:1 never prints as 4.50:1", () => {
   // #b5502b on #f6f1e7 is 4.498:1: rounding to two places would print a failing pair as passing.
-  const c = { ...gleaner.brand.colors, ground: "#f6f1e7", highlight: "#b5502b" };
+  const c = { ...sample.brand.colors, ground: "#f6f1e7", highlight: "#b5502b" };
   assert.ok(spec.contrast(c.highlight, c.ground) < 4.5);
   const w = spec.contrastWarnings(c).find((x) => /highlight on brand\.colors\.ground\b/.test(x));
   assert.ok(w, "no warning for highlight on ground");
   assert.match(w, / 4\.49:1/);
 });
 
-test("check prints contrast warnings for a weak palette and none for Gleaner", () => {
+test("check prints contrast warnings for a weak palette and none for the sample", () => {
   const run = (/** @type {string} */ file) => spawnSync(process.execPath, ["dist/cli.js", "check", file], { cwd: engine, encoding: "utf8" });
-  const good = run(write(gleaner));
+  const good = run(write(sample));
   assert.equal(good.status, 0, good.stderr);
   assert.doesNotMatch(good.stderr, /warning/);
-  const weak = run(write(themed(undefined, { colors: { ...gleaner.brand.colors, muted: gleaner.brand.colors.card } })));
+  const weak = run(write(themed(undefined, { colors: { ...sample.brand.colors, muted: sample.brand.colors.card } })));
   assert.equal(weak.status, 0, weak.stderr);
   assert.match(weak.stderr, /warning:.*muted\b.*\bcard\b/);
 });
@@ -158,13 +159,13 @@ test("check prints contrast warnings for a weak palette and none for Gleaner", (
 // Scenes page
 
 test("no theme and a theme listing every default write the same scenes page and deck", async () => {
-  assert.equal(await page(themed(DEFAULTS)), await page(gleaner));
-  assert.deepEqual(await slides(themed(DEFAULTS)), await slides(gleaner));
+  assert.equal(await page(themed(DEFAULTS)), await page(sample));
+  assert.deepEqual(await slides(themed(DEFAULTS)), await slides(sample));
 });
 
 test("radius scales card corners and leaves pills round", async () => {
-  assert.equal(prop(await page(gleaner), ".card", "border-radius"), "36px");
-  assert.equal(prop(await page(themed({ radius: "soft" })), ".card", "border-radius"), "19.8px");
+  assert.equal(prop(await page(sample), ".card", "border-radius"), "19.8px");
+  assert.equal(prop(await page(themed({ radius: "round" })), ".card", "border-radius"), "36px");
   const sharp = await page(themed({ radius: "sharp" }));
   assert.equal(prop(sharp, ".card", "border-radius"), "7.2px");
   assert.equal(prop(sharp, ".panel", "border-radius"), "8.8px");
@@ -172,7 +173,7 @@ test("radius scales card corners and leaves pills round", async () => {
 });
 
 test("type scales every font size", async () => {
-  assert.equal(prop(await page(gleaner), "h2", "font-size"), "80px");
+  assert.equal(prop(await page(sample), "h2", "font-size"), "80px");
   const large = await page(themed({ type: "large" }));
   assert.equal(prop(large, "h2", "font-size"), "88px");
   assert.equal(prop(large, ".kicker", "font-size"), "35.2px");
@@ -180,7 +181,7 @@ test("type scales every font size", async () => {
 });
 
 test("density scales gaps and paddings, not the frame margins", async () => {
-  assert.equal(prop(await page(gleaner), ".stack", "gap"), "30px");
+  assert.equal(prop(await page(sample), ".stack", "gap"), "30px");
   const airy = await page(themed({ density: "airy" }));
   assert.equal(prop(airy, ".stack", "gap"), "39px");
   assert.equal(prop(airy, ".content", "left"), "90px");
@@ -189,7 +190,8 @@ test("density scales gaps and paddings, not the frame margins", async () => {
 
 test("background: glow keeps three lights, subtle dims them, flat has none", async () => {
   const count = (/** @type {string} */ html) => (html.match(/class="blob /g) ?? []).length;
-  const glow = await page(gleaner);
+  assert.equal(count(await page(sample)), 0, "no theme is flat");
+  const glow = await page(themed({ background: "glow" }));
   assert.equal(count(glow), 3);
   assert.equal(prop(glow, ".blob", "opacity"), "0.55");
   const subtle = await page(themed({ background: "subtle" }));
@@ -200,12 +202,12 @@ test("background: glow keeps three lights, subtle dims them, flat has none", asy
 
 test("header: brand shows logo and name, logo drops the name, none drops the row", async () => {
   const rows = (/** @type {string} */ html) => [...html.matchAll(/<div class="brand">(.*?)<\/div>/g)].map((m) => m[1] ?? "");
-  const brand = rows(await page(gleaner));
+  const brand = rows(await page(sample));
   assert.equal(brand.length, CONTENT_SCENES);
-  assert.ok(brand.every((r) => r.includes("<img") && r.includes(gleaner.brand.name)));
+  assert.ok(brand.every((r) => r.includes("<img") && r.includes(sample.brand.name)));
   const logo = rows(await page(themed({ header: "logo" })));
   assert.equal(logo.length, CONTENT_SCENES);
-  assert.ok(logo.every((r) => r.includes("<img") && !r.includes(gleaner.brand.name)));
+  assert.ok(logo.every((r) => r.includes("<img") && !r.includes(sample.brand.name)));
   assert.equal(rows(await page(themed({ header: "none" }))).length, 0);
 });
 
@@ -217,49 +219,49 @@ test("objective: sharp, no header and flat change both outputs", async () => {
   assert.doesNotMatch(html, /class="blob /);
   assert.doesNotMatch(html, /class="brand"/);
   assert.equal(prop(html, ".card", "border-radius"), "7.2px");
-  const [base, sharp] = await Promise.all([slides(gleaner), slides(themed(theme))]);
+  const [base, sharp] = await Promise.all([slides(themed({ radius: "round" })), slides(themed(theme))]);
   const was = corners(base[LIST] ?? ""), now = corners(sharp[LIST] ?? "");
   assert.ok(was.length >= 3, `only ${was.length} rounded shapes on the list slide`);
   assert.deepEqual(now.map((v, i) => Math.abs(v - (was[i] ?? 0) / 5) <= 1), was.map(() => true), `${now} vs ${was}`);
-  assert.match(base[LIST] ?? "", /<a:t>Gleaner<\/a:t>/);
-  assert.doesNotMatch(sharp[LIST] ?? "", /<a:t>Gleaner<\/a:t>/);
-  assert.doesNotMatch(sharp[LIST] ?? "", /descr="Gleaner logo"/);
+  assert.match(base[LIST] ?? "", /<a:t>OnCue<\/a:t>/);
+  assert.doesNotMatch(sharp[LIST] ?? "", /<a:t>OnCue<\/a:t>/);
+  assert.doesNotMatch(sharp[LIST] ?? "", /descr="OnCue logo"/);
 });
 
 test("deck: radius leaves the call-to-action pill's corners alone", async () => {
   const last = (/** @type {string[]} */ d) => corners(d[d.length - 1] ?? "");
-  const [base, sharp] = await Promise.all([slides(gleaner), slides(themed({ radius: "sharp" }))]);
+  const [base, sharp] = await Promise.all([slides(sample), slides(themed({ radius: "sharp" }))]);
   assert.ok(last(base).length > 0, "no rounded shapes on the cta slide");
   assert.deepEqual(last(sharp), last(base));
 });
 
 test("deck: header logo keeps the logo and drops the name", async () => {
   const [s] = [(await slides(themed({ header: "logo" })))[LIST] ?? ""];
-  assert.match(s, /descr="Gleaner logo"/);
-  assert.doesNotMatch(s, /<a:t>Gleaner<\/a:t>/);
+  assert.match(s, /descr="OnCue logo"/);
+  assert.doesNotMatch(s, /<a:t>OnCue<\/a:t>/);
 });
 
 test("deck: type scales point sizes", async () => {
-  const [base, large, small] = await Promise.all([slides(gleaner), slides(themed({ type: "large" })), slides(themed({ type: "small" }))]);
+  const [base, large, small] = await Promise.all([slides(sample), slides(themed({ type: "large" })), slides(themed({ type: "small" }))]);
   assert.equal(size(base[LIST] ?? "", "THE PROBLEM"), 1300);
   assert.equal(size(large[LIST] ?? "", "THE PROBLEM"), 1430);
-  assert.equal(size(base[LIST] ?? "", "Saving things"), 3200);
-  assert.equal(size(large[LIST] ?? "", "Saving things"), 3520);
-  assert.equal(size(small[LIST] ?? "", "Saving things"), 2880);
+  assert.equal(size(base[LIST] ?? "", "Making a video"), 3200);
+  assert.equal(size(large[LIST] ?? "", "Making a video"), 3520);
+  assert.equal(size(small[LIST] ?? "", "Making a video"), 2880);
 });
 
 test("deck: density spreads or closes up the list rows", async () => {
   const pitch = (/** @type {string[]} */ deckXml) => { const t = tops(deckXml[LIST] ?? ""); return (t[1] ?? 0) - (t[0] ?? 0); };
-  const [base, airy, compact] = await Promise.all([slides(gleaner), slides(themed({ density: "airy" })), slides(themed({ density: "compact" }))]);
-  assert.equal(pitch(base), Math.round(1.5 * 914400), "Gleaner's list rows sit 1.5 in apart, as before themes");
+  const [base, airy, compact] = await Promise.all([slides(sample), slides(themed({ density: "airy" })), slides(themed({ density: "compact" }))]);
+  assert.equal(pitch(base), Math.round(1.5 * 914400), "the list rows sit 1.5 in apart at regular density");
   assert.ok(pitch(airy) > pitch(base) && pitch(base) > pitch(compact), `${pitch(compact)} < ${pitch(base)} < ${pitch(airy)}`);
 });
 
 test("deck: deckFonts.mono sets the mono runs, Courier New without it", async () => {
-  const menlo = (await slides(themed(undefined, { deckFonts: { ...gleaner.brand.deckFonts, mono: "Menlo" } })))[LIST] ?? "";
+  const menlo = (await slides(themed(undefined, { deckFonts: { ...sample.brand.deckFonts, mono: "Menlo" } })))[LIST] ?? "";
   assert.match(menlo, /typeface="Menlo"/);
   assert.doesNotMatch(menlo, /Courier New/);
-  assert.match((await slides(gleaner))[LIST] ?? "", /typeface="Courier New"/);
+  assert.match((await slides(sample))[LIST] ?? "", /typeface="Courier New"/);
 });
 
 test("deck: font names with XML characters are escaped once, in the slides and the theme", async () => {
@@ -278,9 +280,9 @@ test("deck: font names with XML characters are escaped once, in the slides and t
 
 // stroke and weight
 
-test("stroke: hairline draws 1px borders and a 2px panel rule; bold keeps 2px and 3px", async () => {
+test("stroke: hairline, the default, draws 1px borders and a 2px panel rule; bold draws 2px and 3px", async () => {
   const BORDERED = [".card", ".bubble", ".player", ".tile", ".photo"];
-  const bold = await page(gleaner), thin = await page(themed({ stroke: "hairline" }));
+  const bold = await page(themed({ stroke: "bold" })), thin = await page(sample);
   for (const sel of BORDERED) {
     assert.equal(prop(bold, sel, "border"), "2px solid var(--rule)", sel);
     assert.equal(prop(thin, sel, "border"), "1px solid var(--rule)", sel);
@@ -289,8 +291,8 @@ test("stroke: hairline draws 1px borders and a 2px panel rule; bold keeps 2px an
   assert.equal(prop(thin, ".hr", "height"), "2px");
 });
 
-test("weight: semibold sets headings, panel title and step numbers to 600; heavy keeps 800", async () => {
-  const heavy = await page(gleaner), semi = await page(themed({ weight: "semibold" }));
+test("weight: semibold, the default, sets headings, panel title and step numbers to 600; heavy sets 800", async () => {
+  const heavy = await page(themed({ weight: "heavy" })), semi = await page(sample);
   for (const sel of ["h1,h2", ".pt", ".num"]) {
     assert.equal(prop(heavy, sel, "font-weight"), "800", sel);
     assert.equal(prop(semi, sel, "font-weight"), "600", sel);
@@ -307,10 +309,10 @@ const outlines = (xml) => [...xml.matchAll(/<p:sp>.*?<\/p:sp>/gs)].map(([sp]) =>
 }));
 
 test("deck: hairline outlines item, turn, tile, player and image shapes in the rule colour, and nothing else", async () => {
-  // Gleaner has no image beat, so add one that shows the logo.
-  const cta = gleaner.lines.length - 1;
-  const lines = [...gleaner.lines.slice(0, cta), { vo: "Here is the logo.", scene: { kind: "image", kicker: "Picture", title: "The {logo}", src: "logo.png", alt: "The logo" } }, ...gleaner.lines.slice(cta)];
-  const rule = gleaner.brand.colors.rule.slice(1).toUpperCase();
+  // The sample has no image beat, so add one that shows the logo.
+  const cta = sample.lines.length - 1;
+  const lines = [...sample.lines.slice(0, cta), { vo: "Here is the logo.", scene: { kind: "image", kicker: "Picture", title: "The {logo}", src: "logo.png", alt: "The logo" } }, ...sample.lines.slice(cta)];
+  const rule = sample.brand.colors.rule.slice(1).toUpperCase();
   const OUTLINED = /^(item|turn|tile)-\d+$|^(player|image)$/;
   const shapes = (await slides({ ...themed({ stroke: "hairline" }), lines })).flatMap(outlines);
   const lined = shapes.filter((x) => x.w === "9525");
@@ -323,8 +325,8 @@ test("deck: hairline outlines item, turn, tile, player and image shapes in the r
 });
 
 test("deck: the you bubble's text is the ground colour on highlight", async () => {
-  const chat = (await slides(gleaner))[CHAT] ?? "";
+  const chat = (await slides(sample))[CHAT] ?? "";
   const you = /<a:rPr[^>]*>\s*<a:solidFill>\s*<a:srgbClr val="([0-9A-F]{6})"\/>(?:(?!<\/a:r>).)*<a:t>“/s.exec(chat);
   assert.ok(you, "no you bubble text on the chat slide");
-  assert.equal(you[1], gleaner.brand.colors.ground.slice(1).toUpperCase());
+  assert.equal(you[1], sample.brand.colors.ground.slice(1).toUpperCase());
 });

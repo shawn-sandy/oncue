@@ -40,10 +40,10 @@ export interface Brand {
 }
 
 /**
- * Each theme value and what it sets. radius, type, density and background are multipliers on today's design: radius
- * on card corners, type on font sizes, density on gaps and paddings, background on the glow's opacity; their
- * default (×1) is today's look. stroke is the card border and panel rule width in px, and weight the heading font
- * weight; their defaults (bold, heavy) are today's 2px, 3px and 800.
+ * Each theme value and what it sets. radius, type, density and background are multipliers on the design px: radius
+ * on card corners, type on font sizes, density on gaps and paddings, background on the glow's opacity. stroke is the
+ * card border and panel rule width in px, and weight the heading font weight. DEFAULTS is the look of a spec that
+ * leaves a key out: flat, hairline, soft corners and semibold headings.
  */
 export const SCALES = {
   radius: { sharp: 0.2, soft: 0.55, round: 1 },
@@ -53,6 +53,10 @@ export const SCALES = {
   stroke: { bold: { border: 2, rule: 3 }, hairline: { border: 1, rule: 2 } },
   weight: { heavy: 800, semibold: 600 },
 } as const;
+/** The value each unset theme key takes. */
+export const DEFAULTS = {
+  radius: "soft", type: "regular", density: "regular", background: "flat", stroke: "hairline", weight: "semibold", header: "brand", backdrop: "none",
+} as const;
 /** What content scenes show above the kicker: logo and name, logo only, or nothing. */
 export const HEADERS = ["brand", "logo", "none"] as const;
 export type Header = (typeof HEADERS)[number];
@@ -60,7 +64,7 @@ export type Header = (typeof HEADERS)[number];
 export const BACKDROPS = ["none", "space"] as const;
 export type Backdrop = (typeof BACKDROPS)[number];
 
-/** Optional look for the whole short; every unset key keeps today's design. */
+/** Optional look for the whole short; every unset key takes its value from DEFAULTS. */
 export type Theme = { [K in keyof typeof SCALES]?: keyof (typeof SCALES)[K] } & { header?: Header; backdrop?: Backdrop };
 
 /** A spec's theme as the renderers use it: multipliers, border and rule widths, heading weight, and the header. */
@@ -71,10 +75,10 @@ export interface Look {
 export function look(spec: Spec): Look {
   const t = spec.theme ?? {};
   return {
-    radius: SCALES.radius[t.radius ?? "round"], type: SCALES.type[t.type ?? "regular"],
-    density: SCALES.density[t.density ?? "regular"], background: SCALES.background[t.background ?? "glow"],
-    stroke: SCALES.stroke[t.stroke ?? "bold"], weight: SCALES.weight[t.weight ?? "heavy"],
-    header: t.header ?? "brand", backdrop: t.backdrop ?? "none",
+    radius: SCALES.radius[t.radius ?? DEFAULTS.radius], type: SCALES.type[t.type ?? DEFAULTS.type],
+    density: SCALES.density[t.density ?? DEFAULTS.density], background: SCALES.background[t.background ?? DEFAULTS.background],
+    stroke: SCALES.stroke[t.stroke ?? DEFAULTS.stroke], weight: SCALES.weight[t.weight ?? DEFAULTS.weight],
+    header: t.header ?? DEFAULTS.header, backdrop: t.backdrop ?? DEFAULTS.backdrop,
   };
 }
 
