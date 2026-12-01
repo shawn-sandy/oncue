@@ -71,6 +71,10 @@ async function main() {
     }
     if (cmd === "import" || cmd === "narration" || cmd === "assemble")
         return deckCommand(cmd, (0, node_path_1.resolve)(specFile), opt);
+    // Never leave a page from an earlier spec to be mistaken for this run's, even when validation below fails.
+    const reviewPage = (0, node_path_1.join)((0, node_path_1.dirname)((0, node_path_1.resolve)(specFile)), "build", "stills", "index.html");
+    if (cmd === "stills")
+        (0, node_fs_1.rmSync)(reviewPage, { force: true });
     const loaded = (0, spec_1.loadSpec)((0, node_path_1.resolve)(specFile));
     if (cmd === "video")
         (0, approval_1.requireApproval)((0, node_path_1.resolve)(specFile), loaded); // before any await, so the files hashed are the ones about to render
@@ -102,8 +106,6 @@ async function main() {
             return;
         }
         case "stills": {
-            const reviewPage = (0, node_path_1.join)(loaded.dir, "build", "stills", "index.html");
-            (0, node_fs_1.rmSync)(reviewPage, { force: true }); // never leave a page from an earlier spec to be mistaken for this run's
             const p = await prepare(loaded, opt);
             const times = opt["at"] ? opt["at"].split(",").map(Number) : (0, timeline_1.stillTimes)(p.tl);
             const dir = (0, node_path_1.join)(p.build, "stills");

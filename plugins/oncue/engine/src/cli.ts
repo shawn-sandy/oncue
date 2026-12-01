@@ -84,6 +84,9 @@ async function main(): Promise<void> {
   const specFile = pos[0];
   if (!cmd || !specFile) { console.log(readHelp()); process.exit(cmd ? 1 : 0); }
   if (cmd === "import" || cmd === "narration" || cmd === "assemble") return deckCommand(cmd, resolve(specFile), opt);
+  // Never leave a page from an earlier spec to be mistaken for this run's, even when validation below fails.
+  const reviewPage = join(dirname(resolve(specFile)), "build", "stills", "index.html");
+  if (cmd === "stills") rmSync(reviewPage, { force: true });
   const loaded = loadSpec(resolve(specFile));
   if (cmd === "video") requireApproval(resolve(specFile), loaded); // before any await, so the files hashed are the ones about to render
   await checkPictures(loaded);
@@ -113,8 +116,6 @@ async function main(): Promise<void> {
       return;
     }
     case "stills": {
-      const reviewPage = join(loaded.dir, "build", "stills", "index.html");
-      rmSync(reviewPage, { force: true }); // never leave a page from an earlier spec to be mistaken for this run's
       const p = await prepare(loaded, opt);
       const times = opt["at"] ? opt["at"].split(",").map(Number) : stillTimes(p.tl);
       const dir = join(p.build, "stills");
