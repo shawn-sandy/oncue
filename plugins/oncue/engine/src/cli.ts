@@ -121,11 +121,11 @@ async function main(): Promise<void> {
       return;
     }
     case "approve":
-      approveDesign(resolve(specFile), opt["by"] ?? "");
-      console.log(`design approved by ${opt["by"]!.trim()}; video may render until short.json changes.`);
+      approveDesign(resolve(specFile), loaded, opt["by"] ?? "");
+      console.log(`design approved by ${opt["by"]!.trim()}; video may render until the design changes.`);
       return;
     case "video": {
-      requireApproval(resolve(specFile));
+      requireApproval(resolve(specFile), loaded);
       const p = await prepare(loaded, opt);
       const out = resolve(opt["out"] ?? join(p.build, p.audio ? "short.mp4" : "preview-silent.mp4"));
       reportFit(p.build, spec, await renderVideo(p.html, p.tl, p.size, out, p.audio));

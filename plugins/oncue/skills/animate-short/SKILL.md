@@ -37,7 +37,7 @@ Rendering is blocked until the person approves the design. Show them the contact
 node dist/cli.js approve <folder>/short.json --by "<their name>"
 ```
 
-This writes `design-approval.json` beside `short.json`, tied to the file's contents. Never run it without their yes, and never to get past the gate. `video` exits with an error until it exists, and again after any edit to `short.json`, so a changed design is reviewed again before it is rendered.
+This writes `design-approval.json` beside `short.json`, tied to the contents of `short.json`, the logo and every image beat's picture. Never run it without their yes, and never to get past the gate. `video` exits with an error until it exists, and again after any change to those, so a changed design is reviewed again before it is rendered.
 
 ## 3. Render
 

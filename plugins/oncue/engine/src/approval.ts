@@ -1,30 +1,37 @@
 /**
  * The design gate: `video` renders only a short.json the creator has approved.
- * The approval sits beside the spec and records the spec's hash, so any later edit needs a new approval.
+ * The approval sits beside the spec and records a hash of the spec, the logo and every image beat's picture,
+ * so a later edit to any of them needs a new approval.
  */
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import type { LoadedSpec } from "./spec";
 
 interface Approval { approvedBy: string; approvedAt: string; sha256: string }
 
-const hash = (specFile: string): string => createHash("sha256").update(readFileSync(specFile)).digest("hex");
+/** Hashes the spec file, the logo and each image beat's picture, so replacing a picture in place changes it too. */
+function hash(specFile: string, { spec, dir, logoPath }: LoadedSpec): string {
+  const h = createHash("sha256").update(readFileSync(specFile)).update(readFileSync(logoPath));
+  for (const l of spec.lines) if (l.scene.kind === "image") h.update(readFileSync(resolve(dir, l.scene.src)));
+  return h.digest("hex");
+}
 const approvalFile = (specFile: string): string => join(dirname(specFile), "design-approval.json");
 
 /** Records that `by` approved the spec as it is now. */
-export function approveDesign(specFile: string, by: string): void {
+export function approveDesign(specFile: string, loaded: LoadedSpec, by: string): void {
   if (!by.trim()) throw new Error("Pass --by with the name of the person approving the design.");
-  const approval: Approval = { approvedBy: by.trim(), approvedAt: new Date().toISOString(), sha256: hash(specFile) };
+  const approval: Approval = { approvedBy: by.trim(), approvedAt: new Date().toISOString(), sha256: hash(specFile, loaded) };
   writeFileSync(approvalFile(specFile), JSON.stringify(approval, null, 2) + "\n");
 }
 
 /** Throws unless the spec has a recorded approval that still matches it. */
-export function requireApproval(specFile: string): void {
+export function requireApproval(specFile: string, loaded: LoadedSpec): void {
   const file = approvalFile(specFile);
   const fix = "Show the person the design (stills or the storyboard) and let them change it; once they approve, run: node dist/cli.js approve <short.json> --by <name>";
   if (!existsSync(file)) throw new Error(`The design is not approved, so nothing is rendered. ${fix}`);
   let approval: Partial<Approval>;
   try { approval = JSON.parse(readFileSync(file, "utf8")) as Partial<Approval>; } catch { approval = {}; }
-  if (!approval.approvedBy || approval.sha256 !== hash(specFile))
-    throw new Error(`short.json has changed since it was approved (or ${file} is unreadable), so nothing is rendered. ${fix}`);
+  if (!approval.approvedBy || approval.sha256 !== hash(specFile, loaded))
+    throw new Error(`The design has changed since it was approved (or ${file} is unreadable), so nothing is rendered. ${fix}`);
 }

@@ -110,11 +110,11 @@ async function main() {
             return;
         }
         case "approve":
-            (0, approval_1.approveDesign)((0, node_path_1.resolve)(specFile), opt["by"] ?? "");
-            console.log(`design approved by ${opt["by"].trim()}; video may render until short.json changes.`);
+            (0, approval_1.approveDesign)((0, node_path_1.resolve)(specFile), loaded, opt["by"] ?? "");
+            console.log(`design approved by ${opt["by"].trim()}; video may render until the design changes.`);
             return;
         case "video": {
-            (0, approval_1.requireApproval)((0, node_path_1.resolve)(specFile));
+            (0, approval_1.requireApproval)((0, node_path_1.resolve)(specFile), loaded);
             const p = await prepare(loaded, opt);
             const out = (0, node_path_1.resolve)(opt["out"] ?? (0, node_path_1.join)(p.build, p.audio ? "short.mp4" : "preview-silent.mp4"));
             reportFit(p.build, spec, await (0, capture_1.renderVideo)(p.html, p.tl, p.size, out, p.audio));
