@@ -73,6 +73,19 @@ test("editing short.json after approval blocks video again", () => {
   assert.match(run("video", spec).stderr, stale);
 });
 
+test("a malformed or blank approval record asks for approval again instead of crashing", () => {
+  const file = join(dir, "design-approval.json");
+  const good = JSON.parse(readFileSync(file, "utf8"));
+  for (const bad of ["null", "[]", '"x"', JSON.stringify({ ...good, approvedBy: "  " }), "{not json"]) {
+    writeFileSync(file, bad);
+    assert.throws(gate, stale, bad);
+  }
+});
+
 test("stills stay open so the creator can review before approving", () => {
-  assert.doesNotMatch(run("stills", spec).stderr, /design is not approved/);
+  rmSync(join(dir, "design-approval.json"), { force: true });
+  rmSync(join(dir, "build"), { recursive: true, force: true });
+  const r = run("stills", spec);
+  assert.doesNotMatch(r.stderr, /design is not approved|changed since it was approved/);
+  assert.ok(existsSync(join(dir, "build", "timeline.json")), "reached scene preparation, before any browser is needed");
 });

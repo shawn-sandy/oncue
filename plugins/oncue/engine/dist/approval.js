@@ -32,13 +32,14 @@ function requireApproval(specFile, loaded) {
     const fix = "Show the person the design (stills or the storyboard) and let them change it; once they approve, run: node dist/cli.js approve <short.json> --by <name>";
     if (!(0, node_fs_1.existsSync)(file))
         throw new Error(`The design is not approved, so nothing is rendered. ${fix}`);
-    let approval;
+    let record;
     try {
-        approval = JSON.parse((0, node_fs_1.readFileSync)(file, "utf8"));
+        record = JSON.parse((0, node_fs_1.readFileSync)(file, "utf8"));
     }
     catch {
-        approval = {};
+        record = null;
     }
-    if (!approval.approvedBy || approval.sha256 !== hash(specFile, loaded))
+    const approval = (typeof record === "object" && record !== null ? record : {});
+    if (typeof approval.approvedBy !== "string" || !approval.approvedBy.trim() || approval.sha256 !== hash(specFile, loaded))
         throw new Error(`The design has changed since it was approved (or ${file} is unreadable), so nothing is rendered. ${fix}`);
 }

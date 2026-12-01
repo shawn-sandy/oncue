@@ -84,6 +84,7 @@ async function main(): Promise<void> {
   if (!cmd || !specFile) { console.log(readHelp()); process.exit(cmd ? 1 : 0); }
   if (cmd === "import" || cmd === "narration" || cmd === "assemble") return deckCommand(cmd, resolve(specFile), opt);
   const loaded = loadSpec(resolve(specFile));
+  if (cmd === "video") requireApproval(resolve(specFile), loaded); // before any await, so the files hashed are the ones about to render
   await checkPictures(loaded);
   const { spec } = loaded;
 
@@ -125,7 +126,6 @@ async function main(): Promise<void> {
       console.log(`design approved by ${opt["by"]!.trim()}; video may render until the design changes.`);
       return;
     case "video": {
-      requireApproval(resolve(specFile), loaded);
       const p = await prepare(loaded, opt);
       const out = resolve(opt["out"] ?? join(p.build, p.audio ? "short.mp4" : "preview-silent.mp4"));
       reportFit(p.build, spec, await renderVideo(p.html, p.tl, p.size, out, p.audio));
