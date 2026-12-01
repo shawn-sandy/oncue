@@ -1,19 +1,23 @@
 /** Steps the scenes page frame by frame in headless Chromium and encodes the frames with ffmpeg. */
 import { spawn } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "playwright";
 import type { Timeline } from "./timeline";
 
-interface RenderWindow { renderAt: (t: number) => void; ready?: boolean; FIT?: Fit[] }
+interface RenderWindow { renderAt: (t: number) => void; ready?: boolean; FIT?: Fit[]; bootError?: string }
 export interface Size { width: number; height: number }
 /** The fit guard's result per scene (render.ts): scale < 1 means the scene was shrunk to fit its frame. */
 export interface Fit { scene: number; scale: number; fits: boolean }
 
-/** Select a host-provided browser without changing Playwright's default when no override is set. */
-export function launchOptions(env: NodeJS.ProcessEnv = process.env): { executablePath?: string } {
+/**
+ * Select a host-provided browser without changing Playwright's default when no override is set. webgl adds the two
+ * flags a Three.js backdrop needs: three's ES modules load from file:// only with file access, and GPU-less hosts
+ * need software WebGL. Pages without a backdrop launch exactly as before.
+ */
+export function launchOptions(env: NodeJS.ProcessEnv = process.env, webgl = false): { executablePath?: string; args?: string[] } {
   const executablePath = env.ONCUE_CHROMIUM_PATH;
-  return executablePath ? { executablePath } : {};
+  return { ...(executablePath ? { executablePath } : {}), ...(webgl ? { args: ["--allow-file-access-from-files", "--enable-unsafe-swiftshader"] } : {}) };
 }
 
 async function loadPlaywright(): Promise<typeof import("playwright")> {
@@ -24,15 +28,17 @@ async function loadPlaywright(): Promise<typeof import("playwright")> {
 
 async function open(scenesHtml: string, tl: Timeline, size: Size): Promise<{ page: Page; fit: Fit[]; close: () => Promise<void> }> {
   const { chromium } = await loadPlaywright();
-  const browser = await chromium.launch(launchOptions());
+  const browser = await chromium.launch(launchOptions(process.env, readFileSync(scenesHtml, "utf8").includes('<script type="module" src="backdrop.mjs">')));
   const page = await browser.newPage({ viewport: size, deviceScaleFactor: 1 });
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.addInitScript(`window.TIMELINE = ${JSON.stringify(tl)};`);
   await page.goto("file://" + scenesHtml);
   await page.evaluate(() => document.fonts.ready);
-  await page.waitForFunction(() => (window as unknown as RenderWindow).ready === true, undefined, { timeout: 15000 })
+  await page.waitForFunction(() => { const w = window as unknown as RenderWindow; return w.ready === true || w.bootError !== undefined; }, undefined, { timeout: 15000 })
     .catch(() => { throw new Error(`Scenes page failed to start: ${errors.join("; ") || "timed out"}`); });
+  const bootError = await page.evaluate(() => (window as unknown as RenderWindow).bootError);
+  if (bootError) { await browser.close(); throw new Error(`Scenes page failed to start: ${bootError}`); }
   const fit = await page.evaluate(() => (window as unknown as RenderWindow).FIT ?? []);
   return { page, fit, close: () => browser.close() };
 }

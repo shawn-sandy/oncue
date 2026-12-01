@@ -126,7 +126,7 @@ for (const entry of market.plugins ?? []) {
 
   const engine = join(dir, "engine");
   if (existsSync(engine)) check(`plugin ${entry.name}: engine build is shipped`, () => {
-    for (const f of ["dist/cli.js", "dist/render.js", "package.json", "examples/gleaner/short.json"]) need(existsSync(join(engine, f)), `engine/${f} is missing (run npm run build in the engine)`);
+    for (const f of ["dist/cli.js", "dist/render.js", "browser/beat.mjs", "browser/backdrop.mjs", "package.json", "examples/gleaner/short.json"]) need(existsSync(join(engine, f)), `engine/${f} is missing (run npm run build in the engine)`);
     const spec = JSON.parse(readFileSync(join(engine, "examples/gleaner/short.json"), "utf8"));
     need(Array.isArray(spec.lines) && spec.lines.length > 0, "example short.json has no lines");
   });
