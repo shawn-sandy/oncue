@@ -39,7 +39,7 @@ test("approve records who approved and the spec it covers; video then passes the
 });
 
 test("editing short.json after approval blocks video again", () => {
-  writeFileSync(spec, readFileSync(spec, "utf8").replace("{", '{ "_edited": true,'));
+  writeFileSync(spec, readFileSync(spec, "utf8") + "\n");
   const r = run("video", spec);
   assert.equal(r.status, 1);
   assert.match(r.stderr, /changed since it was approved/);
