@@ -55,19 +55,22 @@ export const SCALES = {
 } as const;
 /** The value each unset theme key takes. */
 export const DEFAULTS = {
-  radius: "soft", type: "regular", density: "regular", background: "flat", stroke: "hairline", weight: "semibold", header: "brand",
+  radius: "soft", type: "regular", density: "regular", background: "flat", stroke: "hairline", weight: "semibold", header: "brand", backdrop: "none",
 } as const;
 /** What content scenes show above the kicker: logo and name, logo only, or nothing. */
 export const HEADERS = ["brand", "logo", "none"] as const;
 export type Header = (typeof HEADERS)[number];
+/** The video's backdrop layer: none, or a Three.js space that moves on each scene start and pulses on each cue. Video only. */
+export const BACKDROPS = ["none", "space"] as const;
+export type Backdrop = (typeof BACKDROPS)[number];
 
 /** Optional look for the whole short; every unset key takes its value from DEFAULTS. */
-export type Theme = { [K in keyof typeof SCALES]?: keyof (typeof SCALES)[K] } & { header?: Header };
+export type Theme = { [K in keyof typeof SCALES]?: keyof (typeof SCALES)[K] } & { header?: Header; backdrop?: Backdrop };
 
 /** A spec's theme as the renderers use it: multipliers, border and rule widths, heading weight, and the header. */
 export interface Look {
   radius: number; type: number; density: number; background: number;
-  stroke: { border: number; rule: number }; weight: number; header: Header;
+  stroke: { border: number; rule: number }; weight: number; header: Header; backdrop: Backdrop;
 }
 export function look(spec: Spec): Look {
   const t = spec.theme ?? {};
@@ -75,7 +78,7 @@ export function look(spec: Spec): Look {
     radius: SCALES.radius[t.radius ?? DEFAULTS.radius], type: SCALES.type[t.type ?? DEFAULTS.type],
     density: SCALES.density[t.density ?? DEFAULTS.density], background: SCALES.background[t.background ?? DEFAULTS.background],
     stroke: SCALES.stroke[t.stroke ?? DEFAULTS.stroke], weight: SCALES.weight[t.weight ?? DEFAULTS.weight],
-    header: t.header ?? DEFAULTS.header,
+    header: t.header ?? DEFAULTS.header, backdrop: t.backdrop ?? DEFAULTS.backdrop,
   };
 }
 
@@ -166,7 +169,7 @@ export const WIDE: { [K in SceneKind]: K extends "hook" | "cta" ? "stack" | "sid
 function checkTheme(theme: unknown): void {
   if (theme === undefined) return;
   if (!theme || typeof theme !== "object" || Array.isArray(theme)) fail("theme", "must be an object such as { \"radius\": \"soft\" }");
-  const choices: Record<string, readonly string[]> = { ...Object.fromEntries(Object.entries(SCALES).map(([k, v]) => [k, Object.keys(v)])), header: HEADERS };
+  const choices: Record<string, readonly string[]> = { ...Object.fromEntries(Object.entries(SCALES).map(([k, v]) => [k, Object.keys(v)])), header: HEADERS, backdrop: BACKDROPS };
   for (const [k, v] of Object.entries(theme)) {
     const allowed = Object.hasOwn(choices, k) ? choices[k] : undefined;
     if (!allowed) fail(`theme.${k}`, `is not a theme key; use ${Object.keys(choices).join(", ")}`);

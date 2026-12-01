@@ -104,6 +104,22 @@ async function writeScenes(loaded, outDir, engineRoot) {
     }
     (0, node_fs_1.copyFileSync)(logoPath, (0, node_path_1.join)(outDir, "logo.png"));
     (0, node_fs_1.copyFileSync)((0, node_path_1.resolve)(engineRoot, "dist", "render.js"), (0, node_path_1.join)(outDir, "render.js"));
+    // The Three.js backdrop and three itself ship only with pages that use it. A build folder reused after switching
+    // back to none drops them, so nothing stale is served or decides the browser's launch flags.
+    const backdrop = (0, spec_1.look)(spec).backdrop === "space";
+    if (!backdrop)
+        for (const f of ["beat.mjs", "backdrop.mjs", "three.module.js", "three.core.js"])
+            (0, node_fs_1.rmSync)((0, node_path_1.join)(outDir, f), { force: true });
+    else {
+        for (const f of ["beat.mjs", "backdrop.mjs"])
+            (0, node_fs_1.copyFileSync)((0, node_path_1.join)(engineRoot, "browser", f), (0, node_path_1.join)(outDir, f));
+        for (const f of ["three.module.js", "three.core.js"]) {
+            const src = (0, node_path_1.join)(engineRoot, "node_modules", "three", "build", f);
+            if (!(0, node_fs_1.existsSync)(src))
+                throw new Error(`${src} is missing. Run npm install in the engine folder (theme.backdrop "space" needs three).`);
+            (0, node_fs_1.copyFileSync)(src, (0, node_path_1.join)(outDir, f));
+        }
+    }
     // Pictures are copied upright and at most 2160 px on the long side, never enlarged, so a large phone photo
     // doesn't slow every captured frame. The deck writes its own full-size copy.
     (0, node_fs_1.mkdirSync)((0, node_path_1.join)(outDir, "images"), { recursive: true });
@@ -202,9 +218,9 @@ h2{font-size:${t(80)}}.hookline{font-size:${t(104)}}.cta{font-size:${t(120)}}
 .wide .is-side .center>[data-float]{position:absolute;left:0;top:0;bottom:0;display:flex;align-items:center}
 .wide .is-side .logo-xl,.wide .is-side .logo-lg{width:320px;height:320px}
 </style></head>
-<body><div id="stage"${stage.wide ? ' class="wide"' : ""}>${blobs}<div id="progress"></div>
+<body><div id="stage"${stage.wide ? ' class="wide"' : ""}${backdrop ? " data-backdrop" : ""}>${blobs}<div id="progress"></div>
 ${sceneHtml}
-</div><script src="render.js"></script></body></html>`;
+</div><script src="render.js"></script>${backdrop ? '<script type="module" src="backdrop.mjs"></script>' : ""}</body></html>`;
     const file = (0, node_path_1.join)(outDir, "scenes.html");
     (0, node_fs_1.writeFileSync)(file, html);
     return file;

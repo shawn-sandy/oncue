@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.plain = exports.WIDE = exports.HEADERS = exports.DEFAULTS = exports.SCALES = void 0;
+exports.plain = exports.WIDE = exports.BACKDROPS = exports.HEADERS = exports.DEFAULTS = exports.SCALES = void 0;
 exports.look = look;
 exports.checkFormat = checkFormat;
 exports.stageFor = stageFor;
@@ -35,17 +35,19 @@ exports.SCALES = {
 };
 /** The value each unset theme key takes. */
 exports.DEFAULTS = {
-    radius: "soft", type: "regular", density: "regular", background: "flat", stroke: "hairline", weight: "semibold", header: "brand",
+    radius: "soft", type: "regular", density: "regular", background: "flat", stroke: "hairline", weight: "semibold", header: "brand", backdrop: "none",
 };
 /** What content scenes show above the kicker: logo and name, logo only, or nothing. */
 exports.HEADERS = ["brand", "logo", "none"];
+/** The video's backdrop layer: none, or a Three.js space that moves on each scene start and pulses on each cue. Video only. */
+exports.BACKDROPS = ["none", "space"];
 function look(spec) {
     const t = spec.theme ?? {};
     return {
         radius: exports.SCALES.radius[t.radius ?? exports.DEFAULTS.radius], type: exports.SCALES.type[t.type ?? exports.DEFAULTS.type],
         density: exports.SCALES.density[t.density ?? exports.DEFAULTS.density], background: exports.SCALES.background[t.background ?? exports.DEFAULTS.background],
         stroke: exports.SCALES.stroke[t.stroke ?? exports.DEFAULTS.stroke], weight: exports.SCALES.weight[t.weight ?? exports.DEFAULTS.weight],
-        header: t.header ?? exports.DEFAULTS.header,
+        header: t.header ?? exports.DEFAULTS.header, backdrop: t.backdrop ?? exports.DEFAULTS.backdrop,
     };
 }
 const KINDS = new Set(["hook", "list", "card", "chat", "steps", "grid", "media", "image", "cta"]);
@@ -85,7 +87,7 @@ function checkTheme(theme) {
         return;
     if (!theme || typeof theme !== "object" || Array.isArray(theme))
         fail("theme", "must be an object such as { \"radius\": \"soft\" }");
-    const choices = { ...Object.fromEntries(Object.entries(exports.SCALES).map(([k, v]) => [k, Object.keys(v)])), header: exports.HEADERS };
+    const choices = { ...Object.fromEntries(Object.entries(exports.SCALES).map(([k, v]) => [k, Object.keys(v)])), header: exports.HEADERS, backdrop: exports.BACKDROPS };
     for (const [k, v] of Object.entries(theme)) {
         const allowed = Object.hasOwn(choices, k) ? choices[k] : undefined;
         if (!allowed)

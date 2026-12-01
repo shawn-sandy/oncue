@@ -236,6 +236,10 @@ The editor previews supported layouts approximately. It does not support arbitra
 - `chat` scenes no longer draw the highlight-coloured thread line and tick marks beside the bubbles in the video; the bubbles take the full width. The deck never drew them.
 - Tests and eval fixtures use the sample. Tests that need a recorded take generate a tone and estimated word timings instead of reading the old voiceover.
 
+### 1.14.0 (2026-11-30)
+
+- New `theme.backdrop` key, `none` (default) or `space`. With `space`, the video draws a Three.js layer behind the cards that follows the voiceover: the camera travels to a new place at each scene, every cue word pulses that scene's crystal and sends out a ring, and the cards tilt with the camera. Frames stay deterministic. Video only, about twice the render time, and it needs WebGL (software WebGL works). The engine now depends on `three`.
+
 ### 1.13.0 (2026-11-19)
 
 - deck-to-video keeps a .pptx slide's own transition: `import` records it in `slides.json`, and `assemble` plays a push or wipe as a push or wipe from the same side. Any other transition becomes a fade. The length still comes from `--fade`.
