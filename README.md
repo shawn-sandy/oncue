@@ -165,7 +165,7 @@ Each stage is its own skill, so you can stop after any of them or start from an 
 3. **Deck.** The engine writes real PowerPoint text and shapes in your brand colours, on a 9:16 or 16:9 slide by the spec's orientation.
 4. **Video.** Each scene is an HTML page stepped frame by frame in headless Chromium at the spec's size; a scene too big for its frame is shrunk to fit, with a warning, with entrances on cue words, a typing effect, spotlight glows, drawn lines, scene transitions and a progress bar. ffmpeg encodes the frames and lays in the voice.
 
-The worked example is a generic sample Short about OnCue itself: [examples/sample/short.json](plugins/oncue/engine/examples/sample/short.json). It uses every scene kind and the default look, and ships without a voiceover, so its stills and video are timed from the script.
+The worked example is a generic sample Short about OnCue itself: [examples/sample/short.json](plugins/oncue/engine/examples/sample/short.json). It uses every scene kind except `image` and the default look, and ships without a voiceover, so its stills and video are timed from the script.
 
 ## Troubleshooting
 
@@ -232,7 +232,7 @@ The editor previews supported layouts approximately. It does not support arbitra
 ### 2.0.0 (2026-11-30)
 
 - New default look in the engine: a spec that leaves a `theme` key out now gets soft corners, a flat ground with no glow, 1px hairline borders and semibold headings (`radius: "soft"`, `background: "flat"`, `stroke: "hairline"`, `weight: "semibold"`). It used to get round corners, three blurred background lights, 2px borders and weight 800. This changes the video and the deck of every spec without those keys. To keep the old look, set `"theme": { "radius": "round", "background": "glow", "stroke": "bold", "weight": "heavy" }`.
-- The bundled Gleaner example is gone. `engine/examples/sample/` holds a generic Short about OnCue itself, in the Astro light palette with Inter, using every scene kind. It ships without a voiceover, so `example:stills` and `example:video` time the frames from the script, and `example:video` writes a silent preview.
+- The bundled Gleaner example is gone. `engine/examples/sample/` holds a generic Short about OnCue itself, in the Astro light palette with Inter, using every scene kind except `image`. It ships without a voiceover, so `example:stills` and `example:video` time the frames from the script, and `example:video` writes a silent preview.
 - `chat` scenes no longer draw the highlight-coloured thread line and tick marks beside the bubbles in the video; the bubbles take the full width. The deck never drew them.
 - Tests and eval fixtures use the sample. Tests that need a recorded take generate a tone and estimated word timings instead of reading the old voiceover.
 
