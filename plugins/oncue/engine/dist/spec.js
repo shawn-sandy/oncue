@@ -83,21 +83,32 @@ exports.WIDE = {
 };
 /** What an html beat may not contain: anything that runs code, loads from the network, or animates by itself (capture steps time frame by frame). */
 const HTML_BANNED = /<\s*(script|style|link|iframe|object|embed|base|meta|form)\b|\son[a-z]+\s*=|\b(?:https?:)?\/\/[\w-]+\.|javascript:/i;
-const CSS_BANNED = /@import|@keyframes|\b(?:animation|transition)(?:-[a-z]+)?\s*:|\b(?:https?:)?\/\/[\w-]+\.|expression\s*\(|url\(\s*(?!['"]?(?:data:|#))/i;
+const CSS_BANNED = /@import|@keyframes|image-set|\bsrc\s*\(|\b(?:animation|transition)(?:-[a-z]+)?\s*:|\b(?:https?:)?\/\/[\w-]+\.|expression\s*\(|url\(\s*(?!['"]?(?:data:|#))/i;
+/** Attributes that load or link a resource: each must be a data: URI or an in-page #reference (src may also be logo.png). */
+const URL_ATTRS = /\b(src|srcset|href|xlink:href|poster|action|formaction|data|background|ping|manifest|codebase|cite)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]*))/gi;
 function checkHtmlScene(sc, at) {
     str(sc.kicker, `${at}.kicker`);
     str(sc.title, `${at}.title`);
     str(sc.html, `${at}.html`);
     if (HTML_BANNED.test(sc.html))
         fail(`${at}.html`, "may not contain <script>, <style>, <link>, <iframe>, <form>, inline on… handlers, javascript: or remote URLs; put styles in css and animate with data-fx");
-    for (const m of sc.html.matchAll(/\bsrc\s*=\s*["']?([^"'\s>]*)/gi))
-        if (m[1] !== "logo.png" && !m[1].startsWith("data:"))
-            fail(`${at}.html`, `src "${m[1]}" is not allowed; use logo.png or a data: URI`);
+    for (const m of sc.html.matchAll(URL_ATTRS)) {
+        const [attr, v] = [m[1].toLowerCase(), (m[2] ?? m[3] ?? m[4] ?? "").trim()];
+        if (!(v.startsWith("data:") || v.startsWith("#") || (attr === "src" && v === "logo.png")))
+            fail(`${at}.html`, `${attr}="${v}" is not allowed; use logo.png, a data: URI or a #reference`);
+    }
+    // Inline style="…" is CSS too: no url(), transitions or animation.
+    for (const m of sc.html.matchAll(/\bstyle\s*=\s*(?:"([^"]*)"|'([^']*)')/gi))
+        if (CSS_BANNED.test(m[1] ?? m[2] ?? ""))
+            fail(`${at}.html`, "an inline style may not use url() other than data:, transition, animation or remote URLs");
     if (sc.css !== undefined) {
         if (typeof sc.css !== "string")
             fail(`${at}.css`, "must be a string");
+        // No "<" at all: css is written into a <style> element, so "</style>" would end it and let the rest run as markup.
+        if (sc.css.includes("<"))
+            fail(`${at}.css`, 'may not contain "<" (it could close the style element)');
         if (CSS_BANNED.test(sc.css))
-            fail(`${at}.css`, "may not use @import, @keyframes, animation, transition, remote URLs or url() other than data: URIs; motion comes from data-fx");
+            fail(`${at}.css`, "may not use @import, @keyframes, animation, transition, image-set(), remote URLs or url() other than data: URIs; motion comes from data-fx");
     }
     const cues = sc.cues ?? {};
     for (const m of sc.html.matchAll(/data-cue\s*=\s*["']([^"']+)["']/g)) {

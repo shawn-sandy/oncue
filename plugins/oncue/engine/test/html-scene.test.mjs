@@ -80,6 +80,14 @@ for (const [name, patch, msg] of /** @type {[string, Record<string, unknown>, Re
   ["a css transition", { css: ".a{transition:all 1s}" }, /css/],
   ["css keyframes", { css: "@keyframes k{from{top:0}}" }, /css/],
   ["a remote css url", { css: ".a{background:url(https://x.test/a.png)}" }, /css/],
+  ["a style-tag breakout in css", { css: ".a{}</style><script>1</script><style>" }, /css/],
+  ["an uppercase style-tag breakout in css", { css: "</STYLE >" }, /css/],
+  ["a srcset", { html: `<img srcset="/etc/hosts 1x">` }, /html/],
+  ["a file href", { html: `<svg><use href="file:///etc/hosts"/></svg>` }, /html/],
+  ["a poster", { html: `<video poster="x.png"></video>` }, /html/],
+  ["an inline style with a url", { html: `<p style="background:url(x.png)">a</p>` }, /html/],
+  ["an inline style transition", { html: `<p style="transition:all 1s">a</p>` }, /html/],
+  ["css image-set", { css: `.a{background:image-set("x.png" 1x)}` }, /css/],
   ["an empty html", { html: " " }, /html/],
 ])) {
   test(`refuses ${name}`, () => assert.throws(() => write(`bad-${name}`, bad(patch)), msg));
@@ -107,4 +115,9 @@ test("the fixed kinds' css is nested, so class names in an html beat never pick 
     assert.equal(css.freeH2, "0px");
     assert.notEqual(css.tplTag, "rgba(0, 0, 0, 0)", "the card beat lost its own .tag style");
   } finally { await browser.close(); }
+});
+
+test("a src of logo.png, a data URI, or an in-page # reference is still allowed", () => {
+  const ok = `<img src="logo.png"><img src="data:image/png;base64,AAAA"><svg><use href="#a"/></svg><p data-fx="up" data-cue="big" style="color:red">a</p>`;
+  assert.doesNotThrow(() => write("ok-refs", bad({ html: ok })));
 });
