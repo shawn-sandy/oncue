@@ -5,6 +5,7 @@ const node_fs_1 = require("node:fs");
 const node_path_1 = require("node:path");
 const approval_1 = require("./approval");
 const assemble_1 = require("./assemble");
+const sheet_1 = require("./sheet");
 const capture_1 = require("./capture");
 const deck_1 = require("./deck");
 const narration_1 = require("./narration");
@@ -108,6 +109,11 @@ async function main() {
             const { files, fit } = await (0, capture_1.renderStills)(p.html, p.tl, p.size, dir, times);
             for (const f of files)
                 console.log(f);
+            if (!opt["at"]) { // one frame per beat: also write the page that shows them all
+                const page = (0, node_path_1.join)(dir, "index.html");
+                (0, node_fs_1.writeFileSync)(page, (0, sheet_1.contactSheetHtml)(spec, files.map((f) => (0, node_path_1.basename)(f))));
+                console.log(`review page: ${page}`);
+            }
             reportFit(p.build, spec, fit);
             return;
         }

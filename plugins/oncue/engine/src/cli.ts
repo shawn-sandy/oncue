@@ -5,7 +5,7 @@
  *   node dist/cli.js check    <short.json>                     validate; print the layout, beats, VO script, estimated length, low-contrast colour pairs and beats that would start too early
  *   node dist/cli.js script   <short.json>                     print the voiceover script, one line per beat
  *   node dist/cli.js deck     <short.json> [--out deck.pptx]    native, editable PowerPoint, 9:16 or 16:9 (VO in speaker notes)
- *   node dist/cli.js stills   <short.json> [--words w.json --audio vo.mp3] [--at 1,5,9]   QA frames (default: one per scene, just before it fades out)
+ *   node dist/cli.js stills   <short.json> [--words w.json --audio vo.mp3] [--at 1,5,9]   QA frames (default: one per scene, just before it fades out, plus build/stills/index.html showing them all)
  *   node dist/cli.js approve  <short.json> --by <name>          record the creator's approval of the design (design-approval.json beside the spec)
  *   node dist/cli.js video    <short.json> [--words w.json --audio vo.mp3] [--out short.mp4]   refuses until the design is approved and unchanged since
  *
@@ -25,6 +25,7 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { approveDesign, requireApproval } from "./approval";
 import { assemble, audioSeconds } from "./assemble";
+import { contactSheetHtml } from "./sheet";
 import { renderStills, renderVideo, type Fit, type Size } from "./capture";
 import { deckSize, writeDeck } from "./deck";
 import { narrationReport, writeNarration } from "./narration";
@@ -118,6 +119,11 @@ async function main(): Promise<void> {
       mkdirSync(dir, { recursive: true });
       const { files, fit } = await renderStills(p.html, p.tl, p.size, dir, times);
       for (const f of files) console.log(f);
+      if (!opt["at"]) { // one frame per beat: also write the page that shows them all
+        const page = join(dir, "index.html");
+        writeFileSync(page, contactSheetHtml(spec, files.map((f) => basename(f))));
+        console.log(`review page: ${page}`);
+      }
       reportFit(p.build, spec, fit);
       return;
     }
