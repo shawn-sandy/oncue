@@ -1,11 +1,13 @@
 // @ts-check
 /**
- * theme.backdrop "space" (and its quieter variant "calm"): a Three.js layer behind the scenes, driven by the timeline.
+ * theme.backdrop "space" (and its quieter variant "calm"): a Three.js particle field behind the scenes, driven by the timeline.
  * - each scene owns a point in space, and the camera travels to it as the scene starts
- * - every cue word fires a pulse: the scene's crystal swells and spins, a ring expands, the field brightens
- * - the visible scene tilts with the camera, so the cards and the 3D world move as one
+ * - every cue word fires a pulse: the particles swell and brighten
+ * - the visible scene tilts with the camera, so the cards and the field move as one
+ * - with theme.transition "blur", the field defocuses during each move (larger, dimmer points) as the cards blur
  *
- * "calm" is for long landscape videos: a fifth of the particles, no rings, and half the camera sway, crystal spin and card tilt.
+ * It adds no 3D objects of its own: the cards are the subject, the field is only depth and motion.
+ * "calm" is for long landscape videos: a fifth of the particles, and half the camera sway and card tilt.
  *
  * Contract with render.ts: on success this sets window.drawBackdrop(t), which renderAt calls last; on any failure
  * it sets window.bootError. Either way it then dispatches "oncue-backdrop". Every frame is a pure function of t and
@@ -17,28 +19,29 @@
 
 const w = /** @type {Win} */ (window);
 
-/** Distance between scene anchors along -z: far enough that the camera never flies through a crystal. */
+/** Distance between scene anchors along -z. */
 const STEP = 40;
 
-/** Per-value look: particle count, whether cues send out rings, and a multiplier on sway, spin and card tilt. */
-const LOOKS = { space: { particles: 5000, rings: true, speed: 1 }, calm: { particles: 1000, rings: false, speed: 0.5 } };
+/** Per-value look: particle count and a multiplier on sway and card tilt. */
+const LOOKS = { space: { particles: 5000, speed: 1 }, calm: { particles: 1000, speed: 0.5 } };
 
 /** Builds the layer. Imports are dynamic so a missing or blocked file becomes a bootError, not a silent hang. */
 async function start() {
   const THREE = await import("./three.module.js");
-  const { sceneAt, move, cueTimes, pulse, LEAVE } = await import("./beat.mjs");
+  const { sceneAt, move, cueTimes, pulse, defocus, LEAVE } = await import("./beat.mjs");
   const tl = w.TIMELINE;
   if (!tl) throw new Error("TIMELINE missing");
   const N = tl.scenes.length;
 
   const css = getComputedStyle(document.documentElement);
   const col = (/** @type {string} */ v) => new THREE.Color(css.getPropertyValue(v).trim());
-  const accent = col("--accent"), hl = col("--hl"), panel = col("--panel");
+  const accent = col("--accent"), hl = col("--hl");
 
   // #stage is laid out at design size and scaled to the output: the canvas box is the design size, its buffer
   // the output pixels, so it is never scaled twice.
   const stage = /** @type {HTMLElement} */ (document.getElementById("stage"));
   const mode = LOOKS[/** @type {keyof typeof LOOKS} */ (stage.dataset.backdrop)] ?? LOOKS.space, speed = mode.speed;
+  const blur = stage.dataset.transition === "blur";
   const SW = stage.offsetWidth, SH = stage.offsetHeight, k = stage.getBoundingClientRect().width / SW;
   const canvas = document.createElement("canvas");
   canvas.id = "backdrop";
@@ -69,33 +72,14 @@ async function start() {
   const pg = new THREE.BufferGeometry();
   pg.setAttribute("position", new THREE.BufferAttribute(pos, 3));
   pg.setAttribute("color", new THREE.BufferAttribute(pc, 3));
-  const pm = new THREE.PointsMaterial({ size: 0.16, vertexColors: true, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending });
+  // Round, soft-edged points: square ones read as blocks once the blur transition enlarges them.
+  const dot = document.createElement("canvas");
+  dot.width = dot.height = 64;
+  const g = /** @type {CanvasRenderingContext2D} */ (dot.getContext("2d")), grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grad.addColorStop(0, "#fff"); grad.addColorStop(0.45, "rgba(255,255,255,0.85)"); grad.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = grad; g.fillRect(0, 0, 64, 64);
+  const pm = new THREE.PointsMaterial({ size: 0.16, map: new THREE.CanvasTexture(dot), vertexColors: true, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending });
   scene.add(new THREE.Points(pg, pm));
-
-  // One crystal per scene, off-centre below its anchor: solid facets plus a glowing wireframe.
-  const crystals = Array.from({ length: N }, (_, i) => {
-    const g = new THREE.Group();
-    const geo = i % 3 === 0 ? new THREE.IcosahedronGeometry(3, 0) : i % 3 === 1 ? new THREE.OctahedronGeometry(3.2, 0) : new THREE.TorusKnotGeometry(2, 0.55, 90, 12);
-    g.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: panel, emissive: panel, emissiveIntensity: 0.25, roughness: 0.35, metalness: 0.6, flatShading: true, transparent: true, opacity: 0.9 })));
-    g.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: accent, transparent: true, opacity: 0.8 })));
-    g.position.copy(anchor(i)).add(new THREE.Vector3(i % 2 ? -5 : 5, -6, -12));
-    scene.add(g);
-    return g;
-  });
-
-  // Rings for the three latest cues, expanding from the current crystal.
-  const rings = Array.from({ length: mode.rings ? 3 : 0 }, () => {
-    const m = new THREE.Mesh(new THREE.RingGeometry(2.9, 3.05, 96), new THREE.MeshBasicMaterial({ color: hl, transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
-    scene.add(m);
-    return m;
-  });
-
-  scene.add(new THREE.AmbientLight(0xffffff, 0.35));
-  const key = new THREE.PointLight(hl, 400, 60);
-  scene.add(key);
-  const rim = new THREE.DirectionalLight(accent, 1.6);
-  rim.position.set(-5, 8, 4);
-  scene.add(rim);
 
   const cues = cueTimes(tl);
   const sceneEls = /** @type {HTMLElement[]} */ (Array.from(document.querySelectorAll("section.scene")));
@@ -111,28 +95,9 @@ async function start() {
     camera.lookAt(look.add(v.set(0, -2, 0)));
     camera.rotation.z += Math.sin(m * Math.PI) * 0.12; // bank through the turn
 
-    const p = pulse(cues, t);
-    pm.size = 0.16 + 0.1 * p;
-    pm.opacity = 0.45 + 0.35 * p;
-    key.intensity = 300 + 900 * p;
-    crystals.forEach((g, j) => {
-      g.rotation.set(t * 0.21 * speed + j, t * 0.33 * speed + j * 2 + (j === i ? p * 0.6 * speed : 0), 0);
-      g.scale.setScalar(1 + (j === i ? 0.18 * p : 0));
-    });
-    const here = /** @type {import("three").Group} */ (crystals[i]).position;
-    key.position.copy(here).add(v.set(3, 4, 6));
-
-    const past = cues.filter((c) => c <= t);
-    rings.forEach((r, j) => {
-      const c = past[past.length - 1 - j];
-      const age = c === undefined ? Infinity : t - c;
-      const mat = /** @type {import("three").MeshBasicMaterial} */ (r.material);
-      mat.opacity = Math.max(0, 1 - age / 1.3) * 0.8;
-      r.visible = mat.opacity > 0;
-      r.position.copy(here);
-      r.lookAt(camera.position);
-      r.scale.setScalar(1 + Math.min(age, 2) * 4);
-    });
+    const p = pulse(cues, t), f = blur ? defocus(tl, t) : 0;
+    pm.size = 0.16 + 0.1 * p + 0.45 * f;
+    pm.opacity = (0.45 + 0.35 * p) * (1 - 0.6 * f);
     renderer.render(scene, camera);
 
     // Cards follow the camera. render.ts set each scene's transform earlier in this frame; this appends to it.

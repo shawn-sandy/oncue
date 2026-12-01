@@ -55,14 +55,17 @@ export const SCALES = {
 } as const;
 /** The value each unset theme key takes. */
 export const DEFAULTS = {
-  radius: "soft", type: "regular", density: "regular", background: "flat", stroke: "hairline", weight: "semibold", header: "brand", backdrop: "none",
+  radius: "soft", type: "regular", density: "regular", background: "flat", stroke: "hairline", weight: "semibold", header: "brand", backdrop: "none", transition: "fade",
 } as const;
 /** What content scenes show above the kicker: logo and name, logo only, or nothing. */
 export const HEADERS = ["brand", "logo", "none"] as const;
 export type Header = (typeof HEADERS)[number];
-/** The video's backdrop layer: none, a Three.js space that moves on each scene start and pulses on each cue, or calm: the same with fewer particles, no rings and a slower camera for long landscape videos. Video only. */
+/** The video's backdrop layer: none, a Three.js particle space the camera moves through on each scene start and that pulses on each cue, or calm: the same with fewer particles and a slower camera for long landscape videos. Video only. */
 export const BACKDROPS = ["none", "space", "calm"] as const;
 export type Backdrop = (typeof BACKDROPS)[number];
+/** How one scene hands over to the next: fade (lift and cross-fade), or blur: the outgoing scene pushes through the lens and the next one pulls into focus, with the backdrop defocusing in step. Video only. */
+export const TRANSITIONS = ["fade", "blur"] as const;
+export type Transition = (typeof TRANSITIONS)[number];
 /**
  * Built-in style kits for html beats, in engine/styles/<name>.css. A kit styles the shared st-* classes (st-frame,
  * st-head, st-kicker, st-title, st-hi, st-list, st-item, st-num, st-icon, st-label, st-desc) in both layouts.
@@ -72,12 +75,12 @@ export const HTML_STYLES = ["basic", "organic", "indie", "neon", "corporate"] as
 const STYLES_DIR = resolve(__dirname, "..", "styles");
 
 /** Optional look for the whole short; every unset key takes its value from DEFAULTS. */
-export type Theme = { [K in keyof typeof SCALES]?: keyof (typeof SCALES)[K] } & { header?: Header; backdrop?: Backdrop; htmlStyle?: string };
+export type Theme = { [K in keyof typeof SCALES]?: keyof (typeof SCALES)[K] } & { header?: Header; backdrop?: Backdrop; transition?: Transition; htmlStyle?: string };
 
 /** A spec's theme as the renderers use it: multipliers, border and rule widths, heading weight, and the header. */
 export interface Look {
   radius: number; type: number; density: number; background: number;
-  stroke: { border: number; rule: number }; weight: number; header: Header; backdrop: Backdrop;
+  stroke: { border: number; rule: number }; weight: number; header: Header; backdrop: Backdrop; transition: Transition;
 }
 export function look(spec: Spec): Look {
   const t = spec.theme ?? {};
@@ -85,7 +88,7 @@ export function look(spec: Spec): Look {
     radius: SCALES.radius[t.radius ?? DEFAULTS.radius], type: SCALES.type[t.type ?? DEFAULTS.type],
     density: SCALES.density[t.density ?? DEFAULTS.density], background: SCALES.background[t.background ?? DEFAULTS.background],
     stroke: SCALES.stroke[t.stroke ?? DEFAULTS.stroke], weight: SCALES.weight[t.weight ?? DEFAULTS.weight],
-    header: t.header ?? DEFAULTS.header, backdrop: t.backdrop ?? DEFAULTS.backdrop,
+    header: t.header ?? DEFAULTS.header, backdrop: t.backdrop ?? DEFAULTS.backdrop, transition: t.transition ?? DEFAULTS.transition,
   };
 }
 
@@ -187,7 +190,7 @@ const CSS_BANNED = /@import|@keyframes|image-set|file:|\bsrc\s*\(|\b(?:animation
 /** Attributes that load or link a resource: each must be a data: URI or an in-page #reference (src may also be logo.png). */
 const URL_ATTRS = /\b(src|srcset|href|xlink:href|poster|action|formaction|data|background|ping|manifest|codebase|cite)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]*))/gi;
 
-const FX_NAMES: ReadonlySet<string> = new Set(["up", "pop", "left", "right", "fade", "drawY", "drawX", "type"]);
+const FX_NAMES: ReadonlySet<string> = new Set(["up", "pop", "left", "right", "fade", "drawY", "drawX", "type", "draw", "write"]);
 
 /** True when css's braces balance and never close early, ignoring any inside strings and comments; so it cannot leave its wrapper. */
 function cssBalanced(css: string): boolean {
@@ -257,7 +260,7 @@ function checkHtmlScene(sc: HtmlScene, at: string): void {
 function checkTheme(theme: unknown): void {
   if (theme === undefined) return;
   if (!theme || typeof theme !== "object" || Array.isArray(theme)) fail("theme", "must be an object such as { \"radius\": \"soft\" }");
-  const choices: Record<string, readonly string[]> = { ...Object.fromEntries(Object.entries(SCALES).map(([k, v]) => [k, Object.keys(v)])), header: HEADERS, backdrop: BACKDROPS, htmlStyle: HTML_STYLES };
+  const choices: Record<string, readonly string[]> = { ...Object.fromEntries(Object.entries(SCALES).map(([k, v]) => [k, Object.keys(v)])), header: HEADERS, backdrop: BACKDROPS, transition: TRANSITIONS, htmlStyle: HTML_STYLES };
   for (const [k, v] of Object.entries(theme)) {
     if (k === "htmlStyle") continue; // a name or a file path; htmlStyleCss checks it once the spec's folder is known
     const allowed = Object.hasOwn(choices, k) ? choices[k] : undefined;
