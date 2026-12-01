@@ -139,7 +139,9 @@ async function writeScenes(loaded, outDir, engineRoot) {
     const blobs = L.background ? `<div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>` : "";
     const sceneHtml = spec.lines.map((l, i) => `<!-- ${i + 1} · ${l.scene.kind} -->\n<section class="scene${l.scene.kind === "html" ? " is-html" : ""}${stage.wide ? ` is-${spec_1.WIDE[l.scene.kind]}` : ""}">${l.scene.kind === "hook" || l.scene.kind === "cta" || l.scene.kind === "html" ? "" : brandRow}\n${body(l.scene, c, i)}\n</section>`).join("\n\n");
     // Each html beat's css is nested under its own wrapper, so one beat's rules never reach another.
-    const freeCss = spec.lines.map((l, i) => l.scene.kind === "html" && l.scene.css ? `.free-${i + 1}{${l.scene.css}}` : "").filter(Boolean).join("\n");
+    // The style kit (theme.htmlStyle) is nested under every html beat and comes first, so a beat's own css overrides it.
+    const kit = loaded.htmlCss !== undefined && spec.lines.some((l) => l.scene.kind === "html") ? `.free{${loaded.htmlCss}}\n` : "";
+    const freeCss = kit + spec.lines.map((l, i) => l.scene.kind === "html" && l.scene.css ? `.free-${i + 1}{${l.scene.css}}` : "").filter(Boolean).join("\n");
     const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>${esc(spec.title)}</title>
 <style>

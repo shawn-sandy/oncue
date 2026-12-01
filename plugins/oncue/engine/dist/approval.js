@@ -4,20 +4,22 @@ exports.approveDesign = approveDesign;
 exports.requireApproval = requireApproval;
 /**
  * The design gate: `video` renders only a short.json the creator has approved.
- * The approval sits beside the spec and records a hash of the spec, the logo and every image beat's picture,
+ * The approval sits beside the spec and records a hash of the spec, the logo, every image beat's picture and the html style kit,
  * so a later edit to any of them needs a new approval.
  */
 const node_crypto_1 = require("node:crypto");
 const node_fs_1 = require("node:fs");
 const node_path_1 = require("node:path");
-/** Hashes the spec file, the logo and each image beat's picture, so replacing a picture in place changes it too. */
-function hash(specFile, { spec, dir, logoPath }) {
+/** Hashes the spec file, the logo, each image beat's picture and the html style kit, so editing any of them in place changes it too. */
+function hash(specFile, { spec, dir, logoPath, htmlCss }) {
     if (!(0, node_fs_1.existsSync)(logoPath))
         throw new Error(`brand.logo: file not found: ${logoPath} (paths are relative to short.json)`);
     const h = (0, node_crypto_1.createHash)("sha256").update((0, node_fs_1.readFileSync)(specFile)).update((0, node_fs_1.readFileSync)(logoPath));
     for (const l of spec.lines)
         if (l.scene.kind === "image")
             h.update((0, node_fs_1.readFileSync)((0, node_path_1.resolve)(dir, l.scene.src)));
+    if (htmlCss !== undefined)
+        h.update(htmlCss);
     return h.digest("hex");
 }
 const approvalFile = (specFile) => (0, node_path_1.join)((0, node_path_1.dirname)(specFile), "design-approval.json");

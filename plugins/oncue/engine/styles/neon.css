@@ -1,0 +1,17 @@
+/* neon: midnight ground with violet and teal glows, gradient type, frosted cards with gradient icon tiles. Fixed palette. */
+.st-frame{position:absolute;inset:0;--u:1cqw;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;gap:calc(5*var(--u));padding:var(--safe-t) var(--safe-x) var(--safe-b);color:#eef0ff;font-family:"Sans";
+  background:radial-gradient(circle at 10% 12%,#6d3cff66,transparent 45%),radial-gradient(circle at 100% 78%,#00e0c655,transparent 45%),#07070f}
+.st-head{display:flex;flex-direction:column;gap:calc(3*var(--u))}
+.st-kicker{margin:0;font-family:"Mono";font-size:calc(3.6*var(--u));color:#00e0c6}
+.st-title{font-size:calc(10.5*var(--u));line-height:1.04;font-weight:800;letter-spacing:-.035em}
+.st-hi{background:linear-gradient(90deg,#b18cff,#00e0c6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.st-list{display:flex;flex-direction:column;gap:calc(3*var(--u))}
+.st-item{display:flex;align-items:center;gap:calc(4*var(--u));padding:calc(3.8*var(--u)) calc(4.4*var(--u));border-radius:calc(4*var(--u));background:#ffffff0d;border:calc(.25*var(--u)) solid #ffffff22;box-shadow:0 0 calc(5*var(--u)) #6d3cff33,inset 0 calc(.25*var(--u)) 0 #ffffff1a}
+.st-item>div{flex:1;min-width:0}
+.st-icon{flex:none;width:calc(12*var(--u));height:calc(12*var(--u));display:grid;place-items:center;border-radius:calc(3*var(--u));background:linear-gradient(135deg,#6d3cff,#00b3a4);font-size:calc(5.6*var(--u))}
+.st-num{order:3;font-family:"Mono";font-size:calc(4*var(--u));color:#ffffff80}
+.st-label{display:block;font-size:calc(5.6*var(--u));font-weight:700}
+.st-desc{display:block;font-size:calc(3.7*var(--u));color:#a7a9c8}
+.wide & .st-frame{--u:1cqh;flex-direction:row;align-items:center;gap:calc(10*var(--u))}
+.wide & .st-head{flex:0 0 40%}
+.wide & .st-list{flex:1;min-width:0}

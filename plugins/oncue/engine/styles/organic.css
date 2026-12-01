@@ -1,0 +1,18 @@
+/* organic: warm paper, sage and clay, soft blob shapes, staggered rounded cards. Fixed palette. */
+.st-frame{position:absolute;inset:0;--u:1cqw;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;gap:calc(6*var(--u));padding:var(--safe-t) var(--safe-x) var(--safe-b);color:#2e3727;font-family:"Sans";
+  background:radial-gradient(ellipse 62% 22% at 8% 6%,#d9dfc9 97%,transparent 100%),radial-gradient(ellipse 48% 19% at 100% 58%,#efd3c2 97%,transparent 100%),radial-gradient(ellipse 40% 14% at 0% 100%,#e6dcc6 97%,transparent 100%),#f3ede2}
+.st-head{display:flex;flex-direction:column;gap:calc(3*var(--u))}
+.st-kicker{margin:0;display:flex;align-items:center;gap:calc(1.4*var(--u));font-size:calc(3.6*var(--u));color:#5b6b4b}
+.st-title{font-size:calc(9*var(--u));line-height:1.08;font-weight:600;letter-spacing:-.02em}
+.st-hi{color:#8f4428}
+.st-list{display:flex;flex-direction:column;gap:calc(3*var(--u))}
+.st-item{display:flex;align-items:center;gap:calc(4*var(--u));background:#fbf8f2;padding:calc(3.6*var(--u)) calc(4.4*var(--u));border-radius:calc(9*var(--u)) calc(3*var(--u)) calc(9*var(--u)) calc(3*var(--u));box-shadow:0 calc(2*var(--u)) calc(6*var(--u)) rgba(84,74,52,.12)}
+.st-item:nth-child(2){margin-left:calc(6*var(--u))}.st-item:nth-child(3){margin-left:calc(2*var(--u))}
+.st-num{display:none}
+.st-icon{flex:none;width:calc(13*var(--u));height:calc(13*var(--u));display:grid;place-items:center;border-radius:50%;background:#6b7d57;color:#fbf8f2;font-size:calc(6*var(--u))}
+.st-item:nth-child(3n+2) .st-icon{background:#b0663f}.st-item:nth-child(3n) .st-icon{background:#8a7745}
+.st-label{display:block;font-size:calc(5.6*var(--u));font-weight:600}
+.st-desc{display:block;font-size:calc(3.8*var(--u));color:#5f5e4c}
+.wide & .st-frame{--u:1cqh;flex-direction:row;align-items:center;gap:calc(10*var(--u))}
+.wide & .st-head{flex:0 0 38%}
+.wide & .st-list{flex:1;min-width:0}

@@ -77,7 +77,11 @@ Apply every row whose words the person used. When two rows set the same key, pic
 | Words | Values |
 | --- | --- |
 | playful, friendly, rounded | `radius: "round"`, `density: "airy"` |
-| corporate, serious | `radius: "soft"` or `"sharp"`, `density: "regular"` |
+| corporate, serious | `radius: "soft"` or `"sharp"`, `density: "regular"`, `htmlStyle: "corporate"` |
+| organic, natural, warm, earthy | `htmlStyle: "organic"`, `radius: "round"` |
+| indie, zine, DIY, punk, scrappy | `htmlStyle: "indie"`, `weight: "heavy"` |
+| neon, futuristic, dark, glow | `htmlStyle: "neon"` |
+| basic, plain, simple, on-brand | `htmlStyle: "basic"` |
 | technical, dense, dashboard | `radius: "sharp"`, `density: "compact"`, `stroke: "hairline"` |
 | editorial, calm, minimal | `background: "flat"` or `"subtle"`, `density: "airy"`, `header: "logo"` or `"none"`, `stroke: "hairline"` |
 | bold, loud | `type: "large"`, `weight: "heavy"` |

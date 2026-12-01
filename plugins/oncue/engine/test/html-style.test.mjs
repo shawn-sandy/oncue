@@ -1,0 +1,97 @@
+// @ts-check
+/**
+ * theme.htmlStyle: a style kit for html beats, either a built-in name or a .css file beside short.json. loadSpec checks
+ * it like a beat's css, the scenes page nests it under every html beat before the beat's own css, and approval covers
+ * a custom file so editing it after approval asks again.
+ */
+import { after, test } from "node:test";
+import assert from "node:assert/strict";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import approval from "../dist/approval.js";
+import scenes from "../dist/scenes.js";
+import spec from "../dist/spec.js";
+
+const engine = fileURLToPath(new URL("..", import.meta.url));
+const example = new URL("../examples/sample/", import.meta.url);
+const sample = JSON.parse(readFileSync(new URL("short.json", example), "utf8"));
+const dir = mkdtempSync(join(tmpdir(), "oncue-html-style-"));
+after(() => rmSync(dir, { recursive: true, force: true }));
+copyFileSync(new URL("logo.png", example), join(dir, "logo.png"));
+
+const STYLES = ["basic", "organic", "indie", "neon", "corporate"];
+const beat = {
+  vo: "Here is the big idea.",
+  scene: {
+    kind: "html", kicker: "Styled", title: "A styled beat",
+    html: `<div class="st-frame"><h2 class="st-title" data-fx="up" data-cue="start">Big idea</h2></div>`,
+    css: ".mine{color:red}",
+  },
+};
+
+/** @param {string} name @param {Record<string, unknown> | undefined} theme @param {any[]} [lines] */
+function write(name, theme, lines = [sample.lines[0], beat]) {
+  const file = join(dir, `${name}.json`);
+  writeFileSync(file, JSON.stringify({ ...sample, theme, lines }));
+  return file;
+}
+/** @param {string} name @param {Record<string, unknown> | undefined} theme */
+const load = (name, theme) => spec.loadSpec(write(name, theme));
+/** @param {string} name @param {Record<string, unknown> | undefined} theme */
+async function page(name, theme) {
+  return readFileSync(await scenes.writeScenes(load(name, theme), join(dir, `out-${name}`), engine), "utf8");
+}
+
+for (const name of STYLES) {
+  test(`built-in style ${name} passes check and reaches the page before the beat's css`, async () => {
+    const html = await page(`s-${name}`, { htmlStyle: name });
+    const style = html.indexOf(".free{"), own = html.indexOf(".mine{");
+    assert.ok(style > 0 && own > style, "style kit nested under .free, ahead of the beat's own css");
+    assert.match(html.slice(style, own), /\.st-frame/);
+  });
+}
+
+test("an unset htmlStyle uses basic, and a spec without html beats gets no kit", async () => {
+  const basic = readFileSync(join(engine, "styles", "basic.css"), "utf8").slice(0, 60);
+  assert.ok((await page("unset", undefined)).includes(basic));
+  const file = write("plain", { htmlStyle: "neon" }, [sample.lines[0]]);
+  const html = readFileSync(await scenes.writeScenes(spec.loadSpec(file), join(dir, "out-plain"), engine), "utf8");
+  assert.doesNotMatch(html, /\.st-frame/);
+});
+
+test("an unknown style name fails naming the built-ins", () => {
+  assert.throws(() => load("bad", { htmlStyle: "fancy" }), /theme\.htmlStyle.*basic.*corporate/);
+});
+
+test("a custom .css file beside short.json is used", async () => {
+  mkdirSync(join(dir, "styles"), { recursive: true });
+  writeFileSync(join(dir, "styles", "mine.css"), ".st-frame{background:#123456}");
+  assert.match(await page("custom", { htmlStyle: "styles/mine.css" }), /\.free\{\.st-frame\{background:#123456\}/);
+});
+
+for (const [what, css, msg] of [
+  ["a transition", ".st-item{transition:all 1s}", /theme\.htmlStyle.*transition/],
+  ["a <", ".st-item{content:'</style>'}", /theme\.htmlStyle.*"<"/],
+  ["an unbalanced brace", "}.x{", /theme\.htmlStyle.*balanced/],
+  ["a remote url", ".x{background:url(https://x.test/a.png)}", /theme\.htmlStyle.*url\(\)/],
+]) {
+  test(`a custom style with ${what} fails check`, () => {
+    writeFileSync(join(dir, "evil.css"), css);
+    assert.throws(() => load(`evil-${what}`, { htmlStyle: "evil.css" }), msg);
+  });
+}
+
+test("a missing custom style fails naming the path", () => {
+  assert.throws(() => load("missing", { htmlStyle: "nope.css" }), /theme\.htmlStyle.*nope\.css/);
+});
+
+test("editing a custom style after approval needs a new approval", () => {
+  writeFileSync(join(dir, "app.css"), ".st-frame{color:#111111}");
+  const file = write("approved", { htmlStyle: "app.css" });
+  approval.approveDesign(file, spec.loadSpec(file), "Sam");
+  approval.requireApproval(file, spec.loadSpec(file));
+  writeFileSync(join(dir, "app.css"), ".st-frame{color:#222222}");
+  assert.throws(() => approval.requireApproval(file, spec.loadSpec(file)), /changed since it was approved/);
+});
