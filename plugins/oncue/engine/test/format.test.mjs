@@ -7,12 +7,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import spec from "../dist/spec.js";
 
-const example = JSON.parse(readFileSync(new URL("../examples/gleaner/short.json", import.meta.url), "utf8"));
+const example = JSON.parse(readFileSync(new URL("../examples/sample/short.json", import.meta.url), "utf8"));
 const dir = mkdtempSync(join(tmpdir(), "oncue-format-"));
 after(() => rmSync(dir, { recursive: true, force: true }));
 
 let n = 0;
-/** Writes the Gleaner spec with a different format and returns its path. @param {unknown} width @param {unknown} height */
+/** Writes the sample spec with a different format and returns its path. @param {unknown} width @param {unknown} height */
 function specAt(width, height) {
   const file = join(dir, `short-${n++}.json`);
   writeFileSync(file, JSON.stringify({ ...example, format: { width, height } }));

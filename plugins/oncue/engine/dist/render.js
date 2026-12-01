@@ -1,6 +1,6 @@
 "use strict";
 /**
- * Deterministic animation engine for the Gleaner Short.
+ * Deterministic animation engine for an OnCue Short.
  * Every frame is a pure function of time: `renderAt(t)` positions every element,
  * so the capture can step frame by frame with no real-time playback.
  *

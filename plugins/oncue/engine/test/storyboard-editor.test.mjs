@@ -10,7 +10,7 @@ const editor = new URL(
 ).href;
 const example = JSON.parse(
   readFileSync(
-    new URL("../examples/gleaner/short.json", import.meta.url),
+    new URL("../examples/sample/short.json", import.meta.url),
     "utf8",
   ),
 );
@@ -60,7 +60,7 @@ test("storyboard editor preserves specs, edits scenes and protects narration", a
       const path = await download.path();
       assert.ok(path);
       copyFileSync(
-        new URL("../examples/gleaner/logo.png", import.meta.url),
+        new URL("../examples/sample/logo.png", import.meta.url),
         join(dirname(path), "logo.png"),
       );
       engineSpec.loadSpec(path);
@@ -137,7 +137,7 @@ test("storyboard editor preserves specs, edits scenes and protects narration", a
     await page
       .locator("#pictures")
       .setInputFiles(
-        new URL("../examples/gleaner/logo.png", import.meta.url).pathname,
+        new URL("../examples/sample/logo.png", import.meta.url).pathname,
       );
     assert.equal(
       await page.locator("#preview img").getAttribute("alt"),
@@ -154,7 +154,7 @@ test("storyboard editor preserves specs, edits scenes and protects narration", a
     await page
       .locator("#pictures")
       .setInputFiles(
-        new URL("../examples/gleaner/logo.png", import.meta.url).pathname,
+        new URL("../examples/sample/logo.png", import.meta.url).pathname,
       );
     assert.equal(
       await page.locator("#preview img").getAttribute("alt"),

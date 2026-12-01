@@ -123,10 +123,10 @@ Do not guess this path, reuse another product's observation, or confuse it with 
 Prove the actual selection renders:
 
 ```bash
-node dist/cli.js stills examples/gleaner/short.json
+node dist/cli.js stills examples/sample/short.json
 ```
 
-Open a frame from `examples/gleaner/build/stills/`: it must show the styled scene, not a blank page. With ffprobe, also run `npm run example:stills` for voice-timed frames. Record browser-launch or sandbox permission failures as unverified rendering; an installed package alone is not ready. Do not render the full example video during setup.
+Open a frame from `examples/sample/build/stills/`: it must show the styled scene, not a blank page. The sample has no voiceover, so its frames are timed from the script. Record browser-launch or sandbox permission failures as unverified rendering; an installed package alone is not ready. Do not render the full example video during setup.
 
 ## 6. ElevenLabs and downloads
 

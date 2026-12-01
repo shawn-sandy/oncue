@@ -14,8 +14,8 @@ import sharp from "sharp";
 import spec from "../dist/spec.js";
 import cues from "../dist/cues.js";
 
-const example = new URL("../examples/gleaner/", import.meta.url);
-const gleaner = JSON.parse(readFileSync(new URL("short.json", example), "utf8"));
+const example = new URL("../examples/sample/", import.meta.url);
+const sample = JSON.parse(readFileSync(new URL("short.json", example), "utf8"));
 const dir = mkdtempSync(join(tmpdir(), "oncue-image-spec-"));
 after(() => rmSync(dir, { recursive: true, force: true }));
 copyFileSync(new URL("logo.png", example), join(dir, "logo.png"));
@@ -43,7 +43,7 @@ const image = (scene) => ({ kind: "image", kicker: "How it works", title: "One c
 /** Writes a spec whose second beat is the given image scene; returns its path. @param {Record<string, unknown>} scene @param {string} [folder] */
 function write(scene, folder = dir) {
   const file = join(folder, "short.json");
-  const short = { ...gleaner, brand: { ...gleaner.brand, logo: join(dir, "logo.png") }, lines: [gleaner.lines[0], { vo: "This is how a clip gets saved.", scene: image(scene) }] };
+  const short = { ...sample, brand: { ...sample.brand, logo: join(dir, "logo.png") }, lines: [sample.lines[0], { vo: "This is how a clip gets saved.", scene: image(scene) }] };
   writeFileSync(file, JSON.stringify(short));
   return file;
 }
