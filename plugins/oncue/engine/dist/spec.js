@@ -82,10 +82,25 @@ exports.WIDE = {
     hook: "stack", list: "side", card: "side", chat: "side", steps: "side", grid: "top", media: "top", image: "side", html: "side", cta: "stack",
 };
 /** What an html beat may not contain: anything that runs code, loads from the network, or animates by itself (capture steps time frame by frame). */
-const HTML_BANNED = /<\s*(script|style|link|iframe|object|embed|base|meta|form)\b|\son[a-z]+\s*=|\b(?:https?:)?\/\/[\w-]+\.|javascript:/i;
+const HTML_BANNED = /<\s*(script|style|link|iframe|object|embed|base|meta|form)\b|(?<![\w-])on[a-z]+\s*=|\b(?:https?:)?\/\/[\w-]+\.|javascript:/i;
 const CSS_BANNED = /@import|@keyframes|image-set|file:|\bsrc\s*\(|\b(?:animation|transition)(?:-[a-z]+)?\s*:|\b(?:https?:)?\/\/[\w-]+\.|expression\s*\(|url\(\s*(?!['"]?(?:data:|#))/i;
 /** Attributes that load or link a resource: each must be a data: URI or an in-page #reference (src may also be logo.png). */
 const URL_ATTRS = /\b(src|srcset|href|xlink:href|poster|action|formaction|data|background|ping|manifest|codebase|cite)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]*))/gi;
+const FX_NAMES = new Set(["up", "pop", "left", "right", "fade", "drawY", "drawX", "type"]);
+/** True when css's braces balance and never close early, ignoring any inside strings and comments; so it cannot leave its wrapper. */
+function cssBalanced(css) {
+    const bare = css.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/"[^"\n]*"|'[^'\n]*'/g, '""');
+    if (/\/\*|["']/.test(bare.replace(/""/g, "")))
+        return false; // an unterminated comment or string would swallow what follows
+    let depth = 0;
+    for (const ch of bare) {
+        if (ch === "{")
+            depth++;
+        else if (ch === "}" && --depth < 0)
+            return false;
+    }
+    return depth === 0;
+}
 function checkHtmlScene(sc, at) {
     str(sc.kicker, `${at}.kicker`);
     str(sc.title, `${at}.title`);
@@ -111,11 +126,19 @@ function checkHtmlScene(sc, at) {
         // No backslash either: CSS decodes escapes (\75rl( is url(), so no pattern here could see through them.
         if (sc.css.includes("\\"))
             fail(`${at}.css`, "may not contain a backslash (CSS escapes would hide banned rules from check)");
+        if (!cssBalanced(sc.css))
+            fail(`${at}.css`, "must have balanced braces and no unterminated comment or string, so it stays inside this beat");
         if (sc.css.includes("<"))
             fail(`${at}.css`, 'may not contain "<" (it could close the style element)');
         if (CSS_BANNED.test(sc.css))
             fail(`${at}.css`, "may not use @import, @keyframes, animation, transition, image-set(), remote URLs or url() other than data: URIs; motion comes from data-fx");
     }
+    for (const m of sc.html.matchAll(/data-fx\s*=\s*["']?([^"'\s>]+)/g))
+        if (!FX_NAMES.has(m[1]))
+            fail(`${at}.html`, `data-fx "${m[1]}" must be one of ${[...FX_NAMES].join(", ")}`);
+    for (const m of sc.html.matchAll(/data-(delay|dur)\s*=\s*["']?([^"'\s>]*)/g))
+        if (m[2] === "" || !Number.isFinite(Number(m[2])) || Number(m[2]) < 0)
+            fail(`${at}.html`, `data-${m[1]} "${m[2]}" must be a number of seconds, zero or more`);
     const cues = sc.cues ?? {};
     for (const m of sc.html.matchAll(/data-cue\s*=\s*["']([^"']+)["']/g)) {
         const name = m[1];

@@ -96,6 +96,14 @@ for (const [name, patch, msg] of /** @type {[string, Record<string, unknown>, Re
   ["a named-entity inline style", { html: `<p style="background:url&lpar;x.png)">a</p>` }, /html/],
   ["an unquoted inline style with a url", { html: `<p style=background:url(x.png)>a</p>` }, /html/],
   ["an unquoted inline style transition", { html: `<p style=transition:all>a</p>` }, /html/],
+  ["a slash-delimited event handler", { html: `<svg/onload="x()"></svg>` }, /html/],
+  ["a quote-delimited event handler", { html: `<p title="a"onclick="x()">a</p>` }, /html/],
+  ["css that closes its wrapper early", { css: "}.scene{visibility:hidden}/*" }, /css/],
+  ["css with a brace hidden in a string", { css: `.a{content:"{"}}.scene{visibility:hidden}` }, /css/],
+  ["css with an unclosed brace", { css: ".a{color:red" }, /css/],
+  ["css with an unterminated comment", { css: ".a{}/* never closed" }, /css/],
+  ["an unknown data-fx", { html: `<p data-fx="slide" data-cue="big">a</p>` }, /slide/],
+  ["a non-numeric data-delay", { html: `<p data-fx="up" data-delay="soon">a</p>` }, /data-delay/],
   ["an empty html", { html: " " }, /html/],
 ])) {
   test(`refuses ${name}`, () => assert.throws(() => write(`bad-${name}`, bad(patch)), msg));
@@ -128,4 +136,21 @@ test("the fixed kinds' css is nested, so class names in an html beat never pick 
 test("a src of logo.png, a data URI, or an in-page # reference is still allowed", () => {
   const ok = `<img src="logo.png"><img src="data:image/png;base64,AAAA"><svg><use href="#a"/></svg><p data-fx="up" data-cue="big" style="color:red">a</p>`;
   assert.doesNotThrow(() => write("ok-refs", bad({ html: ok })));
+});
+
+test("balanced css with braces inside strings and comments is allowed", () => {
+  assert.doesNotThrow(() => write("ok-css", bad({ css: `.a{content:"{";color:red}/* } */ @media (min-width:1px){.b{color:blue}}` })));
+});
+
+test("a nested <section class=\"scene\"> in an html beat does not join the timeline", async (t) => {
+  const { launchBrowser } = await import("./helpers/browser.mjs");
+  try { await (await launchBrowser()).close(); } catch (e) { return t.skip(`Chromium can't launch: ${String(e).split("\n")[0]}`); }
+  const { spawnSync } = await import("node:child_process");
+  const folder = join(dir, "nested");
+  (await import("node:fs")).mkdirSync(folder);
+  copyFileSync(new URL("logo.png", example), join(folder, "logo.png"));
+  const nested = { ...scene, html: `<section class="scene"><p data-fx="up">x</p></section>`, css: "", cues: {} };
+  writeFileSync(join(folder, "short.json"), JSON.stringify({ ...sample, lines: [sample.lines[0], { vo: line.vo, scene: nested }] }));
+  const run = spawnSync(process.execPath, ["dist/cli.js", "stills", join(folder, "short.json")], { cwd: engine, encoding: "utf8" });
+  assert.equal(run.status, 0, run.stderr);
 });

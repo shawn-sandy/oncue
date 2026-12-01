@@ -49,7 +49,7 @@ const backOut = (x: number): number => { const c = 1.7; return 1 + (c + 1) * Mat
 const FX_SET: ReadonlySet<string> = new Set(["up", "pop", "left", "right", "fade", "drawY", "drawX", "type"]);
 
 function setup(tl: TimelineB): (t: number) => void {
-  const scenes = Array.from(document.querySelectorAll<HTMLElement>("section.scene"));
+  const scenes = Array.from(document.querySelectorAll<HTMLElement>("#stage > section.scene"));
   if (scenes.length !== tl.scenes.length) throw new Error(`scenes: ${scenes.length} in markup, ${tl.scenes.length} in timeline`);
 
   const anims: Anim[][] = scenes.map((sc, i) => {
@@ -161,7 +161,7 @@ function extent(el: Element): DOMRect {
  * centred in the box. Runs once, before the first frame, so every frame stays a pure function of time.
  */
 function fit(): Fit[] {
-  return Array.from(document.querySelectorAll<HTMLElement>("section.scene"), (sc, i): Fit => {
+  return Array.from(document.querySelectorAll<HTMLElement>("#stage > section.scene"), (sc, i): Fit => {
     const box = sc.querySelector<HTMLElement>(".content, .center, .free");
     if (!box) return { scene: i + 1, scale: 1, fits: true };
     const b = box.getBoundingClientRect();

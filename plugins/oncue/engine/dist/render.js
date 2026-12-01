@@ -19,7 +19,7 @@ const easeInOut = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) 
 const backOut = (x) => { const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
 const FX_SET = new Set(["up", "pop", "left", "right", "fade", "drawY", "drawX", "type"]);
 function setup(tl) {
-    const scenes = Array.from(document.querySelectorAll("section.scene"));
+    const scenes = Array.from(document.querySelectorAll("#stage > section.scene"));
     if (scenes.length !== tl.scenes.length)
         throw new Error(`scenes: ${scenes.length} in markup, ${tl.scenes.length} in timeline`);
     const anims = scenes.map((sc, i) => {
@@ -149,7 +149,7 @@ function extent(el) {
  * centred in the box. Runs once, before the first frame, so every frame stays a pure function of time.
  */
 function fit() {
-    return Array.from(document.querySelectorAll("section.scene"), (sc, i) => {
+    return Array.from(document.querySelectorAll("#stage > section.scene"), (sc, i) => {
         const box = sc.querySelector(".content, .center, .free");
         if (!box)
             return { scene: i + 1, scale: 1, fits: true };
