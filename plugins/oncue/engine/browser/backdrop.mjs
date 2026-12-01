@@ -116,7 +116,7 @@ async function start() {
     pm.opacity = 0.45 + 0.35 * p;
     key.intensity = 300 + 900 * p;
     crystals.forEach((g, j) => {
-      g.rotation.set(t * 0.21 * speed + j, t * 0.33 * speed + j * 2 + (j === i ? p * 0.6 : 0), 0);
+      g.rotation.set(t * 0.21 * speed + j, t * 0.33 * speed + j * 2 + (j === i ? p * 0.6 * speed : 0), 0);
       g.scale.setScalar(1 + (j === i ? 0.18 * p : 0));
     });
     const here = /** @type {import("three").Group} */ (crystals[i]).position;
