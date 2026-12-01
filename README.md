@@ -231,7 +231,7 @@ The editor previews supported layouts approximately. It does not support arbitra
 
 ### 2.4.0 (2026-12-01)
 
-- Style kits for `html` beats: `theme.htmlStyle` picks how a shared set of `st-*` classes looks, from five built-ins (`basic`, the default, which follows the brand colours, plus `organic`, `indie`, `neon` and `corporate`, which carry their own palettes) or your own `.css` file beside `short.json`. Each kit lays out the same markup in 9:16 and 16:9. A custom kit is checked like a beat's `css`, and `approve` hashes it with the spec, so editing it after approval asks for approval again. The storyboard editor gets a `theme / htmlStyle` picker. Beats that do not use the `st-*` classes look the same as before.
+- Style kits for `html` beats: `theme.htmlStyle` picks how a shared set of `st-*` classes looks, from five built-ins (`basic`, the default, which follows the brand colours, plus `organic`, `indie`, `neon` and `corporate`, which carry their own palettes) or your own `.css` file beside `short.json`. Each kit lays out the same markup in 9:16 and 16:9. A custom kit is checked like a beat's `css`, and `approve` hashes it with the spec, so editing it after approval asks for approval again. The storyboard editor gets a `theme / htmlStyle` picker. A beat's own `css` now wins over the kit and the engine's defaults in the landscape frame as it does in the portrait one, so a beat that sets `--safe-t` or `--safe-b` now keeps that value at 16:9 too; other beats that do not use the `st-*` classes look the same as before.
 
 ### 2.3.0 (2026-12-01)
 
