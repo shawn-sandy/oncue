@@ -229,6 +229,10 @@ The editor previews supported layouts approximately. It does not support arbitra
 
 ## Changelog
 
+### 2.2.1 (2026-12-01)
+
+- `check` now parses an html beat's markup instead of matching it against patterns, and allows only listed elements and attributes (layout, text, tables and static SVG). An event handler is refused however it is separated from the tag, `srcset` is refused, and `src` and SVG `href` values may not hide a remote address behind character references or backslashes. The video page is written from the checked markup, so it holds exactly what `check` allowed. An exported SVG's `xmlns` and URLs written as text, which the old patterns refused, are now allowed.
+
 ### 2.2.0 (2026-12-01)
 
 - New `html` scene kind: a beat can be a hand-designed HTML fragment with its own scoped CSS, drawn full-bleed on the stage, instead of one of the fixed templates. Elements animate with `data-fx` and `data-cue`, each cue naming an entry in the scene's `cues`; `{{icon:FiName}}` inlines a Feather icon. `check` refuses scripts, remote URLs, `transition`, `animation` and `@keyframes`, so capture stays deterministic. The deck gets the beat's `kicker`, `title` and `points`. The fixed kinds' styles are nested under their own scenes, so class names in an html beat never pick them up; stills of the existing kinds are unchanged.

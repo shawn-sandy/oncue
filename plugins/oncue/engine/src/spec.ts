@@ -5,6 +5,7 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import sharp from "sharp";
+import { checkFragment, FragmentError, type Token } from "./html-fragment";
 
 /** Word in the voiceover that triggers an element. Matched as a prefix, case- and punctuation-insensitive. */
 export interface Cue {
@@ -172,12 +173,7 @@ export const WIDE: { [K in SceneKind]: K extends "hook" | "cta" ? "stack" | "sid
   hook: "stack", list: "side", card: "side", chat: "side", steps: "side", grid: "top", media: "top", image: "side", html: "side", cta: "stack",
 };
 
-/** What an html beat may not contain: anything that runs code, loads from the network, or animates by itself (capture steps time frame by frame). */
-const HTML_BANNED = /<\s*(script|style|link|iframe|object|embed|base|meta|form)\b|(?<![\w-])on[a-z]+\s*=|\b(?:https?:)?\/\/[\w-]+\.|javascript:/i;
 const CSS_BANNED = /@import|@keyframes|image-set|file:|\bsrc\s*\(|\b(?:animation|transition)(?:-[a-z]+)?\s*:|\b(?:https?:)?\/\/[\w-]+\.|expression\s*\(|url\(\s*(?!['"]?(?:data:|#))/i;
-
-/** Attributes that load or link a resource: each must be a data: URI or an in-page #reference (src may also be logo.png). */
-const URL_ATTRS = /\b(src|srcset|href|xlink:href|poster|action|formaction|data|background|ping|manifest|codebase|cite)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]*))/gi;
 
 const FX_NAMES: ReadonlySet<string> = new Set(["up", "pop", "left", "right", "fade", "drawY", "drawX", "type"]);
 
@@ -190,19 +186,27 @@ function cssBalanced(css: string): boolean {
   return depth === 0;
 }
 
+/** An inline style="…" is CSS too: no url(), transitions or animation. "&" and "\" are refused because the browser
+ * decodes character references (&#117;rl( is url()) and CSS escapes (\75rl() before this check could see them. */
+function inlineStyleProblem(v: string): string | undefined {
+  return v.includes("\\") || v.includes("&") || CSS_BANNED.test(v)
+    ? "an inline style may not use a backslash or &, url() other than data:, transition, animation or remote URLs"
+    : undefined;
+}
+
+/** Parses an html beat's markup against the allowlist (see html-fragment.ts); the renderer writes out these same tokens. */
+export function htmlBeatTokens(html: string, at: string): Token[] {
+  try {
+    return checkFragment(html, { style: inlineStyleProblem });
+  } catch (e) {
+    if (e instanceof FragmentError) fail(`${at}.html`, `${e.message}. Use plain layout, text, table and SVG markup; put styles in css and animate with data-fx`);
+    throw e;
+  }
+}
+
 function checkHtmlScene(sc: HtmlScene, at: string): void {
   str(sc.kicker, `${at}.kicker`); str(sc.title, `${at}.title`); str(sc.html, `${at}.html`);
-  if (HTML_BANNED.test(sc.html)) fail(`${at}.html`, "may not contain <script>, <style>, <link>, <iframe>, <form>, inline on… handlers, javascript: or remote URLs; put styles in css and animate with data-fx");
-  for (const m of sc.html.matchAll(URL_ATTRS)) {
-    const [attr, v] = [m[1]!.toLowerCase(), (m[2] ?? m[3] ?? m[4] ?? "").trim()];
-    if (!(v.startsWith("data:") || v.startsWith("#") || (attr === "src" && v === "logo.png"))) fail(`${at}.html`, `${attr}="${v}" is not allowed; use logo.png, a data: URI or a #reference`);
-  }
-  // Inline style="…" is CSS too: no url(), transitions or animation. Matches quoted and unquoted values. "&" is refused
-  // because the browser decodes character references (&#117;rl( is url() before this check could see them.
-  for (const m of sc.html.matchAll(/\bstyle\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]*))/gi)) {
-    const v = m[1] ?? m[2] ?? m[3] ?? "";
-    if (v.includes("\\") || v.includes("&") || CSS_BANNED.test(v)) fail(`${at}.html`, "an inline style may not use a backslash or &, url() other than data:, transition, animation or remote URLs");
-  }
+  const tokens = htmlBeatTokens(sc.html, at);
   if (sc.css !== undefined) {
     if (typeof sc.css !== "string") fail(`${at}.css`, "must be a string");
     // No "<" at all: css is written into a <style> element, so "</style>" would end it and let the rest run as markup.
@@ -212,12 +216,16 @@ function checkHtmlScene(sc: HtmlScene, at: string): void {
     if (sc.css.includes("<")) fail(`${at}.css`, 'may not contain "<" (it could close the style element)');
     if (CSS_BANNED.test(sc.css)) fail(`${at}.css`, "may not use @import, @keyframes, animation, transition, image-set(), remote URLs or url() other than data: URIs; motion comes from data-fx");
   }
-  for (const m of sc.html.matchAll(/data-fx\s*=\s*["']?([^"'\s>]+)/g)) if (!FX_NAMES.has(m[1]!)) fail(`${at}.html`, `data-fx "${m[1]}" must be one of ${[...FX_NAMES].join(", ")}`);
-  for (const m of sc.html.matchAll(/data-(delay|dur)\s*=\s*["']?([^"'\s>]*)/g)) if (m[2] === "" || !Number.isFinite(Number(m[2])) || Number(m[2]) < 0) fail(`${at}.html`, `data-${m[1]} "${m[2]}" must be a number of seconds, zero or more`);
   const cues = sc.cues ?? {};
-  for (const m of sc.html.matchAll(/data-cue\s*=\s*["']([^"']+)["']/g)) {
-    const name = m[1]!;
-    if (name !== "start" && name !== "line" && !Object.hasOwn(cues, name)) fail(`${at}.html`, `data-cue "${name}" has no entry in cues`);
+  for (const t of tokens) {
+    if (t.type !== "start") continue;
+    for (const { name, value } of t.attrs) {
+      if (name === "data-fx" && !FX_NAMES.has(value)) fail(`${at}.html`, `data-fx "${value}" must be one of ${[...FX_NAMES].join(", ")}`);
+      if ((name === "data-delay" || name === "data-dur") && (value.trim() === "" || !Number.isFinite(Number(value)) || Number(value) < 0)) {
+        fail(`${at}.html`, `${name} "${value}" must be a number of seconds, zero or more`);
+      }
+      if (name === "data-cue" && value !== "start" && value !== "line" && !Object.hasOwn(cues, value)) fail(`${at}.html`, `data-cue "${value}" has no entry in cues`);
+    }
   }
   for (const k of Object.keys(cues)) if (k === "start" || k === "line") fail(`${at}.cues.${k}`, "is a reserved cue name");
 }
