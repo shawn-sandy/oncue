@@ -74,23 +74,27 @@ for (const v of [42, "", "  "]) {
   });
 }
 
-test("a beat's own css wins over the kit in both frames", async (t) => {
+test("a beat's own css wins over every kit in both frames, on every item", async (t) => {
   if (skip) { t.skip(skip); return; }
-  const own = { ...beat, scene: { ...beat.scene, html: `<div class="st-frame"><div class="st-head">a</div><div class="st-list">b</div></div>`,
-    css: ".st-head{flex:0 0 55%;color:#123456}" } };
+  const item = (n) => `<div class="st-item"><span class="st-num">0${n}</span><span class="st-icon">i</span><div><b class="st-label">L</b><small class="st-desc">D</small></div></div>`;
+  const own = { ...beat, scene: { ...beat.scene,
+    html: `<div class="st-frame"><div class="st-head">a</div><div class="st-list">${[1, 2, 3].map(item).join("")}</div></div>`,
+    css: ".st-head{flex:0 0 55%;color:#123456}.st-desc{color:#123456}.st-icon{background:#654321}" } };
   const browser = await launchBrowser();
   try {
-    for (const [name, format] of [["tall", { width: 1080, height: 1920 }], ["wide", { width: 1920, height: 1080 }]]) {
-      const file = join(dir, `prec-${name}.json`);
-      writeFileSync(file, JSON.stringify({ ...sample, format, theme: { htmlStyle: "corporate" }, lines: [sample.lines[0], own] }));
-      const out = await scenes.writeScenes(spec.loadSpec(file), join(dir, `out-prec-${name}`), engine);
+    for (const style of STYLES) for (const [name, format] of [["tall", { width: 1080, height: 1920 }], ["wide", { width: 1920, height: 1080 }]]) {
+      const file = join(dir, `prec-${style}-${name}.json`);
+      writeFileSync(file, JSON.stringify({ ...sample, format, theme: { htmlStyle: style }, lines: [sample.lines[0], own] }));
+      const out = await scenes.writeScenes(spec.loadSpec(file), join(dir, `out-prec-${style}-${name}`), engine);
       const tab = await browser.newPage();
       await tab.goto(pathToFileURL(out).href);
       const got = await tab.evaluate(() => {
-        const s = getComputedStyle(/** @type {Element} */ (document.querySelector(".free-2 .st-head")));
-        return { basis: s.flexBasis, color: s.color };
+        const css = (/** @type {string} */ sel) => Array.from(document.querySelectorAll(sel), (e) => getComputedStyle(e));
+        const head = css(".free-2 .st-head")[0];
+        return { basis: head?.flexBasis, color: head?.color, desc: css(".free-2 .st-desc").map((s) => s.color), icon: css(".free-2 .st-icon").map((s) => s.backgroundColor) };
       });
-      assert.deepEqual(got, { basis: "55%", color: "rgb(18, 52, 86)" }, `${name} frame`);
+      const want = { basis: "55%", color: "rgb(18, 52, 86)", desc: Array(3).fill("rgb(18, 52, 86)"), icon: Array(3).fill("rgb(101, 67, 33)") };
+      assert.deepEqual(got, want, `${style} ${name}`);
       await tab.close();
     }
   } finally { await browser.close(); }

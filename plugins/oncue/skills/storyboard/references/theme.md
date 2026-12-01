@@ -70,6 +70,8 @@ Copy its `brand` and `theme` blocks into the new `short.json` exactly, and chang
 
 Copy the logo file to the path `brand.logo` names, resolved from the new `short.json`, creating any folders. The engine resolves `brand.logo` from the spec's own folder, so a logo at `assets/logo.png` must land at `<new folder>/assets/logo.png`. Skip the copy when that path already holds the same file (`cmp` exits 0), and ask before replacing a different one.
 
+When `theme.htmlStyle` is a `.css` path, copy that kit the same way: from the earlier spec's folder to the same relative path from the new `short.json`, with the same skip and ask rules. A built-in name needs no file.
+
 ## Plain words
 
 Apply every row whose words the person used. When two rows set the same key, pick one and say which.
@@ -100,7 +102,7 @@ Read the YAML frontmatter between the first two `---` lines:
 | `typography` | `fonts.sans` from the body or heading family, `fonts.mono` from the code family, and the nearest Office fonts for `deckFonts` unless `oncue` sets them |
 | `rounded` | `theme.radius`, from the radius cards use, by the buckets below; with only a size scale (`sm`, `md`, `lg`), the middle step |
 | `spacing` | `theme.density`, from the gap between cards or list items, by the buckets below; with only a size scale, the middle step |
-| `oncue` | `theme.type`, `theme.background`, `theme.stroke`, `theme.weight` and `brand.deckFonts`, set as written. [Saving the look as DESIGN.md](#saving-the-look-as-designmd) writes this block. |
+| `oncue` | `theme.type`, `theme.background`, `theme.stroke`, `theme.weight`, `theme.htmlStyle` and `brand.deckFonts`, set as written. [Saving the look as DESIGN.md](#saving-the-look-as-designmd) writes this block. |
 
 Frontmatter values win. The prose body only fills a key the frontmatter leaves open, through the words table, and never sets `header`: dropping the brand name from every scene is the person's call, not the design system's. A DESIGN.md has no logo slot, so take the logo from the person or the product.
 
@@ -139,7 +141,7 @@ oncue:
 - `name` is `brand.name`. `colors` holds all thirteen keys of `brand.colors`, under the same names.
 - `typography` holds the family names of `fonts.sans` and `fonts.mono`, which read back to the same packages.
 - `rounded.card` and `spacing.gap` hold one pixel value inside the bucket that reads back to the chosen theme value: radius `sharp` 4px, `soft` 8px, `round` 16px; density `compact` 8px, `regular` 16px, `airy` 24px. An unset key writes its default, `soft` or `regular`.
-- `oncue` holds what DESIGN.md has no slot for: `type`, `background`, `stroke`, `weight` and `deckFonts`, exactly as `short.json` has them, leaving out a key `short.json` leaves out.
+- `oncue` holds what DESIGN.md has no slot for: `type`, `background`, `stroke`, `weight`, `htmlStyle` and `deckFonts`, exactly as `short.json` has them, leaving out a key `short.json` leaves out. Save `htmlStyle` only when it is a built-in name: a `.css` path is relative to one Short's folder, so leave it out.
 - `header` is never saved: dropping the brand name is the person's call for each Short.
 
 ## Design tokens

@@ -11,7 +11,7 @@
 .st-item{display:flex;align-items:center;gap:calc(4*var(--u));background:#fff;border:calc(.7*var(--u)) solid #111;box-shadow:calc(2*var(--u)) calc(2*var(--u)) 0 #111;padding:calc(3*var(--u)) calc(4*var(--u));rotate:-1.5deg}
 .st-item>div{flex:1;min-width:0}
 .st-item:nth-child(3n+2){rotate:1.2deg;background:#2f4de0;color:#fff;margin-left:calc(5*var(--u))}
-.st-item:nth-child(3n+2) .st-desc{color:#fff}
+.st-item:where(:nth-child(3n+2)) .st-desc{color:#fff}
 .st-item:nth-child(3n){rotate:-.6deg;background:#ffd23f}
 .st-num{font-family:"Mono";font-weight:700;font-size:calc(8*var(--u));line-height:1}
 .st-icon{order:3;font-size:calc(6*var(--u))}
