@@ -7,16 +7,19 @@
  *   <section class="scene">                one per voiceover line, in order
  *   data-cue="name"                        timeline cue that triggers the element ("line" = first word)
  *   data-delay="0.2"                       seconds after the cue (default 0)
- *   data-fx="up|pop|left|right|fade|drawY|drawX|type"
+ *   data-fx="up|pop|left|right|fade|drawY|drawX|type|draw|write"
+ *                                          draw: strokes an SVG shape (or every shape inside an <svg>) end to end
+ *                                          write: reveals a handwritten label left to right, like a pen
  *   data-dur="0.5"                         entrance length in seconds
  *   data-spot                              glow for ~1.4s after entering, then settle
+ *   #stage[data-transition="blur"]         scenes hand over by pushing through the lens instead of lifting away
  *   .content / .center / .free                     the box a scene's content must fit (the fit guard shrinks it otherwise)
  */
 
 interface SceneTimingB { start: number; end: number; cues: Record<string, number> }
 interface TimelineB { lead: number; duration: number; scenes: SceneTimingB[] }
 
-type Fx = "up" | "pop" | "left" | "right" | "fade" | "drawY" | "drawX" | "type";
+type Fx = "up" | "pop" | "left" | "right" | "fade" | "drawY" | "drawX" | "type" | "draw" | "write";
 
 interface Anim {
   el: HTMLElement;
@@ -25,6 +28,8 @@ interface Anim {
   dur: number;
   spot: boolean;
   text: string;
+  /** draw only: the shapes whose stroke is revealed, each normalised to pathLength 1. */
+  strokes: SVGGeometryElement[];
 }
 
 /** The fit guard's result for one scene, 1-based. scale < 1 means the scene was shrunk to fit. */
@@ -46,12 +51,17 @@ const easeOut = (x: number): number => 1 - Math.pow(1 - x, 3);
 const easeInOut = (x: number): number => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 const backOut = (x: number): number => { const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
 
-const FX_SET: ReadonlySet<string> = new Set(["up", "pop", "left", "right", "fade", "drawY", "drawX", "type"]);
+const FX_SET: ReadonlySet<string> = new Set(["up", "pop", "left", "right", "fade", "drawY", "drawX", "type", "draw", "write"]);
+/** Shapes a draw element strokes: itself when it is one, else every one inside it. */
+const SHAPES = "path,line,polyline,polygon,circle,ellipse,rect";
+/** Peak blur in design px for theme.transition "blur", at the very end of the outgoing scene and start of the incoming one. */
+const BLUR = 16;
 
 function setup(tl: TimelineB): (t: number) => void {
   const scenes = Array.from(document.querySelectorAll<HTMLElement>("#stage > section.scene"));
   if (scenes.length !== tl.scenes.length) throw new Error(`scenes: ${scenes.length} in markup, ${tl.scenes.length} in timeline`);
 
+  const blurMode = document.getElementById("stage")?.dataset["transition"] === "blur";
   const anims: Anim[][] = scenes.map((sc, i) => {
     const timing = tl.scenes[i]!;
     return Array.from(sc.querySelectorAll<HTMLElement>("[data-fx]")).map((el) => {
@@ -68,6 +78,7 @@ function setup(tl: TimelineB): (t: number) => void {
         dur: Number(el.dataset["dur"] ?? (fx === "type" ? 0 : 0.55)),
         spot: el.hasAttribute("data-spot"),
         text: fx === "type" ? (el.textContent ?? "") : "",
+        strokes: fx === "draw" ? strokesOf(el) : [],
       };
     });
   });
@@ -96,8 +107,15 @@ function setup(tl: TimelineB): (t: number) => void {
       sc.style.visibility = vis <= 0.001 || t < start - 0.01 ? "hidden" : "visible";
       // Push in on entry, drift slowly while held, lift away on exit.
       const hold = clamp01((t - start) / Math.max(1, end - start));
-      const scale = 1.05 - 0.05 * fadeIn + 0.018 * hold - 0.02 * (1 - fadeOut);
-      sc.style.transform = `translateY(${(1 - fadeIn) * 50 - (1 - fadeOut) * 60}px) scale(${scale})`;
+      if (blurMode) {
+        // Push-through: the outgoing scene grows past the camera and blurs; the incoming one starts small and soft.
+        const out = 1 - fadeOut, inn = 1 - fadeIn, b = BLUR * Math.max(out, inn);
+        sc.style.filter = b > 0.05 ? `blur(${b.toFixed(2)}px)` : "none";
+        sc.style.transform = `scale(${1 + 0.018 * hold - 0.08 * inn + 0.18 * out})`;
+      } else {
+        const scale = 1.05 - 0.05 * fadeIn + 0.018 * hold - 0.02 * (1 - fadeOut);
+        sc.style.transform = `translateY(${(1 - fadeIn) * 50 - (1 - fadeOut) * 60}px) scale(${scale})`;
+      }
       if (sc.style.visibility === "hidden") return;
 
       for (const a of anims[i]!) {
@@ -113,6 +131,18 @@ function setup(tl: TimelineB): (t: number) => void {
           case "pop": { const b = p >= 1 ? 1 : backOut(p); s.opacity = String(clamp01(p * 2)); s.transform = `scale(${0.55 + 0.45 * b})`; break; }
           case "drawY": s.transform = `scaleY(${easeInOut(p)})`; break;
           case "drawX": s.transform = `scaleX(${easeInOut(p)})`; break;
+          case "draw": {
+            // Hidden until the cue, or a round line cap would show as a dot.
+            s.opacity = t >= a.at ? "1" : "0";
+            const off = String(1 - easeInOut(p));
+            for (const g of a.strokes) g.style.strokeDashoffset = off;
+            break;
+          }
+          case "write":
+            // Constant pen speed; the vertical and left overhang keep script ascenders, descenders and loops unclipped.
+            s.opacity = t >= a.at ? "1" : "0";
+            s.clipPath = p >= 1 ? "none" : `inset(-40% ${((1 - p) * 100).toFixed(2)}% -40% -10%)`;
+            break;
           case "type": {
             const n = Math.max(0, Math.floor((t - a.at) / 0.045));
             const shown = a.text.slice(0, n);
@@ -132,6 +162,13 @@ function setup(tl: TimelineB): (t: number) => void {
     });
     (window as Win).drawBackdrop?.(t);
   };
+}
+
+/** A draw element's shapes, each set to pathLength 1 and dashed once so the dash offset alone reveals the stroke. */
+function strokesOf(el: HTMLElement): SVGGeometryElement[] {
+  const all = [...(el.matches(SHAPES) ? [el] : []), ...Array.from(el.querySelectorAll(SHAPES))] as unknown as SVGGeometryElement[];
+  for (const g of all) { g.setAttribute("pathLength", "1"); g.style.strokeDasharray = "1 1"; g.style.strokeDashoffset = "1"; }
+  return all;
 }
 
 /** Waits for backdrop.mjs to report in, when the page loads it. A module that never runs becomes a bootError. */

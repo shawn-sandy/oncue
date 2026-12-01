@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.plain = exports.WIDE = exports.HTML_STYLES = exports.BACKDROPS = exports.HEADERS = exports.DEFAULTS = exports.SCALES = void 0;
+exports.plain = exports.WIDE = exports.HTML_STYLES = exports.TRANSITIONS = exports.BACKDROPS = exports.HEADERS = exports.DEFAULTS = exports.SCALES = void 0;
 exports.look = look;
 exports.checkFormat = checkFormat;
 exports.stageFor = stageFor;
@@ -35,12 +35,14 @@ exports.SCALES = {
 };
 /** The value each unset theme key takes. */
 exports.DEFAULTS = {
-    radius: "soft", type: "regular", density: "regular", background: "flat", stroke: "hairline", weight: "semibold", header: "brand", backdrop: "none",
+    radius: "soft", type: "regular", density: "regular", background: "flat", stroke: "hairline", weight: "semibold", header: "brand", backdrop: "none", transition: "fade",
 };
 /** What content scenes show above the kicker: logo and name, logo only, or nothing. */
 exports.HEADERS = ["brand", "logo", "none"];
-/** The video's backdrop layer: none, a Three.js space that moves on each scene start and pulses on each cue, or calm: the same with fewer particles, no rings and a slower camera for long landscape videos. Video only. */
+/** The video's backdrop layer: none, a Three.js particle space the camera moves through on each scene start and that pulses on each cue, or calm: the same with fewer particles and a slower camera for long landscape videos. Video only. */
 exports.BACKDROPS = ["none", "space", "calm"];
+/** How one scene hands over to the next: fade (lift and cross-fade), or blur: the outgoing scene pushes through the lens and the next one pulls into focus, with the backdrop defocusing in step. Video only. */
+exports.TRANSITIONS = ["fade", "blur"];
 /**
  * Built-in style kits for html beats, in engine/styles/<name>.css. A kit styles the shared st-* classes (st-frame,
  * st-head, st-kicker, st-title, st-hi, st-list, st-item, st-num, st-icon, st-label, st-desc) in both layouts.
@@ -54,7 +56,7 @@ function look(spec) {
         radius: exports.SCALES.radius[t.radius ?? exports.DEFAULTS.radius], type: exports.SCALES.type[t.type ?? exports.DEFAULTS.type],
         density: exports.SCALES.density[t.density ?? exports.DEFAULTS.density], background: exports.SCALES.background[t.background ?? exports.DEFAULTS.background],
         stroke: exports.SCALES.stroke[t.stroke ?? exports.DEFAULTS.stroke], weight: exports.SCALES.weight[t.weight ?? exports.DEFAULTS.weight],
-        header: t.header ?? exports.DEFAULTS.header, backdrop: t.backdrop ?? exports.DEFAULTS.backdrop,
+        header: t.header ?? exports.DEFAULTS.header, backdrop: t.backdrop ?? exports.DEFAULTS.backdrop, transition: t.transition ?? exports.DEFAULTS.transition,
     };
 }
 const KINDS = new Set(["hook", "list", "card", "chat", "steps", "grid", "media", "image", "html", "cta"]);
@@ -93,7 +95,7 @@ const HTML_BANNED = /<\s*(script|style|link|iframe|object|embed|base|meta|form)\
 const CSS_BANNED = /@import|@keyframes|image-set|file:|\bsrc\s*\(|\b(?:animation|transition)(?:-[a-z]+)?\s*:|\b(?:https?:)?\/\/[\w-]+\.|expression\s*\(|url\(\s*(?!['"]?(?:data:|#))/i;
 /** Attributes that load or link a resource: each must be a data: URI or an in-page #reference (src may also be logo.png). */
 const URL_ATTRS = /\b(src|srcset|href|xlink:href|poster|action|formaction|data|background|ping|manifest|codebase|cite)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]*))/gi;
-const FX_NAMES = new Set(["up", "pop", "left", "right", "fade", "drawY", "drawX", "type"]);
+const FX_NAMES = new Set(["up", "pop", "left", "right", "fade", "drawY", "drawX", "type", "draw", "write"]);
 /** True when css's braces balance and never close early, ignoring any inside strings and comments; so it cannot leave its wrapper. */
 function cssBalanced(css) {
     const bare = css.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/"[^"\n]*"|'[^'\n]*'/g, '""');
@@ -187,7 +189,7 @@ function checkTheme(theme) {
         return;
     if (!theme || typeof theme !== "object" || Array.isArray(theme))
         fail("theme", "must be an object such as { \"radius\": \"soft\" }");
-    const choices = { ...Object.fromEntries(Object.entries(exports.SCALES).map(([k, v]) => [k, Object.keys(v)])), header: exports.HEADERS, backdrop: exports.BACKDROPS, htmlStyle: exports.HTML_STYLES };
+    const choices = { ...Object.fromEntries(Object.entries(exports.SCALES).map(([k, v]) => [k, Object.keys(v)])), header: exports.HEADERS, backdrop: exports.BACKDROPS, transition: exports.TRANSITIONS, htmlStyle: exports.HTML_STYLES };
     for (const [k, v] of Object.entries(theme)) {
         if (k === "htmlStyle")
             continue; // a name or a file path; htmlStyleCss checks it once the spec's folder is known

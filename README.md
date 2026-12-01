@@ -229,6 +229,12 @@ The editor previews supported layouts approximately. It does not support arbitra
 
 ## Changelog
 
+### 2.5.0 (2026-12-01)
+
+- Hand-drawn annotations for `html` beats: two new `data-fx` values, `draw`, which strokes an SVG line or arrow from one end to the other, and `write`, which reveals a label left to right like a pen. The new `st-note` class sets a handwriting face (Caveat, now an engine dependency), shipped only with pages that have an `html` beat.
+- New `theme.transition` key, `fade` (default) or `blur`. With `blur`, the outgoing scene grows and blurs as if pushed through the lens and the next one pulls into focus; with a `backdrop`, its points defocus in step during the camera move. A spec without the key, or with `fade`, renders as before.
+- `theme.backdrop` (`space` and `calm`) no longer draws a crystal per scene, rings on cue words or the lights for them: it is the particle field and the camera alone, so the cards stay the subject. Cue words now swell and brighten the points. Existing videos with a backdrop will look different when rendered again.
+
 ### 2.4.0 (2026-12-01)
 
 - Style kits for `html` beats: `theme.htmlStyle` picks how a shared set of `st-*` classes looks, from five built-ins (`basic`, the default, which follows the brand colours, plus `organic`, `indie`, `neon` and `corporate`, which carry their own palettes) or your own `.css` file beside `short.json`. Each kit lays out the same markup in 9:16 and 16:9. A custom kit is checked like a beat's `css`, and `approve` hashes it with the spec, so editing it after approval asks for approval again. The storyboard editor gets a `theme / htmlStyle` picker. A beat's own `css` now wins over the kit and the engine's defaults in the landscape frame as it does in the portrait one, so a beat that sets `--safe-t` or `--safe-b` now keeps that value at 16:9 too; other beats that do not use the `st-*` classes look the same as before.
