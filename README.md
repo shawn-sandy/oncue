@@ -229,6 +229,10 @@ The editor previews supported layouts approximately. It does not support arbitra
 
 ## Changelog
 
+### 2.2.0 (2026-12-01)
+
+- New `html` scene kind: a beat can be a hand-designed HTML fragment with its own scoped CSS, drawn full-bleed on the stage, instead of one of the fixed templates. Elements animate with `data-fx` and `data-cue`, each cue naming an entry in the scene's `cues`; `{{icon:FiName}}` inlines a Feather icon. `check` refuses scripts, remote URLs, `transition`, `animation` and `@keyframes`, so capture stays deterministic. The deck gets the beat's `kicker`, `title` and `points`. The fixed kinds' styles are nested under their own scenes, so class names in an html beat never pick them up; stills of the existing kinds are unchanged.
+
 ### 2.1.0 (2026-11-30)
 
 - New `theme.backdrop` value `calm`, a quieter `space` for long landscape videos: a fifth of the particles, no rings on cue words, and half the camera sway, crystal spin and card tilt. Cue words still swell the crystal. Video only, deterministic like `space`, and it needs the same WebGL.

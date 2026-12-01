@@ -50,7 +50,7 @@ function look(spec) {
         header: t.header ?? exports.DEFAULTS.header, backdrop: t.backdrop ?? exports.DEFAULTS.backdrop,
     };
 }
-const KINDS = new Set(["hook", "list", "card", "chat", "steps", "grid", "media", "image", "cta"]);
+const KINDS = new Set(["hook", "list", "card", "chat", "steps", "grid", "media", "image", "html", "cta"]);
 const HEX = /^#[0-9a-fA-F]{6}$/;
 function fail(path, msg) { throw new Error(`short.json ${path}: ${msg}`); }
 function str(v, path) { if (typeof v !== "string" || !v.trim())
@@ -79,8 +79,76 @@ function stageFor(format) {
     return { wide, width: format.width / scale, height: format.height / scale, scale };
 }
 exports.WIDE = {
-    hook: "stack", list: "side", card: "side", chat: "side", steps: "side", grid: "top", media: "top", image: "side", cta: "stack",
+    hook: "stack", list: "side", card: "side", chat: "side", steps: "side", grid: "top", media: "top", image: "side", html: "side", cta: "stack",
 };
+/** What an html beat may not contain: anything that runs code, loads from the network, or animates by itself (capture steps time frame by frame). */
+const HTML_BANNED = /<\s*(script|style|link|iframe|object|embed|base|meta|form)\b|(?<![\w-])on[a-z]+\s*=|\b(?:https?:)?\/\/[\w-]+\.|javascript:/i;
+const CSS_BANNED = /@import|@keyframes|image-set|file:|\bsrc\s*\(|\b(?:animation|transition)(?:-[a-z]+)?\s*:|\b(?:https?:)?\/\/[\w-]+\.|expression\s*\(|url\(\s*(?!['"]?(?:data:|#))/i;
+/** Attributes that load or link a resource: each must be a data: URI or an in-page #reference (src may also be logo.png). */
+const URL_ATTRS = /\b(src|srcset|href|xlink:href|poster|action|formaction|data|background|ping|manifest|codebase|cite)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]*))/gi;
+const FX_NAMES = new Set(["up", "pop", "left", "right", "fade", "drawY", "drawX", "type"]);
+/** True when css's braces balance and never close early, ignoring any inside strings and comments; so it cannot leave its wrapper. */
+function cssBalanced(css) {
+    const bare = css.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/"[^"\n]*"|'[^'\n]*'/g, '""');
+    if (/\/\*|["']/.test(bare.replace(/""/g, "")))
+        return false; // an unterminated comment or string would swallow what follows
+    let depth = 0;
+    for (const ch of bare) {
+        if (ch === "{")
+            depth++;
+        else if (ch === "}" && --depth < 0)
+            return false;
+    }
+    return depth === 0;
+}
+function checkHtmlScene(sc, at) {
+    str(sc.kicker, `${at}.kicker`);
+    str(sc.title, `${at}.title`);
+    str(sc.html, `${at}.html`);
+    if (HTML_BANNED.test(sc.html))
+        fail(`${at}.html`, "may not contain <script>, <style>, <link>, <iframe>, <form>, inline on… handlers, javascript: or remote URLs; put styles in css and animate with data-fx");
+    for (const m of sc.html.matchAll(URL_ATTRS)) {
+        const [attr, v] = [m[1].toLowerCase(), (m[2] ?? m[3] ?? m[4] ?? "").trim()];
+        if (!(v.startsWith("data:") || v.startsWith("#") || (attr === "src" && v === "logo.png")))
+            fail(`${at}.html`, `${attr}="${v}" is not allowed; use logo.png, a data: URI or a #reference`);
+    }
+    // Inline style="…" is CSS too: no url(), transitions or animation. Matches quoted and unquoted values. "&" is refused
+    // because the browser decodes character references (&#117;rl( is url() before this check could see them.
+    for (const m of sc.html.matchAll(/\bstyle\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]*))/gi)) {
+        const v = m[1] ?? m[2] ?? m[3] ?? "";
+        if (v.includes("\\") || v.includes("&") || CSS_BANNED.test(v))
+            fail(`${at}.html`, "an inline style may not use a backslash or &, url() other than data:, transition, animation or remote URLs");
+    }
+    if (sc.css !== undefined) {
+        if (typeof sc.css !== "string")
+            fail(`${at}.css`, "must be a string");
+        // No "<" at all: css is written into a <style> element, so "</style>" would end it and let the rest run as markup.
+        // No backslash either: CSS decodes escapes (\75rl( is url(), so no pattern here could see through them.
+        if (sc.css.includes("\\"))
+            fail(`${at}.css`, "may not contain a backslash (CSS escapes would hide banned rules from check)");
+        if (!cssBalanced(sc.css))
+            fail(`${at}.css`, "must have balanced braces and no unterminated comment or string, so it stays inside this beat");
+        if (sc.css.includes("<"))
+            fail(`${at}.css`, 'may not contain "<" (it could close the style element)');
+        if (CSS_BANNED.test(sc.css))
+            fail(`${at}.css`, "may not use @import, @keyframes, animation, transition, image-set(), remote URLs or url() other than data: URIs; motion comes from data-fx");
+    }
+    for (const m of sc.html.matchAll(/data-fx\s*=\s*["']?([^"'\s>]+)/g))
+        if (!FX_NAMES.has(m[1]))
+            fail(`${at}.html`, `data-fx "${m[1]}" must be one of ${[...FX_NAMES].join(", ")}`);
+    for (const m of sc.html.matchAll(/data-(delay|dur)\s*=\s*["']?([^"'\s>]*)/g))
+        if (m[2] === "" || !Number.isFinite(Number(m[2])) || Number(m[2]) < 0)
+            fail(`${at}.html`, `data-${m[1]} "${m[2]}" must be a number of seconds, zero or more`);
+    const cues = sc.cues ?? {};
+    for (const m of sc.html.matchAll(/data-cue\s*=\s*["']([^"']+)["']/g)) {
+        const name = m[1];
+        if (name !== "start" && name !== "line" && !Object.hasOwn(cues, name))
+            fail(`${at}.html`, `data-cue "${name}" has no entry in cues`);
+    }
+    for (const k of Object.keys(cues))
+        if (k === "start" || k === "line")
+            fail(`${at}.cues.${k}`, "is a reserved cue name");
+}
 /** theme is optional; each key it has must be a known key with one of its listed values. */
 function checkTheme(theme) {
     if (theme === undefined)
@@ -155,6 +223,8 @@ function loadSpec(file) {
         str(l.vo, `lines[${i}].vo`);
         if (!l.scene || !KINDS.has(l.scene.kind))
             fail(`lines[${i}].scene.kind`, `must be one of ${[...KINDS].join(", ")}`);
+        if (l.scene.kind === "html")
+            checkHtmlScene(l.scene, `lines[${i}].scene`);
         if (l.scene.kind === "image") {
             const at = `lines[${i}].scene`;
             str(l.scene.src, `${at}.src`);
