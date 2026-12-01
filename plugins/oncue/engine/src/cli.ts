@@ -123,7 +123,7 @@ async function main(): Promise<void> {
       const { files, fit } = await renderStills(p.html, p.tl, p.size, dir, times);
       for (const f of files) console.log(f);
       if (!opt["at"]) { // one frame per beat: also write the page that shows them all
-        writeFileSync(reviewPage, contactSheetHtml(spec, files.map((f) => basename(f))));
+        writeFileSync(reviewPage, contactSheetHtml(spec, files.map((f) => basename(f)), p.tl));
         console.log(`review page: ${reviewPage}`);
       }
       reportFit(p.build, spec, fit);

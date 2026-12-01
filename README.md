@@ -229,6 +229,11 @@ The editor previews supported layouts approximately. It does not support arbitra
 
 ## Changelog
 
+### 2.5.0 (2026-12-01)
+
+- The review page from `stills` now shows each beat's time range (`m:ss.s-m:ss.s`) and marks the words that bring each element in, at the occurrence the video cues on, with a list of those words and their times. Each beat has a `Beat N` heading and an `id="beat-N"`, the page uses the spec's `brand.colors`, and it is ASCII only, so it reads right wherever it is served. `contactSheetHtml` now takes the timeline the stills were taken from.
+- When the session can publish HTML artifacts, the animate-short skill publishes the review page and its frames as one private claude.ai artifact per project, republishing to the same URL after changes. A comment a viewer sends to Claude from it comes back to the session as a change request: Claude replies in the thread and asks in chat before editing `short.json`, and a comment never counts as design approval. Without an Artifact tool, or when the frames exceed the size limits, the skill opens the local page and says comments are unavailable. Setup's storyboard routing names this page as the Claude surface when the Design type is missing.
+
 ### 2.4.0 (2026-12-01)
 
 - Style kits for `html` beats: `theme.htmlStyle` picks how a shared set of `st-*` classes looks, from five built-ins (`basic`, the default, which follows the brand colours, plus `organic`, `indie`, `neon` and `corporate`, which carry their own palettes) or your own `.css` file beside `short.json`. Each kit lays out the same markup in 9:16 and 16:9. A custom kit is checked like a beat's `css`, and `approve` hashes it with the spec, so editing it after approval asks for approval again. The storyboard editor gets a `theme / htmlStyle` picker. A beat's own `css` now wins over the kit and the engine's defaults in the landscape frame as it does in the portrait one, so a beat that sets `--safe-t` or `--safe-b` now keeps that value at 16:9 too; other beats that do not use the `st-*` classes look the same as before.
