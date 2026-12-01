@@ -128,7 +128,7 @@ node dist/cli.js stills examples/sample/short.json
 
 Open a frame from `examples/sample/build/stills/`: it must show the styled scene, not a blank page. The sample has no voiceover, so its frames are timed from the script. Record browser-launch or sandbox permission failures as unverified rendering; an installed package alone is not ready. Do not render the full example video during setup.
 
-`theme.backdrop: "space"` also needs WebGL. To check it, copy `examples/sample/short.json` and `logo.png` to a scratch folder, add `"theme": { "backdrop": "space" }`, and run `stills` on the copy. A frame that shows points and a crystal behind the cards means WebGL works; `Scenes page failed to start: backdrop failed to start` means it does not, and every other output is unaffected.
+`theme.backdrop: "space"` also needs WebGL. To check it, copy `examples/sample/short.json` and `logo.png` to a scratch folder, add `"theme": { "backdrop": "space" }`, and run `stills` on the copy. A frame that shows a field of points behind the cards means WebGL works; `Scenes page failed to start: backdrop failed to start` means it does not, and every other output is unaffected.
 
 ## 6. ElevenLabs and downloads
 
