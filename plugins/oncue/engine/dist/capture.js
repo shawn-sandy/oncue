@@ -40,10 +40,14 @@ exports.renderStills = renderStills;
 const node_child_process_1 = require("node:child_process");
 const node_fs_1 = require("node:fs");
 const node_path_1 = require("node:path");
-/** Select a host-provided browser without changing Playwright's default when no override is set. */
-function launchOptions(env = process.env) {
+/**
+ * Select a host-provided browser without changing Playwright's default when no override is set. webgl adds the two
+ * flags a Three.js backdrop needs: three's ES modules load from file:// only with file access, and GPU-less hosts
+ * need software WebGL. Pages without a backdrop launch exactly as before.
+ */
+function launchOptions(env = process.env, webgl = false) {
     const executablePath = env.ONCUE_CHROMIUM_PATH;
-    return executablePath ? { executablePath } : {};
+    return { ...(executablePath ? { executablePath } : {}), ...(webgl ? { args: ["--allow-file-access-from-files", "--enable-unsafe-swiftshader"] } : {}) };
 }
 async function loadPlaywright() {
     try {
@@ -55,15 +59,20 @@ async function loadPlaywright() {
 }
 async function open(scenesHtml, tl, size) {
     const { chromium } = await loadPlaywright();
-    const browser = await chromium.launch(launchOptions());
+    const browser = await chromium.launch(launchOptions(process.env, (0, node_fs_1.readFileSync)(scenesHtml, "utf8").includes('<script type="module" src="backdrop.mjs">')));
     const page = await browser.newPage({ viewport: size, deviceScaleFactor: 1 });
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     await page.addInitScript(`window.TIMELINE = ${JSON.stringify(tl)};`);
     await page.goto("file://" + scenesHtml);
     await page.evaluate(() => document.fonts.ready);
-    await page.waitForFunction(() => window.ready === true, undefined, { timeout: 15000 })
+    await page.waitForFunction(() => { const w = window; return w.ready === true || w.bootError !== undefined; }, undefined, { timeout: 15000 })
         .catch(() => { throw new Error(`Scenes page failed to start: ${errors.join("; ") || "timed out"}`); });
+    const bootError = await page.evaluate(() => window.bootError);
+    if (bootError) {
+        await browser.close();
+        throw new Error(`Scenes page failed to start: ${bootError}`);
+    }
     const fit = await page.evaluate(() => window.FIT ?? []);
     return { page, fit, close: () => browser.close() };
 }

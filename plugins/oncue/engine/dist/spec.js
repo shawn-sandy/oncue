@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.plain = exports.WIDE = exports.HEADERS = exports.SCALES = void 0;
+exports.plain = exports.WIDE = exports.BACKDROPS = exports.HEADERS = exports.SCALES = void 0;
 exports.look = look;
 exports.checkFormat = checkFormat;
 exports.stageFor = stageFor;
@@ -35,13 +35,15 @@ exports.SCALES = {
 };
 /** What content scenes show above the kicker: logo and name, logo only, or nothing. */
 exports.HEADERS = ["brand", "logo", "none"];
+/** The video's backdrop layer: none, or a Three.js space that moves on each scene start and pulses on each cue. Video only. */
+exports.BACKDROPS = ["none", "space"];
 function look(spec) {
     const t = spec.theme ?? {};
     return {
         radius: exports.SCALES.radius[t.radius ?? "round"], type: exports.SCALES.type[t.type ?? "regular"],
         density: exports.SCALES.density[t.density ?? "regular"], background: exports.SCALES.background[t.background ?? "glow"],
         stroke: exports.SCALES.stroke[t.stroke ?? "bold"], weight: exports.SCALES.weight[t.weight ?? "heavy"],
-        header: t.header ?? "brand",
+        header: t.header ?? "brand", backdrop: t.backdrop ?? "none",
     };
 }
 const KINDS = new Set(["hook", "list", "card", "chat", "steps", "grid", "media", "image", "cta"]);
@@ -81,7 +83,7 @@ function checkTheme(theme) {
         return;
     if (!theme || typeof theme !== "object" || Array.isArray(theme))
         fail("theme", "must be an object such as { \"radius\": \"soft\" }");
-    const choices = { ...Object.fromEntries(Object.entries(exports.SCALES).map(([k, v]) => [k, Object.keys(v)])), header: exports.HEADERS };
+    const choices = { ...Object.fromEntries(Object.entries(exports.SCALES).map(([k, v]) => [k, Object.keys(v)])), header: exports.HEADERS, backdrop: exports.BACKDROPS };
     for (const [k, v] of Object.entries(theme)) {
         const allowed = Object.hasOwn(choices, k) ? choices[k] : undefined;
         if (!allowed)

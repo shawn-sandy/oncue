@@ -229,6 +229,10 @@ The editor previews supported layouts approximately. It does not support arbitra
 
 ## Changelog
 
+### 1.14.0 (2026-11-30)
+
+- New `theme.backdrop` key, `none` (default) or `space`. With `space`, the video draws a Three.js layer behind the cards that follows the voiceover: the camera travels to a new place at each scene, every cue word pulses that scene's crystal and sends out a ring, and the cards tilt with the camera. Frames stay deterministic. Video only, about twice the render time, and it needs WebGL (software WebGL works). The engine now depends on `three`.
+
 ### 1.13.0 (2026-11-19)
 
 - deck-to-video keeps a .pptx slide's own transition: `import` records it in `slides.json`, and `assemble` plays a push or wipe as a push or wipe from the same side. Any other transition becomes a fade. The length still comes from `--fade`.
