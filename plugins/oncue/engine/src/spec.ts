@@ -60,8 +60,8 @@ export const DEFAULTS = {
 /** What content scenes show above the kicker: logo and name, logo only, or nothing. */
 export const HEADERS = ["brand", "logo", "none"] as const;
 export type Header = (typeof HEADERS)[number];
-/** The video's backdrop layer: none, or a Three.js space that moves on each scene start and pulses on each cue. Video only. */
-export const BACKDROPS = ["none", "space"] as const;
+/** The video's backdrop layer: none, a Three.js space that moves on each scene start and pulses on each cue, or calm: the same with fewer particles, no rings and a slower camera for long landscape videos. Video only. */
+export const BACKDROPS = ["none", "space", "calm"] as const;
 export type Backdrop = (typeof BACKDROPS)[number];
 
 /** Optional look for the whole short; every unset key takes its value from DEFAULTS. */

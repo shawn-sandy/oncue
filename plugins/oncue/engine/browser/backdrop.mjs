@@ -1,9 +1,11 @@
 // @ts-check
 /**
- * theme.backdrop "space": a Three.js layer behind the scenes, driven by the timeline.
+ * theme.backdrop "space" (and its quieter variant "calm"): a Three.js layer behind the scenes, driven by the timeline.
  * - each scene owns a point in space, and the camera travels to it as the scene starts
  * - every cue word fires a pulse: the scene's crystal swells and spins, a ring expands, the field brightens
  * - the visible scene tilts with the camera, so the cards and the 3D world move as one
+ *
+ * "calm" is for long landscape videos: a fifth of the particles, no rings, and half the camera sway, crystal spin and card tilt.
  *
  * Contract with render.ts: on success this sets window.drawBackdrop(t), which renderAt calls last; on any failure
  * it sets window.bootError. Either way it then dispatches "oncue-backdrop". Every frame is a pure function of t and
@@ -17,6 +19,9 @@ const w = /** @type {Win} */ (window);
 
 /** Distance between scene anchors along -z: far enough that the camera never flies through a crystal. */
 const STEP = 40;
+
+/** Per-value look: particle count, whether cues send out rings, and a multiplier on sway, spin and card tilt. */
+const LOOKS = { space: { particles: 5000, rings: true, speed: 1 }, calm: { particles: 1000, rings: false, speed: 0.5 } };
 
 /** Builds the layer. Imports are dynamic so a missing or blocked file becomes a bootError, not a silent hang. */
 async function start() {
@@ -33,6 +38,7 @@ async function start() {
   // #stage is laid out at design size and scaled to the output: the canvas box is the design size, its buffer
   // the output pixels, so it is never scaled twice.
   const stage = /** @type {HTMLElement} */ (document.getElementById("stage"));
+  const mode = LOOKS[/** @type {keyof typeof LOOKS} */ (stage.dataset.backdrop)] ?? LOOKS.space, speed = mode.speed;
   const SW = stage.offsetWidth, SH = stage.offsetHeight, k = stage.getBoundingClientRect().width / SW;
   const canvas = document.createElement("canvas");
   canvas.id = "backdrop";
@@ -53,7 +59,7 @@ async function start() {
   const anchor = (/** @type {number} */ i) => new THREE.Vector3(Math.sin(i * 1.7) * 6, Math.cos(i * 1.3) * 4, -i * STEP);
 
   // A loose tunnel of points along the whole path, mostly accent with a few highlight sparks.
-  const P = 5000, pos = new Float32Array(P * 3), pc = new Float32Array(P * 3);
+  const P = mode.particles, pos = new Float32Array(P * 3), pc = new Float32Array(P * 3);
   for (let j = 0; j < P; j++) {
     const a = rnd() * Math.PI * 2, r = 6 + rnd() * 22;
     pos.set([Math.cos(a) * r, Math.sin(a) * r * 1.4, 20 - rnd() * (N * STEP + 40)], j * 3);
@@ -78,7 +84,7 @@ async function start() {
   });
 
   // Rings for the three latest cues, expanding from the current crystal.
-  const rings = Array.from({ length: 3 }, () => {
+  const rings = Array.from({ length: mode.rings ? 3 : 0 }, () => {
     const m = new THREE.Mesh(new THREE.RingGeometry(2.9, 3.05, 96), new THREE.MeshBasicMaterial({ color: hl, transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
     scene.add(m);
     return m;
@@ -99,7 +105,7 @@ async function start() {
     const i = sceneAt(tl, t + LEAVE); // the scene the camera is heading to
     const m = move(tl, t);
     const from = anchor(Math.max(0, i - 1)), to = anchor(i);
-    const swayX = Math.sin(t * 0.31) * 0.9, swayY = Math.cos(t * 0.23) * 0.6;
+    const swayX = Math.sin(t * 0.31 * speed) * 0.9 * speed, swayY = Math.cos(t * 0.23 * speed) * 0.6 * speed;
     look.lerpVectors(from, to, m);
     camera.position.copy(look).add(v.set(swayX, swayY, 14));
     camera.lookAt(look.add(v.set(0, -2, 0)));
@@ -110,7 +116,7 @@ async function start() {
     pm.opacity = 0.45 + 0.35 * p;
     key.intensity = 300 + 900 * p;
     crystals.forEach((g, j) => {
-      g.rotation.set(t * 0.21 + j, t * 0.33 + j * 2 + (j === i ? p * 0.6 : 0), 0);
+      g.rotation.set(t * 0.21 * speed + j, t * 0.33 * speed + j * 2 + (j === i ? p * 0.6 : 0), 0);
       g.scale.setScalar(1 + (j === i ? 0.18 * p : 0));
     });
     const here = /** @type {import("three").Group} */ (crystals[i]).position;
@@ -132,7 +138,7 @@ async function start() {
     // Cards follow the camera. render.ts set each scene's transform earlier in this frame; this appends to it.
     for (const el of sceneEls) {
       if (el.style.visibility === "hidden") continue;
-      el.style.transform += ` perspective(1800px) rotateY(${(-swayX * 2.2 - (1 - m) * 14).toFixed(3)}deg) rotateX(${(swayY * 1.8).toFixed(3)}deg)`;
+      el.style.transform += ` perspective(1800px) rotateY(${(-swayX * 2.2 - (1 - m) * 14 * speed).toFixed(3)}deg) rotateX(${(swayY * 1.8).toFixed(3)}deg)`;
     }
   };
 }

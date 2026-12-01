@@ -35,7 +35,7 @@ interface Win extends Window {
   renderAt?: (t: number) => void;
   ready?: boolean;
   FIT?: Fit[];
-  /** Set by backdrop.mjs (theme.backdrop "space"): draws the 3D layer and tilts the visible scene. Called last. */
+  /** Set by backdrop.mjs (theme.backdrop "space" or "calm"): draws the 3D layer and tilts the visible scene. Called last. */
   drawBackdrop?: (t: number) => void;
   /** Set by backdrop.mjs when it cannot start, so capture fails at once with this message. */
   bootError?: string;

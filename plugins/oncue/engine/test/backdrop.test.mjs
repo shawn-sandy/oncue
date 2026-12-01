@@ -44,7 +44,7 @@ async function page(theme) {
 // Validation and the scenes page
 
 test("rejects an unknown theme.backdrop value, naming the allowed values", () => {
-  assert.throws(() => spec.loadSpec(write({ backdrop: "wobble" })), /short\.json theme\.backdrop: must be one of none, space/);
+  assert.throws(() => spec.loadSpec(write({ backdrop: "wobble" })), /short\.json theme\.backdrop: must be one of none, space, calm/);
 });
 
 test("backdrop unset and none write the same page as today, with no three files", async () => {
@@ -58,6 +58,20 @@ test("backdrop space copies three and the backdrop modules and loads the module"
   const d = await page({ backdrop: "space" });
   for (const f of FILES) assert.ok(existsSync(join(d, f)), `${f} missing`);
   assert.match(readFileSync(join(d, "scenes.html"), "utf8"), /<script type="module" src="backdrop\.mjs"><\/script>/);
+});
+
+test("backdrop calm copies the same files and tags the stage calm, not space", async () => {
+  const d = await page({ backdrop: "calm" }), html = readFileSync(join(d, "scenes.html"), "utf8");
+  for (const f of FILES) assert.ok(existsSync(join(d, f)), `${f} missing`);
+  assert.match(html, /<div id="stage"[^>]* data-backdrop="calm"/);
+  assert.match(readFileSync(join(await page({ backdrop: "space" }), "scenes.html"), "utf8"), /<div id="stage"[^>]* data-backdrop="space"/);
+});
+
+test("switching from calm back to none removes the backdrop files", async () => {
+  const out = join(dir, "reused-calm");
+  await scenes.writeScenes(spec.loadSpec(write({ backdrop: "calm" })), out, engine);
+  await scenes.writeScenes(spec.loadSpec(write({ backdrop: "none" })), out, engine);
+  for (const f of FILES) assert.equal(existsSync(join(out, f)), false, `stale ${f} left behind`);
 });
 
 test("switching back to none in the same build folder removes the backdrop files", async () => {
@@ -123,6 +137,18 @@ test("space draws a deterministic layer that differs from none just after a cue"
   const a = still(space, at), b = still(space, at);
   assert.equal(sha(a), sha(b), "the same t rendered twice must match");
   assert.notEqual(sha(a), sha(still(none, at)), "space must change the frame");
+});
+
+test("calm is deterministic and differs from both none and space just after a cue", (t) => {
+  if (unavailable) { t.skip(unavailable); return; }
+  const est = timeline.estimateWords(sample);
+  const tl = timeline.buildTimeline(sample, est.words, est.seconds);
+  const at = (tl.scenes[1]?.cues["item1"] ?? 0) + 0.1;
+  const calm = write({ backdrop: "calm" });
+  const a = still(calm, at), b = still(calm, at);
+  assert.equal(sha(a), sha(b), "the same t rendered twice must match");
+  assert.notEqual(sha(a), sha(still(write(undefined), at)), "calm must change the frame");
+  assert.notEqual(sha(a), sha(still(write({ backdrop: "space" }), at)), "calm must look different from space");
 });
 
 test("a backdrop that cannot start fails fast, naming the backdrop", async (t) => {
