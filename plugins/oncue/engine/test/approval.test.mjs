@@ -75,6 +75,7 @@ test("editing short.json after approval blocks video again", () => {
 
 test("a malformed or blank approval record asks for approval again instead of crashing", () => {
   const file = join(dir, "design-approval.json");
+  approve(); // a record with the current hash, so only the field under test can make it fail
   const good = JSON.parse(readFileSync(file, "utf8"));
   for (const bad of ["null", "[]", '"x"', JSON.stringify({ ...good, approvedBy: "  " }), "{not json"]) {
     writeFileSync(file, bad);
