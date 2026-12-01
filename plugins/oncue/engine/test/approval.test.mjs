@@ -90,3 +90,12 @@ test("stills stay open so the creator can review before approving", () => {
   assert.doesNotMatch(r.stderr, /design is not approved|changed since it was approved/);
   assert.ok(existsSync(join(dir, "build", "timeline.json")), "reached scene preparation, before any browser is needed");
 });
+
+test("a missing logo names brand.logo instead of a bare ENOENT", () => {
+  const lone = mkdtempSync(join(tmpdir(), "oncue-approval-nologo-"));
+  after(() => rmSync(lone, { recursive: true, force: true }));
+  copyFileSync(new URL("../examples/sample/short.json", import.meta.url), join(lone, "short.json"));
+  const r = run("approve", join(lone, "short.json"), "--by", "Sam");
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /brand\.logo: file not found/);
+});

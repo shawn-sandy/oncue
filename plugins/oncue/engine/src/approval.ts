@@ -12,6 +12,7 @@ interface Approval { approvedBy: string; approvedAt: string; sha256: string }
 
 /** Hashes the spec file, the logo and each image beat's picture, so replacing a picture in place changes it too. */
 function hash(specFile: string, { spec, dir, logoPath }: LoadedSpec): string {
+  if (!existsSync(logoPath)) throw new Error(`brand.logo: file not found: ${logoPath} (paths are relative to short.json)`);
   const h = createHash("sha256").update(readFileSync(specFile)).update(readFileSync(logoPath));
   for (const l of spec.lines) if (l.scene.kind === "image") h.update(readFileSync(resolve(dir, l.scene.src)));
   return h.digest("hex");

@@ -12,6 +12,8 @@ const node_fs_1 = require("node:fs");
 const node_path_1 = require("node:path");
 /** Hashes the spec file, the logo and each image beat's picture, so replacing a picture in place changes it too. */
 function hash(specFile, { spec, dir, logoPath }) {
+    if (!(0, node_fs_1.existsSync)(logoPath))
+        throw new Error(`brand.logo: file not found: ${logoPath} (paths are relative to short.json)`);
     const h = (0, node_crypto_1.createHash)("sha256").update((0, node_fs_1.readFileSync)(specFile)).update((0, node_fs_1.readFileSync)(logoPath));
     for (const l of spec.lines)
         if (l.scene.kind === "image")
