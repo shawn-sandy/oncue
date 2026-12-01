@@ -85,6 +85,9 @@ test("storyboard editor preserves specs, edits scenes and protects narration", a
     await page
       .getByLabel("theme / radius", { exact: true })
       .selectOption("sharp");
+    await page
+      .getByLabel("theme / backdrop", { exact: true })
+      .selectOption("space");
     await page.locator("#unlock").check();
     await page.getByRole("button", { name: "Move later", exact: true }).click();
     const edited = await downloadSpec();
@@ -93,6 +96,7 @@ test("storyboard editor preserves specs, edits scenes and protects narration", a
     assert.deepEqual(edited.custom, original.custom);
     assert.equal(edited.brand.colors.accent, "#aabbcc");
     assert.equal(edited.theme.radius, "sharp");
+    assert.equal(edited.theme.backdrop, "space");
     await page.getByRole("button", { name: "Duplicate", exact: true }).click();
     assert.equal(
       (await downloadSpec()).lines.length,
