@@ -79,6 +79,9 @@ ${scene.result ? `<div class="result" ${fx("up", "result", { spot: true })}><spa
     case "image":
       return content(scene.kicker, scene.title, `<div class="photo" ${fx("pop", "image", { spot: true })}><img src="${imageFile(i, scene.src)}" alt=""></div>
 ${scene.caption ? `<div class="caption" ${fx("up", "caption")}>${rich(scene.caption)}</div>` : ""}`);
+    case "html":
+      // The model's own markup, full-bleed. {{icon:FiName}} becomes an inline icon in the current text colour.
+      return `<div class="free free-${i + 1}">${scene.html.replace(/\{\{icon:(\w+)\}\}/g, (_, n: string) => `<span class="oc-icon">${iconSvg(n, "currentColor")}</span>`)}</div>`;
     case "cta":
       return `<div class="center"><div data-float><img class="logo-lg" src="logo.png" alt="" ${fx("pop", undefined, { delay: 0.05, dur: 0.7 })}></div>
 <h1 class="cta" ${fx("up", undefined, { delay: 0.25 })}>${rich(scene.headline)}</h1>
@@ -140,8 +143,10 @@ export async function writeScenes(loaded: LoadedSpec, outDir: string, engineRoot
   const brandRow = L.header === "none" ? "" : `<div class="brand"><img src="logo.png" alt="">${L.header === "brand" ? esc(spec.brand.name) : ""}</div>`;
   const blobs = L.background ? `<div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>` : "";
   const sceneHtml = spec.lines.map((l, i) =>
-    `<!-- ${i + 1} · ${l.scene.kind} -->\n<section class="scene${stage.wide ? ` is-${WIDE[l.scene.kind]}` : ""}">${l.scene.kind === "hook" || l.scene.kind === "cta" ? "" : brandRow}\n${body(l.scene, c, i)}\n</section>`).join("\n\n");
+    `<!-- ${i + 1} · ${l.scene.kind} -->\n<section class="scene${l.scene.kind === "html" ? " is-html" : ""}${stage.wide ? ` is-${WIDE[l.scene.kind]}` : ""}">${l.scene.kind === "hook" || l.scene.kind === "cta" || l.scene.kind === "html" ? "" : brandRow}\n${body(l.scene, c, i)}\n</section>`).join("\n\n");
 
+  // Each html beat's css is nested under its own wrapper, so one beat's rules never reach another.
+  const freeCss = spec.lines.map((l, i) => l.scene.kind === "html" && l.scene.css ? `.free-${i + 1}{${l.scene.css}}` : "").filter(Boolean).join("\n");
   const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>${esc(spec.title)}</title>
 <style>
@@ -155,6 +160,15 @@ ${faces.join("\n")}
 .b3{width:620px;height:620px;left:120px;bottom:-260px;background:var(--hl);opacity:${o(0.12)}}
 #progress{position:absolute;left:0;top:0;width:100%;height:10px;background:var(--hl);transform-origin:left;transform:scaleX(0);z-index:5}
 .scene{position:absolute;inset:0;visibility:hidden;transform-origin:50% 40%}
+/* html beats: the whole stage, a size container (cqw/cqh), and safe-area variables for the Shorts inset. */
+.free{position:absolute;inset:0;container-type:size;--safe-x:90px;--safe-t:96px;--safe-b:360px;font-size:${t(40)}}
+.free h1,.free h2{margin:0;font-weight:${L.weight}}
+.wide .free{--safe-t:64px;--safe-b:90px}
+${freeCss}
+.oc-icon{display:inline-flex;width:1em;height:1em;vertical-align:-.125em}.oc-icon svg{width:100%;height:100%}
+.wide .b2{top:240px}
+/* The fixed kinds' rules are nested under their own sections, so an html beat starts from a clean slate. */
+section.scene:not(.is-html){
 .brand{position:absolute;left:90px;top:96px;display:flex;align-items:center;gap:20px;font-weight:700;font-size:${t(44)}}
 .brand img{width:76px;height:76px;object-fit:contain}
 .content{position:absolute;left:90px;right:90px;top:230px;bottom:360px;display:flex;flex-direction:column;justify-content:center;gap:${d(34)}}
@@ -205,25 +219,25 @@ h2{font-size:${t(80)}}.hookline{font-size:${t(104)}}.cta{font-size:${t(120)}}
 .caption{font-size:${t(36)};color:var(--muted);line-height:1.3}
 .pill{display:flex;align-items:center;gap:${d(24)};padding:${d(34)} ${d(52)};border-radius:999px;background:var(--accent);color:var(--ground)}.pill>span:last-child{font-family:"Mono",monospace;font-size:${t(44)};font-weight:600}
 /* Landscape: a 1080 px tall canvas with no Shorts safe zone (YouTube overlays only captions and the progress bar). */
-.wide .b2{top:240px}
-.wide .brand{top:64px}
-.wide .content{top:180px;bottom:90px}
-.wide .center{top:110px;bottom:110px}
-.wide .logo-xl{width:300px;height:300px}.wide .logo-lg{width:220px;height:220px}
-.wide .player{height:380px}
+.wide & .brand{top:64px}
+.wide & .content{top:180px;bottom:90px}
+.wide & .center{top:110px;bottom:110px}
+.wide & .logo-xl{width:300px;height:300px}.wide & .logo-lg{width:220px;height:220px}
+.wide & .player{height:380px}
 /* Content "side": kicker and title in a column beside the body. */
-.wide .is-side .content{flex-direction:row;align-items:center;gap:${d(100)}}
-.wide .is-side .head{flex:0 0 36%}.wide .is-side .body{flex:1;min-width:0}.wide .is-side .body:has(>.photo){align-self:stretch}
+.wide &.is-side .content{flex-direction:row;align-items:center;gap:${d(100)}}
+.wide &.is-side .head{flex:0 0 36%}.wide &.is-side .body{flex:1;min-width:0}.wide &.is-side .body:has(>.photo){align-self:stretch}
 /* Content "top": kicker and title above a body laid out across the width. */
-.wide .is-top .stack,.wide .is-top .steps{flex-direction:row;gap:${d(30)}}
-.wide .is-top .stack>*,.wide .is-top .step{flex:1;min-width:0}
-.wide .is-top .row{flex-direction:column;align-items:flex-start}.wide .is-top .steps .line{display:none}
-.wide .is-top .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
-.wide .is-top .body:has(>.player){flex-direction:row;align-items:center}.wide .is-top .player{flex:1.4}.wide .is-top .moments{flex:1}
+.wide &.is-top .stack,.wide &.is-top .steps{flex-direction:row;gap:${d(30)}}
+.wide &.is-top .stack>*,.wide &.is-top .step{flex:1;min-width:0}
+.wide &.is-top .row{flex-direction:column;align-items:flex-start}.wide &.is-top .steps .line{display:none}
+.wide &.is-top .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.wide &.is-top .body:has(>.player){flex-direction:row;align-items:center}.wide &.is-top .player{flex:1.4}.wide &.is-top .moments{flex:1}
 /* hook and cta "stack" keeps the portrait column; "side" moves the logo left of a left-aligned text column. */
-.wide .is-side .center{align-items:flex-start;text-align:left;padding-left:420px}
-.wide .is-side .center>[data-float]{position:absolute;left:0;top:0;bottom:0;display:flex;align-items:center}
-.wide .is-side .logo-xl,.wide .is-side .logo-lg{width:320px;height:320px}
+.wide &.is-side .center{align-items:flex-start;text-align:left;padding-left:420px}
+.wide &.is-side .center>[data-float]{position:absolute;left:0;top:0;bottom:0;display:flex;align-items:center}
+.wide &.is-side .logo-xl,.wide &.is-side .logo-lg{width:320px;height:320px}
+}
 </style></head>
 <body><div id="stage"${stage.wide ? ' class="wide"' : ""}${backdrop ? ` data-backdrop="${look(spec).backdrop}"` : ""}>${blobs}<div id="progress"></div>
 ${sceneHtml}

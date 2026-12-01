@@ -1,0 +1,156 @@
+// @ts-check
+/**
+ * An html beat: a hand-designed fragment with its own CSS, animated through the same cue slots as the fixed kinds.
+ * It must land its cues on words, ship scoped CSS, expand icons, skip the brand row, reach the deck, and refuse
+ * anything that would break deterministic capture.
+ */
+import { after, test } from "node:test";
+import assert from "node:assert/strict";
+import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import JSZip from "jszip";
+import deck from "../dist/deck.js";
+import scenes from "../dist/scenes.js";
+import spec from "../dist/spec.js";
+import timeline from "../dist/timeline.js";
+
+const engine = fileURLToPath(new URL("..", import.meta.url));
+const example = new URL("../examples/sample/", import.meta.url);
+const sample = JSON.parse(readFileSync(new URL("short.json", example), "utf8"));
+const dir = mkdtempSync(join(tmpdir(), "oncue-html-scene-"));
+after(() => rmSync(dir, { recursive: true, force: true }));
+copyFileSync(new URL("logo.png", example), join(dir, "logo.png"));
+
+const scene = {
+  kind: "html", kicker: "Hand drawn", title: "A {designed} beat", points: ["First point", "Second point"],
+  html: `<div class="wrap"><h2 data-fx="up" data-cue="big">Big idea</h2><div class="pill" data-fx="pop" data-cue="tag" data-spot>{{icon:FiCheck}} Done</div></div>`,
+  css: `.wrap{display:grid;place-items:center;height:100%}.pill{border-radius:999px;background:var(--accent);color:var(--ground)}`,
+  cues: { big: { word: "idea" }, tag: { word: "done" } },
+};
+const line = { vo: "Here is the big idea. And we are done.", scene };
+const lines = [sample.lines[0], line];
+
+/** @param {string} name @param {any} s */
+function write(name, s) {
+  const file = join(dir, `${name}.json`);
+  writeFileSync(file, JSON.stringify(s));
+  return spec.loadSpec(file);
+}
+/** @param {Record<string, unknown>} patch */
+const bad = (patch) => ({ ...sample, lines: [sample.lines[0], { vo: line.vo, scene: { ...scene, ...patch } }] });
+
+test("cues land on their words", () => {
+  const { spec: s } = write("tl", { ...sample, lines });
+  const est = timeline.estimateWords(s);
+  const tl = timeline.buildTimeline(s, est.words, est.seconds);
+  assert.deepEqual(tl.warnings, []);
+  const idea = est.words.find((/** @type {{ text: string }} */ w) => w.text === "idea.");
+  assert.ok(idea);
+  assert.equal(tl.scenes[1]?.cues["big"], timeline.LEAD + idea.start);
+});
+
+test("writeScenes emits the fragment full-bleed with scoped css, expanded icons and no brand row", async () => {
+  const out = join(dir, "scenes");
+  const html = readFileSync(await scenes.writeScenes(write("scenes", { ...sample, lines }), out, engine), "utf8");
+  const sec = html.split("<section").slice(1)[1] ?? "";
+  assert.match(sec, /<div class="free free-2">[\s\S]*data-cue="big"/);
+  assert.match(sec, /<svg/);
+  assert.doesNotMatch(sec, /\{\{icon/);
+  assert.doesNotMatch(sec, /class="brand"/);
+  assert.match(html, /\.free-2\{[^}]*\.wrap\{/);
+});
+
+test("the deck gets the header and the points", async () => {
+  const out = join(dir, "html.pptx");
+  await deck.writeDeck(write("deck", { ...sample, lines }), out);
+  const zip = await JSZip.loadAsync(readFileSync(out));
+  const xml = (await zip.file("ppt/slides/slide2.xml")?.async("string")) ?? "";
+  assert.match(xml, /HAND DRAWN/);
+  assert.match(xml, /First point/);
+  assert.match(xml, /Second point/);
+});
+
+for (const [name, patch, msg] of /** @type {[string, Record<string, unknown>, RegExp][]} */ ([
+  ["a script", { html: "<script>1</script>" }, /html/],
+  ["an inline handler", { html: `<p onclick="x()" data-fx="up" data-cue="big">a</p>` }, /html/],
+  ["a remote url", { html: `<img src="https://x.test/a.png">` }, /html/],
+  ["a data-cue with no cues entry", { html: `<p data-fx="up" data-cue="nope">a</p>` }, /nope/],
+  ["a css transition", { css: ".a{transition:all 1s}" }, /css/],
+  ["css keyframes", { css: "@keyframes k{from{top:0}}" }, /css/],
+  ["a remote css url", { css: ".a{background:url(https://x.test/a.png)}" }, /css/],
+  ["a style-tag breakout in css", { css: ".a{}</style><script>1</script><style>" }, /css/],
+  ["an uppercase style-tag breakout in css", { css: "</STYLE >" }, /css/],
+  ["a srcset", { html: `<img srcset="/etc/hosts 1x">` }, /html/],
+  ["a file href", { html: `<svg><use href="file:///etc/hosts"/></svg>` }, /html/],
+  ["a poster", { html: `<video poster="x.png"></video>` }, /html/],
+  ["an inline style with a url", { html: `<p style="background:url(x.png)">a</p>` }, /html/],
+  ["an inline style transition", { html: `<p style="transition:all 1s">a</p>` }, /html/],
+  ["css image-set", { css: `.a{background:image-set("x.png" 1x)}` }, /css/],
+  ["an escaped url( in css", { css: ".a{background:\\75 rl(https://x.test/a.png)}" }, /css/],
+  ["an escaped @import in css", { css: "\\@import 'x.css';" }, /css/],
+  ["an escaped url( in an inline style", { html: `<p style="background:\\75 rl(x.png)">a</p>` }, /html/],
+  ["a file: url in css", { css: ".a{background:url('file:///etc/hosts')}" }, /css/],
+  ["an entity-encoded url( in an inline style", { html: `<p style="background:&#117;rl(x.png)">a</p>` }, /html/],
+  ["a named-entity inline style", { html: `<p style="background:url&lpar;x.png)">a</p>` }, /html/],
+  ["an unquoted inline style with a url", { html: `<p style=background:url(x.png)>a</p>` }, /html/],
+  ["an unquoted inline style transition", { html: `<p style=transition:all>a</p>` }, /html/],
+  ["a slash-delimited event handler", { html: `<svg/onload="x()"></svg>` }, /html/],
+  ["a quote-delimited event handler", { html: `<p title="a"onclick="x()">a</p>` }, /html/],
+  ["css that closes its wrapper early", { css: "}.scene{visibility:hidden}/*" }, /css/],
+  ["css with a brace hidden in a string", { css: `.a{content:"{"}}.scene{visibility:hidden}` }, /css/],
+  ["css with an unclosed brace", { css: ".a{color:red" }, /css/],
+  ["css with an unterminated comment", { css: ".a{}/* never closed" }, /css/],
+  ["an unknown data-fx", { html: `<p data-fx="slide" data-cue="big">a</p>` }, /slide/],
+  ["a non-numeric data-delay", { html: `<p data-fx="up" data-delay="soon">a</p>` }, /data-delay/],
+  ["an empty html", { html: " " }, /html/],
+])) {
+  test(`refuses ${name}`, () => assert.throws(() => write(`bad-${name}`, bad(patch)), msg));
+}
+
+test("the fixed kinds' css is nested, so class names in an html beat never pick it up", async (t) => {
+  const { launchBrowser } = await import("./helpers/browser.mjs");
+  let browser;
+  try { browser = await launchBrowser(); } catch (e) { return t.skip(`Chromium can't launch: ${String(e).split("\n")[0]}`); }
+  try {
+    const card = sample.lines.find((/** @type {any} */ l) => l.scene.kind === "card");
+    // Every class the templates style, used bare in an html beat.
+    const clash = { ...scene, html: `<div class="tag" id="t">x</div><div class="card" id="c">y</div><h2 id="h">z</h2>`, css: "", cues: {} };
+    const out = join(dir, "scope");
+    const file = await scenes.writeScenes(write("scope", { ...sample, lines: [sample.lines[0], card, { vo: line.vo, scene: clash }] }), out, engine);
+    const page = await browser.newPage();
+    await page.goto(`file://${file}`);
+    const css = await page.evaluate(() => {
+      /** @param {string} sel */
+      const st = (sel) => getComputedStyle(/** @type {Element} */ (document.querySelector(sel)));
+      return { freeTag: st("#t").backgroundColor, freeCard: st("#c").borderTopWidth, freeH2: st("h2#h").margin, tplTag: st("section:nth-of-type(2) .tag").backgroundColor };
+    });
+    assert.equal(css.freeTag, "rgba(0, 0, 0, 0)", "html beat's .tag took the template pill fill");
+    assert.equal(css.freeCard, "0px", "html beat's .card took the template border");
+    assert.equal(css.freeH2, "0px");
+    assert.notEqual(css.tplTag, "rgba(0, 0, 0, 0)", "the card beat lost its own .tag style");
+  } finally { await browser.close(); }
+});
+
+test("a src of logo.png, a data URI, or an in-page # reference is still allowed", () => {
+  const ok = `<img src="logo.png"><img src="data:image/png;base64,AAAA"><svg><use href="#a"/></svg><p data-fx="up" data-cue="big" style="color:red">a</p>`;
+  assert.doesNotThrow(() => write("ok-refs", bad({ html: ok })));
+});
+
+test("balanced css with braces inside strings and comments is allowed", () => {
+  assert.doesNotThrow(() => write("ok-css", bad({ css: `.a{content:"{";color:red}/* } */ @media (min-width:1px){.b{color:blue}}` })));
+});
+
+test("a nested <section class=\"scene\"> in an html beat does not join the timeline", async (t) => {
+  const { launchBrowser } = await import("./helpers/browser.mjs");
+  try { await (await launchBrowser()).close(); } catch (e) { return t.skip(`Chromium can't launch: ${String(e).split("\n")[0]}`); }
+  const { spawnSync } = await import("node:child_process");
+  const folder = join(dir, "nested");
+  (await import("node:fs")).mkdirSync(folder);
+  copyFileSync(new URL("logo.png", example), join(folder, "logo.png"));
+  const nested = { ...scene, html: `<section class="scene"><p data-fx="up">x</p></section>`, css: "", cues: {} };
+  writeFileSync(join(folder, "short.json"), JSON.stringify({ ...sample, lines: [sample.lines[0], { vo: line.vo, scene: nested }] }));
+  const run = spawnSync(process.execPath, ["dist/cli.js", "stills", join(folder, "short.json")], { cwd: engine, encoding: "utf8" });
+  assert.equal(run.status, 0, run.stderr);
+});

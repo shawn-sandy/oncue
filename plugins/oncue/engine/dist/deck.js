@@ -231,6 +231,15 @@ async function writeDeck(loaded, outFile) {
                     text(s, rt(scene.caption, { color: hex(c.muted) }), { x: M, y: top + fh + 0.1, w: CW, h: ch - 0.1, fontSize: 15, valign: "middle" });
                 return;
             }
+            case "html": {
+                // The designed layout lives in the video; the slide carries the header and the beat's points as plain bullets.
+                const pts = scene.points ?? [];
+                pts.forEach((p, i) => {
+                    const h = Math.min(0.8, bh / Math.max(1, pts.length));
+                    text(s, rt(p), { x: M, y: top + i * h, w: CW, h, fontSize: 20, valign: "middle", bullet: true });
+                });
+                return;
+            }
             case "cta": {
                 const { logo, headline, sub, pill, follow } = spot.cta;
                 s.addImage({ path: logoPath, ...logo, altText: `${spec.brand.name} logo` });

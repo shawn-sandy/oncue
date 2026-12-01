@@ -15,6 +15,7 @@ function slots(scene) {
         case "grid": return scene.tiles.map((t, i) => ({ id: `tile${i}`, cue: t.cue }));
         case "media": return [{ id: "media", cue: scene.mediaCue }, ...scene.moments.map((m, i) => ({ id: `moment${i}`, cue: m.cue }))];
         case "image": return [{ id: "image", cue: scene.imageCue }, { id: "caption", cue: scene.captionCue }];
+        case "html": return Object.entries(scene.cues ?? {}).map(([id, cue]) => ({ id, cue }));
         case "cta": return [{ id: "sub", cue: scene.subCue }, { id: "pill", cue: scene.pill?.cue }, { id: "follow", cue: scene.followCue }];
     }
 }
