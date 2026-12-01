@@ -3,7 +3,7 @@
  * Layout is designed on a stage whose short side is 1080 px (1080×1920 for 9:16, 1920×1080 for 16:9) and scaled
  * to spec.format. Frames wider than tall get the landscape layout (#stage.wide), arranged per scene kind by WIDE.
  */
-import { copyFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { extname, join, resolve } from "node:path";
 import sharp from "sharp";
 import { iconSvg } from "./icons";
@@ -59,11 +59,9 @@ ${k.rows.map((r, i) => `<div ${fx("left", `row${i}`)}><div class="pk">${esc(r.la
 ${k.tags?.length ? `<div class="tags">${k.tags.map((t, i) => `<span class="tag" ${fx("pop", "tags", { delay: Number((0.12 * i).toFixed(2)) })}>${esc(t)}</span>`).join("")}</div>` : ""}</div>`);
     }
     case "chat": {
-      const firstYou = scene.turns.findIndex((t) => t.from === "you");
       return content(scene.kicker, scene.title, `<div class="thread">
-${firstYou >= 0 ? `<div class="string" ${fx("drawY", `turn${firstYou}`, { dur: 4.5 })}></div>` : ""}
 ${scene.turns.map((t, i) => t.from === "you"
-  ? `<div class="bubble" ${fx("up", `turn${i}`)}><div class="wrap" ${fx("pop", `turn${i}`, { delay: 0.2 })}><i></i><i></i></div><div class="who">you</div><div class="said" ${fx("type", `turn${i}`, { delay: 0.15 })}>${esc(t.text)}</div></div>`
+  ? `<div class="bubble" ${fx("up", `turn${i}`)}><div class="who">you</div><div class="said" ${fx("type", `turn${i}`, { delay: 0.15 })}>${esc(t.text)}</div></div>`
   : `<div class="bubble reply" ${fx("up", `turn${i}`, { spot: true })}><b>${esc(BRAND_LABEL)}</b> ${esc(t.text)}</div>`).join("\n")}
 </div>`);
     }
@@ -114,6 +112,18 @@ export async function writeScenes(loaded: LoadedSpec, outDir: string, engineRoot
   }
   copyFileSync(logoPath, join(outDir, "logo.png"));
   copyFileSync(resolve(engineRoot, "dist", "render.js"), join(outDir, "render.js"));
+  // The Three.js backdrop and three itself ship only with pages that use it. A build folder reused after switching
+  // back to none drops them, so nothing stale is served or decides the browser's launch flags.
+  const backdrop = look(spec).backdrop === "space";
+  if (!backdrop) for (const f of ["beat.mjs", "backdrop.mjs", "three.module.js", "three.core.js"]) rmSync(join(outDir, f), { force: true });
+  else {
+    for (const f of ["beat.mjs", "backdrop.mjs"]) copyFileSync(join(engineRoot, "browser", f), join(outDir, f));
+    for (const f of ["three.module.js", "three.core.js"]) {
+      const src = join(engineRoot, "node_modules", "three", "build", f);
+      if (!existsSync(src)) throw new Error(`${src} is missing. Run npm install in the engine folder (theme.backdrop "space" needs three).`);
+      copyFileSync(src, join(outDir, f));
+    }
+  }
   // Pictures are copied upright and at most 2160 px on the long side, never enlarged, so a large phone photo
   // doesn't slow every captured frame. The deck writes its own full-size copy.
   mkdirSync(join(outDir, "images"), { recursive: true });
@@ -122,7 +132,7 @@ export async function writeScenes(loaded: LoadedSpec, outDir: string, engineRoot
     : undefined));
 
   const stage = stageFor(spec.format);
-  // Theme scales on today's design px: every default is ×1, so a spec without a theme writes the same page.
+  // Theme scales on the design px; look() fills unset keys from DEFAULTS.
   const L = look(spec);
   const px = (v: number): string => `${Math.round(v * 100) / 100}px`;
   const r = (v: number): string => px(v * L.radius), t = (v: number): string => px(v * L.type), d = (v: number): string => px(v * L.density);
@@ -170,9 +180,7 @@ h2{font-size:${t(80)}}.hookline{font-size:${t(104)}}.cta{font-size:${t(120)}}
 .hr{height:${L.stroke.rule}px;background:var(--panel-rule);transform-origin:left}
 .pk{font-size:${t(38)};font-weight:700}.pv{font-size:${t(34)};color:var(--panel-muted);margin-top:2px}
 .tags{display:flex;gap:${d(16)};flex-wrap:wrap}.tag{font-family:"Mono",monospace;font-size:${t(32)};padding:${d(10)} ${d(28)};border-radius:999px;background:var(--panel-rule);color:var(--panel-ink)}
-.thread{position:relative;padding-left:110px;display:flex;flex-direction:column;gap:${d(30)};margin-top:${d(10)}}
-.string{position:absolute;left:44px;top:30px;bottom:30px;width:8px;border-radius:4px;background:var(--hl);transform-origin:top}
-.wrap{position:absolute;left:-80px;top:52px;width:54px;display:flex;flex-direction:column;gap:9px}.wrap i{display:block;height:7px;border-radius:4px;background:var(--hl)}
+.thread{position:relative;display:flex;flex-direction:column;gap:${d(30)};margin-top:${d(10)}}
 .bubble{position:relative;background:var(--card);border:${L.stroke.border}px solid var(--rule);border-radius:${r(30)};padding:${d(28)} ${d(36)}}
 .who{font-family:"Mono",monospace;font-size:${t(26)};letter-spacing:.14em;text-transform:uppercase;color:var(--you)}
 .said{font-family:"Mono",monospace;font-size:${t(42)};margin-top:8px;min-height:${t(52)}}
@@ -217,9 +225,9 @@ h2{font-size:${t(80)}}.hookline{font-size:${t(104)}}.cta{font-size:${t(120)}}
 .wide .is-side .center>[data-float]{position:absolute;left:0;top:0;bottom:0;display:flex;align-items:center}
 .wide .is-side .logo-xl,.wide .is-side .logo-lg{width:320px;height:320px}
 </style></head>
-<body><div id="stage"${stage.wide ? ' class="wide"' : ""}>${blobs}<div id="progress"></div>
+<body><div id="stage"${stage.wide ? ' class="wide"' : ""}${backdrop ? " data-backdrop" : ""}>${blobs}<div id="progress"></div>
 ${sceneHtml}
-</div><script src="render.js"></script></body></html>`;
+</div><script src="render.js"></script>${backdrop ? '<script type="module" src="backdrop.mjs"></script>' : ""}</body></html>`;
   const file = join(outDir, "scenes.html");
   writeFileSync(file, html);
   return file;

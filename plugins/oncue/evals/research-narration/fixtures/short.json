@@ -1,101 +1,101 @@
 {
-  "title": "Gleaner in 75 seconds",
+  "title": "OnCue in 80 seconds",
   "format": { "width": 1080, "height": 1920 },
   "brand": {
-    "name": "Gleaner",
+    "name": "OnCue",
     "logo": "logo.png",
     "colors": {
-      "ground": "#0e1d1a", "card": "#152b27", "chip": "#234240", "rule": "#2b4842",
-      "ink": "#e4efeb", "muted": "#a3bab3", "accent": "#9ed9c8", "highlight": "#d98a62", "you": "#eba67f",
-      "panel": "#185c53", "panelInk": "#ffffff", "panelMuted": "#cfe5de", "panelRule": "#3e7a70"
+      "ground": "#fcfcfd", "card": "#f1f3f5", "chip": "#e6f2f6", "rule": "#dde1e6",
+      "ink": "#101418", "muted": "#5a6472", "accent": "#0b6070", "highlight": "#0b6070", "you": "#0b6070",
+      "panel": "#e6f2f6", "panelInk": "#101418", "panelMuted": "#5a6472", "panelRule": "#c9dfe6"
     },
-    "fonts": { "sans": "plus-jakarta-sans", "mono": "jetbrains-mono" },
-    "deckFonts": { "head": "Arial", "body": "Calibri" }
+    "fonts": { "sans": "inter", "mono": "jetbrains-mono" },
+    "deckFonts": { "head": "Arial", "body": "Arial" }
   },
   "lines": [
     {
-      "vo": "Ever read something great online, then couldn't find it a week later? This is Gleaner, a plugin for Claude that fixes that.",
-      "motion": "Logo pops; headline builds word by word; name card on \"This is Gleaner\".",
-      "scene": { "kind": "hook", "headline": "Stop losing the best parts of the {web.}", "headlineCue": { "word": "ever" },
-        "sub": "{Gleaner} · a plugin for Claude", "subCue": { "word": "this" } }
+      "vo": "Want a short explainer video without opening a video editor? This is OnCue, a plugin for Claude that builds one from a topic.",
+      "motion": "Logo pops; headline builds word by word; name line on \"This is OnCue\".",
+      "scene": { "kind": "hook", "headline": "Explainer videos, {no editor needed.}", "headlineCue": { "word": "want" },
+        "sub": "{OnCue} · a plugin for Claude", "subCue": { "word": "this" } }
     },
     {
-      "vo": "Tabs pile up, bookmarks lose their context, and notes turn into a pile of pasted text with no source.",
-      "scene": { "kind": "list", "kicker": "The problem", "title": "Saving things is easy. {Finding them isn't.}",
+      "vo": "Timelines take hours, slides drift out of sync with the voice, and every edit means exporting again.",
+      "scene": { "kind": "list", "kicker": "The problem", "title": "Making a video is slow. {Fixing one is slower.}",
         "items": [
-          { "icon": "FiLayers", "title": "Too many tabs", "desc": "Kept open \"for later\" until the browser crashes", "cue": { "word": "tabs" } },
-          { "icon": "FiBookmark", "title": "Dead bookmarks", "desc": "A link with no idea why you saved it", "cue": { "word": "bookmarks" } },
-          { "icon": "FiFileText", "title": "Messy notes", "desc": "Pasted text with no source or summary", "cue": { "word": "notes" } }
+          { "icon": "FiClock", "title": "Hours on a timeline", "desc": "Dragging clips to line up with the voice", "cue": { "word": "timelines" } },
+          { "icon": "FiShuffle", "title": "Slides out of sync", "desc": "The picture lands before or after the word", "cue": { "word": "slides" } },
+          { "icon": "FiRefreshCw", "title": "Export after export", "desc": "One typo means rendering it all again", "cue": { "word": "edit" } }
         ] }
     },
     {
-      "vo": "Gleaner reads the page, skips the ads and navigation, and saves a short clip: a TL;DR, key points, takeaways, a category and tags.",
-      "scene": { "kind": "card", "kicker": "Meet Gleaner", "title": "Every page becomes a {tagged, summarized clip.}",
-        "card": { "title": "Native view transitions", "cue": { "word": "saves" },
-          "meta": "Saved today · Category: Web dev", "metaCue": { "word": "category" },
+      "vo": "OnCue writes one plan for the whole video: a title, the beats, the narration for each, and the word that brings each element in.",
+      "scene": { "kind": "card", "kicker": "Meet OnCue", "title": "One file plans {the whole video.}",
+        "card": { "title": "short.json", "cue": { "word": "plan" },
+          "meta": "9 beats · about 80 seconds", "metaCue": { "word": "title" },
           "rows": [
-            { "label": "TL;DR", "value": "One-line summary of the page", "cue": { "word": "tldr" } },
-            { "label": "Key points", "value": "What matters, in plain language", "cue": { "word": "key" } },
-            { "label": "Takeaways", "value": "What to do with it", "cue": { "word": "takeaways" } }
+            { "label": "Beats", "value": "What each scene shows", "cue": { "word": "beats" } },
+            { "label": "Narration", "value": "Exactly what the voice says", "cue": { "word": "narration" } },
+            { "label": "Cues", "value": "The word that brings each element in", "cue": { "word": "brings" } }
           ],
-          "tags": ["#css", "#animation", "#ux"], "tagsCue": { "word": "tags" } } }
+          "tags": ["#vertical", "#widescreen", "#deck"], "tagsCue": { "word": "element" } } }
     },
     {
-      "vo": "No commands to memorize. Open a page and say \"save this page.\" Add a reason after it, and Gleaner keeps that as the clip's note.",
+      "vo": "Start in plain words. Say \"make a short about our new feature.\" Ask for changes the same way, and OnCue updates the plan.",
       "scene": { "kind": "chat", "kicker": "How it works", "title": "Just ask in {plain words.}",
         "turns": [
-          { "from": "you", "text": "save this page", "cue": { "word": "save" } },
-          { "from": "app", "text": "Saved: TL;DR, key points, 3 tags.", "cue": { "word": "page", "nth": 2, "offset": 0.35 } },
-          { "from": "you", "text": "keep this, good intro to view transitions", "cue": { "word": "reason" } },
-          { "from": "app", "text": "Saved, with your note attached.", "cue": { "word": "keeps" } }
+          { "from": "you", "text": "make a short about our new feature", "cue": { "word": "say" } },
+          { "from": "app", "text": "Drafted 9 beats and a script.", "cue": { "word": "feature", "offset": 0.35 } },
+          { "from": "you", "text": "make the second beat shorter", "cue": { "word": "changes" } },
+          { "from": "app", "text": "Done. The plan is updated.", "cue": { "word": "updates" } }
         ] }
     },
     {
-      "vo": "Researching across sites? Highlight a part and say \"add this.\" Keep going across tabs, then say \"done, save them.\" You get one clip with every source linked.",
-      "scene": { "kind": "steps", "kicker": "Collect parts", "title": "Grab bits from many tabs, {save once.}",
+      "vo": "Record the voiceover with ElevenLabs. OnCue transcribes it word by word, then renders the frames. You get a finished video where every element lands on cue.",
+      "scene": { "kind": "steps", "kicker": "Three steps", "title": "From script to video, {in order.}",
         "steps": [
-          { "title": "Highlight", "desc": "Select a part and say `add this`", "cue": { "word": "highlight" } },
-          { "title": "Keep going", "desc": "Add parts from other tabs and sites", "cue": { "word": "keep" } },
-          { "title": "Save", "desc": "Say `done, save them`", "cue": { "word": "done" } }
+          { "title": "Record", "desc": "Narrate the script with `ElevenLabs`", "cue": { "word": "record" } },
+          { "title": "Transcribe", "desc": "Time every word of the take", "cue": { "word": "transcribes" } },
+          { "title": "Render", "desc": "Animate each frame to the words", "cue": { "word": "renders" } }
         ],
-        "result": { "text": "One clip · every source linked", "cue": { "word": "you" } } }
+        "result": { "text": "One video · every element on cue", "cue": { "word": "you" } } }
     },
     {
-      "vo": "It works on YouTube too. Gleaner reads the transcript and saves key moments that link to the exact second.",
-      "scene": { "kind": "media", "kicker": "Videos too", "title": "Clip YouTube with {timestamped moments.}", "mediaCue": { "word": "youtube" },
+      "vo": "It times the whole video to the voice. Each card, step and tile appears on the exact word that names it.",
+      "scene": { "kind": "media", "kicker": "On the word", "title": "Every scene follows {the narration.}", "mediaCue": { "word": "times" },
         "moments": [
-          { "time": "0:42", "label": "The core idea", "cue": { "word": "key" } },
-          { "time": "3:10", "label": "Live demo", "cue": { "word": "moments" } },
-          { "time": "5:40", "label": "Gotchas to watch for", "cue": { "word": "exact" } }
+          { "time": "0:04", "label": "Headline builds", "cue": { "word": "card" } },
+          { "time": "0:21", "label": "Steps appear", "cue": { "word": "step" } },
+          { "time": "0:58", "label": "Tiles light up", "cue": { "word": "tile" } }
         ] }
     },
     {
-      "vo": "Keep clips in the chat, or save them to Google Drive, Notion, a private Claude artifact, a Cowork project, or your Claude Code project.",
-      "scene": { "kind": "grid", "kicker": "Your choice", "title": "Save clips where {you already work.}",
+      "vo": "Render it vertical for Shorts, Reels and TikTok, widescreen for YouTube, or as a PowerPoint deck you can still edit.",
+      "scene": { "kind": "grid", "kicker": "Every format", "title": "One plan, {every format.}",
         "tiles": [
-          { "icon": "FiMessageSquare", "label": "This chat", "cue": { "word": "chat" } },
-          { "icon": "FiHardDrive", "label": "Google Drive", "cue": { "word": "google" } },
-          { "icon": "FiBookOpen", "label": "Notion", "cue": { "word": "notion" } },
-          { "icon": "FiGlobe", "label": "Claude artifact", "cue": { "word": "artifact" } },
-          { "icon": "FiFolder", "label": "Cowork project", "cue": { "word": "cowork" } },
-          { "icon": "FiTerminal", "label": "Claude Code project", "cue": { "word": "code" } }
+          { "icon": "FiSmartphone", "label": "YouTube Shorts", "cue": { "word": "shorts" } },
+          { "icon": "FiInstagram", "label": "Reels", "cue": { "word": "reels" } },
+          { "icon": "FiMusic", "label": "TikTok", "cue": { "word": "tiktok" } },
+          { "icon": "FiMonitor", "label": "YouTube 16:9", "cue": { "word": "widescreen" } },
+          { "icon": "FiFileText", "label": "PowerPoint deck", "cue": { "word": "powerpoint" } },
+          { "icon": "FiEdit3", "label": "Still editable", "cue": { "word": "edit" } }
         ] }
     },
     {
-      "vo": "Not sure what to do with a clip? Ask \"what should I follow up on?\" and Gleaner suggests three next steps and saves them into the clip.",
-      "scene": { "kind": "chat", "kicker": "What next?", "title": "Turn a clip into {three next steps.}",
+      "vo": "Not sure where to start? Ask \"what should this video be about?\" and OnCue suggests three topics and checks the facts behind them.",
+      "scene": { "kind": "chat", "kicker": "Need an idea?", "title": "Start from {three topics.}",
         "turns": [
-          { "from": "you", "text": "what should I follow up on?", "cue": { "word": "ask" } },
-          { "from": "app", "text": "1 · Read the linked spec", "cue": { "word": "three" } },
-          { "from": "app", "text": "2 · Try it in a demo", "cue": { "word": "next" } },
-          { "from": "app", "text": "3 · Draft a post about it", "cue": { "word": "steps" } }
+          { "from": "you", "text": "what should this video be about?", "cue": { "word": "ask" } },
+          { "from": "app", "text": "1 · What the feature does", "cue": { "word": "three" } },
+          { "from": "app", "text": "2 · A one-minute setup guide", "cue": { "word": "topics" } },
+          { "from": "app", "text": "3 · Before and after", "cue": { "word": "checks" } }
         ] }
     },
     {
-      "vo": "Gleaner is open source on GitHub. Link in the description. Follow for more tools like this.",
-      "scene": { "kind": "cta", "headline": "Get Gleaner.", "sub": "Open source plugin for Claude", "subCue": { "word": "open" },
-        "pill": { "icon": "FiGithub", "text": "shawn-sandy/gleaner", "cue": { "word": "github" } },
-        "follow": "Follow for more design-engineering tools", "followCue": { "word": "follow" } }
+      "vo": "OnCue is open source on GitHub. Link in the description. Follow for more tools like this.",
+      "scene": { "kind": "cta", "headline": "Try OnCue.", "sub": "Open source plugin for Claude", "subCue": { "word": "open" },
+        "pill": { "icon": "FiGithub", "text": "shawn-sandy/oncue", "cue": { "word": "github" } },
+        "follow": "Follow for more tools like this", "followCue": { "word": "follow" } }
     }
   ]
 }

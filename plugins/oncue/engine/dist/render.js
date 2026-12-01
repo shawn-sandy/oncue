@@ -1,6 +1,6 @@
 "use strict";
 /**
- * Deterministic animation engine for the Gleaner Short.
+ * Deterministic animation engine for an OnCue Short.
  * Every frame is a pure function of time: `renderAt(t)` positions every element,
  * so the capture can step frame by frame with no real-time playback.
  *
@@ -120,7 +120,19 @@ function setup(tl) {
                 }
             }
         });
+        window.drawBackdrop?.(t);
     };
+}
+/** Waits for backdrop.mjs to report in, when the page loads it. A module that never runs becomes a bootError. */
+function backdropReady(w) {
+    // #stage's marker is parsed before render.js runs; the module's own script tag, after it, may not be yet.
+    if (!document.getElementById("stage")?.hasAttribute("data-backdrop") || w.drawBackdrop || w.bootError)
+        return Promise.resolve();
+    return new Promise((res) => {
+        // Boot only: frames never use timers. 10 s is far past a working load, and inside capture's 15 s wait.
+        const timer = setTimeout(() => { w.bootError ??= "backdrop failed to start: backdrop.mjs did not run"; res(); }, 10000);
+        addEventListener("oncue-backdrop", () => { clearTimeout(timer); res(); }, { once: true });
+    });
 }
 /** Viewport rect of everything inside el: a Range for text at any depth, plus every element's own box. */
 function extent(el) {
@@ -168,6 +180,9 @@ function fit() {
     await Promise.allSettled(faces);
     // Before the first renderAt, so entrance offsets (drops, 0.55 scale) don't inflate the measurement.
     w.FIT = fit();
+    await backdropReady(w);
+    if (w.bootError)
+        return;
     w.renderAt = setup(tl);
     w.renderAt(0);
     w.ready = true;

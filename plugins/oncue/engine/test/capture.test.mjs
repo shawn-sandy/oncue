@@ -17,6 +17,14 @@ for (const [label, env, expected] of cases) {
   });
 }
 
+// A Three.js backdrop loads ES modules from file:// and needs software WebGL on GPU-less hosts.
+const WEBGL = ["--allow-file-access-from-files", "--enable-unsafe-swiftshader"];
+test("browser launch options add the WebGL flags only for a backdrop", () => {
+  assert.deepEqual(capture.launchOptions({}, true), { args: WEBGL });
+  assert.deepEqual(capture.launchOptions({ ONCUE_CHROMIUM_PATH: "/opt/chromium/chrome" }, true), { executablePath: "/opt/chromium/chrome", args: WEBGL });
+  assert.deepEqual(capture.launchOptions({}, false), {});
+});
+
 test("browser launch options read the session environment by default", () => {
   const before = process.env.ONCUE_CHROMIUM_PATH;
   try {

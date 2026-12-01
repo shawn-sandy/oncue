@@ -8,7 +8,7 @@ The engine reads only `short.json`. It never opens a DESIGN.md, a Figma file, an
 - **No invented brand colours.** Use only the colours the input has. Derive the missing roles, usually `card`, `chip`, `rule`, `muted`, `panelRule` and `you`, as tints or shades of given colours, and tell the person which ones you derived.
 - **Video fonts from Fontsource.** `fonts.sans` must be an `@fontsource` package that ships weights 400, 600, 700 and 800, and `fonts.mono` one that ships 400 and 600; otherwise the engine stops with `Font file missing`. The package name is the family in lower case with hyphens: Plus Jakarta Sans is `plus-jakarta-sans`. When the brand's face is not on Fontsource or lacks a weight, pick the nearest face that has them and say so. Install it with `npm install @fontsource/<name>` in the engine folder, after the setup skill's install, which saves Playwright to `package.json` so the font install keeps it.
 - **Deck fonts from Office.** PowerPoint renders `deckFonts` on the viewer's machine, so pick the nearest font that ships with Office: Arial or Calibri for a sans, Cambria for a serif, Courier New (the default) for `deckFonts.mono`.
-- **Set only what the input supports.** An unset `theme` key keeps today's look. Leave a key out rather than guess.
+- **Set only what the input supports.** An unset `theme` key takes its default: soft corners, a flat ground, hairline borders and semibold headings. Leave a key out rather than guess.
 - **Check, then show.** Run `check` and fix every contrast warning on a colour you derived. When a colour the input gave fails, do not change it silently: tell the person its ratio, offer the nearest shade that passes, and use it only once they agree. Show the stills, and lock the beats only after the person has seen the look.
 - **Watch the fit.** `airy` and `large` add room that dense scenes may not have. When `stills` warns that a scene was shrunk to fit, try `regular` for that key before cutting copy, and say which you chose.
 - **Safe after the voiceover.** A palette or theme changes no `vo`. Restyling means rendering the stills, deck and video again; nothing is re-recorded.
@@ -41,7 +41,7 @@ Look in this order from the folder you are working in, most exact source first, 
 5. Host-specific Design System artifacts, only when the guarded adapter below applies. Otherwise skip this source.
 6. The product's site, when the material names one.
 
-Skip `node_modules`, `build`, `dist`, hidden folders, the engine copy (`oncue-engine*`) and any `engine/examples/`, `evals/` or `fixtures/` folder. The Gleaner Shorts bundled in those folders are samples, never the person's earlier Short, and reusing one would put Gleaner's look on every project.
+Skip `node_modules`, `build`, `dist`, hidden folders, the engine copy (`oncue-engine*`) and any `engine/examples/`, `evals/` or `fixtures/` folder. The Shorts bundled in those folders are samples, never the person's earlier Short, and reusing one would put the sample's look on every project.
 
 - **One hit:** name it and use it.
 - **Several hits in one source:** name them and ask which to use, offering "none of these". The same goes for Design System artifacts, unless the listing marks one as the default, always in its first row: use that one without asking, and name it.
@@ -81,6 +81,7 @@ Apply every row whose words the person used. When two rows set the same key, pic
 | technical, dense, dashboard | `radius: "sharp"`, `density: "compact"`, `stroke: "hairline"` |
 | editorial, calm, minimal | `background: "flat"` or `"subtle"`, `density: "airy"`, `header: "logo"` or `"none"`, `stroke: "hairline"` |
 | bold, loud | `type: "large"`, `weight: "heavy"` |
+| 3D, depth, cinematic, space, more motion, less flat | `backdrop: "space"` (video only, about twice the render time) |
 | quiet, understated | `type: "small"`, `background: "subtle"`, `stroke: "hairline"` |
 | light, bright | A light-ground palette (light `ground` and `card`, dark `ink` and `muted`) with `background: "flat"`, or `"subtle"` with a light `panel`: on a light ground the glows in the `panel` and `highlight` colours read as smudges. From a dark palette, move each given colour to a role it passes in (the old `ground` becomes `ink`), derive the rest as tints or shades, and say what moved. |
 
@@ -108,12 +109,12 @@ Offered by the storyboard skill's last step. Write the file at the project root,
 name: Acme
 description: One line on the look.
 colors:
-  ground: "#0e1d1a"
-  card: "#152b27"
+  ground: "#fcfcfd"
+  card: "#f1f3f5"
   # ...every other key of brand.colors
 typography:
   body:
-    fontFamily: Plus Jakarta Sans
+    fontFamily: Inter
   code:
     fontFamily: JetBrains Mono
 rounded:
@@ -133,7 +134,7 @@ oncue:
 
 - `name` is `brand.name`. `colors` holds all thirteen keys of `brand.colors`, under the same names.
 - `typography` holds the family names of `fonts.sans` and `fonts.mono`, which read back to the same packages.
-- `rounded.card` and `spacing.gap` hold one pixel value inside the bucket that reads back to the chosen theme value: radius `sharp` 4px, `soft` 8px, `round` 16px; density `compact` 8px, `regular` 16px, `airy` 24px. An unset key writes its default, `round` or `regular`.
+- `rounded.card` and `spacing.gap` hold one pixel value inside the bucket that reads back to the chosen theme value: radius `sharp` 4px, `soft` 8px, `round` 16px; density `compact` 8px, `regular` 16px, `airy` 24px. An unset key writes its default, `soft` or `regular`.
 - `oncue` holds what DESIGN.md has no slot for: `type`, `background`, `stroke`, `weight` and `deckFonts`, exactly as `short.json` has them, leaving out a key `short.json` leaves out.
 - `header` is never saved: dropping the brand name is the person's call for each Short.
 
@@ -153,7 +154,7 @@ A claude.ai Design System has no `$type`, so it does not read as design tokens. 
 
 - **Colours.** Each entry in `color.tokens[]` has a `name`, a `value` and a `usage` note. Map roles by `name` and `usage` through the table above. A `value` is one hex or one hex per theme: take `light` by default, which also sets `background` by the "light, bright" row of the words table, and `dark` when the person asks for a dark look. A token with one value, a plain hex or only one theme, is used for both. Expand 3-digit hex (`#fff` to `#ffffff`), because `check` takes only `#rrggbb`. Status colours and `rgba()` scrims fill no role.
 - **A token that fails.** `check` also tests `ink` and `accent` on `panel`, so a light look cannot keep a fixed dark `panel`. Before offering a computed shade for any failing colour, look for another token that fills the role and passes, and say which you swapped: for `panel` and its text, the system's light tinted surface and the text tokens that sit on it; for `highlight`, a darker token of the same hue. Keep `card` and `ground` different.
-- **Layers.** A system can hold a shared base layer (`ink`, `paper`, `island`) and a brand layer with its own prefix (`g-`, `glean-`). Where both fill a role, the brand layer's token wins, for colours, radius and spacing alike.
+- **Layers.** A system can hold a shared base layer (`ink`, `paper`, `island`) and a brand layer with its own prefix (`acme-`, `brand-`). Where both fill a role, the brand layer's token wins, for colours, radius and spacing alike.
 - **Fonts.** `fonts.sans` is the first named family in `type.families.sans`, else `brand`, else `display`. `fonts.mono` is the first named family in `type.families.mono`, else `jetbrains-mono`, which the engine ships. System faces such as `ui-sans-serif`, `ui-monospace`, `SF Mono`, `Menlo` and `Courier New` do not count as named families.
 - **Radius and density.** `radius.tokens[]` and `spacing.tokens[]` have the same shape, in `rem` or `px`; count 1rem as 16px. `theme.radius` comes from a token whose `usage` names cards, and `theme.density` from one whose `usage` names the gap between items, by the buckets below. Say which token you used. With no such token, leave the key out.
 - **Logo.** Take it from `assetGroups.Logos` in `project/design-system.json`, preferring a file named for a square, symbol or icon, else the first in `order`. Download it with the Artifact tool's `read` action, passing its `blob` id as `path`. Turn it into the square PNG the engine needs, in the engine folder:

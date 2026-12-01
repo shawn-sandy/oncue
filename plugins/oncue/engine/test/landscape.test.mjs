@@ -16,7 +16,7 @@ import timeline from "../dist/timeline.js";
 import { launchBrowser } from "./helpers/browser.mjs";
 
 const engine = fileURLToPath(new URL("..", import.meta.url));
-const example = new URL("../examples/gleaner/", import.meta.url);
+const example = new URL("../examples/sample/", import.meta.url);
 const src = JSON.parse(readFileSync(new URL("short.json", example), "utf8"));
 const dir = mkdtempSync(join(tmpdir(), "oncue-landscape-"));
 after(() => rmSync(dir, { recursive: true, force: true }));
@@ -31,7 +31,7 @@ async function launch() {
 }
 
 /**
- * Writes the Gleaner example at 1920×1080 into its own folder and returns its scenes page and timeline.
+ * Writes the sample at 1920×1080 into its own folder and returns its scenes page and timeline.
  * @param {string} name
  */
 async function build(name) {
@@ -57,7 +57,7 @@ async function open(browser, html, tl) {
   return page;
 }
 
-test("every scene of the Gleaner example at 1920×1080 stays inside the frame", async (t) => {
+test("every scene of the sample at 1920×1080 stays inside the frame", async (t) => {
   const browser = await launch();
   if (typeof browser === "string") { t.skip(browser); return; }
   try {

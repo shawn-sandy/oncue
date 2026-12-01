@@ -6,13 +6,13 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { buildSlideTimeline, buildTimeline, planSlides, readWords, LEAD, TAIL } = require("../dist/timeline.js");
+const { buildSlideTimeline, buildTimeline, estimateWords, planSlides, LEAD, TAIL } = require("../dist/timeline.js");
 const { layout, DWELL } = require("../dist/assemble.js");
 const { loadSpec } = require("../dist/spec.js");
 const here = (/** @type {string} */ p) => new URL(p, import.meta.url);
-const { spec } = loadSpec(here("../examples/gleaner/short.json").pathname);
-const words = readWords(here("../examples/gleaner/words.json").pathname);
-const SECONDS = 74.9;
+const { spec } = loadSpec(here("../examples/sample/short.json").pathname);
+// The sample ships no voiceover, so the words are timed the way a silent preview times them.
+const { words, seconds: SECONDS } = estimateWords(spec);
 const near = (/** @type {number} */ a, /** @type {number} */ b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} vs ${b}`);
 
 test("each slide spans its first word to the next slide's first word, matching the scene split", () => {
@@ -29,7 +29,7 @@ test("each slide spans its first word to the next slide's first word, matching t
 });
 
 test("a slide whose first word is never heard is an error naming it", () => {
-  const slides = [{ n: 1, vo: "Ever read something great online?" }, { n: 7, vo: "Zebras were never mentioned." }];
+  const slides = [{ n: 1, vo: "Want a short explainer video?" }, { n: 7, vo: "Zebras were never mentioned." }];
   assert.throws(() => buildSlideTimeline(slides, words, SECONDS), /Slide 7\b/);
 });
 
@@ -72,11 +72,11 @@ test("slides that place cleanly share one take, across a silent slide, and a rep
   const plan = planSlides([
     { n: 1, source: "notes", vo: "Tabs pile up. Notes get lost." },
     { n: 2, source: "none", vo: "" },
-    { n: 3, source: "drafted", vo: "Gleaner fixes that. Tabs are saved." },
+    { n: 3, source: "drafted", vo: "OnCue fixes that. Tabs are saved." },
     { n: 4, source: "notes", vo: "Notes stay linked." },
   ]);
   assert.deepEqual(plan.runs.map((/** @type {any} */ r) => [r.kind, r.slides]), [["run", [1, 3, 4]]], "slide 4's Notes was heard in slide 1, but the split is already past it");
-  assert.equal(plan.runs[0].script, "Tabs pile up. Notes get lost.\n\nGleaner fixes that. Tabs are saved.\n\nNotes stay linked.");
+  assert.equal(plan.runs[0].script, "Tabs pile up. Notes get lost.\n\nOnCue fixes that. Tabs are saved.\n\nNotes stay linked.");
   assert.deepEqual(plan.warnings, []);
   assert.deepEqual(plan.silent, [2]);
 });

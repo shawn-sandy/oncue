@@ -12,10 +12,10 @@
     "build": "tsc -p .",
     "typecheck": "tsc -p . --noEmit",
     "test": "node --test \"test/*.test.mjs\"",
-    "example:check": "node dist/cli.js check examples/gleaner/short.json",
-    "example:deck": "node dist/cli.js deck examples/gleaner/short.json",
-    "example:stills": "node dist/cli.js stills examples/gleaner/short.json --words examples/gleaner/words.json --audio examples/gleaner/voiceover.mp3",
-    "example:video": "node dist/cli.js video examples/gleaner/short.json --words examples/gleaner/words.json --audio examples/gleaner/voiceover.mp3"
+    "example:check": "node dist/cli.js check examples/sample/short.json",
+    "example:deck": "node dist/cli.js deck examples/sample/short.json",
+    "example:stills": "node dist/cli.js stills examples/sample/short.json",
+    "example:video": "node dist/cli.js video examples/sample/short.json"
   },
   "engines": {
     "node": ">=22"
@@ -29,7 +29,8 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-icons": "^5.7.0",
-    "sharp": "^0.35.5"
+    "sharp": "^0.35.5",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.5",

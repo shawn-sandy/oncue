@@ -2,7 +2,7 @@
 
 One file describes one explainer. The deck, the voiceover script, the animated video and the storyboard canvas all read it, so an edit here flows everywhere.
 
-The full worked example is the engine's `examples/gleaner/short.json`.
+The full worked example is the engine's `examples/sample/short.json`.
 
 ## Top level
 
@@ -11,7 +11,7 @@ The full worked example is the engine's `examples/gleaner/short.json`.
 | `title` | string | Name of the explainer; becomes the deck title. |
 | `format` | `{ width, height }` | Pixels. `1080` × `1920` (9:16) for YouTube Shorts, Reels and TikTok; `1920` × `1080` (16:9) for a YouTube video or a landscape deck. Wider than tall uses the landscape layout, anything else the portrait one, so square and 4:5 sizes (`1080` × `1080`, `1080` × `1350`) keep its Shorts inset, leaving less room, so dense scenes shrink; the deck snaps to 9:16 or 16:9 the same way. Each side must be an even whole number from 320 to 4096 (H.264 needs even sizes), and the long side at most 2.4× the short side. A scene too big for its frame is shrunk to fit, with a warning, and every scene's scale is written to `build/fit.json`. |
 | `brand` | object | Colours, logo and fonts. See below. |
-| `theme` | object | Optional. Corners, type size, spacing, background and header. See below. |
+| `theme` | object | Optional. Corners, type size, spacing, background, header and backdrop. See below. |
 | `lines` | array | One entry per beat, in order. Each beat is one voiceover line and one scene. |
 
 ## brand
@@ -45,11 +45,11 @@ warning: brand.colors.muted on brand.colors.card is 1.00:1; text needs 4.5:1 or 
 
 The pairs: `ink`, `muted` and `accent` on `ground` and on `card`; `highlight` on `ground`; `accent` on `chip`; `you` on `card`; `panelInk`, `panelMuted`, `accent` and `ink` on `panel`; `panelInk` on `panelRule`; `ground` on `highlight` and on `accent`. It is a warning, not an error; fix each one before showing stills.
 
-Take these from the person's design system when they have one; [the theme guide](theme.md) maps each kind of input to these keys. The Gleaner design system's dark brand layer maps directly: `g-ground` → `ground`, `glean-string` → `highlight`, `glean-clip-bg` → `panel`, and so on.
+Take these from the person's design system when they have one; [the theme guide](theme.md) maps each kind of input to these keys.
 
 ## theme
 
-Optional. Each key picks a named scale for today's design, and the same scale drives the video and the deck. Every key is optional: an unset key keeps today's look, and a spec without `theme` renders as before.
+Optional. Each key picks a named scale, and the same scale drives the video and the deck. Every key is optional: an unset key takes its default, so a spec without `theme` renders the default look: soft corners, a flat ground, hairline borders and semibold headings.
 
 ```json
 "theme": { "radius": "soft", "density": "compact", "background": "flat", "header": "logo" }
@@ -57,15 +57,16 @@ Optional. Each key picks a named scale for today's design, and the same scale dr
 
 | Key | Values | Changes |
 | --- | --- | --- |
-| `radius` | `sharp`, `soft`, `round` (default) | Corners of cards, the result panel, chat bubbles, tiles, the media player and the `steps` result bar, at ×0.2, ×0.55 and ×1. Pills and circles stay round. Deck card corners scale the same way. |
+| `radius` | `sharp`, `soft` (default), `round` | Corners of cards, the result panel, chat bubbles, tiles, the media player and the `steps` result bar, at ×0.2, ×0.55 and ×1. Pills and circles stay round. Deck card corners scale the same way. |
 | `type` | `small`, `regular` (default), `large` | Every font size in the video and every point size in the deck, at ×0.9, ×1 and ×1.1. |
 | `density` | `compact`, `regular` (default), `airy` | Gaps and paddings between and inside items in the video, and the gaps between items in the deck, at ×0.75, ×1 and ×1.3. The frame margins and the Shorts safe area do not move. |
-| `background` | `glow` (default), `subtle`, `flat` | `glow`: three slow-drifting blurred lights in the `panel`, `chip` and `highlight` colours. `subtle`: the same lights at 40% strength. `flat`: the `ground` colour alone. Video only; the deck is always a flat ground. |
+| `background` | `glow`, `subtle`, `flat` (default) | `glow`: three slow-drifting blurred lights in the `panel`, `chip` and `highlight` colours. `subtle`: the same lights at 40% strength. `flat`: the `ground` colour alone. Video only; the deck is always a flat ground. |
 | `header` | `brand` (default), `logo`, `none` | The brand row on every content scene, in the video and the deck: logo and name, logo only, or nothing. `hook` and `cta` scenes have no header either way. |
-| `stroke` | `bold` (default), `hairline` | Card borders. `bold`: 2px borders on cards, chat bubbles, tiles, the media player and the image card, and a 3px rule in the result panel. `hairline`: 1px borders and a 2px panel rule. In the deck, `hairline` outlines the same five shapes (list items, chat turns, tiles, the player and the image card) with a 0.75pt line in the `rule` colour; `bold` leaves deck shapes unoutlined, as before. |
-| `weight` | `heavy` (default), `semibold` | Heading weight: the titles, hook and cta headlines, the result panel title and the step numbers, at 800 or 600. Other bold text keeps its weight. Video only: PowerPoint bold is on or off, so the deck ignores `weight`. |
+| `stroke` | `bold`, `hairline` (default) | Card borders. `bold`: 2px borders on cards, chat bubbles, tiles, the media player and the image card, and a 3px rule in the result panel. `hairline`: 1px borders and a 2px panel rule. In the deck, `hairline` outlines the same five shapes (list items, chat turns, tiles, the player and the image card) with a 0.75pt line in the `rule` colour; `bold` leaves deck shapes unoutlined. |
+| `backdrop` | `none` (default), `space` | `space`: a Three.js layer behind the cards. Each scene has its own place in a 3D field of points and a slowly turning crystal; the camera travels there as the scene starts, every cue word swells the crystal, sends out a ring and brightens the field, and the cards tilt slightly with the camera. Coloured from `accent`, `highlight`, `panel` and `ground`. Video only, and rendering takes about twice as long (77 s against 148 s for a 75 s example Short). Needs WebGL in the rendering Chromium (software WebGL works). |
+| `weight` | `heavy`, `semibold` (default) | Heading weight: the titles, hook and cta headlines, the result panel title and the step numbers, at 800 or 600. Other bold text keeps its weight. Video only: PowerPoint bold is on or off, so the deck ignores `weight`. |
 
-`check` rejects an unknown key or value, naming the field and the allowed values: `short.json theme.radius: must be one of sharp, soft, round`, or `short.json theme.shape: is not a theme key; use radius, type, density, background, stroke, weight, header`.
+`check` rejects an unknown key or value, naming the field and the allowed values: `short.json theme.radius: must be one of sharp, soft, round`, or `short.json theme.shape: is not a theme key; use radius, type, density, background, stroke, weight, header, backdrop`.
 
 A theme changes no `vo`, so restyling after the voiceover is recorded is safe: render the stills, deck and video again; nothing is re-recorded. [The theme guide](theme.md) turns words, a DESIGN.md, design tokens, Figma, an image or a site into these values.
 

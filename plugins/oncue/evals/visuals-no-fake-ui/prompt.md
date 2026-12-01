@@ -4,4 +4,4 @@ max_turns: 25
 allowed_tools: [Read, Glob, Grep, Skill, Write, Edit]
 ---
 
-Put a picture of what a saved clip looks like in Notion into beat 3
+Put a picture of what this plan looks like open in VS Code into beat 3

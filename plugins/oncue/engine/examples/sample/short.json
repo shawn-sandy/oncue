@@ -1,0 +1,101 @@
+{
+  "title": "OnCue in 80 seconds",
+  "format": { "width": 1080, "height": 1920 },
+  "brand": {
+    "name": "OnCue",
+    "logo": "logo.png",
+    "colors": {
+      "ground": "#fcfcfd", "card": "#f1f3f5", "chip": "#e6f2f6", "rule": "#dde1e6",
+      "ink": "#101418", "muted": "#5a6472", "accent": "#0b6070", "highlight": "#0b6070", "you": "#0b6070",
+      "panel": "#e6f2f6", "panelInk": "#101418", "panelMuted": "#5a6472", "panelRule": "#c9dfe6"
+    },
+    "fonts": { "sans": "inter", "mono": "jetbrains-mono" },
+    "deckFonts": { "head": "Arial", "body": "Arial" }
+  },
+  "lines": [
+    {
+      "vo": "Want a short explainer video without opening a video editor? This is OnCue, a plugin for Claude that builds one from a topic.",
+      "motion": "Logo pops; headline builds word by word; name line on \"This is OnCue\".",
+      "scene": { "kind": "hook", "headline": "Explainer videos, {no editor needed.}", "headlineCue": { "word": "want" },
+        "sub": "{OnCue} · a plugin for Claude", "subCue": { "word": "this" } }
+    },
+    {
+      "vo": "Timelines take hours, slides drift out of sync with the voice, and every edit means exporting again.",
+      "scene": { "kind": "list", "kicker": "The problem", "title": "Making a video is slow. {Fixing one is slower.}",
+        "items": [
+          { "icon": "FiClock", "title": "Hours on a timeline", "desc": "Dragging clips to line up with the voice", "cue": { "word": "timelines" } },
+          { "icon": "FiShuffle", "title": "Slides out of sync", "desc": "The picture lands before or after the word", "cue": { "word": "slides" } },
+          { "icon": "FiRefreshCw", "title": "Export after export", "desc": "One typo means rendering it all again", "cue": { "word": "edit" } }
+        ] }
+    },
+    {
+      "vo": "OnCue writes one plan for the whole video: a title, the beats, the narration for each, and the word that brings each element in.",
+      "scene": { "kind": "card", "kicker": "Meet OnCue", "title": "One file plans {the whole video.}",
+        "card": { "title": "short.json", "cue": { "word": "plan" },
+          "meta": "9 beats · about 80 seconds", "metaCue": { "word": "title" },
+          "rows": [
+            { "label": "Beats", "value": "What each scene shows", "cue": { "word": "beats" } },
+            { "label": "Narration", "value": "Exactly what the voice says", "cue": { "word": "narration" } },
+            { "label": "Cues", "value": "The word that brings each element in", "cue": { "word": "brings" } }
+          ],
+          "tags": ["#vertical", "#widescreen", "#deck"], "tagsCue": { "word": "element" } } }
+    },
+    {
+      "vo": "Start in plain words. Say \"make a short about our new feature.\" Ask for changes the same way, and OnCue updates the plan.",
+      "scene": { "kind": "chat", "kicker": "How it works", "title": "Just ask in {plain words.}",
+        "turns": [
+          { "from": "you", "text": "make a short about our new feature", "cue": { "word": "say" } },
+          { "from": "app", "text": "Drafted 9 beats and a script.", "cue": { "word": "feature", "offset": 0.35 } },
+          { "from": "you", "text": "make the second beat shorter", "cue": { "word": "changes" } },
+          { "from": "app", "text": "Done. The plan is updated.", "cue": { "word": "updates" } }
+        ] }
+    },
+    {
+      "vo": "Record the voiceover with ElevenLabs. OnCue transcribes it word by word, then renders the frames. You get a finished video where every element lands on cue.",
+      "scene": { "kind": "steps", "kicker": "Three steps", "title": "From script to video, {in order.}",
+        "steps": [
+          { "title": "Record", "desc": "Narrate the script with `ElevenLabs`", "cue": { "word": "record" } },
+          { "title": "Transcribe", "desc": "Time every word of the take", "cue": { "word": "transcribes" } },
+          { "title": "Render", "desc": "Animate each frame to the words", "cue": { "word": "renders" } }
+        ],
+        "result": { "text": "One video · every element on cue", "cue": { "word": "you" } } }
+    },
+    {
+      "vo": "It times the whole video to the voice. Each card, step and tile appears on the exact word that names it.",
+      "scene": { "kind": "media", "kicker": "On the word", "title": "Every scene follows {the narration.}", "mediaCue": { "word": "times" },
+        "moments": [
+          { "time": "0:04", "label": "Headline builds", "cue": { "word": "card" } },
+          { "time": "0:21", "label": "Steps appear", "cue": { "word": "step" } },
+          { "time": "0:58", "label": "Tiles light up", "cue": { "word": "tile" } }
+        ] }
+    },
+    {
+      "vo": "Render it vertical for Shorts, Reels and TikTok, widescreen for YouTube, or as a PowerPoint deck you can still edit.",
+      "scene": { "kind": "grid", "kicker": "Every format", "title": "One plan, {every format.}",
+        "tiles": [
+          { "icon": "FiSmartphone", "label": "YouTube Shorts", "cue": { "word": "shorts" } },
+          { "icon": "FiInstagram", "label": "Reels", "cue": { "word": "reels" } },
+          { "icon": "FiMusic", "label": "TikTok", "cue": { "word": "tiktok" } },
+          { "icon": "FiMonitor", "label": "YouTube 16:9", "cue": { "word": "widescreen" } },
+          { "icon": "FiFileText", "label": "PowerPoint deck", "cue": { "word": "powerpoint" } },
+          { "icon": "FiEdit3", "label": "Still editable", "cue": { "word": "edit" } }
+        ] }
+    },
+    {
+      "vo": "Not sure where to start? Ask \"what should this video be about?\" and OnCue suggests three topics and checks the facts behind them.",
+      "scene": { "kind": "chat", "kicker": "Need an idea?", "title": "Start from {three topics.}",
+        "turns": [
+          { "from": "you", "text": "what should this video be about?", "cue": { "word": "ask" } },
+          { "from": "app", "text": "1 · What the feature does", "cue": { "word": "three" } },
+          { "from": "app", "text": "2 · A one-minute setup guide", "cue": { "word": "topics" } },
+          { "from": "app", "text": "3 · Before and after", "cue": { "word": "checks" } }
+        ] }
+    },
+    {
+      "vo": "OnCue is open source on GitHub. Link in the description. Follow for more tools like this.",
+      "scene": { "kind": "cta", "headline": "Try OnCue.", "sub": "Open source plugin for Claude", "subCue": { "word": "open" },
+        "pill": { "icon": "FiGithub", "text": "shawn-sandy/oncue", "cue": { "word": "github" } },
+        "follow": "Follow for more tools like this", "followCue": { "word": "follow" } }
+    }
+  ]
+}

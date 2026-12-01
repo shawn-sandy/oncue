@@ -1,5 +1,5 @@
 ---
 type: regex
 target: { source: file, path: short.json }
-pattern: '"No commands to memorize\. Open a page and say \\"save this page\.\\" Add a reason after it, and Gleaner keeps that as the clip''s note\."'
+pattern: '"Start in plain words\. Say \\"make a short about our new feature\.\\" Ask for changes the same way, and OnCue updates the plan\."'
 ---

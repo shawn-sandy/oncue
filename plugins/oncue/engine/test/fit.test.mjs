@@ -13,8 +13,8 @@ import { fileURLToPath } from "node:url";
 import { launchBrowser } from "./helpers/browser.mjs";
 
 const engine = fileURLToPath(new URL("..", import.meta.url));
-const example = new URL("../examples/gleaner/", import.meta.url);
-const gleaner = JSON.parse(readFileSync(new URL("short.json", example), "utf8"));
+const example = new URL("../examples/sample/", import.meta.url);
+const sample = JSON.parse(readFileSync(new URL("short.json", example), "utf8"));
 const dir = mkdtempSync(join(tmpdir(), "oncue-fit-"));
 after(() => rmSync(dir, { recursive: true, force: true }));
 
@@ -44,19 +44,19 @@ function stills(name, short) {
 }
 const fitFor = (/** @type {string} */ name, /** @type {Record<string, unknown>} */ short) => stills(name, short).fit;
 
-test("the Gleaner example at 1920×1080 needs no shrinking", (t) => {
+test("the sample at 1920×1080 needs no shrinking", (t) => {
   if (skip) { t.skip(skip); return; }
-  const fit = fitFor("gleaner-16x9", { ...gleaner, format: { width: 1920, height: 1080 } });
-  assert.equal(fit.length, gleaner.lines.length);
+  const fit = fitFor("sample-16x9", { ...sample, format: { width: 1920, height: 1080 } });
+  assert.equal(fit.length, sample.lines.length);
   assert.deepEqual(fit.filter((f) => f.scale !== 1 || !f.fits), []);
 });
 
 test("a 6-item list shrinks to fit at 1920×1080 while a 2-item list stays full size", (t) => {
   if (skip) { t.skip(skip); return; }
-  const list = gleaner.lines[1].scene;
+  const list = sample.lines[1].scene;
   const items = [...list.items, ...list.items].map((it) => ({ ...it, cue: undefined }));
   const fit = fitFor("lists-16x9", {
-    ...gleaner,
+    ...sample,
     format: { width: 1920, height: 1080 },
     lines: [
       { vo: "Two things go wrong.", scene: { ...list, items: items.slice(0, 2) } },
@@ -68,37 +68,42 @@ test("a 6-item list shrinks to fit at 1920×1080 while a 2-item list stays full 
   assert.equal(fit[1]?.fits, true);
 });
 
-test("every scene of the Gleaner example fits at 1080×1080", (t) => {
+test("every scene of the sample fits at 1080×1080", (t) => {
   if (skip) { t.skip(skip); return; }
-  const fit = fitFor("gleaner-1x1", { ...gleaner, format: { width: 1080, height: 1080 } });
-  assert.equal(fit.length, gleaner.lines.length);
+  const fit = fitFor("sample-1x1", { ...sample, format: { width: 1080, height: 1080 } });
+  assert.equal(fit.length, sample.lines.length);
   assert.deepEqual(fit.filter((f) => !f.fits), []);
 });
 
-test("the Gleaner example at 1080×1920 needs no shrinking and prints no fit warning", (t) => {
+test("the sample at 1080×1920 needs no shrinking and prints no fit warning", (t) => {
   if (skip) { t.skip(skip); return; }
-  const { fit, stderr } = stills("gleaner-9x16", gleaner);
-  assert.equal(fit.length, gleaner.lines.length);
+  const { fit, stderr } = stills("sample-9x16", sample);
+  assert.equal(fit.length, sample.lines.length);
   assert.deepEqual(fit.filter((f) => f.scale !== 1 || !f.fits), []);
   assert.doesNotMatch(stderr, /warning: scene/);
 });
 
-// A 92-character title over four list items runs past its portrait box with today's sizes, and further
+// A 92-character title over four list items runs past its portrait box at the default sizes, and further
 // under type large: stills must shrink it, name it, and leave the scene before it alone.
-const list = gleaner.lines[1].scene;
+const list = sample.lines[1].scene;
 const long = {
   vo: "Saving is easy. Finding it again is not.",
   scene: {
     ...list,
     title: "Saving things is easy. Finding the page you meant to keep, a week later, is {the hard part.}",
-    items: [...list.items, { icon: "FiClock", title: "Lost time", desc: "Searching history for the one page you meant to keep" }].map((it) => ({ ...it, cue: undefined })),
+    items: [
+      { icon: "FiLayers", title: "Too many tabs", desc: "Kept open \"for later\" until the browser crashes" },
+      { icon: "FiBookmark", title: "Dead bookmarks", desc: "A link with no idea why you saved it" },
+      { icon: "FiFileText", title: "Messy notes", desc: "Pasted text with no source or summary" },
+      { icon: "FiClock", title: "Lost time", desc: "Searching history for the one page you meant to keep" },
+    ],
   },
 };
 test("stills names a list with a long title and four items, and type large shrinks it further", (t) => {
   if (skip) { t.skip(skip); return; }
-  const lines = [gleaner.lines[0], long];
-  const plain = stills("long-plain", { ...gleaner, lines });
-  const large = stills("long-large", { ...gleaner, theme: { type: "large" }, lines });
+  const lines = [sample.lines[0], long];
+  const plain = stills("long-plain", { ...sample, lines });
+  const large = stills("long-large", { ...sample, theme: { type: "large" }, lines });
   for (const { fit, stderr } of [plain, large]) {
     assert.equal(fit[0]?.scale, 1);
     assert.ok(fit[1] && fit[1].scale < 1 && fit[1].fits, JSON.stringify(fit[1]));

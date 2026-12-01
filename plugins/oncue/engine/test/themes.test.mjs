@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * Every preset in themes/, in every mode: the Gleaner lines plus the preset load, pass every contrast pair,
+ * Every preset in themes/, in every mode: the sample lines plus the preset load, pass every contrast pair,
  * resolve their fonts and render the look the preset asks for. Adding a theme is one JSON file, and this is its guard.
  */
 import { after, test } from "node:test";
@@ -14,8 +14,8 @@ import spec from "../dist/spec.js";
 
 const engine = fileURLToPath(new URL("..", import.meta.url));
 const themesDir = join(engine, "themes");
-const example = new URL("../examples/gleaner/", import.meta.url);
-const gleaner = JSON.parse(readFileSync(new URL("short.json", example), "utf8"));
+const example = new URL("../examples/sample/", import.meta.url);
+const sample = JSON.parse(readFileSync(new URL("short.json", example), "utf8"));
 const dir = mkdtempSync(join(tmpdir(), "oncue-themes-"));
 copyFileSync(new URL("logo.png", example), join(dir, "logo.png"));
 after(() => rmSync(dir, { recursive: true, force: true }));
@@ -31,7 +31,7 @@ for (const file of presets) {
   const preset = JSON.parse(readFileSync(join(themesDir, file), "utf8"));
   for (const [mode, { colors }] of Object.entries(preset.modes ?? {})) {
     test(`${file} ${mode}: loads, passes contrast, resolves fonts and renders its look`, async () => {
-      const short = { ...gleaner, brand: { ...gleaner.brand, colors, fonts: preset.fonts, deckFonts: preset.deckFonts }, theme: preset.theme };
+      const short = { ...sample, brand: { ...sample.brand, colors, fonts: preset.fonts, deckFonts: preset.deckFonts }, theme: preset.theme };
       const path = join(dir, `${file}-${mode}.json`);
       writeFileSync(path, JSON.stringify(short));
       const loaded = spec.loadSpec(path);
