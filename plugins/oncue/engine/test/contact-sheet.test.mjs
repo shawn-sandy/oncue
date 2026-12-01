@@ -2,7 +2,11 @@
 /** The review page shows every beat's real frame with its number, kind and narration, escaped, in one grid. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { after } from "node:test";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
@@ -30,4 +34,18 @@ test("narration is escaped, never injected as markup", () => {
 
 test("a frame list that does not match the beats is an error, not a misaligned page", () => {
   assert.throws(() => contactSheetHtml(spec, names.slice(1)), /one frame per beat/);
+});
+
+test("stills never leaves an older review page behind: --at removes it, as does a default run before it renders", () => {
+  const dir = mkdtempSync(join(tmpdir(), "oncue-sheet-"));
+  after(() => rmSync(dir, { recursive: true, force: true }));
+  copyFileSync(new URL("../examples/sample/short.json", import.meta.url), join(dir, "short.json"));
+  copyFileSync(new URL("../examples/sample/logo.png", import.meta.url), join(dir, "logo.png"));
+  const page = join(dir, "build", "stills", "index.html");
+  for (const extra of [["--at", "1"], ["--words", "missing.json", "--audio", "missing.mp3"]]) {
+    mkdirSync(join(dir, "build", "stills"), { recursive: true });
+    writeFileSync(page, "stale");
+    spawnSync(process.execPath, [new URL("../dist/cli.js", import.meta.url).pathname, "stills", join(dir, "short.json"), ...extra], { encoding: "utf8" });
+    assert.equal(existsSync(page), false, `stale page survived stills ${extra[0]}`);
+  }
 });

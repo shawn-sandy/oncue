@@ -102,6 +102,8 @@ async function main() {
             return;
         }
         case "stills": {
+            const reviewPage = (0, node_path_1.join)(loaded.dir, "build", "stills", "index.html");
+            (0, node_fs_1.rmSync)(reviewPage, { force: true }); // never leave a page from an earlier spec to be mistaken for this run's
             const p = await prepare(loaded, opt);
             const times = opt["at"] ? opt["at"].split(",").map(Number) : (0, timeline_1.stillTimes)(p.tl);
             const dir = (0, node_path_1.join)(p.build, "stills");
@@ -110,9 +112,8 @@ async function main() {
             for (const f of files)
                 console.log(f);
             if (!opt["at"]) { // one frame per beat: also write the page that shows them all
-                const page = (0, node_path_1.join)(dir, "index.html");
-                (0, node_fs_1.writeFileSync)(page, (0, sheet_1.contactSheetHtml)(spec, files.map((f) => (0, node_path_1.basename)(f))));
-                console.log(`review page: ${page}`);
+                (0, node_fs_1.writeFileSync)(reviewPage, (0, sheet_1.contactSheetHtml)(spec, files.map((f) => (0, node_path_1.basename)(f))));
+                console.log(`review page: ${reviewPage}`);
             }
             reportFit(p.build, spec, fit);
             return;
