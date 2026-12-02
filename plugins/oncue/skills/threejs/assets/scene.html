@@ -2,7 +2,8 @@
 <!--
   OnCue Three.js scene: one illustration per beat, rendered to a PNG by ../scripts/render.mjs.
   Query string: recipe (hero, network, stack, bars, burst, wave), t (seconds), bg, ink, accent, hl (hex without #),
-  values (comma list, bars only). Contract with render.mjs: the module sets window.draw(t) then window.ready = true,
+  glow (0 to 1, a highlight glow behind the subject), lines (0 to 1, line strength), values (comma list, bars only).
+  render.mjs fills the style keys from short.json when given spec=. Contract with render.mjs: the module sets window.draw(t) then window.ready = true,
   or window.bootError. Every frame is a pure function of t: no timers, no requestAnimationFrame, a seeded RNG.
 -->
 <html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;overflow:hidden}canvas{display:block;width:100%;height:100%}</style></head>
@@ -14,16 +15,20 @@ const hex = (k, d) => "#" + (q.get(k) ?? d).replace(/^#/, "");
 try {
   const THREE = await import("./three.module.js");
   const C = { bg: new THREE.Color(hex("bg", "0b1a20")), ink: new THREE.Color(hex("ink", "fcfcfd")), accent: new THREE.Color(hex("accent", "0b6070")), hl: new THREE.Color(hex("hl", "38bdf8")) };
+  const num = (k, d) => { const v = Number(q.get(k) ?? d); return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : d; };
+  const glow = num("glow", 0), lines = num("lines", 0.6);
+  // The canvas is transparent over the page, which carries the background colour and theme.background's glow.
+  const rgb = (c) => `${Math.round(c.r * 255)},${Math.round(c.g * 255)},${Math.round(c.b * 255)}`;
+  document.body.style.background = `radial-gradient(circle, rgba(${rgb(C.hl.clone().convertLinearToSRGB())},${0.35 * glow}) 0, transparent 60vmax), #${C.bg.getHexString()}`;
   const W = innerWidth, H = innerHeight;
-  const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("c"), antialias: true, preserveDrawingBuffer: true });
+  const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("c"), antialias: true, alpha: true, preserveDrawingBuffer: true });
   if (!renderer.getContext()) throw new Error("no WebGL context");
   renderer.setPixelRatio(1);
   renderer.setSize(W, H, false);
   const scene = new THREE.Scene();
-  scene.background = C.bg;
   const camera = new THREE.PerspectiveCamera(45, W / H, 0.1, 200);
   camera.position.set(0, 0, 10);
-  scene.add(new THREE.HemisphereLight(C.ink, C.bg, 1.2));
+  scene.add(new THREE.HemisphereLight(0xffffff, C.bg, 1.2));
   const key = new THREE.DirectionalLight(0xffffff, 2.2);
   key.position.set(4, 6, 8);
   scene.add(key);
@@ -41,7 +46,7 @@ try {
     hero() {
       const geo = new THREE.IcosahedronGeometry(2.2, 1);
       const core = new THREE.Mesh(geo, mat(C.accent, { flatShading: true }));
-      const shell = new THREE.LineSegments(new THREE.WireframeGeometry(new THREE.IcosahedronGeometry(3, 1)), new THREE.LineBasicMaterial({ color: C.hl, transparent: true, opacity: 0.6 }));
+      const shell = new THREE.LineSegments(new THREE.WireframeGeometry(new THREE.IcosahedronGeometry(3, 1)), new THREE.LineBasicMaterial({ color: C.hl, transparent: true, opacity: lines }));
       scene.add(core, shell);
       return (t) => {
         const s = 0.6 + 0.4 * easeOut(t / 0.8);
@@ -58,7 +63,7 @@ try {
       const nodes = pts.map((p, i) => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 12), mat(i % 5 === 0 ? C.hl : C.accent)); m.position.copy(p); group.add(m); return m; });
       const seg = [];
       pts.forEach((p, i) => pts.map((q2, j) => [j, p.distanceTo(q2)]).filter(([j]) => j > i).sort((a, b) => a[1] - b[1]).slice(0, 3).forEach(([j]) => seg.push(p, pts[j])));
-      group.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(seg), new THREE.LineBasicMaterial({ color: C.accent, transparent: true, opacity: 0.5 })));
+      group.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(seg), new THREE.LineBasicMaterial({ color: C.accent, transparent: true, opacity: lines })));
       scene.add(group);
       return (t) => {
         group.rotation.y = t * 0.25; group.rotation.x = 0.3;

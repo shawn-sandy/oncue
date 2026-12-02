@@ -1,6 +1,6 @@
 ---
 name: threejs
-description: Make Three.js 3D illustrations and effects for OnCue storyboard beats and video screens, a vertical Short or a 16:9 YouTube video. Ready recipes (hero object, connected network, layer stack, data bars, particle burst, rolling wave) render in brand colours to a PNG that becomes an image beat, and one scene rendered at several times gives consecutive beats a moving 3D sequence. Use when the user asks for a 3D illustration, a Three.js scene, a 3D graphic or effect for a beat or screen, or WebGL visuals for an explainer.
+description: Make Three.js 3D illustrations and effects for OnCue storyboard beats and video screens, a vertical Short or a 16:9 YouTube video. Ready recipes (hero object, connected network, layer stack, data bars, particle burst, rolling wave) render in the storyboard's own style (brand colours, background glow, line weight, read from short.json) to a PNG that becomes an image beat, and one scene rendered at several times gives consecutive beats a moving 3D sequence. Use when the user asks for a 3D illustration, a Three.js scene, a 3D graphic or effect for a beat or screen, or WebGL visuals for an explainer.
 compatibility: 'Writable project files. Node.js 22+ and the bundled engine copy with three installed; Playwright with a launchable Chromium (software WebGL is enough) to render PNGs.'
 argument-hint: '[recipe or description] [beat numbers] [path to short.json]'
 ---
@@ -17,7 +17,16 @@ Without shell or a browser, write the scene file, return the proposed beat, and 
 - **Truth rules from [visuals](../visuals/SKILL.md) apply.** No product interfaces, real people or logos in 3D either. `bars` takes real, sourced numbers only; put the source in the caption or `research.md`.
 - **No text in the scene.** Words go in the beat's `title` and `caption`, which stay sharp in the deck and video.
 - **Pure function of time.** A scene draws from `t` alone: no `requestAnimationFrame`, timers or `Math.random` (use the seeded `rnd`). The same `t` gives the same PNG on every run.
-- **Brand colours.** Pass `bg`, `ink`, `accent` and `hl` from `brand.colors` (without `#`). Use a dark `bg` for depth even on a light theme, or `card` to sit flush with the frame.
+- **Match the storyboard.** Always pass `spec=` with the absolute path to `short.json`. The script reads it with the engine's own loader and styles the scene from it:
+
+  | short.json | Scene |
+  | --- | --- |
+  | `brand.colors.card` | Background (`bg`), the colour image beats sit on, so the picture is flush with its frame |
+  | `brand.colors.ink`, `accent`, `highlight` | `ink`, `accent`, `hl`: objects in `accent`, the standout one in `hl` |
+  | `theme.background` | `glow`: a soft `highlight` glow behind the subject; `subtle` at 40%, `flat` none |
+  | `theme.stroke` | `lines`: wireframe and link lines strong for `bold`, light for `hairline` |
+
+  `theme.radius` and `theme.weight` have no effect: the shapes are geometric and carry no text. A key given in the query wins over the spec, such as `bg=0b1a20` for a dark scene on a light theme. Restyling the storyboard means rendering its 3D PNGs again with the same command.
 
 ## Recipes
 
@@ -41,10 +50,10 @@ The sample scene, [assets/scene.html](assets/scene.html), holds every recipe; pi
 From the engine copy (set up as in [explainer-video](../explainer-video/SKILL.md)), with absolute paths; quote the query:
 
 ```bash
-node <skill-folder>/scripts/render.mjs <skill-folder>/assets/scene.html /abs/path/images/beat-03.png 1080 1080 "recipe=network&t=2&bg=0b1a20&accent=0b6070&hl=38bdf8"
+node <skill-folder>/scripts/render.mjs <skill-folder>/assets/scene.html /abs/path/images/beat-03.png 1080 1080 "recipe=network&t=2&spec=/abs/path/short.json"
 ```
 
-The script copies the scene folder and three into a temporary folder, renders frame `t` (default 2) with software WebGL, and removes the folder. Use 1080×1080 for a portrait Short and 1920×1080 for a landscape video. An unknown recipe or a scene error exits non-zero with the reason.
+The script copies the scene folder and three into a temporary folder, renders frame `t` (default 2) with software WebGL, and removes the folder. Use 1080×1080 for a portrait Short and 1920×1080 for a landscape video. An unknown recipe, a scene error or a `short.json` that fails the engine's checks exits non-zero with the reason.
 
 Look at the PNG before placing it: the subject is centred, nothing is clipped, and it reads at phone size.
 

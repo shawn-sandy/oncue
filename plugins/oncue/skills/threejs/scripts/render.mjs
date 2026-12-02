@@ -2,7 +2,9 @@
 /**
  * Renders one frame of a Three.js scene page to a PNG for an OnCue image beat.
  * Run from the engine copy, which has three and Playwright:
- *   node <skill>/scripts/render.mjs <scene.html> <out.png> <width> <height> ["recipe=network&t=1.5&accent=0b6070"]
+ *   node <skill>/scripts/render.mjs <scene.html> <out.png> <width> <height> ["recipe=network&t=1.5&spec=/abs/short.json"]
+ * spec= reads short.json with the engine's loader and fills bg (brand card), ink, accent, hl (highlight), glow
+ * (theme.background) and lines (theme.stroke); any of those given in the query wins.
  * The scene folder is copied to a temporary folder with three beside it, so the plugin folder is never written to.
  * The page must set window.draw(t) and window.ready (or window.bootError); the frame drawn is the query's t, default 2.
  */
@@ -22,8 +24,27 @@ const engine = process.cwd(), req = createRequire(join(engine, "package.json"));
 /** @type {typeof import("playwright")} */
 const { chromium } = req("playwright");
 const { launchOptions } = req("./dist/capture.js");
-const t = Number(new URLSearchParams(query).get("t") ?? 2);
+const params = new URLSearchParams(query);
+const t = Number(params.get("t") ?? 2);
 if (!Number.isFinite(t)) { console.error("t must be a number"); process.exit(2); }
+
+// spec=<short.json>: style the scene like the storyboard, through the engine's own loader. Explicit query values win.
+const specFile = params.get("spec");
+params.delete("spec");
+if (specFile) {
+  const { loadSpec, look } = req("./dist/spec.js");
+  /** @type {any} */
+  let spec;
+  try { spec = loadSpec(resolve(specFile)).spec; } catch (e) { console.error(e instanceof Error ? e.message : e); process.exit(1); }
+  const c = spec.brand.colors, L = look(spec);
+  /** @type {Record<string, string>} */
+  const style = {
+    bg: c.card, ink: c.ink, accent: c.accent, hl: c.highlight,
+    glow: String(L.background), // 0 flat, 0.4 subtle, 1 glow: the engine's own multiplier
+    lines: L.stroke.border > 1 ? "0.95" : "0.5", // WebGL lines are 1px, so stroke weight is their strength
+  };
+  for (const [k, v] of Object.entries(style)) if (!params.has(k)) params.set(k, v.replace(/^#/, ""));
+}
 
 const build = mkdtempSync(join(tmpdir(), "oncue-three-"));
 const browser = await chromium.launch(launchOptions(process.env, true));
@@ -34,7 +55,7 @@ try {
   /** @type {string[]} */
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto(`${pathToFileURL(join(build, basename(input))).href}?${query}`);
+  await page.goto(`${pathToFileURL(join(build, basename(input))).href}?${params}`);
   await page.waitForFunction(() => /** @type {any} */ (window).ready || /** @type {any} */ (window).bootError, undefined, { timeout: 15000 })
     .catch(() => { throw new Error(`scene did not start: ${errors.join("; ") || "timed out"}`); });
   const bootError = await page.evaluate(() => /** @type {any} */ (window).bootError);
