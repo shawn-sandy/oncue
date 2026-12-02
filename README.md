@@ -154,6 +154,8 @@ Each stage is its own skill, so you can stop after any of them or start from an 
 | [storyboard-editor](plugins/oncue/skills/storyboard-editor/SKILL.md) | "let me edit my storyboard visually" | Browser editor for scene text, colors, theme, cue fields and beat ordering, with short.json import/export; optional hosted Sites workflow |
 | [storyboard](plugins/oncue/skills/storyboard/SKILL.md) | "storyboard a 60-second Short for this plugin" | `short.json`, a beat list, preview stills or a Design canvas |
 | [visuals](plugins/oncue/skills/visuals/SKILL.md) | "add a diagram of how it works to beat 3", "use my screenshot in beat 4" | `image` beats from your screenshots, drawn diagrams, a generation tool or licensed pictures, with alt text, a cue word and credits; safe after the voiceover |
+| [effects](plugins/oncue/skills/effects/SKILL.md) | "blur between scenes", "add a space backdrop", "make the arrow in beat 4 draw itself" | The edit in `short.json` (theme transitions, backdrop and glow, or `data-fx` motion and cue timing in html beats), checked; no narration changes, so safe after the voiceover |
+| [preview](plugins/oncue/skills/preview/SKILL.md) | "preview it", "the review page is blank" | The review page with every beat's frame, time range and cue words, published for comments or served over local HTTP so the frames load |
 | [voiceover](plugins/oncue/skills/voiceover/SKILL.md) | "voice it with ElevenLabs" | Two takes as MP3, each with a word-level transcript |
 | [vertical-deck](plugins/oncue/skills/vertical-deck/SKILL.md) | "make the 9:16 slides" or "make a 16:9 deck" | An editable .pptx, voiceover in the speaker notes |
 | [animate-short](plugins/oncue/skills/animate-short/SKILL.md) | "render it, and animate the slides" | The final MP4, or a silent preview before audio exists |
@@ -228,6 +230,12 @@ Import `short.json`, select a scene, and edit its existing fields, brand colors,
 The editor previews supported layouts approximately. It does not support arbitrary positioning, custom HTML scenes, or importing freeform designs. Run the engine's `check` and render stills from the exported spec before approving the design. The local editor is browser-tested. A private Sites deployment succeeded, but hosted sign-in and import/edit/export testing remain incomplete.
 
 ## Changelog
+
+### 2.9.0 (2026-12-02)
+
+- New preview skill: renders the stills and opens the review page (`build/stills/index.html`) where its frames load. It publishes the page for comments, or serves the folder over local HTTP, because an embedded preview pane shows a `file://` page as a snapshot where the relative frame paths never resolve. It also warns against reusing a launch configuration that points at another video's folder.
+- New effects skill: maps plain requests (blur transitions, a space backdrop, glow, slide, pop, typing, drawn arrows, handwritten notes, spotlight, cue timing) to the `theme` keys and `data-fx` attributes the engine already supports, without touching narration.
+- The explainer-video skill shows the review page through the preview skill before the full render, instead of only reading the stills.
 
 ### 2.8.1 (2026-12-02)
 
