@@ -114,7 +114,7 @@ async function main() {
             for (const f of files)
                 console.log(f);
             if (!opt["at"]) { // one frame per beat: also write the page that shows them all
-                (0, node_fs_1.writeFileSync)(reviewPage, (0, sheet_1.contactSheetHtml)(spec, files.map((f) => (0, node_path_1.basename)(f))));
+                (0, node_fs_1.writeFileSync)(reviewPage, (0, sheet_1.contactSheetHtml)(spec, files.map((f) => (0, node_path_1.basename)(f)), p.tl));
                 console.log(`review page: ${reviewPage}`);
             }
             reportFit(p.build, spec, fit);
