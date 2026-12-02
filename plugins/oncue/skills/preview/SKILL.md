@@ -19,7 +19,7 @@ With a recorded voiceover beside the spec (or named in the project notes), time 
 node dist/cli.js stills <folder>/short.json --words <folder>/words.json --audio <folder>/voiceover.mp3
 ```
 
-Without one, drop both flags: timing is estimated and the page says nothing about audio, so call it a silent preview. Never pass `--at` here: a run with `--at` writes no page and deletes the old one.
+Use the actual file names: when the project notes name a different recording or transcript, pass those paths instead. Without one, drop both flags: timing is estimated and the page says nothing about audio, so call it a silent preview. Never pass `--at` here: a run with `--at` writes no page and deletes the old one.
 
 The command prints `review page: <path>` as its last frame line. If it does not, the page was not written: report the error it printed and stop. Pass on any `warning:` lines (shrunk scenes, unheard cue words) with the preview.
 
@@ -37,7 +37,7 @@ The page loads its frames by relative file name (`frame-12.34s.png`), so it need
    Then open `http://127.0.0.1:8766/` in the browser. Use another port if 8766 is taken. When the host starts preview servers from a saved launch configuration, add or update one named `oncue-review` with this command, and point it at **this** video's `build/stills`. A configuration left pointing at another video's folder serves the wrong page, or none, so check its `--directory` before reusing it.
 3. **Open the file in the system browser.** A full desktop browser loads relative images from `file://`: `open <folder>/build/stills/index.html` on macOS, `xdg-open` on Linux. Say comments are unavailable this way.
 
-Confirm the page shows frames before telling the person it is ready: look at it, or fetch one `frame-*.png` URL and check it returns an image. A page with headings and no pictures is not a working preview.
+Confirm the page shows frames before telling the person it is ready: check that every frame the page references returns an image (in a browser, every `img` has a nonzero natural width), not just the first. A page with any missing picture is not a working preview.
 
 ## 3. After the review
 
