@@ -229,6 +229,11 @@ The editor previews supported layouts approximately. It does not support arbitra
 
 ## Changelog
 
+### 2.8.1 (2026-12-02)
+
+- The explainer-video skill now also triggers on requests for a promo or product video, and runs even when the repo documents its own engine commands, so the brief interview and review page come first.
+- Git ignores `oncue-engine/dist`, the build output of a local engine copy.
+
 ### 2.8.0 (2026-12-02)
 
 - The explainer-video skill now interviews the person before any storyboard, for every new video: subject and message, size, length, style, design system, three.js backdrop, captions, voiceover and ending, with a follow-up on any vague answer. It checks the brief's feature claims against a source it can read, drafts the brief in chat and waits for the person to confirm it before storyboarding. The questions live in `skills/explainer-video/references/interview.md`. The engine does not draw captions, so the interview says so instead of promising them.
