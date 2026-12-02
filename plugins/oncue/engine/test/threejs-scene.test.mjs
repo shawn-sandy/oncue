@@ -157,6 +157,69 @@ test("a browser that will not launch fails in one line and leaves no temporary f
   assert.deepEqual(readdirSync(tmp).filter((f) => f.startsWith("oncue-three-")), []);
 });
 
+// Shaped to the beat: beat=N with short.json picks the recipe from the scene kind and the count from its items.
+
+const sampleSpec = fileURLToPath(new URL("short.json", example));
+/** Count of lit pixels (differing from the corner colour). @param {string} file */
+async function lit(file) {
+  const { data, info } = await sharp(file).raw().toBuffer({ resolveWithObject: true });
+  const [r0 = 0, g0 = 0, b0 = 0] = data;
+  let n = 0;
+  for (let i = 0; i < data.length; i += info.channels) if (Math.abs((data[i] ?? 0) - r0) + Math.abs((data[i + 1] ?? 0) - g0) + Math.abs((data[i + 2] ?? 0) - b0) > 30) n++;
+  return n;
+}
+
+test("beat=N takes the recipe from the scene kind and the count from its items", (t) => {
+  if (unavailable) { t.skip(unavailable); return; }
+  // Sample beats: 2 list (3 items), 4 chat (4 turns), 5 steps (3 steps), 7 grid (6 tiles), 1 hook, 6 media.
+  for (const [beat, want] of /** @type {const} */ ([[2, "recipe=network n=3 pick=3"], [4, "recipe=network n=4 pick=4"], [5, "recipe=stack n=3 pick=3"], [7, "recipe=network n=6 pick=6"], [1, "recipe=hero"], [6, "recipe=wave"]])) {
+    const r = render(`beat-${beat}`, `beat=${beat}`, sampleSpec);
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, new RegExp(`shape: ${want}\\b`), `beat ${beat}: ${r.stdout}`);
+  }
+});
+
+test("recipe=, n= and pick= in the query win over the beat", (t) => {
+  if (unavailable) { t.skip(unavailable); return; }
+  const r = render("beat-override", "beat=7&recipe=stack&n=2&pick=1", sampleSpec);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /shape: recipe=stack n=2 pick=1\b/);
+});
+
+test("a beat that is out of range, or given without short.json, fails naming the problem", () => {
+  const far = render("beat-far", "beat=99", sampleSpec);
+  assert.equal(far.status, 2);
+  assert.match(far.stderr, /beat 99 .*9 beats/);
+  const bare = render("beat-bare", "beat=2");
+  assert.equal(bare.status, 2);
+  assert.match(bare.stderr, /beat= needs short\.json/);
+});
+
+test("more items draw more: stack and network grow with n", async (t) => {
+  if (unavailable) { t.skip(unavailable); return; }
+  for (const recipe of ["stack", "network"]) {
+    const few = render(`${recipe}-few`, `recipe=${recipe}&n=2`), many = render(`${recipe}-many`, `recipe=${recipe}&n=8`);
+    for (const r of [few, many]) assert.equal(r.status, 0, r.stderr);
+    assert.ok(await lit(many.out) > (await lit(few.out)) * 1.3, `${recipe} n=8 is not visibly bigger than n=2`);
+  }
+});
+
+test("pick= changes which item stands out", (t) => {
+  if (unavailable) { t.skip(unavailable); return; }
+  const a = render("pick-1", "recipe=stack&n=4&pick=1"), b = render("pick-4", "recipe=stack&n=4&pick=4");
+  for (const r of [a, b]) assert.equal(r.status, 0, r.stderr);
+  assert.notEqual(hash(a.out), hash(b.out));
+});
+
+test("an n or pick outside its range is refused", (t) => {
+  if (unavailable) { t.skip(unavailable); return; }
+  for (const q of ["recipe=stack&n=0", "recipe=stack&n=13", "recipe=network&n=abc", "recipe=stack&n=4&pick=5"]) {
+    const r = render("bad-n", q);
+    assert.notEqual(r.status, 0, `${q} rendered`);
+    assert.match(r.stderr, /(n|pick) must be/, q);
+  }
+});
+
 test("bars draws only sourced values: missing, empty or non-numeric values are refused, zero is kept", (t) => {
   if (unavailable) { t.skip(unavailable); return; }
   for (const q of ["recipe=bars", "recipe=bars&values=", "recipe=bars&values=3,abc,8", "recipe=bars&values=3,,8", "recipe=bars&values=3,-1"]) {

@@ -2,9 +2,10 @@
 <!--
   OnCue Three.js scene: one illustration per beat, rendered to a PNG by ../scripts/render.mjs.
   Query string: recipe (hero, network, stack, bars, burst, wave), t (seconds), bg, ink, accent, hl (hex without #),
-  glow (0 to 1, a highlight glow behind the subject), lines (0 to 1, line strength), values (comma list, bars only).
-  render.mjs fills the style keys from short.json when its path is passed. Contract with render.mjs: the module sets window.draw(t) then window.ready = true,
-  or window.bootError. Every frame is a pure function of t: no timers, no requestAnimationFrame, a seeded RNG.
+  glow (0 to 1, a highlight glow behind the subject), lines (0 to 1, line strength), values (comma list, bars only),
+  n (how many nodes or slabs, network and stack only) and pick (which one, from 1, stands out in hl; 0 for none).
+  render.mjs fills the style keys from short.json when its path is passed, and n, pick and recipe from beat=N.
+  Contract with render.mjs: the module sets window.draw(t) then window.ready = true, or window.bootError. Every frame is a pure function of t: no timers, no requestAnimationFrame, a seeded RNG.
 -->
 <html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;overflow:hidden}canvas{display:block;width:100%;height:100%}</style></head>
 <body><canvas id="c"></canvas>
@@ -38,6 +39,14 @@ try {
   const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let x = Math.imul(seed ^ (seed >>> 15), 1 | seed); x ^= x + Math.imul(x ^ (x >>> 7), 61 | x); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
   const clamp01 = (x) => Math.max(0, Math.min(1, x));
   const easeOut = (x) => 1 - Math.pow(1 - clamp01(x), 3);
+  /** An integer query value in [lo, hi], or d when absent; anything else stops the scene with a reason. */
+  const int = (k, d, lo, hi) => {
+    const raw = q.get(k);
+    if (raw === null) return d;
+    const v = Number(raw);
+    if (raw.trim() === "" || !Number.isInteger(v) || v < lo || v > hi) throw new Error(`${k} must be a whole number from ${lo} to ${hi}, got "${raw}"`);
+    return v;
+  };
   const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.35, metalness: 0.15, ...o });
 
   /** Each recipe builds its objects and returns draw(t). */
@@ -55,27 +64,37 @@ try {
         shell.rotation.set(-t * 0.2, -t * 0.35, 0);
       };
     },
-    // "How it connects": nodes on a sphere, linked to their nearest neighbours, with a highlight travelling the links.
+    // "How it connects": n nodes on a sphere (one per item in the beat), linked to their nearest neighbours.
     network() {
-      const N = 28, pts = [];
-      for (let i = 0; i < N; i++) { const y = 1 - (2 * (i + 0.5)) / N, r = Math.sqrt(1 - y * y), a = i * 2.39996; pts.push(new THREE.Vector3(Math.cos(a) * r * 3, y * 3, Math.sin(a) * r * 3)); }
+      const N = int("n", 28, 1, 60), pick = int("pick", 0, 0, N), pts = [];
+      // Fewer nodes are drawn larger, so three items still read as the subject.
+      const size = 0.16 * Math.min(2, Math.max(1, Math.sqrt(28 / N)));
+      // Up to 8 nodes sit evenly on a ring facing the camera, so a beat's three or four items all read; more fill a sphere.
+      const ring = N <= 8;
+      if (ring) for (let i = 0; i < N; i++) { const a = Math.PI / 2 + (i * 2 * Math.PI) / N; pts.push(new THREE.Vector3(Math.cos(a) * 2.6 * (N > 1 ? 1 : 0), Math.sin(a) * 2.6 * (N > 1 ? 1 : 0), 0)); }
+      else for (let i = 0; i < N; i++) { const y = 1 - (2 * (i + 0.5)) / N, r = Math.sqrt(1 - y * y), a = i * 2.39996; pts.push(new THREE.Vector3(Math.cos(a) * r * 3, y * 3, Math.sin(a) * r * 3)); }
       const group = new THREE.Group();
-      const nodes = pts.map((p, i) => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 12), mat(i % 5 === 0 ? C.hl : C.accent)); m.position.copy(p); group.add(m); return m; });
+      const nodes = pts.map((p, i) => { const m = new THREE.Mesh(new THREE.SphereGeometry(size, 16, 12), mat((pick ? i === pick - 1 : i % 5 === 0) ? C.hl : C.accent)); m.position.copy(p); group.add(m); return m; });
       const seg = [];
       pts.forEach((p, i) => pts.map((q2, j) => [j, p.distanceTo(q2)]).filter(([j]) => j > i).sort((a, b) => a[1] - b[1]).slice(0, 3).forEach(([j]) => seg.push(p, pts[j])));
       group.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(seg), new THREE.LineBasicMaterial({ color: C.accent, transparent: true, opacity: lines })));
       scene.add(group);
+      const stagger = Math.min(0.03, 1 / N);
       return (t) => {
-        group.rotation.y = t * 0.25; group.rotation.x = 0.3;
-        nodes.forEach((m, i) => m.scale.setScalar(easeOut((t - i * 0.03) / 0.4) * (1 + 0.5 * Math.max(0, Math.sin(t * 3 - i)))));
+        // A ring sways instead of spinning, so it never turns edge-on.
+        if (ring) { group.rotation.y = Math.sin(t * 0.4) * 0.35; group.rotation.x = 0.2; } else { group.rotation.y = t * 0.25; group.rotation.x = 0.3; }
+        nodes.forEach((m, i) => m.scale.setScalar(easeOut((t - i * stagger) / 0.4) * (1 + 0.5 * Math.max(0, Math.sin(t * 3 - i)))));
       };
     },
-    // Architecture or layers: slabs drop into a stack one after another, landing centred on the origin the camera looks at.
+    // Architecture or layers: n slabs (one per step) drop into a stack one after another, landing centred on the origin
+    // the camera looks at. More slabs get thinner and closer, so the stack stays the same height and lands by t = 1.7.
     stack() {
-      const slabs = [C.accent, C.hl, C.accent, C.ink].map((c, i) => { const m = new THREE.Mesh(new THREE.BoxGeometry(4, 0.5, 2.6), mat(c)); scene.add(m); return m; });
+      const n = int("n", 4, 1, 12), pick = int("pick", Math.min(2, n), 0, n);
+      const gap = Math.min(0.75, 3.2 / n), stagger = Math.min(0.25, 1.2 / n);
+      const slabs = Array.from({ length: n }, (_, i) => { const m = new THREE.Mesh(new THREE.BoxGeometry(4, gap * (2 / 3), 2.6), mat(i === pick - 1 ? C.hl : C.accent)); scene.add(m); return m; });
       // Aimed a little below the middle: seen from above, the top face pulls the silhouette down on screen.
       camera.position.set(6, 4, 8); camera.lookAt(0, -0.35, 0);
-      return (t) => slabs.forEach((m, i) => { const k = easeOut((t - i * 0.25) / 0.5); m.position.y = (i - (slabs.length - 1) / 2) * 0.75 + (1 - k) * 4; m.material.opacity = k; m.material.transparent = k < 1; m.rotation.y = 0.15 * Math.sin(t * 0.5 + i); });
+      return (t) => slabs.forEach((m, i) => { const k = easeOut((t - i * stagger) / 0.5); m.position.y = (i - (slabs.length - 1) / 2) * gap + (1 - k) * 4; m.material.opacity = k; m.material.transparent = k < 1; m.rotation.y = 0.15 * Math.min(1, 4 / n) * Math.sin(t * 0.5 + i); });
     },
     // Data: bars from real numbers (values=), growing in. The numbers must come from a source, never invented.
     bars() {
