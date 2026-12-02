@@ -23,10 +23,12 @@ function contactSheetHtml(spec, frames, tl) {
     const figures = spec.lines.map((l, i) => {
         const sc = tl.scenes[i];
         const cued = (0, cues_1.slots)(l.scene).flatMap((s) => (s.cue ? [{ cue: s.cue, at: sc.cues[s.id] }] : []));
-        const list = cued.map(({ cue, at }) => `<li>${esc(cue.word)}${at === undefined ? "" : ` at ${clock(at)}`}</li>`).join("");
+        const found = heard(l.vo, cued.map(({ cue }) => cue));
+        // A word the line never says gets an evenly spaced time from the timeline; that time is not the word's, so say so.
+        const list = cued.map(({ cue, at }, k) => `<li>${esc(cue.word)}${found[k] === undefined ? ": not in this line, spaced evenly" : at === undefined ? "" : ` at ${clock(at)}`}</li>`).join("");
         return `<figure id="beat-${i + 1}"><img src="${esc(frames[i])}" width="${width}" height="${height}" alt="Beat ${i + 1}, ${esc(l.scene.kind)}">` +
             `<figcaption><h2>Beat ${i + 1} - ${esc(l.scene.kind)}</h2><span class="time">${clock(sc.start)}-${clock(sc.end)}</span>` +
-            `<p>${mark(l.vo, cued.map(({ cue }) => cue))}</p>${list ? `<ul>${list}</ul>` : ""}</figcaption></figure>`;
+            `<p>${mark(l.vo, found)}</p>${list ? `<ul>${list}</ul>` : ""}</figcaption></figure>`;
     }).join("\n");
     const page = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(spec.brand.name)}: review the design</title>
 <style>:root{--ground:${c.ground};--card:${c.card};--chip:${c.chip};--rule:${c.rule};--ink:${c.ink};--muted:${c.muted};--accent:${c.accent}}
@@ -46,15 +48,16 @@ ${figures}
 `;
     return page.replace(/[^\x00-\x7f]/gu, (ch) => `&#${ch.codePointAt(0)};`);
 }
-/** The narration, escaped, with each cue's word wrapped in <mark> at the occurrence its `nth` names. */
-function mark(vo, cues) {
+/** For each cue, the index in `vo.split(/(\s+)/)` of the word it brings in at its `nth` occurrence, or undefined if the line never says it. */
+function heard(vo, cues) {
     const parts = vo.split(/(\s+)/);
-    const hit = new Set();
-    for (const cue of cues) {
+    return cues.map((cue) => {
         const want = norm(cue.word);
-        const at = parts.flatMap((p, i) => (p.trim() && norm(p).startsWith(want) ? [i] : []))[(cue.nth ?? 1) - 1];
-        if (at !== undefined)
-            hit.add(at);
-    }
-    return parts.map((p, i) => (hit.has(i) ? `<mark>${esc(p)}</mark>` : esc(p))).join("");
+        return parts.flatMap((p, i) => (p.trim() && norm(p).startsWith(want) ? [i] : []))[(cue.nth ?? 1) - 1];
+    });
+}
+/** The narration, escaped, with each heard cue word wrapped in <mark>. */
+function mark(vo, found) {
+    const hit = new Set(found.filter((i) => i !== undefined));
+    return vo.split(/(\s+)/).map((p, i) => (hit.has(i) ? `<mark>${esc(p)}</mark>` : esc(p))).join("");
 }

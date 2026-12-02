@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-status="completed" data-effort="high">
+<html lang="en" data-status="in-progress" data-effort="high">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -14,7 +14,7 @@ try {
   if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t;
 } catch (e) { /* no storage — prefers-color-scheme decides */ }
 </script>
-<meta name="plan-status" content="completed">
+<meta name="plan-status" content="in-progress">
 <meta name="plan-effort" content="high">
 <meta name="plan-type" content="feature">
 <meta name="plan-created" content="2026-12-01">
@@ -1723,7 +1723,7 @@ img, video { max-width: 100%; height: auto; }
            aria-label="View the interactive prototype for this plan">View prototype</a>
         <a class="issue-link" href="https://github.com/shawn-sandy/oncue/issues/53"
            aria-label="View the tracking issue for this plan">Issue #53</a>
-        <span class="status-badge">completed</span>
+        <span class="status-badge">in-progress</span>
       </div>
     </div>
     <div class="plan-meta">
@@ -1767,7 +1767,7 @@ img, video { max-width: 100%; height: auto; }
         <li><a class="rail-step done" href="#step-7"><span class="rail-no">✓</span><span class="rail-text">Bump <code class="md">plugins/oncue/.claude-plugin/plugin.json</code> to 2.6.0 and add a <code class="md">### 2.6.0</code> entry at the end of <code class="md">README.md</code> describing the review page data and the artifact publish and comment loop.</span><span class="rail-state">step 7 of 10, done</span></a></li>
         <li><a class="rail-step done" href="#step-8"><span class="rail-no">✓</span><span class="rail-text">Run <code class="md">npm run validate</code>, <code class="md">npm run engine:typecheck</code> and <code class="md">npm run engine:test</code> from the repo root.</span><span class="rail-state">step 8 of 10, done</span></a></li>
         <li><a class="rail-step done" href="#step-9"><span class="rail-no">✓</span><span class="rail-text">Run <code class="md">npm run example:stills</code> in <code class="md">plugins/oncue/engine</code>, publish <code class="md">examples/sample/build/stills/</code> as a private artifact, open it in the browser pane, and use <code class="md">mcp__Claude_Browser__javascript_tool</code> to report the count of <code class="md">img</code> elements with <code class="md">naturalWidth &gt; 0</code> against the beat count, the count of <code class="md">figure[id^=beat-]</code>, and the count of <code class="md">mark</code> elements; check it at 375px width as well.</span><span class="rail-state">step 9 of 10, done</span></a></li>
-        <li><a class="rail-step done" href="#step-10"><span class="rail-no">✓</span><span class="rail-text">Ask the person to leave one comment on a beat of that artifact and press Send to Claude, then follow the step 5 loop on it.</span><span class="rail-state">step 10 of 10, done</span></a></li>
+        <li><a class="rail-step" href="#step-10"><span class="rail-no">10</span><span class="rail-text">Ask the person to leave one comment on a beat of that artifact and press Send to Claude, then follow the step 5 loop on it.</span><span class="rail-state">step 10 of 10</span></a></li>
       </ul>
     </details>
   </nav>
@@ -1830,12 +1830,12 @@ img, video { max-width: 100%; height: auto; }
     <div class="progress-wrap" id="progress">
       <div class="progress-header">
         <span>Definition of done</span>
-        <span id="progress-label">10 / 10 done</span>
+        <span id="progress-label">8 / 10 done</span>
       </div>
       <div class="progress-bar-bg">
         <div class="progress-bar-fill has-progress" id="progress-bar"
-             role="progressbar" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100"
-             aria-label="Plan progress" style="width:100%"></div>
+             role="progressbar" aria-valuenow="80" aria-valuemin="0" aria-valuemax="100"
+             aria-label="Plan progress" style="width:80%"></div>
       </div>
     </div>
 
@@ -2102,12 +2102,12 @@ img, video { max-width: 100%; height: auto; }
           </div>
         </div>
 
-        <div class="step-card completed" id="step-10">
+        <div class="step-card" id="step-10">
           <div class="step-card-header">
             <div class="step-number">10</div>
             <div class="step-body">
               <div class="step-action">
-                <span class="step-chip">done</span>
+                <span class="step-chip">todo</span>
                 <span class="step-chip-text">Ask the person to leave one comment on a beat of that artifact and press Send to Claude, then follow the step 5 loop on it.</span>
               </div>
               <div class="step-note step-why-note">
@@ -2197,11 +2197,11 @@ img, video { max-width: 100%; height: auto; }
           <label for="ac4">Published as an artifact, the sample page loads every frame and has no horizontal overflow at 375px</label>
         </li>
         <li>
-          <input type="checkbox" id="ac5" checked>
+          <input type="checkbox" id="ac5">
           <label for="ac5"><code class="md">animate-short</code> publishes the page to one artifact URL per project and republishes to that URL after changes</label>
         </li>
         <li>
-          <input type="checkbox" id="ac6" checked>
+          <input type="checkbox" id="ac6">
           <label for="ac6">A comment sent to Claude from the published page reaches the session, is answered in its thread, and leads to a question in chat before <code class="md">short.json</code> changes</label>
         </li>
         <li>
@@ -2231,7 +2231,7 @@ img, video { max-width: 100%; height: auto; }
         Final check
       </h2>
       <p class="section-intro">One last pass to confirm the whole change works end to end.</p>
-      <p>From the repo root, <code class="md">npm run validate</code>, <code class="md">npm run engine:typecheck</code> and <code class="md">npm run engine:test</code> exit 0. In <code class="md">plugins/oncue/engine</code>, <code class="md">npm run example:stills</code> writes <code class="md">examples/sample/build/stills/index.html</code>; publishing that folder as a private artifact and opening it shows nine beats, each with a frame that loads, a time range, marked cue words and an id, in the sample&#39;s teal-on-white palette. A comment the person leaves on one beat and sends to Claude arrives in the session, which replies in the thread and asks in chat; after the person&#39;s yes it edits the spec, re-runs <code class="md">check</code> and <code class="md">stills</code>, republishes to the same URL, replies and resolves the thread.</p>
+      <p>From the repo root, <code class="md">npm run validate</code>, <code class="md">npm run engine:typecheck</code> and <code class="md">npm run engine:test</code> exit 0. In <code class="md">plugins/oncue/engine</code>, <code class="md">npm run example:stills</code> writes <code class="md">examples/sample/build/stills/index.html</code>; publishing that folder as a private artifact and opening it shows nine beats, each with a frame that loads, a time range, marked cue words and an id, in the sample&#39;s teal-on-white palette. A comment the person leaves on one beat and sends to Claude arrives in the session, which replies in the thread and asks in chat; after the person&#39;s yes it edits the spec, re-runs <code class="md">check</code> and <code class="md">stills</code>, republishes to the same URL, replies and resolves the thread. Observed so far (2026-12-01): a test comment sent to Claude from the published sample reached the session anchored to <code class="md">#beat-3</code> and was answered in its thread; it asked for no change, so the edit, <code class="md">check</code>/<code class="md">stills</code>, republish-to-the-same-URL and resolve path has not yet run live and step 10 stays open until a comment that asks for a change goes through it.</p>
     </section>
 
     <section class="section-card card-completion" id="completion" aria-labelledby="h-completion">
@@ -2240,21 +2240,21 @@ img, video { max-width: 100%; height: auto; }
         Wrapping up
       </h2>
       <p class="section-intro">Three gates that must all pass before this plan is marked completed.</p>
-      <div class="completion-checklist all-complete" id="completion-checklist">
+      <div class="completion-checklist" id="completion-checklist">
         <div class="completion-header">
           <span class="completion-badge" id="completion-badge">Required</span>
         </div>
         <ul class="completion-list" id="completion-list">
           <li>
-            <input type="checkbox" id="cc1" disabled checked>
+            <input type="checkbox" id="cc1" disabled>
             <label for="cc1">All step TODOs marked as done</label>
           </li>
           <li>
-            <input type="checkbox" id="cc2" disabled checked>
+            <input type="checkbox" id="cc2" disabled>
             <label for="cc2">All acceptance criteria verified and checked off</label>
           </li>
           <li>
-            <input type="checkbox" id="cc3" disabled checked>
+            <input type="checkbox" id="cc3" disabled>
             <label for="cc3">Plan status updated to completed</label>
           </li>
         </ul>

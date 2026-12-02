@@ -69,6 +69,15 @@ test("each slot's cue word is marked in the narration at its nth occurrence, and
   assert.equal(one.match(/<li>/g)?.length, 1, "a slot with no cue is not listed");
 });
 
+test("a cue word missing from the line is not listed as if it triggered the element", () => {
+  const lost = { ...spec, lines: [{ vo: "Plans take hours.", scene: { kind: "list", kicker: "K", title: "T",
+    items: [{ icon: "FiClock", title: "a", desc: "b", cue: { word: "plans" } }, { icon: "FiClock", title: "c", desc: "d", cue: { word: "zebra" } }] } }] };
+  const html = contactSheetHtml(lost, [names[0]], fixed(lost));
+  assert.ok(html.includes("<li>plans at 0:01.0</li>"), html);
+  assert.ok(!/zebra at \d/.test(html), "fallback time shown as the cue word's time");
+  assert.match(html, /<li>zebra: not in this line, spaced evenly<\/li>/);
+});
+
 test("the page takes its colors from brand.colors and is ASCII only", () => {
   const html = contactSheetHtml(spec, names, tl);
   const c = spec.brand.colors;

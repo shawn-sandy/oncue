@@ -1,5 +1,5 @@
 ---
-status: completed
+status: in-progress
 type: feature
 created: 2026-12-01
 glance: Today a person approves an OnCue design from a plain grey grid on their own machine, or from whatever page a session improvises. After this, the review page shows when each beat plays and which words bring each element in, it publishes as a private claude.ai artifact that opens anywhere, and a comment sent to Claude from that page comes back to the session as a change request. We will know it worked when the sample's page publishes with every frame loading and a test comment arrives in the session.
@@ -73,7 +73,7 @@ Risks: a large spec could exceed artifact limits (15 MB per binary file, 64 MB p
 
 8. [x] Run `npm run validate`, `npm run engine:typecheck` and `npm run engine:test` from the repo root. Why: the engine is strict TypeScript and `dist/` is committed, so a stale build or type error must fail here. Verify: all three exit 0; `git status` shows `dist/sheet.js` and `dist/cli.js` changed with their sources.
 9. [x] Run `npm run example:stills` in `plugins/oncue/engine`, publish `examples/sample/build/stills/` as a private artifact, open it in the browser pane, and use `mcp__Claude_Browser__javascript_tool` to report the count of `img` elements with `naturalWidth > 0` against the beat count, the count of `figure[id^=beat-]`, and the count of `mark` elements; check it at 375px width as well. Why: the objective says the page renders where it is published, which a local `file://` view cannot show. Verify: loaded images equal the beat count, every beat has an id and at least one `mark`, and nothing overflows horizontally at 375px.
-10. [x] Ask the person to leave one comment on a beat of that artifact and press Send to Claude, then follow the step 5 loop on it. Why: comment delivery to the session is the part of the objective no automated test can reach. Verify: the session receives the thread, replies in it and asks in chat before editing; after the person's yes it republishes to the same URL, and `ArtifactComments` read shows the thread resolved by Claude.
+10. [ ] Ask the person to leave one comment on a beat of that artifact and press Send to Claude, then follow the step 5 loop on it. Why: comment delivery to the session is the part of the objective no automated test can reach. Verify: the session receives the thread, replies in it and asks in chat before editing; after the person's yes it republishes to the same URL, and `ArtifactComments` read shows the thread resolved by Claude.
 
 ## Tests
 
@@ -87,8 +87,8 @@ Tier 1 — This plan changes application code
 - [x] The page uses the spec's brand colors and contains no byte above 0x7F
 - [x] Each beat on the page has `id="beat-N"` and a visible "Beat N" heading
 - [x] Published as an artifact, the sample page loads every frame and has no horizontal overflow at 375px
-- [x] `animate-short` publishes the page to one artifact URL per project and republishes to that URL after changes
-- [x] A comment sent to Claude from the published page reaches the session, is answered in its thread, and leads to a question in chat before `short.json` changes
+- [ ] `animate-short` publishes the page to one artifact URL per project and republishes to that URL after changes
+- [ ] A comment sent to Claude from the published page reaches the session, is answered in its thread, and leads to a question in chat before `short.json` changes
 - [x] Without an Artifact tool, the skill opens the local page and says comments are unavailable
 - [x] A comment never records design approval; `approve` still needs the person's yes in chat
 - [x] Plugin version is 2.6.0 with a matching README changelog entry
@@ -96,7 +96,7 @@ Tier 1 — This plan changes application code
 
 ## Verification
 
-From the repo root, `npm run validate`, `npm run engine:typecheck` and `npm run engine:test` exit 0. In `plugins/oncue/engine`, `npm run example:stills` writes `examples/sample/build/stills/index.html`; publishing that folder as a private artifact and opening it shows nine beats, each with a frame that loads, a time range, marked cue words and an id, in the sample's teal-on-white palette. A comment the person leaves on one beat and sends to Claude arrives in the session, which replies in the thread and asks in chat; after the person's yes it edits the spec, re-runs `check` and `stills`, republishes to the same URL, replies and resolves the thread.
+From the repo root, `npm run validate`, `npm run engine:typecheck` and `npm run engine:test` exit 0. In `plugins/oncue/engine`, `npm run example:stills` writes `examples/sample/build/stills/index.html`; publishing that folder as a private artifact and opening it shows nine beats, each with a frame that loads, a time range, marked cue words and an id, in the sample's teal-on-white palette. A comment the person leaves on one beat and sends to Claude arrives in the session, which replies in the thread and asks in chat; after the person's yes it edits the spec, re-runs `check` and `stills`, republishes to the same URL, replies and resolves the thread. Observed so far (2026-12-01): a test comment sent to Claude from the published sample reached the session anchored to `#beat-3` and was answered in its thread; it asked for no change, so the edit, `check`/`stills`, republish-to-the-same-URL and resolve path has not yet run live and step 10 stays open until a comment that asks for a change goes through it.
 
 ## Previews
 
