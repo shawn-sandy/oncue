@@ -3,6 +3,5 @@ build/
 plugins/oncue/engine/tsconfig.local.json
 .DS_Store
 plugins/oncue/evals/results/
-design-approval.json
 *.mp4
 docs/videos/

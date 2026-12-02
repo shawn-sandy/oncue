@@ -229,6 +229,10 @@ The editor previews supported layouts approximately. It does not support arbitra
 
 ## Changelog
 
+### 2.7.0 (2026-12-02)
+
+- `video` no longer waits for design approval. The `approve` command, `design-approval.json` and the hash check on `short.json`, the logo, image beats and the html style kit are gone, so a render always runs once the spec validates. The animate-short skill still shows the stills for review, but only as a courtesy: it renders when the person asks. This reverses the gate added in 2.3.0.
+
 ### 2.6.0 (2026-12-01)
 
 - The review page from `stills` now shows each beat's time range (`m:ss.s-m:ss.s`) and marks the words that bring each element in, at the occurrence the video cues on, with a list of those words and their times. Each beat has a `Beat N` heading and an `id="beat-N"`, the page uses the spec's `brand.colors`, and it is ASCII only, so it reads right wherever it is served. `contactSheetHtml` now takes the timeline the stills were taken from.
