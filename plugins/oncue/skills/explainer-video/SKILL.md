@@ -7,7 +7,7 @@ argument-hint: '[topic, product, or path to short.json]'
 
 # Explainer video
 
-Run the whole pipeline. Each stage has its own skill; this one sets up the engine, orders the stages, and keeps the person in the loop at the two points that are expensive to redo: the beats (before audio) and the voice (before rendering).
+Run the whole pipeline. Each stage has its own skill; this one sets up the engine, orders the stages, and keeps the person in the loop at the three points that are expensive to redo: the brief (before any storyboard), the beats (before audio) and the voice (before rendering).
 
 | Stage | Skill | Output |
 | --- | --- | --- |
@@ -37,7 +37,7 @@ Video additionally needs ffmpeg; voice-timed stills and final audio need ffprobe
 
 ## Order of work
 
-1. Start with a one-line plan, then gather material and build the storyboard. For interactive design, apply [storyboard surface routing](../setup/SKILL.md#storyboard-surface-routing); choose from verified host capabilities and reuse the existing editor. Show it and ask the person to approve or change the beats. **Do not record audio before they approve**, unless they said to go ahead without stopping.
+1. Run the [brief interview](references/interview.md) first, for every new video, and get the person's confirmation of the brief. Then start with a one-line plan, gather material and build the storyboard from that brief. For interactive design, apply [storyboard surface routing](../setup/SKILL.md#storyboard-surface-routing); choose from verified host capabilities and reuse the existing editor. Show it and ask the person to approve or change the beats. **Do not record audio before they approve**, unless they said to go ahead without stopping.
 2. Generate the voiceover. Tell them the voice you picked, give them both takes, and pick one for timing (ask which they prefer if they are present; otherwise take the first and say so).
 3. Build the deck if they want a presentation or an editable source; it is quick.
 4. Render the video when its required capabilities are ready; otherwise report which outputs are available. Run stills first and look at them, then the full render in the background.

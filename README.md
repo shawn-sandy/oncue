@@ -229,6 +229,10 @@ The editor previews supported layouts approximately. It does not support arbitra
 
 ## Changelog
 
+### 2.7.0 (2026-12-01)
+
+- The explainer-video skill now interviews the person before any storyboard, for every new video: subject and message, size, length, style, design system, three.js backdrop, captions, voiceover and ending, with a follow-up on any vague answer. It checks the brief's feature claims against a source it can read, drafts the brief in chat and waits for the person to confirm it before storyboarding. The questions live in `skills/explainer-video/references/interview.md`. The engine does not draw captions, so the interview says so instead of promising them.
+
 ### 2.6.0 (2026-12-01)
 
 - The review page from `stills` now shows each beat's time range (`m:ss.s-m:ss.s`) and marks the words that bring each element in, at the occurrence the video cues on, with a list of those words and their times. Each beat has a `Beat N` heading and an `id="beat-N"`, the page uses the spec's `brand.colors`, and it is ASCII only, so it reads right wherever it is served. `contactSheetHtml` now takes the timeline the stills were taken from.
