@@ -234,7 +234,7 @@ The editor previews supported layouts approximately. It does not support arbitra
 
 ### 2.10.0 (2026-12-02)
 
-- New threejs skill: Three.js recipes for beats and screens (hero object, connected network, layer stack, data bars from real numbers, particle burst, rolling wave) in one sample scene, `skills/threejs/assets/scene.html`, and `scripts/render.mjs`, which renders a chosen frame to a PNG for an `image` beat, styled from `short.json` when given `spec=`: brand colours, `theme.background` as a glow and `theme.stroke` as line strength. Every frame is a pure function of `t`, so the same time renders the same picture.
+- New threejs skill: Three.js recipes for beats and screens (hero object, connected network, layer stack, data bars from real numbers, particle burst, rolling wave) in one sample scene, `skills/threejs/assets/scene.html`, and `scripts/render.mjs`, which renders a chosen frame to a PNG for an `image` beat, styled from `short.json` when its path is passed as the last argument: brand colours, `theme.background` as a glow and `theme.stroke` as line strength. Every frame is a pure function of `t`, so the same time renders the same picture.
 
 ### 2.9.0 (2026-12-02)
 

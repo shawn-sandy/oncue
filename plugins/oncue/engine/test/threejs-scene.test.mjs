@@ -4,7 +4,7 @@ import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -20,10 +20,11 @@ before(async () => {
   try { await (await launchBrowser()).close(); } catch (error) { unavailable = `Browser prerequisite: ${String(error).split("\n")[0]}`; }
 });
 
-/** @param {string} name @param {string} query */
-function render(name, query) {
+/** @param {string} name @param {string} query @param {string} [specFile] short.json, the optional last argument @param {NodeJS.ProcessEnv} [env] */
+function render(name, query, specFile, env = process.env) {
   const out = join(dir, `${name}.png`);
-  const r = spawnSync(process.execPath, [join(skill, "scripts/render.mjs"), join(skill, "assets/scene.html"), out, "640", "360", query], { cwd: engine, encoding: "utf8" });
+  const args = [join(skill, "scripts/render.mjs"), join(skill, "assets/scene.html"), out, "640", "360", query, ...(specFile ? [specFile] : [])];
+  const r = spawnSync(process.execPath, args, { cwd: engine, encoding: "utf8", env });
   return { out, ...r };
 }
 const hash = (/** @type {string} */ f) => createHash("sha256").update(readFileSync(f)).digest("hex");
@@ -64,7 +65,7 @@ test("the landed stack is centred in the frame", async (t) => {
   assert.ok(Math.abs(dx) < 0.025 && Math.abs(dy) < 0.025, `stack is off centre by ${dx.toFixed(3)}, ${dy.toFixed(3)} of the frame`);
 });
 
-// Style from short.json (spec=): colours, theme.background and theme.stroke, with explicit query values winning.
+// Style from short.json (the optional last argument): colours, theme.background and theme.stroke, with explicit query values winning.
 
 const example = new URL("../examples/sample/", import.meta.url);
 const sample = JSON.parse(readFileSync(new URL("short.json", example), "utf8"));
@@ -86,24 +87,24 @@ async function pixel(file, x, y) {
 }
 const near = (/** @type {number[]} */ a, /** @type {number[]} */ b) => a.every((v, i) => Math.abs(v - (b[i] ?? 0)) <= 2);
 
-test("spec= paints the background in brand.colors.card", async (t) => {
+test("short.json paints the background in brand.colors.card", async (t) => {
   if (unavailable) { t.skip(unavailable); return; }
-  const r = render("spec-card", `recipe=hero&spec=${encodeURIComponent(spec({ card: "#f4e1c8" }))}`);
+  const r = render("spec-card", `recipe=hero`, spec({ card: "#f4e1c8" }));
   assert.equal(r.status, 0, r.stderr);
   assert.ok(near(await pixel(r.out, 2, 2), [0xf4, 0xe1, 0xc8]), `corner is ${await pixel(r.out, 2, 2)}`);
 });
 
 test("an explicit bg wins over the spec's card colour", async (t) => {
   if (unavailable) { t.skip(unavailable); return; }
-  const r = render("spec-bg", `recipe=hero&bg=102030&spec=${encodeURIComponent(spec({ card: "#f4e1c8" }))}`);
+  const r = render("spec-bg", `recipe=hero&bg=102030`, spec({ card: "#f4e1c8" }));
   assert.equal(r.status, 0, r.stderr);
   assert.ok(near(await pixel(r.out, 2, 2), [0x10, 0x20, 0x30]), `corner is ${await pixel(r.out, 2, 2)}`);
 });
 
 test("theme.background glow lights the space around the subject; flat leaves it the card colour", async (t) => {
   if (unavailable) { t.skip(unavailable); return; }
-  const flat = render("spec-flat", `recipe=hero&spec=${encodeURIComponent(spec({ card: "#101418", highlight: "#38bdf8" }, { background: "flat" }))}`);
-  const glow = render("spec-glow", `recipe=hero&spec=${encodeURIComponent(spec({ card: "#101418", highlight: "#38bdf8" }, { background: "glow" }))}`);
+  const flat = render("spec-flat", `recipe=hero`, spec({ card: "#101418", highlight: "#38bdf8" }, { background: "flat" }));
+  const glow = render("spec-glow", `recipe=hero`, spec({ card: "#101418", highlight: "#38bdf8" }, { background: "glow" }));
   for (const r of [flat, glow]) assert.equal(r.status, 0, r.stderr);
   // Left of the object, inside the glow, outside the shell.
   assert.ok(near(await pixel(flat.out, 110, 180), [0x10, 0x14, 0x18]), `flat is ${await pixel(flat.out, 110, 180)}`);
@@ -114,17 +115,46 @@ test("theme.background glow lights the space around the subject; flat leaves it 
 test("theme.stroke bold draws the wireframe stronger than hairline", async (t) => {
   if (unavailable) { t.skip(unavailable); return; }
   const mean = async (/** @type {string} */ f) => (await sharp(f).stats()).channels.reduce((s, c) => s + c.mean, 0);
-  const thin = render("spec-hair", `recipe=network&spec=${encodeURIComponent(spec({ card: "#101418" }, { stroke: "hairline" }))}`);
-  const bold = render("spec-bold", `recipe=network&spec=${encodeURIComponent(spec({ card: "#101418" }, { stroke: "bold" }))}`);
+  const thin = render("spec-hair", `recipe=network`, spec({ card: "#101418" }, { stroke: "hairline" }));
+  const bold = render("spec-bold", `recipe=network`, spec({ card: "#101418" }, { stroke: "bold" }));
   for (const r of [thin, bold]) assert.equal(r.status, 0, r.stderr);
   assert.ok(await mean(bold.out) > await mean(thin.out), "bold lines are not brighter than hairline");
 });
 
 test("a spec that does not load fails, naming the field", (t) => {
   if (unavailable) { t.skip(unavailable); return; }
-  const r = render("spec-bad", `recipe=hero&spec=${encodeURIComponent(spec({ card: "red" }))}`);
+  const r = render("spec-bad", `recipe=hero`, spec({ card: "red" }));
   assert.notEqual(r.status, 0);
   assert.match(r.stderr, /brand\.colors\.card/);
+});
+
+test("a short.json path with +, & and # in it is read as written", async (t) => {
+  if (unavailable) { t.skip(unavailable); return; }
+  const folder = join(dir, "C++ & #demo");
+  mkdirSync(folder);
+  copyFileSync(spec({ card: "#f4e1c8" }), join(folder, "short.json"));
+  copyFileSync(new URL("logo.png", example), join(folder, "logo.png"));
+  const r = render("spec-odd-path", "recipe=hero", join(folder, "short.json"));
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(near(await pixel(r.out, 2, 2), [0xf4, 0xe1, 0xc8]), `corner is ${await pixel(r.out, 2, 2)}`);
+});
+
+test("an empty or negative t is refused instead of drawing frame 0", (t) => {
+  for (const q of ["recipe=stack&t=", "recipe=stack&t=-1", "recipe=stack&t=abc"]) {
+    const r = render("bad-t", q);
+    assert.equal(r.status, 2, `${q} exited ${r.status}`);
+    assert.match(r.stderr, /t must be/);
+  }
+});
+
+test("a browser that will not launch fails in one line and leaves no temporary folder", () => {
+  const tmp = join(dir, "tmp-launch");
+  mkdirSync(tmp);
+  const r = render("no-browser", "recipe=hero", undefined, { ...process.env, TMPDIR: tmp, ONCUE_CHROMIUM_PATH: join(dir, "no-such-chromium") });
+  assert.equal(r.status, 1);
+  assert.doesNotMatch(r.stderr, /^\s+at /m, "stack trace instead of a one-line error");
+  // Playwright leaves its own artifacts folders here on a failed launch; only ours must be gone.
+  assert.deepEqual(readdirSync(tmp).filter((f) => f.startsWith("oncue-three-")), []);
 });
 
 test("an unknown recipe fails, naming the recipes", (t) => {

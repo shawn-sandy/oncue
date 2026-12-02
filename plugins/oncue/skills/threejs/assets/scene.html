@@ -3,7 +3,7 @@
   OnCue Three.js scene: one illustration per beat, rendered to a PNG by ../scripts/render.mjs.
   Query string: recipe (hero, network, stack, bars, burst, wave), t (seconds), bg, ink, accent, hl (hex without #),
   glow (0 to 1, a highlight glow behind the subject), lines (0 to 1, line strength), values (comma list, bars only).
-  render.mjs fills the style keys from short.json when given spec=. Contract with render.mjs: the module sets window.draw(t) then window.ready = true,
+  render.mjs fills the style keys from short.json when its path is passed. Contract with render.mjs: the module sets window.draw(t) then window.ready = true,
   or window.bootError. Every frame is a pure function of t: no timers, no requestAnimationFrame, a seeded RNG.
 -->
 <html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;overflow:hidden}canvas{display:block;width:100%;height:100%}</style></head>

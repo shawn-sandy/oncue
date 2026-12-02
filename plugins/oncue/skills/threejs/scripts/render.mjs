@@ -2,9 +2,9 @@
 /**
  * Renders one frame of a Three.js scene page to a PNG for an OnCue image beat.
  * Run from the engine copy, which has three and Playwright:
- *   node <skill>/scripts/render.mjs <scene.html> <out.png> <width> <height> ["recipe=network&t=1.5&spec=/abs/short.json"]
- * spec= reads short.json with the engine's loader and fills bg (brand card), ink, accent, hl (highlight), glow
- * (theme.background) and lines (theme.stroke); any of those given in the query wins.
+ *   node <skill>/scripts/render.mjs <scene.html> <out.png> <width> <height> ["recipe=network&t=1.5"] [short.json]
+ * short.json, a plain path (no URL encoding), is read with the engine's loader and fills bg (brand card), ink, accent,
+ * hl (highlight), glow (theme.background) and lines (theme.stroke); any of those given in the query wins.
  * The scene folder is copied to a temporary folder with three beside it, so the plugin folder is never written to.
  * The page must set window.draw(t) and window.ready (or window.bootError); the frame drawn is the query's t, default 2.
  */
@@ -14,10 +14,10 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-const [input, output, width, height, query = ""] = process.argv.slice(2);
+const [input, output, width, height, query = "", specFile] = process.argv.slice(2);
 const W = Number(width), H = Number(height);
 if (!input || !output || !Number.isInteger(W) || !Number.isInteger(H) || W < 1 || H < 1) {
-  console.error("usage: node render.mjs <scene.html> <out.png> <width> <height> [query]");
+  console.error("usage: node render.mjs <scene.html> <out.png> <width> <height> [query] [short.json]");
   process.exit(2);
 }
 const engine = process.cwd(), req = createRequire(join(engine, "package.json"));
@@ -25,12 +25,11 @@ const engine = process.cwd(), req = createRequire(join(engine, "package.json"));
 const { chromium } = req("playwright");
 const { launchOptions } = req("./dist/capture.js");
 const params = new URLSearchParams(query);
-const t = Number(params.get("t") ?? 2);
-if (!Number.isFinite(t)) { console.error("t must be a number"); process.exit(2); }
+const tRaw = params.get("t") ?? "2", t = Number(tRaw);
+// Number("") is 0, so an empty t= would silently draw the frame before anything has entered.
+if (tRaw.trim() === "" || !Number.isFinite(t) || t < 0) { console.error(`t must be a number of seconds, 0 or more, got "${tRaw}"`); process.exit(2); }
 
-// spec=<short.json>: style the scene like the storyboard, through the engine's own loader. Explicit query values win.
-const specFile = params.get("spec");
-params.delete("spec");
+// short.json: style the scene like the storyboard, through the engine's own loader. Explicit query values win.
 if (specFile) {
   const { loadSpec, look } = req("./dist/spec.js");
   /** @type {any} */
@@ -46,9 +45,14 @@ if (specFile) {
   for (const [k, v] of Object.entries(style)) if (!params.has(k)) params.set(k, v.replace(/^#/, ""));
 }
 
-const build = mkdtempSync(join(tmpdir(), "oncue-three-"));
-const browser = await chromium.launch(launchOptions(process.env, true));
+/** @type {string | undefined} */
+let build;
+/** @type {import("playwright").Browser | undefined} */
+let browser;
 try {
+  // Inside the try, so a browser that will not launch still reports in one line and leaves no temporary folder.
+  build = mkdtempSync(join(tmpdir(), "oncue-three-"));
+  browser = await chromium.launch(launchOptions(process.env, true));
   cpSync(dirname(resolve(input)), build, { recursive: true });
   for (const f of ["three.module.js", "three.core.js"]) copyFileSync(join(dirname(req.resolve("three")), f), join(build, f));
   const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
@@ -68,6 +72,6 @@ try {
   console.error(e instanceof Error ? e.message : e);
   process.exitCode = 1;
 } finally {
-  await browser.close();
-  rmSync(build, { recursive: true, force: true });
+  await browser?.close();
+  if (build) rmSync(build, { recursive: true, force: true });
 }
