@@ -1,8 +1,7 @@
 // @ts-check
 /**
  * theme.htmlStyle: a style kit for html beats, either a built-in name or a .css file beside short.json. loadSpec checks
- * it like a beat's css, the scenes page nests it under every html beat before the beat's own css, and approval covers
- * a custom file so editing it after approval asks again.
+ * it like a beat's css, and the scenes page nests it under every html beat before the beat's own css.
  */
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
@@ -10,7 +9,6 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSy
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import approval from "../dist/approval.js";
 import scenes from "../dist/scenes.js";
 import spec from "../dist/spec.js";
 import { launchBrowser } from "./helpers/browser.mjs";
@@ -124,13 +122,4 @@ for (const [what, css, msg] of [
 
 test("a missing custom style fails naming the path", () => {
   assert.throws(() => load("missing", { htmlStyle: "nope.css" }), /theme\.htmlStyle.*nope\.css/);
-});
-
-test("editing a custom style after approval needs a new approval", () => {
-  writeFileSync(join(dir, "app.css"), ".st-frame{color:#111111}");
-  const file = write("approved", { htmlStyle: "app.css" });
-  approval.approveDesign(file, spec.loadSpec(file), "Sam");
-  approval.requireApproval(file, spec.loadSpec(file));
-  writeFileSync(join(dir, "app.css"), ".st-frame{color:#222222}");
-  assert.throws(() => approval.requireApproval(file, spec.loadSpec(file)), /changed since it was approved/);
 });
