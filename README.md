@@ -148,6 +148,7 @@ Each stage is its own skill, so you can stop after any of them or start from an 
 | Skill | Ask for | You get |
 | --- | --- | --- |
 | [setup](plugins/oncue/skills/setup/SKILL.md) | "set up OnCue", "update OnCue" | The plugin version and how to update or share it; Node, ffmpeg, Playwright and ElevenLabs checked, the engine installed, and which outputs are ready |
+| [new-project](plugins/oncue/skills/new-project/SKILL.md) | "set up a video project for Gleaner", "start the next short in this project" | A media workspace, a project folder and a numbered folder per video, with every file of a video beside its `short.json`, one shared engine and builds and renders gitignored |
 | [explainer-video](plugins/oncue/skills/explainer-video/SKILL.md) | "make an explainer short about our CLI" | The whole pipeline, with check-ins at the beats and the voice |
 | [research](plugins/oncue/skills/research/SKILL.md) | "suggest three Shorts about this tool", "fact-check the storyboard", "make beat 2 punchier" | `research.md` with ranked topics, sourced facts and visual ideas; narration rewrites shown before and after, applied only on your approval and never to recorded lines without naming the re-record cost |
 | [deck-to-video](plugins/oncue/skills/deck-to-video/SKILL.md) | "make a narrated video from my deck.pptx" | An MP4 of your own slides, narrated from the speaker notes, with the original file unchanged |
@@ -230,6 +231,10 @@ Import `short.json`, select a scene, and edit its existing fields, brand colors,
 The editor previews supported layouts approximately. It does not support arbitrary positioning, custom HTML scenes, or importing freeform designs. Run the engine's `check` and render stills from the exported spec before approving the design. The local editor is browser-tested. A private Sites deployment succeeded, but hosted sign-in and import/edit/export testing remain incomplete.
 
 ## Changelog
+
+### 2.10.0 (2026-12-02)
+
+- New new-project skill: sets up a media workspace, a project and a numbered folder per video (`projects/<project>/videos/NNN-s-slug/`), with a bundled script that creates only what is missing. Each video keeps its notes, spec, voiceover, deck and render side by side, where the other skills already look; one engine copy at the workspace root serves every project, and `build/`, renders and the engine are gitignored.
 
 ### 2.9.0 (2026-12-02)
 
