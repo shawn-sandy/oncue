@@ -5,3 +5,4 @@ plugins/oncue/engine/tsconfig.local.json
 plugins/oncue/evals/results/
 *.mp4
 docs/videos/
+oncue-engine/dist
