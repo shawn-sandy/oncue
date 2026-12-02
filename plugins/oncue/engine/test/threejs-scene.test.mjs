@@ -48,6 +48,22 @@ test("the same t renders the same PNG, and a different t a different one", async
   assert.notEqual(hash(a.out), hash(c.out));
 });
 
+test("the landed stack is centred in the frame", async (t) => {
+  if (unavailable) { t.skip(unavailable); return; }
+  const r = render("stack-centre", "recipe=stack&t=2");
+  assert.equal(r.status, 0, r.stderr);
+  const { data, info } = await sharp(r.out).raw().toBuffer({ resolveWithObject: true });
+  const [r0 = 0, g0 = 0, b0 = 0] = data;
+  let x0 = Infinity, y0 = Infinity, x1 = -1, y1 = -1;
+  for (let y = 0; y < info.height; y++) for (let x = 0; x < info.width; x++) {
+    const i = (y * info.width + x) * info.channels;
+    if (Math.abs((data[i] ?? 0) - r0) + Math.abs((data[i + 1] ?? 0) - g0) + Math.abs((data[i + 2] ?? 0) - b0) > 30) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  }
+  assert.ok(x1 >= 0, "nothing drawn");
+  const dx = (x0 + x1) / 2 / info.width - 0.5, dy = (y0 + y1) / 2 / info.height - 0.5;
+  assert.ok(Math.abs(dx) < 0.025 && Math.abs(dy) < 0.025, `stack is off centre by ${dx.toFixed(3)}, ${dy.toFixed(3)} of the frame`);
+});
+
 test("an unknown recipe fails, naming the recipes", (t) => {
   if (unavailable) { t.skip(unavailable); return; }
   const r = render("bad", "recipe=nope");

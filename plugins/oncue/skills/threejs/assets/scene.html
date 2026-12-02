@@ -65,11 +65,12 @@ try {
         nodes.forEach((m, i) => m.scale.setScalar(easeOut((t - i * 0.03) / 0.4) * (1 + 0.5 * Math.max(0, Math.sin(t * 3 - i)))));
       };
     },
-    // Architecture or layers: slabs drop into a stack one after another.
+    // Architecture or layers: slabs drop into a stack one after another, landing centred on the origin the camera looks at.
     stack() {
       const slabs = [C.accent, C.hl, C.accent, C.ink].map((c, i) => { const m = new THREE.Mesh(new THREE.BoxGeometry(4, 0.5, 2.6), mat(c)); scene.add(m); return m; });
-      camera.position.set(6, 4, 8); camera.lookAt(0, 0, 0);
-      return (t) => slabs.forEach((m, i) => { const k = easeOut((t - i * 0.25) / 0.5); m.position.y = -1.5 + i * 0.75 + (1 - k) * 4; m.material.opacity = k; m.material.transparent = k < 1; m.rotation.y = 0.15 * Math.sin(t * 0.5 + i); });
+      // Aimed a little below the middle: seen from above, the top face pulls the silhouette down on screen.
+      camera.position.set(6, 4, 8); camera.lookAt(0, -0.35, 0);
+      return (t) => slabs.forEach((m, i) => { const k = easeOut((t - i * 0.25) / 0.5); m.position.y = (i - (slabs.length - 1) / 2) * 0.75 + (1 - k) * 4; m.material.opacity = k; m.material.transparent = k < 1; m.rotation.y = 0.15 * Math.sin(t * 0.5 + i); });
     },
     // Data: bars from real numbers (values=), growing in. The numbers must come from a source, never invented.
     bars() {
