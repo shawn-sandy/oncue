@@ -3,7 +3,6 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 const node_fs_1 = require("node:fs");
 const node_path_1 = require("node:path");
-const approval_1 = require("./approval");
 const assemble_1 = require("./assemble");
 const sheet_1 = require("./sheet");
 const capture_1 = require("./capture");
@@ -76,8 +75,6 @@ async function main() {
     if (cmd === "stills")
         (0, node_fs_1.rmSync)(reviewPage, { force: true });
     const loaded = (0, spec_1.loadSpec)((0, node_path_1.resolve)(specFile));
-    if (cmd === "video")
-        (0, approval_1.requireApproval)((0, node_path_1.resolve)(specFile), loaded); // before any await, so the files hashed are the ones about to render
     await (0, spec_1.checkPictures)(loaded);
     const { spec } = loaded;
     switch (cmd) {
@@ -120,10 +117,6 @@ async function main() {
             reportFit(p.build, spec, fit);
             return;
         }
-        case "approve":
-            (0, approval_1.approveDesign)((0, node_path_1.resolve)(specFile), loaded, opt["by"] ?? "");
-            console.log(`design approved by ${opt["by"].trim()}; video may render until the design changes.`);
-            return;
         case "video": {
             const p = await prepare(loaded, opt);
             const out = (0, node_path_1.resolve)(opt["out"] ?? (0, node_path_1.join)(p.build, p.audio ? "short.mp4" : "preview-silent.mp4"));
@@ -172,7 +165,7 @@ function fadeSeconds(value) {
     return n;
 }
 function readHelp() {
-    return "usage: node dist/cli.js <check|script|deck|stills|approve|video> <short.json> [--words words.json --audio vo.mp3] [--out file] [--at t1,t2] [--by name]\n" +
+    return "usage: node dist/cli.js <check|script|deck|stills|video> <short.json> [--words words.json --audio vo.mp3] [--out file] [--at t1,t2]\n" +
         "       node dist/cli.js import <deck.pptx|.odp|.pdf> [--out folder] [--pages folder] | narration <folder> [--approved] | assemble <folder> [--out file] [--fade seconds]";
 }
 main().catch((e) => { console.error(e instanceof Error ? e.message : e); process.exit(1); });
