@@ -232,7 +232,7 @@ The editor previews supported layouts approximately. It does not support arbitra
 ### 2.8.1 (2026-12-02)
 
 - The explainer-video skill now also triggers on requests for a promo or product video, and runs even when the repo documents its own engine commands, so the brief interview and review page come first.
-- Git ignores `oncue-engine/dist`, the build output of a local engine copy.
+- This repository's `.gitignore` ignores `oncue-engine/dist`, the build output of a local engine copy. Projects that set up OnCue are unchanged.
 
 ### 2.8.0 (2026-12-02)
 
