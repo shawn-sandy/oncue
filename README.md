@@ -229,6 +229,10 @@ The editor previews supported layouts approximately. It does not support arbitra
 
 ## Changelog
 
+### 2.8.0 (2026-12-02)
+
+- The explainer-video skill now interviews the person before any storyboard, for every new video: subject and message, size, length, style, design system, three.js backdrop, captions, voiceover and ending, with a follow-up on any vague answer. It checks the brief's feature claims against a source it can read, drafts the brief in chat and waits for the person to confirm it before storyboarding. The questions live in `skills/explainer-video/references/interview.md`. The engine does not draw captions, so the interview says so instead of promising them.
+
 ### 2.7.0 (2026-12-02)
 
 - `video` no longer waits for design approval. The `approve` command, `design-approval.json` and the hash check on `short.json`, the logo, image beats and the html style kit are gone, so a render always runs once the spec validates. The animate-short skill still shows the stills for review, but only as a courtesy: it renders when the person asks. This reverses the gate added in 2.3.0.
