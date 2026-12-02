@@ -3,7 +3,7 @@
  * The storyboard, the deck, the voiceover script and the animated video all read it.
  */
 import { existsSync, readFileSync, statSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import sharp from "sharp";
 import { checkFragment, FragmentError, type Token } from "./html-fragment";
 
@@ -56,22 +56,32 @@ export const SCALES = {
 } as const;
 /** The value each unset theme key takes. */
 export const DEFAULTS = {
-  radius: "soft", type: "regular", density: "regular", background: "flat", stroke: "hairline", weight: "semibold", header: "brand", backdrop: "none",
+  radius: "soft", type: "regular", density: "regular", background: "flat", stroke: "hairline", weight: "semibold", header: "brand", backdrop: "none", transition: "fade",
 } as const;
 /** What content scenes show above the kicker: logo and name, logo only, or nothing. */
 export const HEADERS = ["brand", "logo", "none"] as const;
 export type Header = (typeof HEADERS)[number];
-/** The video's backdrop layer: none, a Three.js space that moves on each scene start and pulses on each cue, or calm: the same with fewer particles, no rings and a slower camera for long landscape videos. Video only. */
+/** The video's backdrop layer: none, a Three.js particle space the camera moves through on each scene start and that pulses on each cue, or calm: the same with fewer particles and a slower camera for long landscape videos. Video only. */
 export const BACKDROPS = ["none", "space", "calm"] as const;
 export type Backdrop = (typeof BACKDROPS)[number];
+/** How one scene hands over to the next: fade (lift and cross-fade), or blur: the outgoing scene pushes through the lens and the next one pulls into focus, with the backdrop defocusing in step. Video only. */
+export const TRANSITIONS = ["fade", "blur"] as const;
+export type Transition = (typeof TRANSITIONS)[number];
+/**
+ * Built-in style kits for html beats, in engine/styles/<name>.css. A kit styles the shared st-* classes (st-frame,
+ * st-head, st-kicker, st-title, st-hi, st-list, st-item, st-num, st-icon, st-label, st-desc) in both layouts.
+ * theme.htmlStyle picks one by name, or names a .css file beside short.json that styles the same classes.
+ */
+export const HTML_STYLES = ["basic", "organic", "indie", "neon", "corporate"] as const;
+const STYLES_DIR = resolve(__dirname, "..", "styles");
 
 /** Optional look for the whole short; every unset key takes its value from DEFAULTS. */
-export type Theme = { [K in keyof typeof SCALES]?: keyof (typeof SCALES)[K] } & { header?: Header; backdrop?: Backdrop };
+export type Theme = { [K in keyof typeof SCALES]?: keyof (typeof SCALES)[K] } & { header?: Header; backdrop?: Backdrop; transition?: Transition; htmlStyle?: string };
 
 /** A spec's theme as the renderers use it: multipliers, border and rule widths, heading weight, and the header. */
 export interface Look {
   radius: number; type: number; density: number; background: number;
-  stroke: { border: number; rule: number }; weight: number; header: Header; backdrop: Backdrop;
+  stroke: { border: number; rule: number }; weight: number; header: Header; backdrop: Backdrop; transition: Transition;
 }
 export function look(spec: Spec): Look {
   const t = spec.theme ?? {};
@@ -79,7 +89,7 @@ export function look(spec: Spec): Look {
     radius: SCALES.radius[t.radius ?? DEFAULTS.radius], type: SCALES.type[t.type ?? DEFAULTS.type],
     density: SCALES.density[t.density ?? DEFAULTS.density], background: SCALES.background[t.background ?? DEFAULTS.background],
     stroke: SCALES.stroke[t.stroke ?? DEFAULTS.stroke], weight: SCALES.weight[t.weight ?? DEFAULTS.weight],
-    header: t.header ?? DEFAULTS.header, backdrop: t.backdrop ?? DEFAULTS.backdrop,
+    header: t.header ?? DEFAULTS.header, backdrop: t.backdrop ?? DEFAULTS.backdrop, transition: t.transition ?? DEFAULTS.transition,
   };
 }
 
@@ -133,7 +143,8 @@ export interface Spec {
   lines: Line[];
 }
 
-export interface LoadedSpec { spec: Spec; dir: string; logoPath: string }
+/** htmlCss is the html beats' style kit, read and checked by loadSpec; absent when the spec has no html beat and sets no htmlStyle. */
+export interface LoadedSpec { spec: Spec; dir: string; logoPath: string; htmlCss?: string }
 
 const KINDS: ReadonlySet<string> = new Set<SceneKind>(["hook", "list", "card", "chat", "steps", "grid", "media", "image", "html", "cta"]);
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -175,7 +186,7 @@ export const WIDE: { [K in SceneKind]: K extends "hook" | "cta" ? "stack" | "sid
 
 const CSS_BANNED = /@import|@keyframes|image-set|file:|\bsrc\s*\(|\b(?:animation|transition)(?:-[a-z]+)?\s*:|\b(?:https?:)?\/\/[\w-]+\.|expression\s*\(|url\(\s*(?!['"]?(?:data:|#))/i;
 
-const FX_NAMES: ReadonlySet<string> = new Set(["up", "pop", "left", "right", "fade", "drawY", "drawX", "type"]);
+const FX_NAMES: ReadonlySet<string> = new Set(["up", "pop", "left", "right", "fade", "drawY", "drawX", "type", "draw", "write"]);
 
 /** True when css's braces balance and never close early, ignoring any inside strings and comments; so it cannot leave its wrapper. */
 function cssBalanced(css: string): boolean {
@@ -204,17 +215,40 @@ export function htmlBeatTokens(html: string, at: string): Token[] {
   }
 }
 
+/** css goes into a <style> element nested under an html beat's wrapper; at names the field to fix. */
+function checkCss(css: string, at: string): void {
+  // No "<" at all: "</style>" would end the element and let the rest run as markup.
+  // No backslash either: CSS decodes escapes (\75rl( is url(), so no pattern here could see through them.
+  if (css.includes("\\")) fail(at, "may not contain a backslash (CSS escapes would hide banned rules from check)");
+  if (!cssBalanced(css)) fail(at, "must have balanced braces and no unterminated comment or string, so it stays inside this beat");
+  if (css.includes("<")) fail(at, 'may not contain "<" (it could close the style element)');
+  if (CSS_BANNED.test(css)) fail(at, "may not use @import, @keyframes, animation, transition, image-set(), remote URLs or url() other than data: URIs; motion comes from data-fx");
+}
+
+/**
+ * The html beats' style kit: theme.htmlStyle's built-in or a .css file relative to short.json, checked like a beat's
+ * css. basic when unset. Undefined when nothing would use it: no html beat and no htmlStyle.
+ */
+function htmlStyleCss(spec: Spec, dir: string): string | undefined {
+  const v = spec.theme?.htmlStyle;
+  if (v === undefined && !spec.lines.some((l) => l.scene.kind === "html")) return undefined;
+  if (v !== undefined && (typeof v !== "string" || !v.trim())) fail("theme.htmlStyle", "must be a style name or a .css file path");
+  const name = v ?? "basic";
+  const custom = /\.css$/i.test(name);
+  if (!custom && !(HTML_STYLES as readonly string[]).includes(name)) fail("theme.htmlStyle", `must be one of ${HTML_STYLES.join(", ")}, or a .css file beside short.json`);
+  const file = custom ? resolve(dir, name) : join(STYLES_DIR, `${name}.css`);
+  if (!existsSync(file) || !statSync(file).isFile()) fail("theme.htmlStyle", `file not found: ${file} (paths are relative to short.json)`);
+  const css = readFileSync(file, "utf8");
+  checkCss(css, "theme.htmlStyle");
+  return css;
+}
+
 function checkHtmlScene(sc: HtmlScene, at: string): void {
   str(sc.kicker, `${at}.kicker`); str(sc.title, `${at}.title`); str(sc.html, `${at}.html`);
   const tokens = htmlBeatTokens(sc.html, at);
   if (sc.css !== undefined) {
     if (typeof sc.css !== "string") fail(`${at}.css`, "must be a string");
-    // No "<" at all: css is written into a <style> element, so "</style>" would end it and let the rest run as markup.
-    // No backslash either: CSS decodes escapes (\75rl( is url(), so no pattern here could see through them.
-    if (sc.css.includes("\\")) fail(`${at}.css`, "may not contain a backslash (CSS escapes would hide banned rules from check)");
-    if (!cssBalanced(sc.css)) fail(`${at}.css`, "must have balanced braces and no unterminated comment or string, so it stays inside this beat");
-    if (sc.css.includes("<")) fail(`${at}.css`, 'may not contain "<" (it could close the style element)');
-    if (CSS_BANNED.test(sc.css)) fail(`${at}.css`, "may not use @import, @keyframes, animation, transition, image-set(), remote URLs or url() other than data: URIs; motion comes from data-fx");
+    checkCss(sc.css, `${at}.css`);
   }
   const cues = sc.cues ?? {};
   for (const t of tokens) {
@@ -234,8 +268,9 @@ function checkHtmlScene(sc: HtmlScene, at: string): void {
 function checkTheme(theme: unknown): void {
   if (theme === undefined) return;
   if (!theme || typeof theme !== "object" || Array.isArray(theme)) fail("theme", "must be an object such as { \"radius\": \"soft\" }");
-  const choices: Record<string, readonly string[]> = { ...Object.fromEntries(Object.entries(SCALES).map(([k, v]) => [k, Object.keys(v)])), header: HEADERS, backdrop: BACKDROPS };
+  const choices: Record<string, readonly string[]> = { ...Object.fromEntries(Object.entries(SCALES).map(([k, v]) => [k, Object.keys(v)])), header: HEADERS, backdrop: BACKDROPS, transition: TRANSITIONS, htmlStyle: HTML_STYLES };
   for (const [k, v] of Object.entries(theme)) {
+    if (k === "htmlStyle") continue; // a name or a file path; htmlStyleCss checks it once the spec's folder is known
     const allowed = Object.hasOwn(choices, k) ? choices[k] : undefined;
     if (!allowed) fail(`theme.${k}`, `is not a theme key; use ${Object.keys(choices).join(", ")}`);
     if (!allowed.includes(v as string)) fail(`theme.${k}`, `must be one of ${allowed.join(", ")}`);
@@ -303,7 +338,8 @@ export function loadSpec(file: string): LoadedSpec {
       str(l.scene.alt, `${at}.alt`);
     }
   });
-  return { spec, dir, logoPath: resolve(dir, b.logo) };
+  const htmlCss = htmlStyleCss(spec, dir);
+  return { spec, dir, logoPath: resolve(dir, b.logo), ...(htmlCss === undefined ? {} : { htmlCss }) };
 }
 
 /**

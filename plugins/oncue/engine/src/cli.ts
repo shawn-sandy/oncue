@@ -5,7 +5,7 @@
  *   node dist/cli.js check    <short.json>                     validate; print the layout, beats, VO script, estimated length, low-contrast colour pairs and beats that would start too early
  *   node dist/cli.js script   <short.json>                     print the voiceover script, one line per beat
  *   node dist/cli.js deck     <short.json> [--out deck.pptx]    native, editable PowerPoint, 9:16 or 16:9 (VO in speaker notes)
- *   node dist/cli.js stills   <short.json> [--words w.json --audio vo.mp3] [--at 1,5,9]   QA frames (default: one per scene, just before it fades out)
+ *   node dist/cli.js stills   <short.json> [--words w.json --audio vo.mp3] [--at 1,5,9]   QA frames (default: one per scene, just before it fades out, plus build/stills/index.html showing them all; --at writes no page and removes an older one)
  *   node dist/cli.js video    <short.json> [--words w.json --audio vo.mp3] [--out short.mp4]
  *
  * A finished deck (.pptx, .odp or a PDF export) takes its own route, with no short.json; the original file is never changed:
@@ -20,9 +20,10 @@
  * Outputs go to build/ next to short.json unless --out is given.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { assemble, audioSeconds } from "./assemble";
+import { contactSheetHtml } from "./sheet";
 import { renderStills, renderVideo, type Fit, type Size } from "./capture";
 import { deckSize, writeDeck } from "./deck";
 import { narrationReport, writeNarration } from "./narration";
@@ -81,6 +82,9 @@ async function main(): Promise<void> {
   const specFile = pos[0];
   if (!cmd || !specFile) { console.log(readHelp()); process.exit(cmd ? 1 : 0); }
   if (cmd === "import" || cmd === "narration" || cmd === "assemble") return deckCommand(cmd, resolve(specFile), opt);
+  // Never leave a page from an earlier spec to be mistaken for this run's, even when validation below fails.
+  const reviewPage = join(dirname(resolve(specFile)), "build", "stills", "index.html");
+  if (cmd === "stills") rmSync(reviewPage, { force: true });
   const loaded = loadSpec(resolve(specFile));
   await checkPictures(loaded);
   const { spec } = loaded;
@@ -115,6 +119,10 @@ async function main(): Promise<void> {
       mkdirSync(dir, { recursive: true });
       const { files, fit } = await renderStills(p.html, p.tl, p.size, dir, times);
       for (const f of files) console.log(f);
+      if (!opt["at"]) { // one frame per beat: also write the page that shows them all
+        writeFileSync(reviewPage, contactSheetHtml(spec, files.map((f) => basename(f)), p.tl));
+        console.log(`review page: ${reviewPage}`);
+      }
       reportFit(p.build, spec, fit);
       return;
     }

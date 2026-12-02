@@ -45,3 +45,13 @@ export function pulse(cues, t) {
   for (const c of cues) if (t >= c && t - c < 1.5) p += Math.exp(-(t - c) * 3.5);
   return Math.min(1.4, p);
 }
+
+/**
+ * How out of focus the backdrop is for theme.transition "blur": 0 while a scene holds, rising to 1 halfway through
+ * the camera's move and back to 0 as it arrives, so the particles defocus in step with the cards.
+ * @param {Timeline} tl @param {number} t
+ */
+export function defocus(tl, t) {
+  const m = move(tl, t);
+  return m <= 0 || m >= 1 ? 0 : Math.sin(m * Math.PI);
+}

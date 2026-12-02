@@ -107,6 +107,13 @@ async function writeScenes(loaded, outDir, engineRoot) {
         (0, node_fs_1.copyFileSync)(fontFile(spec.brand.fonts.mono, w, engineRoot), (0, node_path_1.join)(outDir, "fonts", `mono-${w}.woff2`));
         faces.push(`@font-face{font-family:"Mono";src:url(fonts/mono-${w}.woff2) format("woff2");font-weight:${w}}`);
     }
+    // The handwriting face for annotations ships only with pages that have an html beat, the one kind that can use it.
+    const hasHtml = spec.lines.some((l) => l.scene.kind === "html");
+    (0, node_fs_1.rmSync)((0, node_path_1.join)(outDir, "fonts", "hand-400.woff2"), { force: true });
+    if (hasHtml) {
+        (0, node_fs_1.copyFileSync)(fontFile("caveat", 400, engineRoot), (0, node_path_1.join)(outDir, "fonts", "hand-400.woff2"));
+        faces.push(`@font-face{font-family:"Hand";src:url(fonts/hand-400.woff2) format("woff2");font-weight:400}`);
+    }
     (0, node_fs_1.copyFileSync)(logoPath, (0, node_path_1.join)(outDir, "logo.png"));
     (0, node_fs_1.copyFileSync)((0, node_path_1.resolve)(engineRoot, "dist", "render.js"), (0, node_path_1.join)(outDir, "render.js"));
     // The Three.js backdrop and three itself ship only with pages that use it. A build folder reused after switching
@@ -141,7 +148,13 @@ async function writeScenes(loaded, outDir, engineRoot) {
     const blobs = L.background ? `<div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>` : "";
     const sceneHtml = spec.lines.map((l, i) => `<!-- ${i + 1} · ${l.scene.kind} -->\n<section class="scene${l.scene.kind === "html" ? " is-html" : ""}${stage.wide ? ` is-${spec_1.WIDE[l.scene.kind]}` : ""}">${l.scene.kind === "hook" || l.scene.kind === "cta" || l.scene.kind === "html" ? "" : brandRow}\n${body(l.scene, c, i)}\n</section>`).join("\n\n");
     // Each html beat's css is nested under its own wrapper, so one beat's rules never reach another.
-    const freeCss = spec.lines.map((l, i) => l.scene.kind === "html" && l.scene.css ? `.free-${i + 1}{${l.scene.css}}` : "").filter(Boolean).join("\n");
+    // The style kit (theme.htmlStyle) is nested under every html beat and comes first. A beat's own css is nested under
+    // .free-N.free-N: one class more than the kit's .free, so it ties with the kit's .wide & rules and, written later,
+    // wins over the kit in both frames.
+    // .st-note is the handwritten annotation label; it comes before the kit so a kit or a beat can restyle it.
+    const note = hasHtml ? `.free .st-note{display:inline-block;font-family:"Hand",cursive;font-weight:400;font-size:1.15em;line-height:1.1;color:var(--muted)}\n` : "";
+    const kit = note + (loaded.htmlCss !== undefined && hasHtml ? `.free{${loaded.htmlCss}}\n` : "");
+    const freeCss = kit + spec.lines.map((l, i) => l.scene.kind === "html" && l.scene.css ? `.free-${i + 1}.free-${i + 1}{${l.scene.css}}` : "").filter(Boolean).join("\n");
     const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>${esc(spec.title)}</title>
 <style>
@@ -234,7 +247,7 @@ h2{font-size:${t(80)}}.hookline{font-size:${t(104)}}.cta{font-size:${t(120)}}
 .wide &.is-side .logo-xl,.wide &.is-side .logo-lg{width:320px;height:320px}
 }
 </style></head>
-<body><div id="stage"${stage.wide ? ' class="wide"' : ""}${backdrop ? ` data-backdrop="${(0, spec_1.look)(spec).backdrop}"` : ""}>${blobs}<div id="progress"></div>
+<body><div id="stage"${stage.wide ? ' class="wide"' : ""}${backdrop ? ` data-backdrop="${(0, spec_1.look)(spec).backdrop}"` : ""}${L.transition === "blur" ? ' data-transition="blur"' : ""}>${blobs}<div id="progress"></div>
 ${sceneHtml}
 </div><script src="render.js"></script>${backdrop ? '<script type="module" src="backdrop.mjs"></script>' : ""}</body></html>`;
     const file = (0, node_path_1.join)(outDir, "scenes.html");

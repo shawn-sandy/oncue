@@ -4,6 +4,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const node_fs_1 = require("node:fs");
 const node_path_1 = require("node:path");
 const assemble_1 = require("./assemble");
+const sheet_1 = require("./sheet");
 const capture_1 = require("./capture");
 const deck_1 = require("./deck");
 const narration_1 = require("./narration");
@@ -69,6 +70,10 @@ async function main() {
     }
     if (cmd === "import" || cmd === "narration" || cmd === "assemble")
         return deckCommand(cmd, (0, node_path_1.resolve)(specFile), opt);
+    // Never leave a page from an earlier spec to be mistaken for this run's, even when validation below fails.
+    const reviewPage = (0, node_path_1.join)((0, node_path_1.dirname)((0, node_path_1.resolve)(specFile)), "build", "stills", "index.html");
+    if (cmd === "stills")
+        (0, node_fs_1.rmSync)(reviewPage, { force: true });
     const loaded = (0, spec_1.loadSpec)((0, node_path_1.resolve)(specFile));
     await (0, spec_1.checkPictures)(loaded);
     const { spec } = loaded;
@@ -105,6 +110,10 @@ async function main() {
             const { files, fit } = await (0, capture_1.renderStills)(p.html, p.tl, p.size, dir, times);
             for (const f of files)
                 console.log(f);
+            if (!opt["at"]) { // one frame per beat: also write the page that shows them all
+                (0, node_fs_1.writeFileSync)(reviewPage, (0, sheet_1.contactSheetHtml)(spec, files.map((f) => (0, node_path_1.basename)(f)), p.tl));
+                console.log(`review page: ${reviewPage}`);
+            }
             reportFit(p.build, spec, fit);
             return;
         }

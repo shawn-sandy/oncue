@@ -229,9 +229,36 @@ The editor previews supported layouts approximately. It does not support arbitra
 
 ## Changelog
 
-### 2.2.1 (2026-12-01)
+### 2.8.1 (2026-12-02)
 
 - `check` now parses an html beat's markup instead of matching it against patterns, and allows only listed elements and attributes (layout, text, tables and static SVG). An event handler is refused however it is separated from the tag, `srcset` is refused, and `src` and SVG `href` values may not hide a remote address behind character references or backslashes. The video page is written from the checked markup, so it holds exactly what `check` allowed. An exported SVG's `xmlns` and URLs written as text, which the old patterns refused, are now allowed.
+
+### 2.8.0 (2026-12-02)
+
+- The explainer-video skill now interviews the person before any storyboard, for every new video: subject and message, size, length, style, design system, three.js backdrop, captions, voiceover and ending, with a follow-up on any vague answer. It checks the brief's feature claims against a source it can read, drafts the brief in chat and waits for the person to confirm it before storyboarding. The questions live in `skills/explainer-video/references/interview.md`. The engine does not draw captions, so the interview says so instead of promising them.
+
+### 2.7.0 (2026-12-02)
+
+- `video` no longer waits for design approval. The `approve` command, `design-approval.json` and the hash check on `short.json`, the logo, image beats and the html style kit are gone, so a render always runs once the spec validates. The animate-short skill still shows the stills for review, but only as a courtesy: it renders when the person asks. This reverses the gate added in 2.3.0.
+
+### 2.6.0 (2026-12-01)
+
+- The review page from `stills` now shows each beat's time range (`m:ss.s-m:ss.s`) and marks the words that bring each element in, at the occurrence the video cues on, with a list of those words and their times. Each beat has a `Beat N` heading and an `id="beat-N"`, the page uses the spec's `brand.colors`, and it is ASCII only, so it reads right wherever it is served. `contactSheetHtml` now takes the timeline the stills were taken from.
+- When the session can publish HTML artifacts, the animate-short skill publishes the review page and its frames as one private claude.ai artifact per project, republishing to the same URL after changes. A comment a viewer sends to Claude from it comes back to the session as a change request: Claude replies in the thread and asks in chat before editing `short.json`, and a comment never counts as design approval. Without an Artifact tool, or when the frames exceed the size limits, the skill opens the local page and says comments are unavailable. Setup's storyboard routing names this page as the Claude surface when the Design type is missing.
+
+### 2.5.0 (2026-12-01)
+
+- Hand-drawn annotations for `html` beats: two new `data-fx` values, `draw`, which strokes an SVG line or arrow from one end to the other, and `write`, which reveals a label left to right like a pen. The new `st-note` class sets a handwriting face (Caveat, now an engine dependency), shipped only with pages that have an `html` beat.
+- New `theme.transition` key, `fade` (default) or `blur`. With `blur`, the outgoing scene grows and blurs as if pushed through the lens and the next one pulls into focus; with a `backdrop`, its points defocus in step during the camera move. A spec without the key, or with `fade`, renders as before.
+- `theme.backdrop` (`space` and `calm`) no longer draws a crystal per scene, rings on cue words or the lights for them: it is the particle field and the camera alone, so the cards stay the subject. Cue words now swell and brighten the points. Existing videos with a backdrop will look different when rendered again.
+
+### 2.4.0 (2026-12-01)
+
+- Style kits for `html` beats: `theme.htmlStyle` picks how a shared set of `st-*` classes looks, from five built-ins (`basic`, the default, which follows the brand colours, plus `organic`, `indie`, `neon` and `corporate`, which carry their own palettes) or your own `.css` file beside `short.json`. Each kit lays out the same markup in 9:16 and 16:9. A custom kit is checked like a beat's `css`, and `approve` hashes it with the spec, so editing it after approval asks for approval again. The storyboard editor gets a `theme / htmlStyle` picker. A beat's own `css` now wins over the kit and the engine's defaults in the landscape frame as it does in the portrait one, so a beat that sets `--safe-t` or `--safe-b` now keeps that value at 16:9 too; other beats that do not use the `st-*` classes look the same as before.
+
+### 2.3.0 (2026-12-01)
+
+- Design review before rendering: `video` now refuses to run until the person has approved the design. The animate-short skill shows the stills, lets them change the design, and records their yes with the new `approve <short.json> --by <name>` command, which writes `design-approval.json` beside the spec with a hash of `short.json`, the logo and every image beat's picture. Changing any of them afterwards, even replacing a picture in place, asks for approval again. A `stills` run without `--at` also writes `build/stills/index.html`, one page showing every beat's frame with its number, kind and narration, to open in a browser for the review. Every `stills` run removes the previous page first, so a page that exists always matches the last run; `--at` writes none. `stills`, `deck` and `check` are not gated, and the deck route (`assemble`) is unchanged. `npm run example:video` approves the bundled sample itself, a deliberate exception for the demo that your own scripts should not copy. The gate stops a design being rendered by mistake or after it changed; `approve` takes a name on trust, so the review step in the skill is what makes it a person's decision, not a lock against someone who runs `approve` on purpose.
 
 ### 2.2.0 (2026-12-01)
 

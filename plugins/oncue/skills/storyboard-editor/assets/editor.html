@@ -438,11 +438,15 @@
         background: ["glow", "subtle", "flat"],
         header: ["brand", "logo", "none"],
         backdrop: ["none", "space"],
+        transition: ["fade", "blur"],
+        htmlStyle: ["basic", "organic", "indie", "neon", "corporate"],
       })) {
         const label = el("label", "theme / " + key),
           select = el("select");
         select.setAttribute("aria-label", "theme / " + key);
-        for (const v of ["", ...values]) {
+        // A custom htmlStyle (a .css path) is kept as its own option, so opening the editor never drops it.
+        const own = theme[key] && !values.includes(theme[key]) ? [theme[key]] : [];
+        for (const v of ["", ...values, ...own]) {
           const o = el("option", v || "Engine default");
           o.value = v;
           select.append(o);

@@ -29,6 +29,7 @@ Choose in this order:
 | ChatGPT | Hosted editor via Sites | Sites tools and installed Sites workflow are available; use [storyboard-editor](../storyboard-editor/SKILL.md) |
 | Codex | Local HTML editor | Writable project folder and a browser/file preview or downloadable HTML; use [storyboard-editor](../storyboard-editor/SKILL.md) |
 | Claude | Design canvas | An available Artifact tool explicitly supports the Design type; follow the canvas instructions in [storyboard](../storyboard/SKILL.md) |
+| Claude, no Design type | Published review page | The Artifact tool publishes HTML but lacks the Design type; publish `build/stills/` as the commentable review page, as [animate-short](../animate-short/SKILL.md) sections 1 and 2 describe |
 | Other, unknown, or preferred surface unavailable | Local HTML editor, then beat table and JSON | Use local HTML only with writable files and preview/download support; otherwise return the text storyboard |
 
 Engine-rendered stills supplement every route when the engine and browser are ready. Host names never establish tool availability. A generic artifact or presentation tool is not proof of Design support. For an automatically selected surface that fails, report what failed before using the next supported fallback. Sign-in or approval pauses keep the selected route pending; do not create a duplicate site, change its audience, or work around a denied action.
@@ -128,7 +129,7 @@ node dist/cli.js stills examples/sample/short.json
 
 Open a frame from `examples/sample/build/stills/`: it must show the styled scene, not a blank page. The sample has no voiceover, so its frames are timed from the script. Record browser-launch or sandbox permission failures as unverified rendering; an installed package alone is not ready. Do not render the full example video during setup.
 
-`theme.backdrop: "space"` also needs WebGL. To check it, copy `examples/sample/short.json` and `logo.png` to a scratch folder, add `"theme": { "backdrop": "space" }`, and run `stills` on the copy. A frame that shows points and a crystal behind the cards means WebGL works; `Scenes page failed to start: backdrop failed to start` means it does not, and every other output is unaffected.
+`theme.backdrop: "space"` also needs WebGL. To check it, copy `examples/sample/short.json` and `logo.png` to a scratch folder, add `"theme": { "backdrop": "space" }`, and run `stills` on the copy. A frame that shows a field of points behind the cards means WebGL works; `Scenes page failed to start: backdrop failed to start` means it does not, and every other output is unaffected.
 
 ## 6. ElevenLabs and downloads
 
