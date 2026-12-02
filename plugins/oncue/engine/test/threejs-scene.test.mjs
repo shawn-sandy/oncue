@@ -32,7 +32,7 @@ const hash = (/** @type {string} */ f) => createHash("sha256").update(readFileSy
 for (const recipe of ["hero", "network", "stack", "bars", "burst", "wave"]) {
   test(`recipe ${recipe} renders a non-blank frame at the requested size`, async (t) => {
     if (unavailable) { t.skip(unavailable); return; }
-    const r = render(recipe, `recipe=${recipe}&t=1.5`);
+    const r = render(recipe, `recipe=${recipe}&t=1.5${recipe === "bars" ? "&values=12,30,21,44" : ""}`);
     assert.equal(r.status, 0, r.stderr);
     const { width, height } = await sharp(r.out).metadata();
     assert.deepEqual([width, height], [640, 360]);
@@ -155,6 +155,17 @@ test("a browser that will not launch fails in one line and leaves no temporary f
   assert.doesNotMatch(r.stderr, /^\s+at /m, "stack trace instead of a one-line error");
   // Playwright leaves its own artifacts folders here on a failed launch; only ours must be gone.
   assert.deepEqual(readdirSync(tmp).filter((f) => f.startsWith("oncue-three-")), []);
+});
+
+test("bars draws only sourced values: missing, empty or non-numeric values are refused, zero is kept", (t) => {
+  if (unavailable) { t.skip(unavailable); return; }
+  for (const q of ["recipe=bars", "recipe=bars&values=", "recipe=bars&values=3,abc,8", "recipe=bars&values=3,,8", "recipe=bars&values=3,-1"]) {
+    const r = render("bars-bad", q);
+    assert.notEqual(r.status, 0, `${q} rendered`);
+    assert.match(r.stderr, /bars needs values=|values must be numbers/, q);
+  }
+  const zero = render("bars-zero", "recipe=bars&values=0,4");
+  assert.equal(zero.status, 0, zero.stderr);
 });
 
 test("an unknown recipe fails, naming the recipes", (t) => {

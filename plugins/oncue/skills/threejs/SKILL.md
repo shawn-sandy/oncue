@@ -1,6 +1,6 @@
 ---
 name: threejs
-description: Make Three.js 3D illustrations and effects for OnCue storyboard beats and video screens, a vertical Short or a 16:9 YouTube video. Ready recipes (hero object, connected network, layer stack, data bars, particle burst, rolling wave) render in the storyboard's own style (brand colours, background glow, line weight, read from short.json) to a PNG that becomes an image beat, and one scene rendered at several times gives consecutive beats a moving 3D sequence. Use when the user asks for a 3D illustration, a Three.js scene, a 3D graphic or effect for a beat or screen, or WebGL visuals for an explainer.
+description: Make Three.js 3D illustrations and effects for OnCue storyboard beats and video screens, a vertical Short or a 16:9 YouTube video. Ready recipes (hero object, connected network, layer stack, data bars, particle burst, rolling wave) render in the storyboard's own style (brand colours, background glow, line strength, read from short.json) to a PNG that becomes an image beat, and one scene rendered at several times gives consecutive beats a moving 3D sequence. Use when the user asks for a 3D illustration, a Three.js scene, a 3D graphic or effect for a beat or screen, or WebGL visuals for an explainer.
 compatibility: 'Writable project files. Node.js 22+ and the bundled engine copy with three installed; Playwright with a launchable Chromium (software WebGL is enough) to render PNGs.'
 argument-hint: '[recipe or description] [beat numbers] [path to short.json]'
 ---

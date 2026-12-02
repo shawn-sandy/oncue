@@ -79,10 +79,15 @@ try {
     },
     // Data: bars from real numbers (values=), growing in. The numbers must come from a source, never invented.
     bars() {
-      const vals = (q.get("values") ?? "3,5,4,8").split(",").map(Number).filter((v) => Number.isFinite(v) && v >= 0);
-      if (!vals.length) throw new Error("values= needs at least one non-negative number");
-      const max = Math.max(...vals) || 1, gap = 1.3, x0 = -((vals.length - 1) * gap) / 2;
-      const bars = vals.map((v, i) => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1, 0.9), mat(i === vals.indexOf(max) ? C.hl : C.accent)); m.position.x = x0 + i * gap; scene.add(m); return [m, (v / max) * 4.5]; });
+      // No made-up fallback series, and no silently dropped or zeroed entries: every token must be a real number.
+      const raw = q.get("values");
+      if (raw === null) throw new Error("bars needs values= with the sourced numbers, such as values=12,30,21");
+      const vals = raw.split(",").map((s) => s.trim());
+      const bad = vals.find((s) => s === "" || !Number.isFinite(Number(s)) || Number(s) < 0);
+      if (bad !== undefined) throw new Error(`values must be numbers of 0 or more, separated by commas; "${bad}" is not, in "${raw}"`);
+      const nums = vals.map(Number);
+      const max = Math.max(...nums) || 1, gap = 1.3, x0 = -((nums.length - 1) * gap) / 2;
+      const bars = nums.map((v, i) => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1, 0.9), mat(i === nums.indexOf(max) ? C.hl : C.accent)); m.position.x = x0 + i * gap; scene.add(m); return [m, (v / max) * 4.5]; });
       camera.position.set(3, 3, 10); camera.lookAt(0, 0.5, 0);
       return (t) => bars.forEach(([m, h], i) => { const k = Math.max(0.001, easeOut((t - i * 0.15) / 0.6)); m.scale.y = h * k; m.position.y = -2 + (h * k) / 2; });
     },
