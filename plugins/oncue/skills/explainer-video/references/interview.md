@@ -40,6 +40,6 @@ When the brief names features, versions, numbers or commands, check them against
 
 ## The brief
 
-Draft it in chat, not in a file: a table with one row per topic above, then the beats in order, one line each. Mark assumed answers. End by asking the person to confirm or list changes. Revise and ask again until they say it is confirmed.
+Draft it in chat, not in a file: a table with one row per topic above and nothing else. Do not list beats; the storyboard stage writes them and gets its own approval. Mark assumed answers. End by asking the person to confirm or list changes. Revise and ask again until they say it is confirmed.
 
 Done means every topic has an answer, the brief is in chat, and the person has confirmed it. Only then continue to the storyboard stage, with the confirmed brief as its input. Changing the brief later reopens the confirmation for what changed.
