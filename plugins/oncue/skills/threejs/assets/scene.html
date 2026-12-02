@@ -1,0 +1,120 @@
+<!doctype html>
+<!--
+  OnCue Three.js scene: one illustration per beat, rendered to a PNG by ../scripts/render.mjs.
+  Query string: recipe (hero, network, stack, bars, burst, wave), t (seconds), bg, ink, accent, hl (hex without #),
+  values (comma list, bars only). Contract with render.mjs: the module sets window.draw(t) then window.ready = true,
+  or window.bootError. Every frame is a pure function of t: no timers, no requestAnimationFrame, a seeded RNG.
+-->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;overflow:hidden}canvas{display:block;width:100%;height:100%}</style></head>
+<body><canvas id="c"></canvas>
+<script type="module">
+// @ts-nocheck
+const q = new URLSearchParams(location.search);
+const hex = (k, d) => "#" + (q.get(k) ?? d).replace(/^#/, "");
+try {
+  const THREE = await import("./three.module.js");
+  const C = { bg: new THREE.Color(hex("bg", "0b1a20")), ink: new THREE.Color(hex("ink", "fcfcfd")), accent: new THREE.Color(hex("accent", "0b6070")), hl: new THREE.Color(hex("hl", "38bdf8")) };
+  const W = innerWidth, H = innerHeight;
+  const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("c"), antialias: true, preserveDrawingBuffer: true });
+  if (!renderer.getContext()) throw new Error("no WebGL context");
+  renderer.setPixelRatio(1);
+  renderer.setSize(W, H, false);
+  const scene = new THREE.Scene();
+  scene.background = C.bg;
+  const camera = new THREE.PerspectiveCamera(45, W / H, 0.1, 200);
+  camera.position.set(0, 0, 10);
+  scene.add(new THREE.HemisphereLight(C.ink, C.bg, 1.2));
+  const key = new THREE.DirectionalLight(0xffffff, 2.2);
+  key.position.set(4, 6, 8);
+  scene.add(key);
+
+  // mulberry32: the same layout on every run.
+  let seed = 7;
+  const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let x = Math.imul(seed ^ (seed >>> 15), 1 | seed); x ^= x + Math.imul(x ^ (x >>> 7), 61 | x); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+  const clamp01 = (x) => Math.max(0, Math.min(1, x));
+  const easeOut = (x) => 1 - Math.pow(1 - clamp01(x), 3);
+  const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.35, metalness: 0.15, ...o });
+
+  /** Each recipe builds its objects and returns draw(t). */
+  const RECIPES = {
+    // Hook or CTA: one faceted object with a wireframe shell, turning slowly.
+    hero() {
+      const geo = new THREE.IcosahedronGeometry(2.2, 1);
+      const core = new THREE.Mesh(geo, mat(C.accent, { flatShading: true }));
+      const shell = new THREE.LineSegments(new THREE.WireframeGeometry(new THREE.IcosahedronGeometry(3, 1)), new THREE.LineBasicMaterial({ color: C.hl, transparent: true, opacity: 0.6 }));
+      scene.add(core, shell);
+      return (t) => {
+        const s = 0.6 + 0.4 * easeOut(t / 0.8);
+        core.scale.setScalar(s); shell.scale.setScalar(s);
+        core.rotation.set(t * 0.3, t * 0.5, 0);
+        shell.rotation.set(-t * 0.2, -t * 0.35, 0);
+      };
+    },
+    // "How it connects": nodes on a sphere, linked to their nearest neighbours, with a highlight travelling the links.
+    network() {
+      const N = 28, pts = [];
+      for (let i = 0; i < N; i++) { const y = 1 - (2 * (i + 0.5)) / N, r = Math.sqrt(1 - y * y), a = i * 2.39996; pts.push(new THREE.Vector3(Math.cos(a) * r * 3, y * 3, Math.sin(a) * r * 3)); }
+      const group = new THREE.Group();
+      const nodes = pts.map((p, i) => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 12), mat(i % 5 === 0 ? C.hl : C.accent)); m.position.copy(p); group.add(m); return m; });
+      const seg = [];
+      pts.forEach((p, i) => pts.map((q2, j) => [j, p.distanceTo(q2)]).filter(([j]) => j > i).sort((a, b) => a[1] - b[1]).slice(0, 3).forEach(([j]) => seg.push(p, pts[j])));
+      group.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(seg), new THREE.LineBasicMaterial({ color: C.accent, transparent: true, opacity: 0.5 })));
+      scene.add(group);
+      return (t) => {
+        group.rotation.y = t * 0.25; group.rotation.x = 0.3;
+        nodes.forEach((m, i) => m.scale.setScalar(easeOut((t - i * 0.03) / 0.4) * (1 + 0.5 * Math.max(0, Math.sin(t * 3 - i)))));
+      };
+    },
+    // Architecture or layers: slabs drop into a stack one after another.
+    stack() {
+      const slabs = [C.accent, C.hl, C.accent, C.ink].map((c, i) => { const m = new THREE.Mesh(new THREE.BoxGeometry(4, 0.5, 2.6), mat(c)); scene.add(m); return m; });
+      camera.position.set(6, 4, 8); camera.lookAt(0, 0, 0);
+      return (t) => slabs.forEach((m, i) => { const k = easeOut((t - i * 0.25) / 0.5); m.position.y = -1.5 + i * 0.75 + (1 - k) * 4; m.material.opacity = k; m.material.transparent = k < 1; m.rotation.y = 0.15 * Math.sin(t * 0.5 + i); });
+    },
+    // Data: bars from real numbers (values=), growing in. The numbers must come from a source, never invented.
+    bars() {
+      const vals = (q.get("values") ?? "3,5,4,8").split(",").map(Number).filter((v) => Number.isFinite(v) && v >= 0);
+      if (!vals.length) throw new Error("values= needs at least one non-negative number");
+      const max = Math.max(...vals) || 1, gap = 1.3, x0 = -((vals.length - 1) * gap) / 2;
+      const bars = vals.map((v, i) => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1, 0.9), mat(i === vals.indexOf(max) ? C.hl : C.accent)); m.position.x = x0 + i * gap; scene.add(m); return [m, (v / max) * 4.5]; });
+      camera.position.set(3, 3, 10); camera.lookAt(0, 0.5, 0);
+      return (t) => bars.forEach(([m, h], i) => { const k = Math.max(0.001, easeOut((t - i * 0.15) / 0.6)); m.scale.y = h * k; m.position.y = -2 + (h * k) / 2; });
+    },
+    // Reveal moment: a ring of particles bursts out from the centre and fades.
+    burst() {
+      const P = 1500, pos = new Float32Array(P * 3), dir = [];
+      for (let i = 0; i < P; i++) { const a = rnd() * Math.PI * 2, z = rnd() * 2 - 1, r = Math.sqrt(1 - z * z); dir.push([Math.cos(a) * r, Math.sin(a) * r, z, 0.5 + rnd()]); }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      const pm = new THREE.PointsMaterial({ color: C.hl, size: 0.08, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+      const core = new THREE.Mesh(new THREE.SphereGeometry(0.8, 32, 24), mat(C.accent, { emissive: C.accent, emissiveIntensity: 0.6 }));
+      scene.add(new THREE.Points(geo, pm), core);
+      return (t) => {
+        const k = easeOut(t / 1.2);
+        dir.forEach(([x, y, z, s], i) => pos.set([x * s * 5 * k, y * s * 5 * k, z * s * 5 * k], i * 3));
+        geo.attributes.position.needsUpdate = true;
+        pm.opacity = 1 - 0.7 * k;
+        core.scale.setScalar(1 + 0.3 * Math.exp(-t * 3));
+      };
+    },
+    // Calm screen or section break: a field of points rolling as a sine terrain.
+    wave() {
+      const G = 70, pos = new Float32Array(G * G * 3);
+      const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      scene.add(new THREE.Points(geo, new THREE.PointsMaterial({ color: C.accent, size: 0.06 })));
+      camera.position.set(0, 3, 9); camera.lookAt(0, 0, 0);
+      return (t) => {
+        for (let i = 0; i < G; i++) for (let j = 0; j < G; j++) { const x = (i / (G - 1) - 0.5) * 16, z = (j / (G - 1) - 0.5) * 16; pos.set([x, Math.sin(x * 0.6 + t) * 0.5 + Math.cos(z * 0.5 + t * 0.7) * 0.5, z], (i * G + j) * 3); }
+        geo.attributes.position.needsUpdate = true;
+      };
+    },
+  };
+
+  const name = q.get("recipe") ?? "hero";
+  if (!(name in RECIPES)) throw new Error(`unknown recipe "${name}": use ${Object.keys(RECIPES).join(", ")}`);
+  const update = RECIPES[name]();
+  window.draw = (t) => { update(t); renderer.render(scene, camera); };
+  window.ready = true;
+} catch (e) {
+  window.bootError = e instanceof Error ? e.message : String(e);
+}
+</script></body></html>
