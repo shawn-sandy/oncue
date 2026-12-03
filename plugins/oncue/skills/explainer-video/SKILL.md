@@ -1,6 +1,6 @@
 ---
 name: explainer-video
-description: OnCue end to end. Make a short explainer, vertical 9:16 or widescreen landscape 16:9, from a topic to a storyboard, an ElevenLabs voiceover, a native PowerPoint deck and a word-synced animated MP4 for YouTube Shorts, Reels, TikTok or a YouTube video. Use when the user asks to make an explainer video, a product short, a wide screen or 16:9 YouTube video, a presentation they can turn into a video, or names this plugin.
+description: OnCue end to end. Make a short explainer, vertical 9:16 or widescreen landscape 16:9, from a topic to a storyboard, an ElevenLabs voiceover, a native PowerPoint deck and a word-synced animated MP4 for YouTube Shorts, Reels, TikTok or a YouTube video. Use when the user asks to make an explainer video, a product short, a wide screen or 16:9 YouTube video, a presentation they can turn into a video, a promo or product video, or names this plugin. Use it even when the repo documents its own engine commands: this skill runs the brief interview and review page first.
 compatibility: 'Text planning can use supplied sources alone. Rendering needs Node.js 22+ and the bundled engine; stills/video need Playwright Chromium, video needs ffmpeg, audio timing needs ffprobe. Use ElevenLabs creative tools or supplied audio with matching timestamps.'
 argument-hint: '[topic, product, or path to short.json]'
 ---
@@ -15,6 +15,8 @@ Run the whole pipeline. Each stage has its own skill; this one sets up the engin
 | 1. Storyboard | [storyboard](../storyboard/SKILL.md) | `short.json`, a beat list, preview stills or a Design canvas |
 | Visuals (optional, any stage) | [visuals](../visuals/SKILL.md) | `images/` and `image` beats: the person's screenshots, drawn diagrams or licensed pictures, safe to add after the voiceover |
 | Interactive editing (optional) | [storyboard-editor](../storyboard-editor/SKILL.md) | Browser editor and exported `short.json`; validate and render stills before approval |
+| Effects (optional, any stage) | [effects](../effects/SKILL.md) | Transitions, backdrop, glow and per-element motion in `short.json`; no `vo` changes, safe after the voiceover |
+| Preview (any stage) | [preview](../preview/SKILL.md) | The review page, `build/stills/index.html`, published or served over HTTP so its frames load |
 | 2. Voiceover | [voiceover](../voiceover/SKILL.md) | `voiceover.mp3`, `words.json` (word timings) |
 | 3. Deck | [vertical-deck](../vertical-deck/SKILL.md) | `deck.pptx`, 9:16 or 16:9, voiceover in the speaker notes |
 | 4. Video | [animate-short](../animate-short/SKILL.md) | after the design review, `short.mp4` at the spec's size (1080×1920, 1920×1080 or custom), every element entering on its word |
@@ -40,7 +42,7 @@ Video additionally needs ffmpeg; voice-timed stills and final audio need ffprobe
 1. Run the [brief interview](references/interview.md) first, for every new video, and get the person's confirmation of the brief. Then start with a one-line plan, gather material and build the storyboard from that brief. For interactive design, apply [storyboard surface routing](../setup/SKILL.md#storyboard-surface-routing); choose from verified host capabilities and reuse the existing editor. Show it and ask the person to approve or change the beats. **Do not record audio before they approve**, unless they said to go ahead without stopping.
 2. Generate the voiceover. Tell them the voice you picked, give them both takes, and pick one for timing (ask which they prefer if they are present; otherwise take the first and say so).
 3. Build the deck if they want a presentation or an editable source; it is quick.
-4. Render the video when its required capabilities are ready; otherwise report which outputs are available. Run stills first and look at them, then the full render in the background.
+4. Render the video when its required capabilities are ready; otherwise report which outputs are available. Open the review page with the [preview](../preview/SKILL.md) skill and show it to the person first, even when no warnings printed, then the full render in the background. The review never blocks a requested render: when no preview route works here, say so and render.
 5. Deliver: send the MP4 (and the deck), save copies to the folder the person named when this session can write there, and say in one or two lines what they got, which take and voice, and what it cost in ElevenLabs credits.
 
 ## Things that went wrong before

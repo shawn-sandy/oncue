@@ -148,12 +148,16 @@ Each stage is its own skill, so you can stop after any of them or start from an 
 | Skill | Ask for | You get |
 | --- | --- | --- |
 | [setup](plugins/oncue/skills/setup/SKILL.md) | "set up OnCue", "update OnCue" | The plugin version and how to update or share it; Node, ffmpeg, Playwright and ElevenLabs checked, the engine installed, and which outputs are ready |
+| [new-project](plugins/oncue/skills/new-project/SKILL.md) | "set up a video project for Gleaner", "start the next short in this project" | A media workspace, a project folder and a numbered folder per video, with every file of a video beside its `short.json`, one shared engine and builds and renders gitignored |
 | [explainer-video](plugins/oncue/skills/explainer-video/SKILL.md) | "make an explainer short about our CLI" | The whole pipeline, with check-ins at the beats and the voice |
 | [research](plugins/oncue/skills/research/SKILL.md) | "suggest three Shorts about this tool", "fact-check the storyboard", "make beat 2 punchier" | `research.md` with ranked topics, sourced facts and visual ideas; narration rewrites shown before and after, applied only on your approval and never to recorded lines without naming the re-record cost |
 | [deck-to-video](plugins/oncue/skills/deck-to-video/SKILL.md) | "make a narrated video from my deck.pptx" | An MP4 of your own slides, narrated from the speaker notes, with the original file unchanged |
 | [storyboard-editor](plugins/oncue/skills/storyboard-editor/SKILL.md) | "let me edit my storyboard visually" | Browser editor for scene text, colors, theme, cue fields and beat ordering, with short.json import/export; optional hosted Sites workflow |
 | [storyboard](plugins/oncue/skills/storyboard/SKILL.md) | "storyboard a 60-second Short for this plugin" | `short.json`, a beat list, preview stills or a Design canvas |
 | [visuals](plugins/oncue/skills/visuals/SKILL.md) | "add a diagram of how it works to beat 3", "use my screenshot in beat 4" | `image` beats from your screenshots, drawn diagrams, a generation tool or licensed pictures, with alt text, a cue word and credits; safe after the voiceover |
+| [effects](plugins/oncue/skills/effects/SKILL.md) | "blur between scenes", "add a space backdrop", "make the arrow in beat 4 draw itself" | The edit in `short.json` (theme transitions, backdrop and glow, or `data-fx` motion and cue timing in html beats), checked; no narration changes, so safe after the voiceover |
+| [threejs](plugins/oncue/skills/threejs/SKILL.md) | "a 3D illustration for the hook", "show how it connects in 3D" | A Three.js scene from a recipe (hero, network, stack, bars, burst, wave), shaped to the beat (one node or slab per item) and styled from `short.json` (brand colours, background glow, line strength), rendered to a PNG `image` beat; one scene at rising times gives consecutive beats a moving sequence; no narration changes |
+| [preview](plugins/oncue/skills/preview/SKILL.md) | "preview it", "the review page is blank" | The review page with every beat's frame, time range and cue words, published for comments or served over local HTTP so the frames load |
 | [voiceover](plugins/oncue/skills/voiceover/SKILL.md) | "voice it with ElevenLabs" | Two takes as MP3, each with a word-level transcript |
 | [vertical-deck](plugins/oncue/skills/vertical-deck/SKILL.md) | "make the 9:16 slides" or "make a 16:9 deck" | An editable .pptx, voiceover in the speaker notes |
 | [animate-short](plugins/oncue/skills/animate-short/SKILL.md) | "render it, and animate the slides" | The final MP4, or a silent preview before audio exists |
@@ -229,9 +233,28 @@ The editor previews supported layouts approximately. It does not support arbitra
 
 ## Changelog
 
-### 2.8.2 (2026-12-02)
+### 2.11.1 (2026-12-03)
 
 - `check` now parses an html beat's markup instead of matching it against patterns, and allows only listed elements and attributes (layout, text, tables and static SVG). An event handler is refused however it is separated from the tag, `srcset` is refused, and `src` and SVG `href` values may not hide a remote address behind character references or backslashes. The video page is written from the checked markup, so it holds exactly what `check` allowed. An exported SVG's `xmlns` and URLs written as text, which the old patterns refused, are now allowed.
+
+### 2.11.0 (2026-12-02)
+
+- New threejs skill: Three.js recipes for beats and screens (hero object, connected network, layer stack, data bars from real numbers, particle burst, rolling wave) in one sample scene, `skills/threejs/assets/scene.html`, and `scripts/render.mjs`, which renders a chosen frame to a PNG for an `image` beat, styled from `short.json` when its path is passed as the last argument: brand colours, `theme.background` as a glow and `theme.stroke` as line strength. With `beat=N` the scene takes its shape from that beat: the recipe from its kind, one `network` node or `stack` slab per item, and the last item highlighted. Every frame is a pure function of `t`, so the same time renders the same picture.
+
+### 2.10.0 (2026-12-02)
+
+- New new-project skill: sets up a media workspace, a project and a numbered folder per video (`projects/<project>/videos/NNN-s-slug/`), with a bundled script that creates only what is missing. Each video keeps its notes, spec, voiceover, deck and render side by side, where the other skills already look; one engine copy at the workspace root serves every project, and `build/`, renders and the engine are gitignored.
+
+### 2.9.0 (2026-12-02)
+
+- New preview skill: renders the stills and opens the review page (`build/stills/index.html`) where its frames load. It publishes the page for comments, or serves the folder over local HTTP, because an embedded preview pane shows a `file://` page as a snapshot where the relative frame paths never resolve. It also warns against reusing a launch configuration that points at another video's folder.
+- New effects skill: maps plain requests (blur transitions, a space backdrop, glow, slide, pop, typing, drawn arrows, handwritten notes, spotlight, cue timing) to the `theme` keys and `data-fx` attributes the engine already supports, without touching narration.
+- The explainer-video skill shows the review page through the preview skill before the full render, instead of only reading the stills.
+
+### 2.8.1 (2026-12-02)
+
+- The explainer-video skill now also triggers on requests for a promo or product video, and runs even when the repo documents its own engine commands, so the brief interview and review page come first.
+- This repository's `.gitignore` ignores `oncue-engine/dist`, the build output of a local engine copy. Projects that set up OnCue are unchanged.
 
 ### 2.8.0 (2026-12-02)
 
