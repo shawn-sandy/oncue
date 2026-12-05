@@ -233,6 +233,10 @@ The editor previews supported layouts approximately. It does not support arbitra
 
 ## Changelog
 
+### 2.13.0 (2026-12-05)
+
+- The visuals skill gains two lanes that write `html` beats, so a picture animates on cue words and fills the frame instead of sitting letterboxed in an `image` beat. `skills/visuals/scripts/diagram.mjs` turns a grid, list or steps beat into a diagram that strokes one branch per item on that item's own cue word (fan-out for grid and list, a flow for steps), laid out for portrait and landscape from one set of numbers so each branch ends at its row. `skills/visuals/scripts/art-beat.mjs` places a local image as a full-frame background behind a hook or cta beat's own text, re-encoded to a JPEG of at most 1600 px and refused over 150 KB. Neither changes a `vo`. The skill tells the model to estimate and ask before spending ElevenLabs credits on art; the research skill's Visual ideas table gains a Lane column.
+
 ### 2.12.0 (2026-12-05)
 
 - The threejs skill now puts 3D on the cards themselves instead of drawing illustrations. New `theme.transition` `3d`: each scene swings in on a hinge in depth as the previous one swings away, and every card that enters with `up`, `left`, `right` or `pop` tips in from a 3D angle on its cue word and settles flat. New `theme.backdrop` `drift`: a sparse field of points turning slowly behind fixed cards, with no camera travel, cue pulse or card tilt. Both stay a pure function of time.

@@ -61,6 +61,33 @@ Use the first source that fits:
 3. **An image-generation tool, only when the session has one.** Name the tool, say it may spend credits, and ask before generating. Use it for generic, illustrative scenes only, never for anything under Truth rules.
 4. **An openly licensed image** (public domain, CC0, CC BY, CC BY-SA, or a site licence such as Unsplash's or Pexels'). Record its title, author, licence and link under Credits in `research.md`, and put an attribution in the caption when the licence asks for one. A picture whose licence you could not confirm may still be placed, but flag it under Credits and in your delivery note as needing a check before publishing.
 
+## Two lanes: diagram and art
+
+A picture can be an `image` beat (sections 3 to 5), or one of two lanes that write an `html` beat. An `html` beat animates on cue words and fills the frame edge to edge, which an `image` beat cannot. Both lanes change only a beat's `scene`, never its `vo`, and the Truth rules above still apply to both.
+
+Pick a lane per beat:
+
+- **Diagram** for a `grid`, `list` or `steps` beat that explains something. One script draws a diagram from the beat's own items: a source, and one branch per item that strokes itself on that item's existing cue word. Free and offline. The last item is highlighted.
+- **Art** for a `hook` or `cta` beat that sets a mood. A picture fills the whole frame behind the beat's own headline and text, which keep their cue words.
+- Everything else (`card`, `chat`, `media`, `image`, `html`) gets neither lane; its fixed layout already shows its structure.
+
+From the engine folder (the scripts read the engine's `dist/` and `sharp`, so set it up first as in the explainer-video skill):
+
+```bash
+node ../skills/visuals/scripts/diagram.mjs <folder>/short.json <beat>            # prints the scene; add --write to apply it
+node ../skills/visuals/scripts/diagram.mjs <folder>/short.json <beat> --layout flow
+node ../skills/visuals/scripts/art-beat.mjs <folder>/short.json <beat> <image> --write
+```
+
+`art-beat.mjs` places a picture you already have; it generates nothing. It re-encodes to a JPEG of at most 1600 px and refuses, with the measured size, a picture that stays over 150 KB, because html beats take pictures only as `data:` URIs inside `short.json`. To make the picture with the ElevenLabs connector, in this order:
+
+1. Call `creative_generate_image` with `estimate_only` and tell the person the credits it would spend. Ask before generating.
+2. Build one style prompt for every art beat from `brand.colors`, and forbid text, logos and interfaces (Truth rules). Generate one flow so the pictures match.
+3. Read the results with `creative_get_generations`, let the person choose, and download the chosen `full_res_url` with Node `fetch` (inside a sandbox set `NODE_USE_ENV_PROXY=1`).
+4. Run `art-beat.mjs` on the downloaded file. Smooth, painterly art compresses well; fine grain does not.
+
+Then `check`, and run `stills --at <time>` at each cue time of a diagram beat to see its branches arrive, and at the end of an art beat to see the headline on the picture. Under `theme.transition` `3d` the diagram's rows tip in like built-in cards. An art beat covers any `theme.backdrop` on its own beat, on purpose: the picture is the mood there. In the deck, an `html` beat shows only its `points`, so both lanes write the beat's own text there.
+
 ## 4. Picture rules
 
 - PNG or JPEG only (`.png`, `.jpg`, `.jpeg`). `check` rejects SVG, WebP and GIF, so convert first; it reads the file itself, so renaming `.webp` to `.png` fails too.

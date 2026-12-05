@@ -54,8 +54,8 @@ Write it beside `short.json`, or in the working folder before one exists. When i
    - Sources: <README section, URL>
 
 ## Visual ideas
-| Beat | Icons (Feather) | Picture | Source and license |
-| --- | --- | --- | --- |
+| Beat | Lane | Icons (Feather) | Picture | Source and license |
+| --- | --- | --- | --- | --- |
 
 ## Open questions
 - [YOUR FACT] <what is missing> (resolved: <answer and source>, once known)
@@ -89,7 +89,7 @@ Apply a rewrite only when the person approves it, and only at the Storyboard sta
 
 ## 7. Recommend visuals
 
-Per beat, suggest Feather icon names from `react-icons/fi` (`FiLayers`, `FiSearch`, `FiClock`, and so on) and, where a real picture would show the idea better, a picture: the person's own screenshot, a drawn diagram, or an openly licensed image with its source and license. Visuals change only `scene`, so they are safe at every stage. The visuals skill (`../visuals/SKILL.md`) sources, makes and places the pictures from this table.
+Per beat, suggest Feather icon names from `react-icons/fi` (`FiLayers`, `FiSearch`, `FiClock`, and so on) and, where a real picture would show the idea better, a picture: the person's own screenshot, a drawn diagram, or an openly licensed image with its source and license. Visuals change only `scene`, so they are safe at every stage. Give each beat a Lane: `diagram` for a grid, list or steps beat that explains, `art` for a hook or cta that sets a mood, `none` otherwise. The visuals skill (`../visuals/SKILL.md`) sources, makes and places the pictures from this table.
 
 ## 8. Hand off
 
