@@ -46,7 +46,7 @@ for (const [beat, kind] of [[2, "list"], [5, "steps"], [7, "grid"]]) {
   test(`beat ${beat} (${kind}) becomes an html beat with one cue-drawn branch per item, in both layouts`, () => {
     const sc = scene(beat), want = items(beat);
     assert.equal(sc.kind, "html");
-    assert.deepEqual(sc.points, want.map((i) => i.text));
+    assert.deepEqual(sc.points, [...want.map((i) => i.text), ...(sample.lines[beat - 1].scene.result ? [sample.lines[beat - 1].scene.result.text] : [])]);
     const svgs = sc.html.split("<svg").slice(1);
     assert.equal(svgs.length, 2, "one svg for portrait, one for landscape");
     for (const svg of svgs) {
@@ -83,6 +83,14 @@ test("the {accent} mark in a title becomes the accent span", () => {
   const sc = scene(2);
   assert.match(sc.html, /<h2[^>]*>[^<]*<span class="ocx-hi">[^<]+<\/span>/);
   assert.doesNotMatch(/<h2[^>]*>(.*?)<\/h2>/.exec(sc.html)?.[1] ?? "{", /[{}]/);
+});
+
+test("a steps beat keeps its result: text, cue and deck point", () => {
+  const sc = scene(5), want = sample.lines[4].scene.result;
+  assert.deepEqual(sc.cues["result"], want.cue);
+  assert.match(sc.html, /data-cue="result"/);
+  assert.ok(sc.html.includes(want.text));
+  assert.equal(sc.points.at(-1), want.text);
 });
 
 test("--layout without a valid value is refused", () => {
@@ -187,6 +195,13 @@ for (const [name, format] of [["portrait", undefined], ["landscape", { width: 19
     })()`);
     assert.equal(gaps.length, 6);
     for (const [dy, dx] of gaps) { assert.ok(dy < 3, `vertical gap ${dy}px`); assert.ok(dx < 4, `horizontal gap ${dx}px`); }
+  });
+
+  test(`${name}: a steps beat with its result bar fits with no shrink warning`, (t) => {
+    if (unavailable) return t.skip(unavailable);
+    const r = spawnSync(process.execPath, ["dist/cli.js", "stills", diagramCopy(5, format), "--at", "5"], { cwd: engine, encoding: "utf8" });
+    assert.equal(r.status, 0, r.stderr);
+    assert.doesNotMatch(r.stdout + r.stderr, /shrunk to/);
   });
 
   test(`${name}: six tiles fit with no shrink warning`, (t) => {

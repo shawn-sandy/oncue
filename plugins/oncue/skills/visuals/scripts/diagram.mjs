@@ -82,6 +82,9 @@ function svg(k) {
   return `<svg class="ocx-${k}" viewBox="0 0 ${F.w} 100" preserveAspectRatio="none" aria-hidden="true">${paths}</svg>`;
 }
 
+/** A steps beat's closing bar; the other kinds have none. @type {{ text: string, cue?: object } | undefined} */
+const result = sc.kind === "steps" ? sc.result : undefined;
+
 const rows = items.map((it, i) => {
   const lead = sc.kind === "steps" ? `<span class="ocx-num">${i + 1}</span>` : it.icon ? `<span class="ocx-ic">{{icon:${it.icon}}}</span>` : "";
   const desc = it.desc ? `<small class="ocx-desc">${esc(it.desc)}</small>` : "";
@@ -92,6 +95,7 @@ const html = `<div class="ocx-root">`
   + `<div class="ocx-head"><p class="ocx-kicker" data-fx="fade" data-cue="start">${esc(sc.kicker)}</p>`
   + `<h2 class="ocx-title" data-fx="up" data-cue="start" data-delay="0.15">${rich(sc.title)}</h2></div>`
   + `<div class="ocx-map"><div class="ocx-src" data-fx="pop" data-cue="start" data-delay="0.3">${esc(raw.brand?.name ?? sc.kicker)}</div>${svg("p")}${svg("l")}${rows}</div>`
+  + (result ? `<div class="ocx-result" data-fx="up" data-cue="result">{{icon:FiCheck}}<span>${esc(result.text)}</span></div>` : "")
   + `</div>`;
 
 const css = `
@@ -117,12 +121,13 @@ const css = `
 .ocx-num{width:1.6em;height:1.6em;border-radius:50%;background:var(--accent);color:var(--ground);font:700 calc(2.6*var(--u))/1 "Mono"}
 .ocx-hl .ocx-ic{color:var(--hl)}
 .ocx-label{display:block;font-size:calc(3.4*var(--u));line-height:1.15}
+.ocx-result{flex:none;display:flex;align-items:center;gap:calc(2*var(--u));margin-top:calc(2.4*var(--u));padding:calc(2*var(--u)) calc(2.6*var(--u));border-radius:calc(1.8*var(--u));background:var(--accent);color:var(--ground);font-size:calc(3.2*var(--u));font-weight:700}
 .ocx-desc{display:block;margin-top:.15em;font-size:calc(2.4*var(--u));color:var(--muted)}
 `.trim();
 
-const cues = Object.fromEntries(items.map((it, i) => [`i${i}`, it.cue]));
+const cues = Object.fromEntries([...items.map((it, i) => [`i${i}`, it.cue]), ...(result?.cue ? [["result", result.cue]] : [])]);
 /** @type {Record<string, unknown>} */
-const scene = { kind: "html", kicker: sc.kicker, title: sc.title, html, css, cues, points: items.map((it) => plain(it.text)) };
+const scene = { kind: "html", kicker: sc.kicker, title: sc.title, html, css, cues, points: [...items.map((it) => plain(it.text)), ...(result ? [plain(result.text)] : [])] };
 
 if (write) {
   line.scene = scene;
