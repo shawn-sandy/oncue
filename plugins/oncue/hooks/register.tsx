@@ -160,7 +160,7 @@ export const register: Register = (on, options) => {
     const field = (path: readonly string[], label: string, check?: (v: string) => string | null) => (
       <Input
         key={path.join('.')}
-        label={`${label}: `}
+        label={label}
         value={text(at(spec, path))}
         onSubmit={(raw) => {
           const v = raw.trim()
@@ -174,7 +174,7 @@ export const register: Register = (on, options) => {
     const side = (key: 'width' | 'height') => (
       <Input
         key={`format.${key}`}
-        label={`${key}: `}
+        label={key}
         value={key === 'width' ? wide : tall}
         onSubmit={(raw) => {
           const n = Number(raw.trim())
@@ -189,11 +189,12 @@ export const register: Register = (on, options) => {
         <Text bold>{text(at(spec, ['title'])) || 'Untitled'}</Text>
         <Text dimColor>{d.path}</Text>
         <Text dimColor>{lines.length} beats: {kinds}. Narration, order and cues are not edited here.</Text>
+        {r && <Text color={r.ok ? undefined : 'red'}>{r.label}: {r.text}</Text>}
 
         <Text bold>Format</Text>
         <Select
           key="format"
-          label="size: "
+          label="size"
           options={(FORMATS.includes(size) ? FORMATS : [...FORMATS, size]).map((f) => ({ value: f, label: f === size && !FORMATS.includes(f) ? `${f} (custom)` : f }))}
           value={size}
           onSelect={(v) => {
@@ -207,12 +208,14 @@ export const register: Register = (on, options) => {
         <Text bold>Theme</Text>
         {Object.entries(THEME).map(([key, values]) => {
           const now = text(at(spec, ['theme', key]))
-          const extra = now && !values.includes(now) ? [now] : []
+          // The default is the (default) option, so it is not listed again.
+          const rest = values.slice(1)
+          const extra = now && !rest.includes(now) ? [now] : []
           return (
             <Select
               key={`theme.${key}`}
-              label={`${key}: `}
-              options={[{ value: UNSET, label: `${UNSET} ${values[0]}` }, ...[...values, ...extra].map((v) => ({ value: v }))]}
+              label={key}
+              options={[{ value: UNSET, label: `${values[0]} ${UNSET}` }, ...[...rest, ...extra].map((v) => ({ value: v }))]}
               value={now || UNSET}
               onSelect={(v) => void apply($, engine, ['theme', key], v === UNSET ? undefined : v)}
             />
@@ -234,7 +237,6 @@ export const register: Register = (on, options) => {
           <Button key="stills" label="Render stills" hotkey="s" variant="primary" onPress={() => void run($, engine, 'stills')} />
           <Button key="reload" label="Reload" hotkey="r" onPress={() => void load($, d.path)} />
         </Box>
-        {r && <Text color={r.ok ? undefined : 'red'}>{r.label}: {r.text}</Text>}
       </Box>
     )
   })

@@ -96,6 +96,27 @@ test('a colour that is not #rrggbb is refused and the file left as it was', asyn
   await ui.unmount()
 })
 
+test('labels carry no colon of their own, the default is listed once, and the result sits above the fields', async ($, on) => {
+  host(on as unknown as Hook, fresh(), [])
+
+  await $.command.run(OPEN)
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  // The surface adds its own ": " after a label.
+  for (const el of [...(await ui.findAll({ type: 'Select' })), ...(await ui.findAll({ type: 'Input' }))])
+    expect(String(el.props.label)).not.toMatch(/:\s*$/)
+
+  const type = await ui.find({ type: 'Select', key: 'theme.type' })
+  const values = (type?.props.options as { value: string }[]).map((o) => o.value)
+  expect(values.filter((v) => v === 'regular')).toEqual([])
+  expect(values).toContain('small')
+
+  const texts = (await ui.findAll({ type: 'Text' })).map((t) => t.text)
+  const result = texts.findIndex((t) => /OK/.test(t))
+  expect(result).toBeGreaterThan(-1)
+  expect(result).toBeLessThan(texts.indexOf('Format'))
+  await ui.unmount()
+})
+
 test('without an engine path the plugin runs its own engine', async ($, on) => {
   const files = fresh()
   const runs: string[][] = []
