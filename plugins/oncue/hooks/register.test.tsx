@@ -29,11 +29,16 @@ type Extra = {
   writes?: string[]
   /** What the engine prints for an argv; may wait. */
   stdout?: (argv: string[]) => string | Promise<string>
+  /** Runs before `fs.exists` answers; may wait. */
+  beforeExists?: (path: string) => void | Promise<void>
 }
 
 /** Stands in for the engine: an in-memory disk, and a process runner that records each argv. */
 function host(on: Hook, files: Files, runs: string[][], extra: Extra = {}): void {
-  on('fs.exists', ((_: unknown, e: { path: string }) => ({ value: files.has(e.path) })) as never)
+  on('fs.exists', (async (_: unknown, e: { path: string }) => {
+    await extra.beforeExists?.(e.path)
+    return { value: files.has(e.path) }
+  }) as never)
   on('fs.stat', ((_: unknown, e: { path: string }) => ({ value: { kind: 'file', size: 1, mtimeMs: 0, isLink: false, realPath: extra.links?.[e.path] ?? e.path } })) as never)
   on('fs.read', ((_: unknown, e: { path: string }) => ({ value: files.get(e.path) ?? '' })) as never)
   on('fs.write', ((_: unknown, e: { path: string; text: string; ifVersion?: number }) => {
@@ -233,5 +238,39 @@ test('a link planted at the temp name is not written through', async ($, on) => 
   expect(files.get('/etc/target')).toBe('theirs')
   expect(files.get(PATH)).toBe(before)
   expect(await ui.find({ type: 'Text', text: /Not written/ })).toBeDefined()
+  await ui.unmount()
+})
+
+test('a stills run that has not yet started when another file opens does not report under it', async ($, on) => {
+  const OTHER = '/other/short.json'
+  const files = fresh()
+  files.set(OTHER, `${JSON.stringify({ ...SPEC, title: 'Other' }, null, 2)}\n`)
+  let started = (): void => {}
+  const isStarted = new Promise<void>((r) => {
+    started = r
+  })
+  let release = (): void => {}
+  const gate = new Promise<void>((r) => {
+    release = r
+  })
+  host(on as unknown as Hook, files, [], {
+    stdout: (argv) => `${argv[2]} of ${argv.at(-1)}: OK`,
+    // Stills asks whether the recording sits beside the spec before it says it is running: hold it there.
+    beforeExists: async (path) => {
+      if (path !== '/proj/words.json') return
+      started()
+      await gate
+    },
+  })
+
+  await $.command.run(OPEN)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  const stills = ui.press({ key: 'stills' })
+  await isStarted
+  await $.command.run({ ...OPEN, args: OTHER })
+  release()
+  await stills
+  expect(await ui.find({ type: 'Text', text: /Other/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /stills/ })).toBeUndefined()
   await ui.unmount()
 })

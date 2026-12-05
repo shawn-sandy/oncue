@@ -239,7 +239,7 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ### 2.13.0 (2026-12-05)
 
-- New settings pane for Claude Code: `/oncue-settings` opens a pane that shows a `short.json`'s format, brand and theme, writes each edit back to the file, refuses an edit when the file changed since it was read (a change landing between that check and the write is still overwritten), and runs the engine's `check` and `stills`. It is a hooks module (`hooks/register.tsx`) in this plugin, with ten tests run by `claude plugin test plugins/oncue`.
+- New settings pane for Claude Code: `/oncue-settings` opens a pane that shows a `short.json`'s format, brand and theme, writes each edit back to the file, refuses an edit when the file changed since it was read (a change landing between that check and the write is still overwritten), and runs the engine's `check` and `stills`. It is a hooks module (`hooks/register.tsx`) in this plugin, with eleven tests run by `claude plugin test plugins/oncue`.
 
 ### 2.12.0 (2026-12-05)
 

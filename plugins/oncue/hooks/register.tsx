@@ -214,7 +214,8 @@ export const register: Register = (on, options) => {
         <Text bold>{text(at(spec, ['title'])) || 'Untitled'}</Text>
         <Text dimColor>{d.path}</Text>
         <Text dimColor>{lines.length} beats: {kinds}. Narration, order and cues are not edited here.</Text>
-        {r && <Text color={r.ok ? undefined : 'red'}>{r.label}: {r.text}</Text>}
+        {/* A run that began before another file was opened may still report: show only this file's. */}
+        {r?.path === d.path && <Text color={r.ok ? undefined : 'red'}>{r.label}: {r.text}</Text>}
 
         <Text bold>Format</Text>
         <Select
