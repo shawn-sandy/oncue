@@ -233,6 +233,10 @@ The editor previews supported layouts approximately. It does not support arbitra
 
 ## Changelog
 
+### 2.11.1 (2026-12-05)
+
+- Fixed: an `html` beat element with class `b1`, `b2`, `b3` or `blob` no longer picks up the background glow's size, position and opacity (a full-frame `b3` shrank to 620px and faded to 0.048). The engine's glow now uses `oc-blob` and `oc-blob-1` to `oc-blob-3`, so class names in an `html` beat are the author's own, as `spec.md` promises. Frames are unchanged.
+
 ### 2.11.0 (2026-12-02)
 
 - New threejs skill: Three.js recipes for beats and screens (hero object, connected network, layer stack, data bars from real numbers, particle burst, rolling wave) in one sample scene, `skills/threejs/assets/scene.html`, and `scripts/render.mjs`, which renders a chosen frame to a PNG for an `image` beat, styled from `short.json` when its path is passed as the last argument: brand colours, `theme.background` as a glow and `theme.stroke` as line strength. With `beat=N` the scene takes its shape from that beat: the recipe from its kind, one `network` node or `stack` slab per item, and the last item highlighted. Every frame is a pure function of `t`, so the same time renders the same picture.
