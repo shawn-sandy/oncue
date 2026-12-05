@@ -233,13 +233,13 @@ The editor previews supported layouts approximately. It does not support arbitra
 
 ## Settings pane in Claude Code
 
-In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` in the working folder). A pane opens beside the chat with the spec's format, all ten theme keys, and the brand name, logo, colours and fonts. A pick or an Enter writes that one field back to `short.json` and runs the engine's `check`; Render stills runs `stills`, with `words.json` and `voiceover.mp3` when both sit beside the spec. Narration, beat order and cue words are shown, not edited. If the file changed since the pane read it, the edit is refused and the pane reloads. The pane runs the plugin's own engine; set the `enginePath` option in `/config` to use another copy, such as a workspace engine from new-project.
+In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` in the working folder). A pane opens beside the chat with the spec's format, all ten theme keys, and the brand name, logo, colours and fonts. A pick or an Enter writes that one field back to `short.json` and runs the engine's `check`; Render stills runs `stills`, with `words.json` and `voiceover.mp3` when both sit beside the spec. The beats are listed by kind only: narration, beat order and cue words are neither shown nor edited. Each edit replaces the file in one step, so nothing reads it half written. If the file changed since the pane read it, the edit is refused and the pane reloads. That check is not atomic: a change that lands between the check and the write is overwritten. The pane runs the plugin's own engine; set the `enginePath` option in `/config` to use another copy, such as a workspace engine from new-project.
 
 ## Changelog
 
 ### 2.13.0 (2026-12-05)
 
-- New settings pane for Claude Code: `/oncue-settings` opens a pane that shows a `short.json`'s format, brand and theme, writes each edit back to the file, refuses an edit when the file changed since it was read, and runs the engine's `check` and `stills`. It is a hooks module (`hooks/register.tsx`) in this plugin, with six tests run by `claude plugin test plugins/oncue`.
+- New settings pane for Claude Code: `/oncue-settings` opens a pane that shows a `short.json`'s format, brand and theme, writes each edit back to the file, refuses an edit when the file changed since it was read (a change landing between that check and the write is still overwritten), and runs the engine's `check` and `stills`. It is a hooks module (`hooks/register.tsx`) in this plugin, with nine tests run by `claude plugin test plugins/oncue`.
 
 ### 2.12.0 (2026-12-05)
 

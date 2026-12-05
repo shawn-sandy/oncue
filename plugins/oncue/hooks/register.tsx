@@ -12,7 +12,7 @@ const PANE = 'oncue-settings'
 const COMMAND = 'oncue-settings'
 // Change a tag when that value's fields change: it declines what an earlier version stored.
 const doc = atom({ plugin: 'oncue', key: 'doc' } as const, null, { shape: 'doc-1' })
-const report = atom({ plugin: 'oncue', key: 'report' } as const, null, { shape: 'report-1' })
+const report = atom({ plugin: 'oncue', key: 'report' } as const, null, { shape: 'report-2' })
 
 const COLORS = ['ground', 'card', 'chip', 'rule', 'ink', 'muted', 'accent', 'highlight', 'you', 'panel', 'panelInk', 'panelMuted', 'panelRule'] as const
 // The theme keys and values engine/src/spec.ts accepts, default first.
@@ -51,7 +51,7 @@ function setAt(o: Obj, path: readonly string[], value: unknown): void {
   else node[last] = value
 }
 
-const say = ($: $, label: string, ok: boolean, body: string): Promise<unknown> => update($, report, () => ({ label, ok, text: body }))
+const say = ($: $, path: string, label: string, ok: boolean, body: string): Promise<unknown> => update($, report, () => ({ path, label, ok, text: body }))
 
 async function load($: $, path: string): Promise<void> {
   const stat = await $.fs.stat(path, { resolve: true })
@@ -71,14 +71,17 @@ async function run($: $, engine: string, cmd: 'check' | 'stills'): Promise<void>
     if ((await $.fs.exists(`${dir}/words.json`)) && (await $.fs.exists(`${dir}/voiceover.mp3`)))
       argv.push('--words', `${dir}/words.json`, '--audio', `${dir}/voiceover.mp3`)
   }
-  await say($, cmd, true, `${cmd} running...`)
+  await say($, d.path, cmd, true, `${cmd} running...`)
+  // A run can end after another file was opened: its result then lands nowhere. update reads the live
+  // report, where read() in this dispatch would still show the file as it stood when the run began.
+  const done = (ok: boolean, body: string) => update($, report, (now) => (now?.path === d.path ? { path: d.path, label: cmd, ok, text: body } : now))
   try {
     const r = await $.process.run(argv, { cwd: dirOf(d.path), timeoutMs: cmd === 'stills' ? 600_000 : 60_000 })
     const out = `${r.stdout}\n${r.stderr}`.trim().split('\n').slice(-14).join('\n')
     const hint = /Cannot find (module|package)/.test(out) ? '\nThe engine is not installed yet: ask Claude to set up OnCue.' : ''
-    await say($, cmd, r.exitCode === 0, (out || `exit ${r.exitCode}`) + hint)
+    await done(r.exitCode === 0, (out || `exit ${r.exitCode}`) + hint)
   } catch (err) {
-    await say($, cmd, false, err instanceof Error ? err.message : String(err))
+    await done(false, err instanceof Error ? err.message : String(err))
   }
 }
 
@@ -90,19 +93,29 @@ async function apply($: $, engine: string, path: readonly string[], value: unkno
   try {
     spec = JSON.parse(d.text)
   } catch {
-    await say($, 'edit', false, 'short.json is not valid JSON; fix it, then press Reload.')
+    await say($, d.path, 'edit', false, 'short.json is not valid JSON; fix it, then press Reload.')
     return
   }
   if (!isObj(spec)) return
   setAt(spec, path, value)
   const body = `${JSON.stringify(spec, null, 2)}\n`
-  // ponytail: compare-then-write, not atomic; a writer in the gap between read and write is lost. Use ifVersion once $.fs.stat answers versions.
+  // ponytail: compare-then-replace, not atomic; a writer in the gap between the compare and the rename is lost.
+  // ifVersion would not close it: it guards only against other ifVersion writers, not Claude's tools or an editor.
   if ((await $.fs.read(d.path)) !== d.text) {
     await load($, d.path)
-    await say($, 'edit', false, 'short.json changed since the pane read it. Reloaded it: make the edit again.')
+    await say($, d.path, 'edit', false, 'short.json changed since the pane read it. Reloaded it: make the edit again.')
     return
   }
-  await $.fs.write(d.path, body)
+  // Written beside it, then renamed over it in one step, so nothing ever reads a half-written spec.
+  const tmp = `${d.path}.oncue.tmp`
+  try {
+    await $.fs.write(tmp, body)
+    await $.fs.rename(tmp, d.path)
+  } catch (err) {
+    await $.fs.remove(tmp).catch(() => undefined)
+    await say($, d.path, 'edit', false, `Not written: ${err instanceof Error ? err.message : String(err)}`)
+    return
+  }
   await update($, doc, () => ({ ...d, text: body }))
   await run($, engine, 'check')
 }
@@ -130,7 +143,16 @@ export const register: Register = (on, options) => {
     const result = await next(e)
     const d = await read($, doc)
     const file = 'file_path' in e && typeof e.file_path === 'string' ? e.file_path : ''
-    if (d && (e.tool === 'Edit' || e.tool === 'Write') && file && (file === d.path || d.path.endsWith(`/${file}`))) await load($, d.path)
+    if (!d || (e.tool !== 'Edit' && e.tool !== 'Write') || !file) return result
+    // load keeps the resolved path, so an edit through a link matches only once resolved too.
+    const isSame =
+      file === d.path ||
+      d.path.endsWith(`/${file}`) ||
+      (await $.fs.stat(file, { resolve: true }).then(
+        (s) => s.realPath === d.path,
+        () => false,
+      ))
+    if (isSame) await load($, d.path)
     return result
   })
 
@@ -165,7 +187,7 @@ export const register: Register = (on, options) => {
         onSubmit={(raw) => {
           const v = raw.trim()
           const problem = check?.(v) ?? null
-          if (problem) void say($, 'edit', false, `${path.join('.')}: ${problem}. Not written.`)
+          if (problem) void say($, d.path, 'edit', false, `${path.join('.')}: ${problem}. Not written.`)
           else void apply($, engine, path, v === '' ? undefined : v)
         }}
       />
@@ -178,7 +200,7 @@ export const register: Register = (on, options) => {
         value={key === 'width' ? wide : tall}
         onSubmit={(raw) => {
           const n = Number(raw.trim())
-          if (!Number.isInteger(n) || n <= 0) void say($, 'edit', false, `format.${key}: needs a whole number. Not written.`)
+          if (!Number.isInteger(n) || n <= 0) void say($, d.path, 'edit', false, `format.${key}: needs a whole number. Not written.`)
           else void apply($, engine, ['format', key], n)
         }}
       />

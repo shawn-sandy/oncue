@@ -22,18 +22,38 @@ const OPEN = { command: 'oncue-settings', args: PATH, origin: { kind: 'sdk' }, p
 type Files = Map<string, string>
 type Hook = (name: string, hook: (...args: never[]) => unknown) => void
 
+type Extra = {
+  /** Link spellings and the file each resolves to. */
+  links?: Record<string, string>
+  /** Collects every path `fs.write` is called on. */
+  writes?: string[]
+  /** What the engine prints for an argv; may wait. */
+  stdout?: (argv: string[]) => string | Promise<string>
+}
+
 /** Stands in for the engine: an in-memory disk, and a process runner that records each argv. */
-function host(on: Hook, files: Files, runs: string[][]): void {
+function host(on: Hook, files: Files, runs: string[][], extra: Extra = {}): void {
   on('fs.exists', ((_: unknown, e: { path: string }) => ({ value: files.has(e.path) })) as never)
-  on('fs.stat', ((_: unknown, e: { path: string }) => ({ value: { kind: 'file', size: 1, mtimeMs: 0, isLink: false, realPath: e.path } })) as never)
+  on('fs.stat', ((_: unknown, e: { path: string }) => ({ value: { kind: 'file', size: 1, mtimeMs: 0, isLink: false, realPath: extra.links?.[e.path] ?? e.path } })) as never)
   on('fs.read', ((_: unknown, e: { path: string }) => ({ value: files.get(e.path) ?? '' })) as never)
   on('fs.write', ((_: unknown, e: { path: string; text: string }) => {
+    extra.writes?.push(e.path)
     files.set(e.path, e.text)
     return { value: undefined }
   }) as never)
-  on('process.run', ((_: unknown, e: { argv: string[] }) => {
+  on('fs.rename', ((_: unknown, e: { from: string; to: string }) => {
+    files.set(e.to, files.get(e.from) ?? '')
+    files.delete(e.from)
+    return { value: undefined }
+  }) as never)
+  on('fs.remove', ((_: unknown, e: { path: string }) => {
+    files.delete(e.path)
+    return { value: undefined }
+  }) as never)
+  on('process.run', (async (_: unknown, e: { argv: string[] }) => {
     runs.push([...e.argv])
-    return { value: { exitCode: 0, stdout: '9 beats. OK.', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
+    const stdout = (await extra.stdout?.(e.argv)) ?? '9 beats. OK.'
+    return { value: { exitCode: 0, stdout, stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
   }) as never)
   on('ui.open', (() => ({ value: { isPlaced: true } })) as never)
 }
@@ -130,5 +150,69 @@ test('without an engine path the plugin runs its own engine', async ($, on) => {
   expect([node, cmd, spec]).toEqual(['node', 'check', PATH])
   expect(cli).toMatch(/\/engine\/dist\/cli\.js$/)
   expect(cli).not.toMatch(/^\/eng\//)
+  await ui.unmount()
+})
+
+test('an edit replaces short.json whole, through a file beside it, and leaves nothing behind', async ($, on) => {
+  const files = fresh()
+  const writes: string[] = []
+  host(on as unknown as Hook, files, [], { writes })
+
+  await $.command.run(OPEN)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await ui.select({ key: 'theme.backdrop', value: 'drift' })
+  expect(JSON.parse(files.get(PATH)!).theme.backdrop).toBe('drift')
+  // A write straight onto short.json truncates it first: a reader or a failed write can find it part written.
+  expect(writes).not.toContain(PATH)
+  expect([...files.keys()]).toEqual([PATH])
+  await ui.unmount()
+})
+
+test('an edit Claude makes through a link to the open file reloads the pane', async ($, on) => {
+  const files = fresh()
+  host(on as unknown as Hook, files, [], { links: { '/link/short.json': PATH } })
+  on('tool.call', (() => {
+    files.set(PATH, files.get(PATH)!.replace('Demo', 'Edited by Claude'))
+    return { result: { filePath: '/link/short.json', oldString: 'Demo', newString: 'Edited by Claude', originalFile: '', structuredPatch: [], userModified: false, replaceAll: false } }
+  }) as never)
+
+  await $.command.run(OPEN)
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  await $.tool.call({ tool: 'Edit', file_path: '/link/short.json', old_string: 'Demo', new_string: 'Edited by Claude' })
+  expect(await ui.find({ type: 'Text', text: /Edited by Claude/ })).toBeDefined()
+  await ui.unmount()
+})
+
+test('a check that finishes after another file was opened does not report under it', async ($, on) => {
+  const OTHER = '/other/short.json'
+  const files = fresh()
+  files.set(OTHER, `${JSON.stringify({ ...SPEC, title: 'Other' }, null, 2)}\n`)
+  let started = (): void => {}
+  const isStarted = new Promise<void>((r) => {
+    started = r
+  })
+  let release = (): void => {}
+  const gate = new Promise<void>((r) => {
+    release = r
+  })
+  host(on as unknown as Hook, files, [], {
+    stdout: async (argv) => {
+      if (argv.at(-1) !== PATH) return 'other file: OK'
+      started()
+      await gate
+      return 'first file: OK'
+    },
+  })
+
+  // The first file's check is running when the second file is opened, and ends after it.
+  const first = $.command.run(OPEN)
+  await isStarted
+  await $.command.run({ ...OPEN, args: OTHER })
+  release()
+  await first
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect(await ui.find({ type: 'Text', text: /Other/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /first file/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /other file/ })).toBeDefined()
   await ui.unmount()
 })

@@ -73,8 +73,8 @@ All of these are already validated by `loadSpec` in `engine/src/spec.ts`, so the
 | `stroke` | Select | bold, hairline* |
 | `weight` | Select | heavy, semibold* |
 | `header` | Select | brand*, logo, none |
-| `backdrop` | Select | none*, space, calm |
-| `transition` | Select | fade*, blur |
+| `backdrop` | Select | none*, space, calm, drift |
+| `transition` | Select | fade*, blur, 3d |
 | `htmlStyle` | Select + Input | basic*, organic, indie, neon, corporate, or a `.css` path |
 
 (* = default)
@@ -149,7 +149,7 @@ Where it ships: either a second plugin in this marketplace (`plugins/oncue-setti
 The v1 pane ships inside the `oncue` plugin (OnCue 2.13.0): `plugins/oncue/hooks/register.tsx`, its tests in `hooks/register.test.tsx`, and its state contract in `plugins/oncue/types/index.d.ts`. One plugin carries both the skills and the hooks module, so the sibling-plugin question in section 7 is settled. It differs from sections 3 and 4 in these ways:
 
 - **No draft, no Apply button.** Each Select pick or Input submit writes that one field to `short.json` straight away, then runs `check`. Fewer controls, and each change is one step that a later undo can reverse.
-- **No version-checked write.** On this build, `$.fs.stat` gives no file version. Before each write, the pane reads the file again and compares it with the text it last loaded. If the two differ, it reloads and refuses the edit. This compare-then-write is not atomic: another writer in the gap between the read and the write is lost. Switch to `ifVersion` once `$.fs.stat` gives versions.
+- **No version-checked write.** Before each write, the pane reads the file again and compares it with the text it last loaded. If the two differ, it reloads and refuses the edit. Otherwise it writes the new text to `short.json.oncue.tmp` and renames that over `short.json` in one step, so no reader finds a half-written spec. The compare is not atomic: another writer in the gap between the read and the rename is lost. `ifVersion` would not close that gap: it is atomic only against other `ifVersion` writers, not Claude's Edit and Write tools or an editor.
 - **No `video` button yet.** Only Check, Render stills and Reload. Stills pass `--words words.json --audio voiceover.mp3` when both files sit beside the spec.
 - **Light input guards.** Colours must be `#rrggbb` and width and height whole numbers, or nothing is written. Everything else is left for `check` to judge.
 - **Engine path** defaults to the plugin's own `engine/` folder. The optional `enginePath` user option points at another copy, such as a new-project workspace engine. When the engine's packages are missing, the pane suggests running OnCue setup.
