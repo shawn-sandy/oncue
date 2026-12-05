@@ -7,6 +7,7 @@ exports.plain = exports.WIDE = exports.HTML_STYLES = exports.TRANSITIONS = expor
 exports.look = look;
 exports.checkFormat = checkFormat;
 exports.stageFor = stageFor;
+exports.htmlBeatTokens = htmlBeatTokens;
 exports.contrast = contrast;
 exports.contrastWarnings = contrastWarnings;
 exports.loadSpec = loadSpec;
@@ -19,6 +20,7 @@ exports.runs = runs;
 const node_fs_1 = require("node:fs");
 const node_path_1 = require("node:path");
 const sharp_1 = __importDefault(require("sharp"));
+const html_fragment_1 = require("./html-fragment");
 /**
  * Each theme value and what it sets. radius, type, density and background are multipliers on the design px: radius
  * on card corners, type on font sizes, density on gaps and paddings, background on the glow's opacity. stroke is the
@@ -90,11 +92,7 @@ function stageFor(format) {
 exports.WIDE = {
     hook: "stack", list: "side", card: "side", chat: "side", steps: "side", grid: "top", media: "top", image: "side", html: "side", cta: "stack",
 };
-/** What an html beat may not contain: anything that runs code, loads from the network, or animates by itself (capture steps time frame by frame). */
-const HTML_BANNED = /<\s*(script|style|link|iframe|object|embed|base|meta|form)\b|(?<![\w-])on[a-z]+\s*=|\b(?:https?:)?\/\/[\w-]+\.|javascript:/i;
 const CSS_BANNED = /@import|@keyframes|image-set|file:|\bsrc\s*\(|\b(?:animation|transition)(?:-[a-z]+)?\s*:|\b(?:https?:)?\/\/[\w-]+\.|expression\s*\(|url\(\s*(?!['"]?(?:data:|#))/i;
-/** Attributes that load or link a resource: each must be a data: URI or an in-page #reference (src may also be logo.png). */
-const URL_ATTRS = /\b(src|srcset|href|xlink:href|poster|action|formaction|data|background|ping|manifest|codebase|cite)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]*))/gi;
 const FX_NAMES = new Set(["up", "pop", "left", "right", "fade", "drawY", "drawX", "type", "draw", "write"]);
 /** True when css's braces balance and never close early, ignoring any inside strings and comments; so it cannot leave its wrapper. */
 function cssBalanced(css) {
@@ -109,6 +107,24 @@ function cssBalanced(css) {
             return false;
     }
     return depth === 0;
+}
+/** An inline style="…" is CSS too: no url(), transitions or animation. "&" and "\" are refused because the browser
+ * decodes character references (&#117;rl( is url()) and CSS escapes (\75rl() before this check could see them. */
+function inlineStyleProblem(v) {
+    return v.includes("\\") || v.includes("&") || CSS_BANNED.test(v)
+        ? "an inline style may not use a backslash or &, url() other than data:, transition, animation or remote URLs"
+        : undefined;
+}
+/** Parses an html beat's markup against the allowlist (see html-fragment.ts); the renderer writes out these same tokens. */
+function htmlBeatTokens(html, at) {
+    try {
+        return (0, html_fragment_1.checkFragment)(html, { style: inlineStyleProblem });
+    }
+    catch (e) {
+        if (e instanceof html_fragment_1.FragmentError)
+            fail(`${at}.html`, `${e.message}. Use plain layout, text, table and SVG markup; put styles in css and animate with data-fx`);
+        throw e;
+    }
 }
 /** css goes into a <style> element nested under an html beat's wrapper; at names the field to fix. */
 function checkCss(css, at) {
@@ -148,36 +164,25 @@ function checkHtmlScene(sc, at) {
     str(sc.kicker, `${at}.kicker`);
     str(sc.title, `${at}.title`);
     str(sc.html, `${at}.html`);
-    if (HTML_BANNED.test(sc.html))
-        fail(`${at}.html`, "may not contain <script>, <style>, <link>, <iframe>, <form>, inline on… handlers, javascript: or remote URLs; put styles in css and animate with data-fx");
-    for (const m of sc.html.matchAll(URL_ATTRS)) {
-        const [attr, v] = [m[1].toLowerCase(), (m[2] ?? m[3] ?? m[4] ?? "").trim()];
-        if (!(v.startsWith("data:") || v.startsWith("#") || (attr === "src" && v === "logo.png")))
-            fail(`${at}.html`, `${attr}="${v}" is not allowed; use logo.png, a data: URI or a #reference`);
-    }
-    // Inline style="…" is CSS too: no url(), transitions or animation. Matches quoted and unquoted values. "&" is refused
-    // because the browser decodes character references (&#117;rl( is url() before this check could see them.
-    for (const m of sc.html.matchAll(/\bstyle\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]*))/gi)) {
-        const v = m[1] ?? m[2] ?? m[3] ?? "";
-        if (v.includes("\\") || v.includes("&") || CSS_BANNED.test(v))
-            fail(`${at}.html`, "an inline style may not use a backslash or &, url() other than data:, transition, animation or remote URLs");
-    }
+    const tokens = htmlBeatTokens(sc.html, at);
     if (sc.css !== undefined) {
         if (typeof sc.css !== "string")
             fail(`${at}.css`, "must be a string");
         checkCss(sc.css, `${at}.css`);
     }
-    for (const m of sc.html.matchAll(/data-fx\s*=\s*["']?([^"'\s>]+)/g))
-        if (!FX_NAMES.has(m[1]))
-            fail(`${at}.html`, `data-fx "${m[1]}" must be one of ${[...FX_NAMES].join(", ")}`);
-    for (const m of sc.html.matchAll(/data-(delay|dur)\s*=\s*["']?([^"'\s>]*)/g))
-        if (m[2] === "" || !Number.isFinite(Number(m[2])) || Number(m[2]) < 0)
-            fail(`${at}.html`, `data-${m[1]} "${m[2]}" must be a number of seconds, zero or more`);
     const cues = sc.cues ?? {};
-    for (const m of sc.html.matchAll(/data-cue\s*=\s*["']([^"']+)["']/g)) {
-        const name = m[1];
-        if (name !== "start" && name !== "line" && !Object.hasOwn(cues, name))
-            fail(`${at}.html`, `data-cue "${name}" has no entry in cues`);
+    for (const t of tokens) {
+        if (t.type !== "start")
+            continue;
+        for (const { name, value } of t.attrs) {
+            if (name === "data-fx" && !FX_NAMES.has(value))
+                fail(`${at}.html`, `data-fx "${value}" must be one of ${[...FX_NAMES].join(", ")}`);
+            if ((name === "data-delay" || name === "data-dur") && (value.trim() === "" || !Number.isFinite(Number(value)) || Number(value) < 0)) {
+                fail(`${at}.html`, `${name} "${value}" must be a number of seconds, zero or more`);
+            }
+            if (name === "data-cue" && value !== "start" && value !== "line" && !Object.hasOwn(cues, value))
+                fail(`${at}.html`, `data-cue "${value}" has no entry in cues`);
+        }
     }
     for (const k of Object.keys(cues))
         if (k === "start" || k === "line")

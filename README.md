@@ -233,6 +233,10 @@ The editor previews supported layouts approximately. It does not support arbitra
 
 ## Changelog
 
+### 2.11.2 (2026-12-05)
+
+- `check` now parses an html beat's markup instead of matching it against patterns, and allows only listed elements and attributes (layout, text, tables and static SVG). An event handler is refused however it is separated from the tag, `srcset` is refused, and `src` and SVG `href` values may not hide a remote address behind character references or backslashes. The video page is written from the checked markup, so it holds exactly what `check` allowed. An exported SVG's `xmlns` and URLs written as text, which the old patterns refused, are now allowed.
+
 ### 2.11.1 (2026-12-05)
 
 - Fixed: an `html` beat element with class `b1`, `b2`, `b3` or `blob` no longer picks up the background glow's size, position and opacity (a full-frame `b3` shrank to 620px and faded to 0.048). The engine's glow now uses `oc-blob` and `oc-blob-1` to `oc-blob-3`, so class names in an `html` beat are the author's own, as `spec.md` promises. Frames are unchanged.

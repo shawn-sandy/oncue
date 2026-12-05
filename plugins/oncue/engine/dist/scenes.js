@@ -14,6 +14,7 @@ const node_path_1 = require("node:path");
 const sharp_1 = __importDefault(require("sharp"));
 const icons_1 = require("./icons");
 const spec_1 = require("./spec");
+const html_fragment_1 = require("./html-fragment");
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 /** Rich text → HTML: {accent} in the accent colour, `code` in mono. */
 function rich(text) {
@@ -75,7 +76,8 @@ ${scene.result ? `<div class="result" ${fx("up", "result", { spot: true })}><spa
 ${scene.caption ? `<div class="caption" ${fx("up", "caption")}>${rich(scene.caption)}</div>` : ""}`);
         case "html":
             // The model's own markup, full-bleed. {{icon:FiName}} becomes an inline icon in the current text colour.
-            return `<div class="free free-${i + 1}">${scene.html.replace(/\{\{icon:(\w+)\}\}/g, (_, n) => `<span class="oc-icon">${(0, icons_1.iconSvg)(n, "currentColor")}</span>`)}</div>`;
+            // Written from the checked tokens, not the raw string, so the page holds exactly what check allowed.
+            return `<div class="free free-${i + 1}">${(0, html_fragment_1.serializeFragment)((0, spec_1.htmlBeatTokens)(scene.html, `lines[${i}].scene`), (t) => t.replace(/\{\{icon:(\w+)\}\}/g, (_, n) => `<span class="oc-icon">${(0, icons_1.iconSvg)(n, "currentColor")}</span>`))}</div>`;
         case "cta":
             return `<div class="center"><div data-float><img class="logo-lg" src="logo.png" alt="" ${fx("pop", undefined, { delay: 0.05, dur: 0.7 })}></div>
 <h1 class="cta" ${fx("up", undefined, { delay: 0.25 })}>${rich(scene.headline)}</h1>
