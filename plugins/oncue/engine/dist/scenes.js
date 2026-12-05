@@ -143,7 +143,7 @@ async function writeScenes(loaded, outDir, engineRoot) {
     const r = (v) => px(v * L.radius), t = (v) => px(v * L.type), d = (v) => px(v * L.density);
     const o = (v) => String(Math.round(v * L.background * 1000) / 1000);
     const brandRow = L.header === "none" ? "" : `<div class="brand"><img src="logo.png" alt="">${L.header === "brand" ? esc(spec.brand.name) : ""}</div>`;
-    const blobs = L.background ? `<div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>` : "";
+    const blobs = L.background ? `<div class="oc-blob oc-blob-1"></div><div class="oc-blob oc-blob-2"></div><div class="oc-blob oc-blob-3"></div>` : "";
     const sceneHtml = spec.lines.map((l, i) => `<!-- ${i + 1} · ${l.scene.kind} -->\n<section class="scene${l.scene.kind === "html" ? " is-html" : ""}${stage.wide ? ` is-${spec_1.WIDE[l.scene.kind]}` : ""}">${l.scene.kind === "hook" || l.scene.kind === "cta" || l.scene.kind === "html" ? "" : brandRow}\n${body(l.scene, c, i)}\n</section>`).join("\n\n");
     // Each html beat's css is nested under its own wrapper, so one beat's rules never reach another.
     // The style kit (theme.htmlStyle) is nested under every html beat and comes first. A beat's own css is nested under
@@ -160,10 +160,10 @@ ${faces.join("\n")}
 :root{--ground:${c.ground};--card:${c.card};--chip:${c.chip};--rule:${c.rule};--ink:${c.ink};--muted:${c.muted};--accent:${c.accent};--hl:${c.highlight};--hl-rgb:${rgb(c.highlight)};--you:${c.you};--panel:${c.panel};--panel-ink:${c.panelInk};--panel-muted:${c.panelMuted};--panel-rule:${c.panelRule}}
 *{box-sizing:border-box}html,body{margin:0;background:var(--ground);overflow:hidden}
 #stage{position:relative;width:${stage.width}px;height:${stage.height}px;overflow:hidden;background:var(--ground);font-family:"Sans",sans-serif;color:var(--ink);transform:scale(${stage.scale});transform-origin:0 0}
-.blob{position:absolute;border-radius:50%;filter:blur(90px);opacity:${o(0.55)}}
-.b1{width:900px;height:900px;left:-300px;top:-200px;background:var(--panel)}
-.b2{width:760px;height:760px;right:-320px;top:700px;background:var(--chip)}
-.b3{width:620px;height:620px;left:120px;bottom:-260px;background:var(--hl);opacity:${o(0.12)}}
+.oc-blob{position:absolute;border-radius:50%;filter:blur(90px);opacity:${o(0.55)}}
+.oc-blob-1{width:900px;height:900px;left:-300px;top:-200px;background:var(--panel)}
+.oc-blob-2{width:760px;height:760px;right:-320px;top:700px;background:var(--chip)}
+.oc-blob-3{width:620px;height:620px;left:120px;bottom:-260px;background:var(--hl);opacity:${o(0.12)}}
 #progress{position:absolute;left:0;top:0;width:100%;height:10px;background:var(--hl);transform-origin:left;transform:scaleX(0);z-index:5}
 .scene{position:absolute;inset:0;visibility:hidden;transform-origin:50% 40%}
 /* html beats: the whole stage, a size container (cqw/cqh), and safe-area variables for the Shorts inset. */
@@ -172,7 +172,7 @@ ${faces.join("\n")}
 .wide .free{--safe-t:64px;--safe-b:90px}
 ${freeCss}
 .oc-icon{display:inline-flex;width:1em;height:1em;vertical-align:-.125em}.oc-icon svg{width:100%;height:100%}
-.wide .b2{top:240px}
+.wide .oc-blob-2{top:240px}
 /* The fixed kinds' rules are nested under their own sections, so an html beat starts from a clean slate. */
 section.scene:not(.is-html){
 .brand{position:absolute;left:90px;top:96px;display:flex;align-items:center;gap:20px;font-weight:700;font-size:${t(44)}}

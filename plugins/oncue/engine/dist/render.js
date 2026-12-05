@@ -69,7 +69,7 @@ function setup(tl) {
             };
         });
     });
-    const blobs = Array.from(document.querySelectorAll(".blob"));
+    const blobs = Array.from(document.querySelectorAll(".oc-blob"));
     const floaters = Array.from(document.querySelectorAll("[data-float]"));
     const progress = document.getElementById("progress");
     // Spotlight colour comes from the brand: --hl-rgb is "r, g, b".

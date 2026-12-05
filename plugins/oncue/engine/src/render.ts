@@ -100,7 +100,7 @@ function setup(tl: TimelineB): (t: number) => void {
     });
   });
 
-  const blobs = Array.from(document.querySelectorAll<HTMLElement>(".blob"));
+  const blobs = Array.from(document.querySelectorAll<HTMLElement>(".oc-blob"));
   const floaters = Array.from(document.querySelectorAll<HTMLElement>("[data-float]"));
   const progress = document.getElementById("progress");
   // Spotlight colour comes from the brand: --hl-rgb is "r, g, b".
