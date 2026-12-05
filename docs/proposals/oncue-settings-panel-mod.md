@@ -146,7 +146,7 @@ Where it ships: either a second plugin in this marketplace (`plugins/oncue-setti
 
 ## v1 as built (2026-12-05)
 
-The v1 pane ships inside the `oncue` plugin (OnCue 2.13.0): `plugins/oncue/hooks/register.tsx`, its tests in `hooks/register.test.tsx`, and its state contract in `plugins/oncue/types/index.d.ts`. One plugin carries both the skills and the hooks module, so the sibling-plugin question in section 7 is settled. It differs from sections 3 and 4 in these ways:
+The v1 pane ships inside the `oncue` plugin (OnCue 2.14.0): `plugins/oncue/hooks/register.tsx`, its tests in `hooks/register.test.tsx`, and its state contract in `plugins/oncue/types/index.d.ts`. One plugin carries both the skills and the hooks module, so the sibling-plugin question in section 7 is settled. It differs from sections 3 and 4 in these ways:
 
 - **No draft, no Apply button.** Each Select pick or Input submit writes that one field to `short.json` straight away, then runs `check`. Fewer controls, and each change is one step that a later undo can reverse.
 - **No version-checked write.** Before each write, the pane reads the file again and compares it with the text it last loaded. If the two differ, it reloads and refuses the edit. Otherwise it writes the new text to `short.json.oncue.tmp` and renames that over `short.json` in one step, so no reader finds a half-written spec. The compare is not atomic: another writer in the gap between the read and the rename is lost. `ifVersion` would not close that gap: it is atomic only against other `ifVersion` writers, not Claude's Edit and Write tools or an editor.

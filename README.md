@@ -237,9 +237,13 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.13.0 (2026-12-05)
+### 2.14.0 (2026-12-05)
 
 - New settings pane for Claude Code: `/oncue-settings` opens a pane that shows a `short.json`'s format, brand and theme, writes each edit back to the file, refuses an edit when the file changed since it was read (a change landing between that check and the write is still overwritten), and runs the engine's `check` and `stills`. It is a hooks module (`hooks/register.tsx`) in this plugin, with eleven tests run by `claude plugin test plugins/oncue`.
+
+### 2.13.0 (2026-12-05)
+
+- The visuals skill gains two lanes that write `html` beats, so a picture animates on cue words and fills the frame instead of sitting letterboxed in an `image` beat. `skills/visuals/scripts/diagram.mjs` turns a grid, list or steps beat into a diagram that strokes one branch per item on that item's own cue word (fan-out for grid and list, a flow for steps), laid out for portrait and landscape from one set of numbers so each branch ends at its row. `skills/visuals/scripts/art-beat.mjs` places a local image as a full-frame background behind a hook or cta beat's own text, re-encoded to a JPEG of at most 1600 px and refused over 150 KB. Neither changes a `vo`. The skill tells the model to estimate and ask before spending ElevenLabs credits on art; the research skill's Visual ideas table gains a Lane column.
 
 ### 2.12.0 (2026-12-05)
 

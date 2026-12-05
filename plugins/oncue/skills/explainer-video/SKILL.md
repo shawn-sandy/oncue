@@ -13,7 +13,7 @@ Run the whole pipeline. Each stage has its own skill; this one sets up the engin
 | --- | --- | --- |
 | Research (optional, any stage) | [research](../research/SKILL.md) | `research.md`: ranked topic ideas, sourced facts, narration rewrites and visual ideas |
 | 1. Storyboard | [storyboard](../storyboard/SKILL.md) | `short.json`, a beat list, preview stills or a Design canvas |
-| Visuals (optional, any stage) | [visuals](../visuals/SKILL.md) | `images/` and `image` beats: the person's screenshots, drawn diagrams or licensed pictures, safe to add after the voiceover |
+| Visuals (optional, any stage) | [visuals](../visuals/SKILL.md) | `images/` and `image` beats (the person's screenshots, drawn diagrams or licensed pictures), plus two `html` lanes: a self-drawing diagram for grid, list and steps beats, and full-frame art behind a hook or cta; safe to add after the voiceover |
 | Interactive editing (optional) | [storyboard-editor](../storyboard-editor/SKILL.md) | Browser editor and exported `short.json`; validate and render stills before approval |
 | Effects (optional, any stage) | [effects](../effects/SKILL.md) | Transitions, backdrop, glow and per-element motion in `short.json`; no `vo` changes, safe after the voiceover |
 | Preview (any stage) | [preview](../preview/SKILL.md) | The review page, `build/stills/index.html`, published or served over HTTP so its frames load |
