@@ -51,6 +51,45 @@ function setAt(o: Obj, path: readonly string[], value: unknown): void {
   else node[last] = value
 }
 
+// How far below the working folder a bare /oncue-settings looks, and the folders it never enters.
+const DEPTH = 4
+const SKIP = new Set(['node_modules', 'build', 'dist'])
+
+// ponytail: breadth-first walk capped at this many folders; a bigger tree is cut short, give a path there.
+const BUDGET = 400
+
+/**
+ * Finds the most recently changed short.json up to DEPTH folders below the working folder,
+ * skipping dependencies, build output and hidden folders. Answers it and how many were found,
+ * and whether the BUDGET cap left folders unlisted, so "none found" is never claimed for a cut search.
+ */
+async function findSpec($: $): Promise<{ hit: { path: string; count: number } | null; truncated: boolean }> {
+  const found: { path: string; mtimeMs: number }[] = []
+  let level = ['']
+  let budget = BUDGET
+  let truncated = false
+  for (let depth = 0; depth <= DEPTH && level.length && !truncated; depth++) {
+    const next: string[] = []
+    for (const dir of level) {
+      if (budget === 0) {
+        truncated = true
+        break
+      }
+      budget--
+      const entries = await (dir ? $.fs.list(dir) : $.fs.list()).catch(() => [])
+      for (const e of entries) {
+        const path = dir ? `${dir}/${e.name}` : e.name
+        if (e.kind === 'file' && e.name === 'short.json') found.push({ path, mtimeMs: e.mtimeMs })
+        else if (e.kind === 'dir' && !e.name.startsWith('.') && !SKIP.has(e.name)) next.push(path)
+      }
+    }
+    level = next
+  }
+  // Newest first; the path breaks a tie so the same tree always opens the same file.
+  found.sort((a, b) => b.mtimeMs - a.mtimeMs || a.path.localeCompare(b.path))
+  return { hit: found[0] ? { path: found[0].path, count: found.length } : null, truncated }
+}
+
 const say = ($: $, path: string, label: string, ok: boolean, body: string): Promise<unknown> => update($, report, () => ({ path, label, ok, text: body }))
 
 /** Reads the spec into the pane; answers its resolved path. */
@@ -136,12 +175,24 @@ export const register: Register = (on, options) => {
   })
 
   on('command.run', { command: COMMAND }, async ($, e) => {
-    const path = e.args.trim() || 'short.json'
+    const given = e.args.trim()
+    let path = given || 'short.json'
+    let note = ''
+    // No path and none here: look in the folders below, so a spec in projects/<name>/<NNN>/ still opens.
+    if (!given && !(await $.fs.exists(path))) {
+      const { hit, truncated } = await findSpec($)
+      if (!hit) {
+        const where = truncated ? `in the first ${BUDGET} folders (search stopped after ${BUDGET} folders)` : `here or up to ${DEPTH} folders below`
+        return { text: `No short.json ${where}. Give the path: /${COMMAND} path/to/short.json` }
+      }
+      path = hit.path
+      if (hit.count > 1) note = ` It is the newest of ${hit.count} found; give a path to open another.`
+    }
     if (!(await $.fs.exists(path))) return { text: `No ${path} here. Give the path: /${COMMAND} path/to/short.json` }
     await say($, await load($, path), 'check', true, 'check running...')
     await $.ui.open({ id: PANE, title: 'OnCue settings' })
     await run($, engine, 'check')
-    return { text: `OnCue settings opened for ${path}.` }
+    return { text: `OnCue settings opened for ${path}.${note}` }
   })
 
   // When Claude edits the open short.json, read it again so the pane never shows a stale file.

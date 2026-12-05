@@ -233,9 +233,13 @@ The editor previews supported layouts approximately. It does not support arbitra
 
 ## Settings pane in Claude Code
 
-In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` in the working folder). A pane opens beside the chat with the spec's format, all ten theme keys, and the brand name, logo, colours and fonts. A pick or an Enter writes that one field back to `short.json` and runs the engine's `check`; Render stills runs `stills`, with `words.json` and `voiceover.mp3` when both sit beside the spec. The beats are listed by kind only: narration, beat order and cue words are neither shown nor edited. Each edit replaces the file in one step, so nothing reads it half written. If the file changed since the pane read it, the edit is refused and the pane reloads. That check is not atomic: a change that lands between the check and the write is overwritten. The pane runs the plugin's own engine; set the `enginePath` option in `/config` to use another copy, such as a workspace engine from new-project.
+In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` in the working folder, or else the most recently changed `short.json` up to four folders below it, skipping `node_modules`, `build`, `dist` and hidden folders). A pane opens beside the chat with the spec's format, all ten theme keys, and the brand name, logo, colours and fonts. A pick or an Enter writes that one field back to `short.json` and runs the engine's `check`; Render stills runs `stills`, with `words.json` and `voiceover.mp3` when both sit beside the spec. The beats are listed by kind only: narration, beat order and cue words are neither shown nor edited. Each edit replaces the file in one step, so nothing reads it half written. If the file changed since the pane read it, the edit is refused and the pane reloads. That check is not atomic: a change that lands between the check and the write is overwritten. The pane runs the plugin's own engine; set the `enginePath` option in `/config` to use another copy, such as a workspace engine from new-project.
 
 ## Changelog
+
+### 2.14.1 (2026-12-05)
+
+- `/oncue-settings` with no path now finds a spec that is not in the working folder: it opens the most recently changed `short.json` up to four folders below, skipping `node_modules`, `build`, `dist` and hidden folders, and says when it picked one of several. The search lists at most 400 folders and says so when it stops there. Before, a bare command in a media workspace, where specs sit in `projects/<name>/<NNN>/`, replied "No short.json here" and opened no pane. Six new mod tests cover it.
 
 ### 2.14.0 (2026-12-05)
 

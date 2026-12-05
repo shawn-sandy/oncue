@@ -276,3 +276,89 @@ test('a stills run that has not yet started when another file opens does not rep
   expect(await ui.find({ type: 'Text', text: /check of \/other\/short\.json: OK/ })).toBeDefined()
   await ui.unmount()
 })
+
+/** The working folder the hooks see: `claude plugin test` runs them from the mod's own folder. */
+// The mod tsconfig types no import.meta.url; the test runtime has it.
+const CWD = new URL('..', (import.meta as ImportMeta & { url: string }).url).pathname.replace(/\/$/, '')
+
+/** Answers `fs.list` from the in-memory disk: each folder's direct entries, a file's mtime from `mtimes`. */
+function lister(on: Hook, files: Files, mtimes: Record<string, number> = {}): void {
+  on('fs.list', ((_: unknown, e: { path?: string }) => {
+    const dir = `${e.path ?? CWD}/`
+    const seen = new Map<string, 'file' | 'dir'>()
+    for (const key of files.keys()) {
+      if (!key.startsWith(dir)) continue
+      const [name, ...rest] = key.slice(dir.length).split('/')
+      if (name) seen.set(name, rest.length ? 'dir' : 'file')
+    }
+    const value = [...seen].map(([name, kind]) => ({ name, kind, size: 1, mtimeMs: mtimes[dir + name] ?? 0, isLink: false }))
+    return { value }
+  }) as never)
+}
+
+const BARE = { ...OPEN, args: '' } as const
+const body = (title: string): string => `${JSON.stringify({ ...SPEC, title }, null, 2)}\n`
+/** A disk holding these specs, each at a path under the working folder. */
+const disk = (specs: Record<string, string>): Files => new Map(Object.entries(specs).map(([rel, title]) => [`${CWD}/${rel}`, body(title)]))
+
+test('with no path, a short.json in a folder below is found and opened', async ($, on) => {
+  const files = disk({ 'projects/demo/001/short.json': 'Nested' })
+  host(on as unknown as Hook, files, [])
+  lister(on as unknown as Hook, files)
+
+  const r = await $.command.run(BARE)
+  expect(r?.text).toMatch(/opened for projects\/demo\/001\/short\.json/)
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect(await ui.find({ type: 'Text', text: /^Nested$/ })).toBeDefined()
+  await ui.unmount()
+})
+
+test('with no path and several specs, the most recently changed one opens and the reply says so', async ($, on) => {
+  const files = disk({ 'a/short.json': 'Older', 'b/c/short.json': 'Newer' })
+  host(on as unknown as Hook, files, [])
+  lister(on as unknown as Hook, files, { [`${CWD}/a/short.json`]: 1, [`${CWD}/b/c/short.json`]: 5 })
+
+  const r = await $.command.run(BARE)
+  expect(r?.text).toMatch(/b\/c\/short\.json/)
+  expect(r?.text).toMatch(/newest of 2/)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect(await ui.find({ type: 'Text', text: /^Newer$/ })).toBeDefined()
+  await ui.unmount()
+})
+
+test('with no path, specs inside dependencies, build output and hidden folders are not opened', async ($, on) => {
+  const files = disk({ 'node_modules/pkg/short.json': 'Dep', '.git/short.json': 'Hidden', 'build/short.json': 'Built', 'dist/short.json': 'Dist' })
+  host(on as unknown as Hook, files, [])
+  lister(on as unknown as Hook, files)
+
+  // The reply comes before the pane would open, so this reply means nothing opened.
+  const r = await $.command.run(BARE)
+  expect(r?.text).toMatch(/^No short\.json here or up to 4 folders below/)
+})
+
+test('with no path, the search reaches four folders down and no further', async ($, on) => {
+  const deep = disk({ 'a/b/c/d/e/short.json': 'Too deep' })
+  host(on as unknown as Hook, deep, [])
+  lister(on as unknown as Hook, deep)
+  expect((await $.command.run(BARE))?.text).toMatch(/^No short\.json here or up to 4 folders below/)
+
+  deep.set(`${CWD}/a/b/c/d/short.json`, body('Four down'))
+  expect((await $.command.run(BARE))?.text).toMatch(/opened for a\/b\/c\/d\/short\.json/)
+})
+
+test('with no path and specs changed at the same moment, the first by path opens', async ($, on) => {
+  const files = disk({ 'b/short.json': 'B', 'a/short.json': 'A' })
+  host(on as unknown as Hook, files, [])
+  lister(on as unknown as Hook, files)
+  expect((await $.command.run(BARE))?.text).toMatch(/opened for a\/short\.json/)
+})
+
+test('with no path, a search cut short by the folder cap says so instead of claiming there is none', async ($, on) => {
+  // 401 folders at the top, so the cap stops the walk before every folder is listed.
+  const files: Files = new Map(Array.from({ length: 401 }, (_, i) => [`${CWD}/f${String(i).padStart(3, '0')}/notes.txt`, ''] as [string, string]))
+  host(on as unknown as Hook, files, [])
+  lister(on as unknown as Hook, files)
+  const r = await $.command.run(BARE)
+  expect(r?.text).toMatch(/search stopped after 400 folders/)
+  expect(r?.text).not.toMatch(/up to 4 folders below/)
+})
