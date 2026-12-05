@@ -94,6 +94,19 @@ test("every class is ocx- and the picture layer fades in", () => {
   assert.match(sc.html, /class="ocx-art"[^>]*data-fx="fade"/);
 });
 
+test("the {accent} mark in the headline becomes the accent span", () => {
+  assert.match(scene(1, png).html, /<h1[^>]*>[^<]*<span class="ocx-hi">[^<]+<\/span>/);
+});
+
+test("a file that is not an image fails with a plain message, not a stack trace", () => {
+  const bad = join(dir, "bad.png");
+  writeFileSync(bad, "not an image");
+  const r = run(SAMPLE, "1", bad);
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /^art-beat: /);
+  assert.doesNotMatch(r.stderr, /\n\s+at /);
+});
+
 test("a list beat is refused, naming the beats that take art", () => {
   const r = run(SAMPLE, "2", png);
   assert.notEqual(r.status, 0);

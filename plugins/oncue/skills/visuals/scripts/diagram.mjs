@@ -22,7 +22,7 @@ const layoutArg = li >= 0 ? args[li + 1] : undefined;
 const pos = args.filter((a, i) => !a.startsWith("--") && args[i - 1] !== "--layout");
 const [file, beatArg] = pos;
 if (!file || !beatArg) die("usage: node diagram.mjs <short.json> <beat> [--layout fanout|flow] [--write]", 2);
-if (layoutArg !== undefined && layoutArg !== "fanout" && layoutArg !== "flow") die("--layout must be fanout or flow", 2);
+if (args.some((a) => a.startsWith("--layout")) && layoutArg !== "fanout" && layoutArg !== "flow") die("--layout must be fanout or flow", 2);
 
 // loadSpec validates the whole storyboard first, so a bad file fails here with the engine's own message.
 const require = createRequire(import.meta.url);
@@ -40,9 +40,11 @@ if (!source) die(`beat ${beat} is a ${sc.kind} beat; the diagram lane supports $
 /** Drops the {accent} and `mono` marks; the diagram sets its own type. @param {string} s */
 const plain = (s) => s.replace(/[{}`]/g, "");
 /** @param {string} s */
-const esc = (s) => plain(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const escHtml = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+/** @param {string} s */
+const esc = (s) => escHtml(plain(s));
 /** Rich text as html: {braces} become the accent span. @param {string} s */
-const rich = (s) => esc(s.replace(/`/g, "")).replace(/\{([^}]*)\}/g, '<span class="ocx-hi">$1</span>').replace(/[{}]/g, "");
+const rich = (s) => escHtml(s.replace(/`/g, "")).replace(/\{([^}]*)\}/g, '<span class="ocx-hi">$1</span>').replace(/[{}]/g, "");
 
 /** @type {{ icon?: string, text: string, desc?: string, cue: object }[]} */
 const items = source.map((/** @type {any} */ it, /** @type {number} */ i) => {

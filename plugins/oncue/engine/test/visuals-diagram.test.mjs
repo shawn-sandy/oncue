@@ -79,6 +79,17 @@ for (const [beat, kind] of [[2, "list"], [5, "steps"], [7, "grid"]]) {
   });
 }
 
+test("the {accent} mark in a title becomes the accent span", () => {
+  const sc = scene(2);
+  assert.match(sc.html, /<h2[^>]*>[^<]*<span class="ocx-hi">[^<]+<\/span>/);
+  assert.doesNotMatch(/<h2[^>]*>(.*?)<\/h2>/.exec(sc.html)?.[1] ?? "{", /[{}]/);
+});
+
+test("--layout without a valid value is refused", () => {
+  assert.equal(run(SAMPLE, "2", "--layout").status, 2);
+  assert.equal(run(SAMPLE, "2", "--layout=flow").status, 2);
+});
+
 test("a card beat is refused, naming the supported kinds", () => {
   const r = run(SAMPLE, "3");
   assert.notEqual(r.status, 0);

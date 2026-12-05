@@ -38,17 +38,23 @@ if (!existsSync(image)) die(`image not found: ${image}`, 2);
 const sharp = require(engine("node_modules/sharp"));
 /** @param {number} quality */
 const encode = (quality) => sharp(image).rotate().resize({ width: MAX_SIDE, height: MAX_SIDE, fit: "inside", withoutEnlargement: true }).jpeg({ quality }).toBuffer();
-let jpeg = await encode(78);
-if (Math.ceil((jpeg.length * 4) / 3) + 23 > LIMIT) jpeg = await encode(60);
+/** @type {Buffer} */
+let jpeg;
+try {
+  jpeg = await encode(78);
+  if (Math.ceil((jpeg.length * 4) / 3) + 23 > LIMIT) jpeg = await encode(60);
+} catch (e) { die(`cannot read ${image} as an image (${String(/** @type {Error} */ (e).message ?? e).split("\n")[0]})`); }
 const uri = `data:image/jpeg;base64,${jpeg.toString("base64")}`;
 if (uri.length > LIMIT) die(`${image} is still ${Math.ceil(uri.length / 1024)} KB as an embedded JPEG at ${MAX_SIDE} px; the limit is 150 KB. Use a simpler, smoother picture (art with fine grain or noise does not compress).`);
 
 /** Drops the {accent} and `mono` marks. @param {string} s */
 const plain = (s) => s.replace(/[{}`]/g, "");
 /** @param {string} s */
-const esc = (s) => plain(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const escHtml = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+/** @param {string} s */
+const esc = (s) => escHtml(plain(s));
 /** Rich text as html: {braces} become the accent span. @param {string} s */
-const rich = (s) => esc(s.replace(/`/g, "")).replace(/\{([^}]*)\}/g, '<span class="ocx-hi">$1</span>').replace(/[{}]/g, "");
+const rich = (s) => escHtml(s.replace(/`/g, "")).replace(/\{([^}]*)\}/g, '<span class="ocx-hi">$1</span>').replace(/[{}]/g, "");
 
 /** Text blocks in reading order: [cue name, cue, tag, class, html, plain text]. */
 /** @type {{ name: string, cue: object | undefined, tag: string, cls: string, html: string, text: string }[]} */
