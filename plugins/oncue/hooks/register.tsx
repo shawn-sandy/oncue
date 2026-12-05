@@ -107,9 +107,12 @@ async function apply($: $, engine: string, path: readonly string[], value: unkno
     return
   }
   // Written beside it, then renamed over it in one step, so nothing ever reads a half-written spec.
+  // The name is predictable: clear a leftover (a link there goes, not its target), then create it
+  // only while nothing is there, so a link planted meanwhile is refused instead of written through.
   const tmp = `${d.path}.oncue.tmp`
   try {
-    await $.fs.write(tmp, body)
+    await $.fs.remove(tmp).catch(() => undefined)
+    if (!(await $.fs.write(tmp, body, { ifVersion: 0 })).isSet) throw new Error(`${tmp} appeared while writing`)
     await $.fs.rename(tmp, d.path)
   } catch (err) {
     await $.fs.remove(tmp).catch(() => undefined)

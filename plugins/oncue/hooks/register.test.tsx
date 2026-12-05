@@ -36,10 +36,12 @@ function host(on: Hook, files: Files, runs: string[][], extra: Extra = {}): void
   on('fs.exists', ((_: unknown, e: { path: string }) => ({ value: files.has(e.path) })) as never)
   on('fs.stat', ((_: unknown, e: { path: string }) => ({ value: { kind: 'file', size: 1, mtimeMs: 0, isLink: false, realPath: extra.links?.[e.path] ?? e.path } })) as never)
   on('fs.read', ((_: unknown, e: { path: string }) => ({ value: files.get(e.path) ?? '' })) as never)
-  on('fs.write', ((_: unknown, e: { path: string; text: string }) => {
+  on('fs.write', ((_: unknown, e: { path: string; text: string; ifVersion?: number }) => {
     extra.writes?.push(e.path)
+    // ifVersion 0: create only while nothing is there, a link included.
+    if (e.ifVersion === 0 && (files.has(e.path) || extra.links?.[e.path])) return { value: { isSet: false, version: 1 } }
     files.set(e.path, e.text)
-    return { value: undefined }
+    return { value: e.ifVersion === undefined ? undefined : { isSet: true, version: 1 } }
   }) as never)
   on('fs.rename', ((_: unknown, e: { from: string; to: string }) => {
     files.set(e.to, files.get(e.from) ?? '')
@@ -214,5 +216,22 @@ test('a check that finishes after another file was opened does not report under 
   expect(await ui.find({ type: 'Text', text: /Other/ })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: /first file/ })).toBeUndefined()
   expect(await ui.find({ type: 'Text', text: /other file/ })).toBeDefined()
+  await ui.unmount()
+})
+
+test('a link planted at the temp name is not written through', async ($, on) => {
+  const files = fresh()
+  const TMP = `${PATH}.oncue.tmp`
+  files.set('/etc/target', 'theirs')
+  // The planted name stays a link even after a remove: the write must still refuse it.
+  host(on as unknown as Hook, files, [], { links: { [TMP]: '/etc/target' } })
+
+  await $.command.run(OPEN)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  const before = files.get(PATH)
+  await ui.select({ key: 'theme.backdrop', value: 'drift' })
+  expect(files.get('/etc/target')).toBe('theirs')
+  expect(files.get(PATH)).toBe(before)
+  expect(await ui.find({ type: 'Text', text: /Not written/ })).toBeDefined()
   await ui.unmount()
 })
