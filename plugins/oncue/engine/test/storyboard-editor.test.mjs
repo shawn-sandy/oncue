@@ -87,7 +87,10 @@ test("storyboard editor preserves specs, edits scenes and protects narration", a
       .selectOption("sharp");
     await page
       .getByLabel("theme / backdrop", { exact: true })
-      .selectOption("space");
+      .selectOption("drift");
+    await page
+      .getByLabel("theme / transition", { exact: true })
+      .selectOption("3d");
     await page
       .getByLabel("theme / htmlStyle", { exact: true })
       .selectOption("corporate");
@@ -99,7 +102,8 @@ test("storyboard editor preserves specs, edits scenes and protects narration", a
     assert.deepEqual(edited.custom, original.custom);
     assert.equal(edited.brand.colors.accent, "#aabbcc");
     assert.equal(edited.theme.radius, "sharp");
-    assert.equal(edited.theme.backdrop, "space");
+    assert.equal(edited.theme.backdrop, "drift");
+    assert.equal(edited.theme.transition, "3d");
     assert.equal(edited.theme.htmlStyle, "corporate");
     await page.getByRole("button", { name: "Duplicate", exact: true }).click();
     assert.equal(

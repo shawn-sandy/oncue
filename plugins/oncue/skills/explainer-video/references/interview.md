@@ -23,7 +23,7 @@ Every topic needs an answer. Record each in the brief.
 | Length | How long? | Under 30 s, 30 to 60 s, 1 to 3 min. About 7 to 8 s a beat; a Short stays under 3 min. |
 | Style | What should the scenes look like? | Built-in scene kinds, `html` beats with a style kit (`basic`, `organic`, `indie`, `neon`, `corporate` or the person's own `.css`), or real pictures from the visuals skill. |
 | Design system | Is there a brand or design system to follow? | A DESIGN.md, tokens, a Figma file, a site, an artifact link, plain words, or none (then propose a palette). Read what they give; the theme guide maps it to `theme` and `brand`. |
-| three.js | Do they want a 3D backdrop? | `theme.backdrop`: `none`, `calm` (long or landscape videos) or `space` (slower render). No other 3D objects. |
+| three.js | Do they want 3D: cards that swing and tip into place, a 3D background, both, or neither? | Cards: `theme.transition` `3d` (otherwise `fade` or `blur`). Background: `theme.backdrop` `drift` (subtle, the default pick), `calm` (long or landscape videos), `space` (most motion) or `none`; any backdrop renders slower. No 3D pictures or objects. |
 | Captions | Burned-in captions? | The engine does not draw captions. Record the answer, say so plainly, and offer the word timings in `words.json` for a captions tool. Never promise burned-in captions. |
 | Voiceover | Voice and tone? | ElevenLabs AI voice, their own recording, or silent. Tone in plain words. Pick the voice yourself and say which. |
 | Ending | How does it end? | A call to action (exact words and link), a name card, or a plain end. |
