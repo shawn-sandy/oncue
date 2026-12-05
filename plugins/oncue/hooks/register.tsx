@@ -1,0 +1,241 @@
+import { atom, read, update } from 'claude-code'
+import type { EngineInterface, Register } from 'claude-code'
+
+import type { Doc, Report } from '../types'
+
+// A pane that shows the format, brand and theme of an OnCue short.json and writes
+// each edit straight back to the file, then runs the engine's `check` on it.
+// Narration, beat order and cue words are never touched: changing them after a
+// voiceover is recorded means recording again.
+
+const PANE = 'oncue-settings'
+const COMMAND = 'oncue-settings'
+// Change a tag when that value's fields change: it declines what an earlier version stored.
+const doc = atom({ plugin: 'oncue', key: 'doc' } as const, null, { shape: 'doc-1' })
+const report = atom({ plugin: 'oncue', key: 'report' } as const, null, { shape: 'report-1' })
+
+const COLORS = ['ground', 'card', 'chip', 'rule', 'ink', 'muted', 'accent', 'highlight', 'you', 'panel', 'panelInk', 'panelMuted', 'panelRule'] as const
+// The theme keys and values engine/src/spec.ts accepts, default first.
+const THEME: Record<string, readonly string[]> = {
+  radius: ['soft', 'sharp', 'round'],
+  type: ['regular', 'small', 'large'],
+  density: ['regular', 'compact', 'airy'],
+  background: ['flat', 'glow', 'subtle'],
+  stroke: ['hairline', 'bold'],
+  weight: ['semibold', 'heavy'],
+  header: ['brand', 'logo', 'none'],
+  backdrop: ['none', 'space', 'calm'],
+  transition: ['fade', 'blur'],
+  htmlStyle: ['basic', 'organic', 'indie', 'neon', 'corporate'],
+}
+const FORMATS = ['1080x1920', '1920x1080', '1080x1080', '1080x1350']
+const UNSET = '(default)'
+
+type $ = EngineInterface
+type Obj = Record<string, unknown>
+
+const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v)
+const at = (o: unknown, path: readonly string[]): unknown => path.reduce<unknown>((v, k) => (isObj(v) ? v[k] : undefined), o)
+const text = (v: unknown): string => (typeof v === 'string' || typeof v === 'number' ? String(v) : '')
+const dirOf = (path: string): string => path.slice(0, Math.max(0, path.lastIndexOf('/'))) || '.'
+
+/** Sets one field, making the objects on the way; `undefined` removes it. */
+function setAt(o: Obj, path: readonly string[], value: unknown): void {
+  let node = o
+  for (const k of path.slice(0, -1)) {
+    if (!isObj(node[k])) node[k] = {}
+    node = node[k] as Obj
+  }
+  const last = path[path.length - 1]!
+  if (value === undefined) delete node[last]
+  else node[last] = value
+}
+
+const say = ($: $, label: string, ok: boolean, body: string): Promise<unknown> => update($, report, () => ({ label, ok, text: body }))
+
+async function load($: $, path: string): Promise<void> {
+  const stat = await $.fs.stat(path, { resolve: true })
+  const body = await $.fs.read(path)
+  await update($, doc, () => ({ path: stat.realPath ?? path, text: body }))
+}
+
+/** Runs one engine command on the open spec and shows its last lines. */
+async function run($: $, engine: string, cmd: 'check' | 'stills'): Promise<void> {
+  const d = await read($, doc)
+  if (!d) return
+  // The plugin's own engine unless the enginePath option names another copy (a workspace engine from new-project).
+  const argv = ['node', `${engine || `${$.plugin.root}/engine`}/dist/cli.js`, cmd, d.path]
+  if (cmd === 'stills') {
+    // The recording only when both halves are there: the engine refuses one without the other.
+    const dir = dirOf(d.path)
+    if ((await $.fs.exists(`${dir}/words.json`)) && (await $.fs.exists(`${dir}/voiceover.mp3`)))
+      argv.push('--words', `${dir}/words.json`, '--audio', `${dir}/voiceover.mp3`)
+  }
+  await say($, cmd, true, `${cmd} running...`)
+  try {
+    const r = await $.process.run(argv, { cwd: dirOf(d.path), timeoutMs: cmd === 'stills' ? 600_000 : 60_000 })
+    const out = `${r.stdout}\n${r.stderr}`.trim().split('\n').slice(-14).join('\n')
+    const hint = /Cannot find (module|package)/.test(out) ? '\nThe engine is not installed yet: ask Claude to set up OnCue.' : ''
+    await say($, cmd, r.exitCode === 0, (out || `exit ${r.exitCode}`) + hint)
+  } catch (err) {
+    await say($, cmd, false, err instanceof Error ? err.message : String(err))
+  }
+}
+
+/** Writes one field to short.json, unless the file changed since the pane read it, then checks it. */
+async function apply($: $, engine: string, path: readonly string[], value: unknown): Promise<void> {
+  const d = await read($, doc)
+  if (!d) return
+  let spec: unknown
+  try {
+    spec = JSON.parse(d.text)
+  } catch {
+    await say($, 'edit', false, 'short.json is not valid JSON; fix it, then press Reload.')
+    return
+  }
+  if (!isObj(spec)) return
+  setAt(spec, path, value)
+  const body = `${JSON.stringify(spec, null, 2)}\n`
+  // ponytail: compare-then-write, not atomic; a writer in the gap between read and write is lost. Use ifVersion once $.fs.stat answers versions.
+  if ((await $.fs.read(d.path)) !== d.text) {
+    await load($, d.path)
+    await say($, 'edit', false, 'short.json changed since the pane read it. Reloaded it: make the edit again.')
+    return
+  }
+  await $.fs.write(d.path, body)
+  await update($, doc, () => ({ ...d, text: body }))
+  await run($, engine, 'check')
+}
+
+export const register: Register = (on, options) => {
+  const engine = typeof options.enginePath === 'string' ? options.enginePath.replace(/\/+$/, '') : ''
+
+  on('session.start', async ($, e, next) => {
+    await $.command.register({ name: COMMAND, description: 'Show and edit an OnCue short.json (format, brand, theme) in a pane', argumentHint: '[path to short.json]' })
+    return next(e)
+  })
+
+  on('command.run', { command: COMMAND }, async ($, e) => {
+    const path = e.args.trim() || 'short.json'
+    if (!(await $.fs.exists(path))) return { text: `No ${path} here. Give the path: /${COMMAND} path/to/short.json` }
+    await load($, path)
+    await update($, report, () => null)
+    await $.ui.open({ id: PANE, title: 'OnCue settings' })
+    await run($, engine, 'check')
+    return { text: `OnCue settings opened for ${path}.` }
+  })
+
+  // When Claude edits the open short.json, read it again so the pane never shows a stale file.
+  on('tool.call', async ($, e, next) => {
+    const result = await next(e)
+    const d = await read($, doc)
+    const file = 'file_path' in e && typeof e.file_path === 'string' ? e.file_path : ''
+    if (d && (e.tool === 'Edit' || e.tool === 'Write') && file && (file === d.path || d.path.endsWith(`/${file}`))) await load($, d.path)
+    return result
+  })
+
+  on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
+    const { Box, Text, Select, Input, Button } = $.ui.resolve(e)
+    const d = await read($, doc)
+    const r = await read($, report)
+    if (!d) return <Text dimColor>No short.json open. Run /{COMMAND} [path].</Text>
+
+    let spec: unknown
+    try {
+      spec = JSON.parse(d.text)
+    } catch (err) {
+      return (
+        <Box flexDirection="column">
+          <Text>{d.path} is not valid JSON: {err instanceof Error ? err.message : ''}</Text>
+          <Button key="reload" label="Reload" onPress={() => void load($, d.path)} />
+        </Box>
+      )
+    }
+
+    const lines = Array.isArray(at(spec, ['lines'])) ? (at(spec, ['lines']) as unknown[]) : []
+    const kinds = lines.map((l) => text(at(l, ['scene', 'kind'])) || '?').join(', ')
+    const wide = text(at(spec, ['format', 'width']))
+    const tall = text(at(spec, ['format', 'height']))
+    const size = `${wide}x${tall}`
+    const field = (path: readonly string[], label: string, check?: (v: string) => string | null) => (
+      <Input
+        key={path.join('.')}
+        label={`${label}: `}
+        value={text(at(spec, path))}
+        onSubmit={(raw) => {
+          const v = raw.trim()
+          const problem = check?.(v) ?? null
+          if (problem) void say($, 'edit', false, `${path.join('.')}: ${problem}. Not written.`)
+          else void apply($, engine, path, v === '' ? undefined : v)
+        }}
+      />
+    )
+    const hex = (v: string) => (/^#[0-9a-fA-F]{6}$/.test(v) ? null : 'needs #rrggbb')
+    const side = (key: 'width' | 'height') => (
+      <Input
+        key={`format.${key}`}
+        label={`${key}: `}
+        value={key === 'width' ? wide : tall}
+        onSubmit={(raw) => {
+          const n = Number(raw.trim())
+          if (!Number.isInteger(n) || n <= 0) void say($, 'edit', false, `format.${key}: needs a whole number. Not written.`)
+          else void apply($, engine, ['format', key], n)
+        }}
+      />
+    )
+
+    return (
+      <Box flexDirection="column">
+        <Text bold>{text(at(spec, ['title'])) || 'Untitled'}</Text>
+        <Text dimColor>{d.path}</Text>
+        <Text dimColor>{lines.length} beats: {kinds}. Narration, order and cues are not edited here.</Text>
+
+        <Text bold>Format</Text>
+        <Select
+          key="format"
+          label="size: "
+          options={(FORMATS.includes(size) ? FORMATS : [...FORMATS, size]).map((f) => ({ value: f, label: f === size && !FORMATS.includes(f) ? `${f} (custom)` : f }))}
+          value={size}
+          onSelect={(v) => {
+            const [fw, fh] = v.split('x').map(Number)
+            if (v !== size) void apply($, engine, ['format'], { ...(isObj(at(spec, ['format'])) ? (at(spec, ['format']) as Obj) : {}), width: fw, height: fh })
+          }}
+        />
+        {side('width')}
+        {side('height')}
+
+        <Text bold>Theme</Text>
+        {Object.entries(THEME).map(([key, values]) => {
+          const now = text(at(spec, ['theme', key]))
+          const extra = now && !values.includes(now) ? [now] : []
+          return (
+            <Select
+              key={`theme.${key}`}
+              label={`${key}: `}
+              options={[{ value: UNSET, label: `${UNSET} ${values[0]}` }, ...[...values, ...extra].map((v) => ({ value: v }))]}
+              value={now || UNSET}
+              onSelect={(v) => void apply($, engine, ['theme', key], v === UNSET ? undefined : v)}
+            />
+          )
+        })}
+
+        <Text bold>Brand</Text>
+        {field(['brand', 'name'], 'name')}
+        {field(['brand', 'logo'], 'logo')}
+        {COLORS.map((c) => field(['brand', 'colors', c], c, hex))}
+        {field(['brand', 'fonts', 'sans'], 'video sans')}
+        {field(['brand', 'fonts', 'mono'], 'video mono')}
+        {field(['brand', 'deckFonts', 'head'], 'deck head')}
+        {field(['brand', 'deckFonts', 'body'], 'deck body')}
+        {field(['brand', 'deckFonts', 'mono'], 'deck mono')}
+
+        <Box flexDirection="row" gap={1}>
+          <Button key="check" label="Check" hotkey="c" onPress={() => void run($, engine, 'check')} />
+          <Button key="stills" label="Render stills" hotkey="s" variant="primary" onPress={() => void run($, engine, 'stills')} />
+          <Button key="reload" label="Reload" hotkey="r" onPress={() => void load($, d.path)} />
+        </Box>
+        {r && <Text color={r.ok ? undefined : 'red'}>{r.label}: {r.text}</Text>}
+      </Box>
+    )
+  })
+}

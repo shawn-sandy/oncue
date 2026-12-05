@@ -231,7 +231,15 @@ Import `short.json`, select a scene, and edit its existing fields, brand colors,
 
 The editor previews supported layouts approximately. It does not support arbitrary positioning, custom HTML scenes, or importing freeform designs. Run the engine's `check` and render stills from the exported spec before approving the design. The local editor is browser-tested. A private Sites deployment succeeded, but hosted sign-in and import/edit/export testing remain incomplete.
 
+## Settings pane in Claude Code
+
+In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` in the working folder). A pane opens beside the chat with the spec's format, all ten theme keys, and the brand name, logo, colours and fonts. A pick or an Enter writes that one field back to `short.json` and runs the engine's `check`; Render stills runs `stills`, with `words.json` and `voiceover.mp3` when both sit beside the spec. Narration, beat order and cue words are shown, not edited. If the file changed since the pane read it, the edit is refused and the pane reloads. The pane runs the plugin's own engine; set the `enginePath` option in `/config` to use another copy, such as a workspace engine from new-project.
+
 ## Changelog
+
+### 2.12.0 (2026-12-05)
+
+- New settings pane for Claude Code: `/oncue-settings` opens a pane that shows a `short.json`'s format, brand and theme, writes each edit back to the file, refuses an edit when the file changed since it was read, and runs the engine's `check` and `stills`. It is a hooks module (`hooks/register.tsx`) in this plugin, with five tests run by `claude plugin test plugins/oncue`.
 
 ### 2.11.0 (2026-12-02)
 

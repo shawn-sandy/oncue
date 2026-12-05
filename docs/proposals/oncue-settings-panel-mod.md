@@ -146,16 +146,16 @@ Where it ships: either a second plugin in this marketplace (`plugins/oncue-setti
 
 ## v1 as built (2026-12-05)
 
-The v1 pane exists as a local dev mod, `oncue-settings`, outside this repo (in the Claude Code session's dev-mods folder). It differs from sections 3 and 4 in these ways:
+The v1 pane ships inside the `oncue` plugin (OnCue 2.12.0): `plugins/oncue/hooks/register.tsx`, its tests in `hooks/register.test.tsx`, and its state contract in `plugins/oncue/types/index.d.ts`. One plugin carries both the skills and the hooks module, so the sibling-plugin question in section 7 is settled. It differs from sections 3 and 4 in these ways:
 
 - **No draft, no Apply button.** Each Select pick or Input submit writes that one field to `short.json` straight away, then runs `check`. Fewer controls, and each change is one step that a later undo can reverse.
 - **No version-checked write.** On this build, `$.fs.stat` gives no file version. Before each write, the pane reads the file again and compares it with the text it last loaded. If the two differ, it reloads and refuses the edit. This compare-then-write is not atomic: another writer in the gap between the read and the write is lost. Switch to `ifVersion` once `$.fs.stat` gives versions.
 - **No `video` button yet.** Only Check, Render stills and Reload. Stills pass `--words words.json --audio voiceover.mp3` when both files sit beside the spec.
 - **Light input guards.** Colours must be `#rrggbb` and width and height whole numbers, or nothing is written. Everything else is left for `check` to judge.
-- **Engine path** is the `enginePath` user option. Left empty, the pane still edits the file and says check cannot run.
+- **Engine path** defaults to the plugin's own `engine/` folder. The optional `enginePath` user option points at another copy, such as a new-project workspace engine. When the engine's packages are missing, the pane suggests running OnCue setup.
 - **Claude's edits:** a `tool.call` hook reloads the pane after an `Edit` or `Write` on the open file.
 
-Checks run: `claude plugin validate` passes (its only remaining items are README, LICENSE and icon, which the catalog asks for), `tsc` against the 2.1.335 types exits 0, and `claude plugin test` passes 5 of 5. The tests cover a theme pick written with unknown fields and narration kept, `check` run with the configured engine path, an edit made elsewhere not overwritten (this test was confirmed to fail with the guard removed), a bad colour refused, and a run with no engine path. The pane has not yet been seen running in a live session.
+Checks run: `claude plugin validate` passes (its only remaining items are README, LICENSE and icon, which the catalog asks for), `tsc` against the 2.1.335 types exits 0, and `claude plugin test` passes 5 of 5. The tests cover a theme pick written with unknown fields and narration kept, `check` run with the configured engine path, an edit made elsewhere not overwritten (this test was confirmed to fail with the guard removed), a bad colour refused, and a run with no `enginePath` using the plugin's own engine. The pane has not yet been seen running in a live session.
 
 ## Next step
 
