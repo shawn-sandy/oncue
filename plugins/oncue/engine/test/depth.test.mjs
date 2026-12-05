@@ -128,6 +128,17 @@ test("drift draws a deterministic layer that differs from none and from calm", (
   assert.notEqual(sha(a), sha(still(write({ backdrop: "calm" }), at)), "drift must look different from calm");
 });
 
+test("drift keeps turning while a scene holds: its canvas changes with t and only with t", async (t) => {
+  if (unavailable) return t.skip(unavailable);
+  // The backdrop canvas holds only the field, so cards, progress bar and push-in cannot change it. Scene 1 holds
+  // from 3 to 6 s in TIMELINE; drift has no cue pulse, so only its own turn moves it between 4.2 and 5.4 s.
+  const probe = await open(await page({ backdrop: "drift" }));
+  const field = "document.getElementById('backdrop').toDataURL()";
+  const a = await probe(4.2, field);
+  assert.equal(await probe(4.2, field), a, "the same t draws the same field");
+  assert.notEqual(await probe(5.4, field), a, "the field must turn between two moments of one held scene");
+});
+
 test("drift leaves the cards untilted: no camera tilt is appended to a held scene", async (t) => {
   if (unavailable) return t.skip(unavailable);
   const probe = await open(await page({ backdrop: "drift" }));

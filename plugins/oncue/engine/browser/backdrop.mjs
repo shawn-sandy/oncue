@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * theme.backdrop "space" (and its quieter variant "calm"): a Three.js particle field behind the scenes, driven by the timeline.
+ * theme.backdrop "space" (and its quieter variants "calm" and "drift", below): a Three.js particle field behind the scenes, driven by the timeline.
  * - each scene owns a point in space, and the camera travels to it as the scene starts
  * - every cue word fires a pulse: the particles swell and brighten
  * - the visible scene tilts with the camera, so the cards and the field move as one
