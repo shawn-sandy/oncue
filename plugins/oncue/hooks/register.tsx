@@ -53,10 +53,13 @@ function setAt(o: Obj, path: readonly string[], value: unknown): void {
 
 const say = ($: $, path: string, label: string, ok: boolean, body: string): Promise<unknown> => update($, report, () => ({ path, label, ok, text: body }))
 
-async function load($: $, path: string): Promise<void> {
+/** Reads the spec into the pane; answers its resolved path. */
+async function load($: $, path: string): Promise<string> {
   const stat = await $.fs.stat(path, { resolve: true })
   const body = await $.fs.read(path)
-  await update($, doc, () => ({ path: stat.realPath ?? path, text: body }))
+  const real = stat.realPath ?? path
+  await update($, doc, () => ({ path: real, text: body }))
+  return real
 }
 
 /** Runs one engine command on the open spec and shows its last lines. */
@@ -71,10 +74,11 @@ async function run($: $, engine: string, cmd: 'check' | 'stills'): Promise<void>
     if ((await $.fs.exists(`${dir}/words.json`)) && (await $.fs.exists(`${dir}/voiceover.mp3`)))
       argv.push('--words', `${dir}/words.json`, '--audio', `${dir}/voiceover.mp3`)
   }
-  await say($, d.path, cmd, true, `${cmd} running...`)
-  // A run can end after another file was opened: its result then lands nowhere. update reads the live
-  // report, where read() in this dispatch would still show the file as it stood when the run began.
+  // Opening a file claims the report for it, so a run reports only while the report is still its file's:
+  // one that ends, or even starts, after another file was opened leaves that file's report alone. update
+  // reads the live report, where read() in this dispatch would still show the file as it stood at the start.
   const done = (ok: boolean, body: string) => update($, report, (now) => (now?.path === d.path ? { path: d.path, label: cmd, ok, text: body } : now))
+  await done(true, `${cmd} running...`)
   try {
     const r = await $.process.run(argv, { cwd: dirOf(d.path), timeoutMs: cmd === 'stills' ? 600_000 : 60_000 })
     const out = `${r.stdout}\n${r.stderr}`.trim().split('\n').slice(-14).join('\n')
@@ -134,8 +138,7 @@ export const register: Register = (on, options) => {
   on('command.run', { command: COMMAND }, async ($, e) => {
     const path = e.args.trim() || 'short.json'
     if (!(await $.fs.exists(path))) return { text: `No ${path} here. Give the path: /${COMMAND} path/to/short.json` }
-    await load($, path)
-    await update($, report, () => null)
+    await say($, await load($, path), 'check', true, 'check running...')
     await $.ui.open({ id: PANE, title: 'OnCue settings' })
     await run($, engine, 'check')
     return { text: `OnCue settings opened for ${path}.` }

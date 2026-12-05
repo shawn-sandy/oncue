@@ -272,5 +272,7 @@ test('a stills run that has not yet started when another file opens does not rep
   await stills
   expect(await ui.find({ type: 'Text', text: /Other/ })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: /stills/ })).toBeUndefined()
+  // The second file keeps its own result: the late run neither replaces nor hides it.
+  expect(await ui.find({ type: 'Text', text: /check of \/other\/short\.json: OK/ })).toBeDefined()
   await ui.unmount()
 })
