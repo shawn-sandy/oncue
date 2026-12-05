@@ -24,8 +24,8 @@ const THEME: Record<string, readonly string[]> = {
   stroke: ['hairline', 'bold'],
   weight: ['semibold', 'heavy'],
   header: ['brand', 'logo', 'none'],
-  backdrop: ['none', 'space', 'calm'],
-  transition: ['fade', 'blur'],
+  backdrop: ['none', 'space', 'calm', 'drift'],
+  transition: ['fade', 'blur', '3d'],
   htmlStyle: ['basic', 'organic', 'indie', 'neon', 'corporate'],
 }
 const FORMATS = ['1080x1920', '1920x1080', '1080x1080', '1080x1350']

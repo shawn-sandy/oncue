@@ -189,14 +189,14 @@ test("density scales gaps and paddings, not the frame margins", async () => {
 });
 
 test("background: glow keeps three lights, subtle dims them, flat has none", async () => {
-  const count = (/** @type {string} */ html) => (html.match(/class="blob /g) ?? []).length;
+  const count = (/** @type {string} */ html) => (html.match(/class="oc-blob /g) ?? []).length;
   assert.equal(count(await page(sample)), 0, "no theme is flat");
   const glow = await page(themed({ background: "glow" }));
   assert.equal(count(glow), 3);
-  assert.equal(prop(glow, ".blob", "opacity"), "0.55");
+  assert.equal(prop(glow, ".oc-blob", "opacity"), "0.55");
   const subtle = await page(themed({ background: "subtle" }));
   assert.equal(count(subtle), 3);
-  assert.equal(prop(subtle, ".blob", "opacity"), "0.22");
+  assert.equal(prop(subtle, ".oc-blob", "opacity"), "0.22");
   assert.equal(count(await page(themed({ background: "flat" }))), 0);
 });
 
@@ -216,7 +216,7 @@ test("header: brand shows logo and name, logo drops the name, none drops the row
 test("objective: sharp, no header and flat change both outputs", async () => {
   const theme = { radius: "sharp", header: "none", background: "flat" };
   const html = await page(themed(theme));
-  assert.doesNotMatch(html, /class="blob /);
+  assert.doesNotMatch(html, /class="oc-blob /);
   assert.doesNotMatch(html, /class="brand"/);
   assert.equal(prop(html, ".card", "border-radius"), "7.2px");
   const [base, sharp] = await Promise.all([slides(themed({ radius: "round" })), slides(themed(theme))]);

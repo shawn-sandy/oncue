@@ -133,6 +133,33 @@ test("the fixed kinds' css is nested, so class names in an html beat never pick 
   } finally { await browser.close(); }
 });
 
+test("an html beat's own classes b1, b2, b3 and blob keep their size and opacity", async (t) => {
+  const { launchBrowser } = await import("./helpers/browser.mjs");
+  let browser;
+  try { browser = await launchBrowser(); } catch (e) { return t.skip(`Chromium can't launch: ${String(e).split("\n")[0]}`); }
+  try {
+    const own = `width:100%;height:400px;opacity:1`;
+    const html = ["b1", "b2", "b3", "blob"].map((c) => `<div class="${c}" id="x-${c}" style="${own}">x</div>`).join("");
+    const out = join(dir, "blobclash");
+    const file = await scenes.writeScenes(write("blobclash", { ...sample, theme: { background: "glow" }, lines: [sample.lines[0], { vo: line.vo, scene: { ...scene, html, css: "", cues: {} } }] }), out, engine);
+    const page = await browser.newPage();
+    await page.goto(`file://${file}`);
+    const seen = await page.evaluate(() => Object.fromEntries(["b1", "b2", "b3", "blob"].map((c) => {
+      const el = /** @type {HTMLElement} */ (document.getElementById(`x-${c}`));
+      const cs = getComputedStyle(el);
+      return [c, { width: el.offsetWidth, opacity: cs.opacity, position: cs.position, radius: cs.borderRadius }];
+    })));
+    for (const [c, v] of Object.entries(seen)) {
+      assert.equal(v.opacity, "1", `${c} lost its opacity`);
+      assert.equal(v.position, "static", `${c} became positioned`);
+      assert.equal(v.radius, "0px", `${c} was rounded`);
+      assert.ok(v.width > 700, `${c} shrank to ${v.width}px`);
+    }
+    // The background glow is still drawn.
+    assert.equal(await page.locator(".oc-blob-1, .oc-blob-2, .oc-blob-3").count(), 3);
+  } finally { await browser.close(); }
+});
+
 test("a src of logo.png, a data URI, or an in-page # reference is still allowed", () => {
   const ok = `<img src="logo.png"><img src="data:image/png;base64,AAAA"><svg><use href="#a"/></svg><p data-fx="up" data-cue="big" style="color:red">a</p>`;
   assert.doesNotThrow(() => write("ok-refs", bad({ html: ok })));

@@ -130,7 +130,7 @@ export async function writeScenes(loaded: LoadedSpec, outDir: string, engineRoot
     for (const f of ["beat.mjs", "backdrop.mjs"]) copyFileSync(join(engineRoot, "browser", f), join(outDir, f));
     for (const f of ["three.module.js", "three.core.js"]) {
       const src = join(engineRoot, "node_modules", "three", "build", f);
-      if (!existsSync(src)) throw new Error(`${src} is missing. Run npm install in the engine folder (theme.backdrop "space" or "calm" needs three).`);
+      if (!existsSync(src)) throw new Error(`${src} is missing. Run npm install in the engine folder (every theme.backdrop but "none" needs three).`);
       copyFileSync(src, join(outDir, f));
     }
   }
@@ -148,7 +148,7 @@ export async function writeScenes(loaded: LoadedSpec, outDir: string, engineRoot
   const r = (v: number): string => px(v * L.radius), t = (v: number): string => px(v * L.type), d = (v: number): string => px(v * L.density);
   const o = (v: number): string => String(Math.round(v * L.background * 1000) / 1000);
   const brandRow = L.header === "none" ? "" : `<div class="brand"><img src="logo.png" alt="">${L.header === "brand" ? esc(spec.brand.name) : ""}</div>`;
-  const blobs = L.background ? `<div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>` : "";
+  const blobs = L.background ? `<div class="oc-blob oc-blob-1"></div><div class="oc-blob oc-blob-2"></div><div class="oc-blob oc-blob-3"></div>` : "";
   const sceneHtml = spec.lines.map((l, i) =>
     `<!-- ${i + 1} · ${l.scene.kind} -->\n<section class="scene${l.scene.kind === "html" ? " is-html" : ""}${stage.wide ? ` is-${WIDE[l.scene.kind]}` : ""}">${l.scene.kind === "hook" || l.scene.kind === "cta" || l.scene.kind === "html" ? "" : brandRow}\n${body(l.scene, c, i)}\n</section>`).join("\n\n");
 
@@ -167,10 +167,10 @@ ${faces.join("\n")}
 :root{--ground:${c.ground};--card:${c.card};--chip:${c.chip};--rule:${c.rule};--ink:${c.ink};--muted:${c.muted};--accent:${c.accent};--hl:${c.highlight};--hl-rgb:${rgb(c.highlight)};--you:${c.you};--panel:${c.panel};--panel-ink:${c.panelInk};--panel-muted:${c.panelMuted};--panel-rule:${c.panelRule}}
 *{box-sizing:border-box}html,body{margin:0;background:var(--ground);overflow:hidden}
 #stage{position:relative;width:${stage.width}px;height:${stage.height}px;overflow:hidden;background:var(--ground);font-family:"Sans",sans-serif;color:var(--ink);transform:scale(${stage.scale});transform-origin:0 0}
-.blob{position:absolute;border-radius:50%;filter:blur(90px);opacity:${o(0.55)}}
-.b1{width:900px;height:900px;left:-300px;top:-200px;background:var(--panel)}
-.b2{width:760px;height:760px;right:-320px;top:700px;background:var(--chip)}
-.b3{width:620px;height:620px;left:120px;bottom:-260px;background:var(--hl);opacity:${o(0.12)}}
+.oc-blob{position:absolute;border-radius:50%;filter:blur(90px);opacity:${o(0.55)}}
+.oc-blob-1{width:900px;height:900px;left:-300px;top:-200px;background:var(--panel)}
+.oc-blob-2{width:760px;height:760px;right:-320px;top:700px;background:var(--chip)}
+.oc-blob-3{width:620px;height:620px;left:120px;bottom:-260px;background:var(--hl);opacity:${o(0.12)}}
 #progress{position:absolute;left:0;top:0;width:100%;height:10px;background:var(--hl);transform-origin:left;transform:scaleX(0);z-index:5}
 .scene{position:absolute;inset:0;visibility:hidden;transform-origin:50% 40%}
 /* html beats: the whole stage, a size container (cqw/cqh), and safe-area variables for the Shorts inset. */
@@ -179,7 +179,7 @@ ${faces.join("\n")}
 .wide .free{--safe-t:64px;--safe-b:90px}
 ${freeCss}
 .oc-icon{display:inline-flex;width:1em;height:1em;vertical-align:-.125em}.oc-icon svg{width:100%;height:100%}
-.wide .b2{top:240px}
+.wide .oc-blob-2{top:240px}
 /* The fixed kinds' rules are nested under their own sections, so an html beat starts from a clean slate. */
 section.scene:not(.is-html){
 .brand{position:absolute;left:90px;top:96px;display:flex;align-items:center;gap:20px;font-weight:700;font-size:${t(44)}}
@@ -252,7 +252,7 @@ h2{font-size:${t(80)}}.hookline{font-size:${t(104)}}.cta{font-size:${t(120)}}
 .wide &.is-side .logo-xl,.wide &.is-side .logo-lg{width:320px;height:320px}
 }
 </style></head>
-<body><div id="stage"${stage.wide ? ' class="wide"' : ""}${backdrop ? ` data-backdrop="${look(spec).backdrop}"` : ""}${L.transition === "blur" ? ' data-transition="blur"' : ""}>${blobs}<div id="progress"></div>
+<body><div id="stage"${stage.wide ? ' class="wide"' : ""}${backdrop ? ` data-backdrop="${look(spec).backdrop}"` : ""}${L.transition !== "fade" ? ` data-transition="${L.transition}"` : ""}>${blobs}<div id="progress"></div>
 ${sceneHtml}
 </div><script src="render.js"></script>${backdrop ? '<script type="module" src="backdrop.mjs"></script>' : ""}</body></html>`;
   const file = join(outDir, "scenes.html");

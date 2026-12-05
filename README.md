@@ -156,7 +156,7 @@ Each stage is its own skill, so you can stop after any of them or start from an 
 | [storyboard](plugins/oncue/skills/storyboard/SKILL.md) | "storyboard a 60-second Short for this plugin" | `short.json`, a beat list, preview stills or a Design canvas |
 | [visuals](plugins/oncue/skills/visuals/SKILL.md) | "add a diagram of how it works to beat 3", "use my screenshot in beat 4" | `image` beats from your screenshots, drawn diagrams, a generation tool or licensed pictures, with alt text, a cue word and credits; safe after the voiceover |
 | [effects](plugins/oncue/skills/effects/SKILL.md) | "blur between scenes", "add a space backdrop", "make the arrow in beat 4 draw itself" | The edit in `short.json` (theme transitions, backdrop and glow, or `data-fx` motion and cue timing in html beats), checked; no narration changes, so safe after the voiceover |
-| [threejs](plugins/oncue/skills/threejs/SKILL.md) | "a 3D illustration for the hook", "show how it connects in 3D" | A Three.js scene from a recipe (hero, network, stack, bars, burst, wave), shaped to the beat (one node or slab per item) and styled from `short.json` (brand colours, background glow, line strength), rendered to a PNG `image` beat; one scene at rising times gives consecutive beats a moving sequence; no narration changes |
+| [threejs](plugins/oncue/skills/threejs/SKILL.md) | "3D card entrances", "a subtle 3D background" | 3D effects on the cards themselves: `theme.transition` `3d` swings each scene in on a hinge and tips its cards up into place on their cue words, and `theme.backdrop` `drift` adds a quiet field of slowly turning points; no illustrations and no narration changes |
 | [preview](plugins/oncue/skills/preview/SKILL.md) | "preview it", "the review page is blank" | The review page with every beat's frame, time range and cue words, published for comments or served over local HTTP so the frames load |
 | [voiceover](plugins/oncue/skills/voiceover/SKILL.md) | "voice it with ElevenLabs" | Two takes as MP3, each with a word-level transcript |
 | [vertical-deck](plugins/oncue/skills/vertical-deck/SKILL.md) | "make the 9:16 slides" or "make a 16:9 deck" | An editable .pptx, voiceover in the speaker notes |
@@ -237,9 +237,18 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
+### 2.13.0 (2026-12-05)
+
+- New settings pane for Claude Code: `/oncue-settings` opens a pane that shows a `short.json`'s format, brand and theme, writes each edit back to the file, refuses an edit when the file changed since it was read, and runs the engine's `check` and `stills`. It is a hooks module (`hooks/register.tsx`) in this plugin, with six tests run by `claude plugin test plugins/oncue`.
+
 ### 2.12.0 (2026-12-05)
 
-- New settings pane for Claude Code: `/oncue-settings` opens a pane that shows a `short.json`'s format, brand and theme, writes each edit back to the file, refuses an edit when the file changed since it was read, and runs the engine's `check` and `stills`. It is a hooks module (`hooks/register.tsx`) in this plugin, with five tests run by `claude plugin test plugins/oncue`.
+- The threejs skill now puts 3D on the cards themselves instead of drawing illustrations. New `theme.transition` `3d`: each scene swings in on a hinge in depth as the previous one swings away, and every card that enters with `up`, `left`, `right` or `pop` tips in from a 3D angle on its cue word and settles flat. New `theme.backdrop` `drift`: a sparse field of points turning slowly behind fixed cards, with no camera travel, cue pulse or card tilt. Both stay a pure function of time.
+- Removed the threejs recipe scene (`skills/threejs/assets/scene.html`) and its `scripts/render.mjs`: the skill no longer renders hero, network, stack, bars, burst or wave PNGs for image beats.
+
+### 2.11.1 (2026-12-05)
+
+- Fixed: an `html` beat element with class `b1`, `b2`, `b3` or `blob` no longer picks up the background glow's size, position and opacity (a full-frame `b3` shrank to 620px and faded to 0.048). The engine's glow now uses `oc-blob` and `oc-blob-1` to `oc-blob-3`, so class names in an `html` beat are the author's own, as `spec.md` promises. Frames are unchanged.
 
 ### 2.11.0 (2026-12-02)
 

@@ -39,10 +39,10 @@ exports.DEFAULTS = {
 };
 /** What content scenes show above the kicker: logo and name, logo only, or nothing. */
 exports.HEADERS = ["brand", "logo", "none"];
-/** The video's backdrop layer: none, a Three.js particle space the camera moves through on each scene start and that pulses on each cue, or calm: the same with fewer particles and a slower camera for long landscape videos. Video only. */
-exports.BACKDROPS = ["none", "space", "calm"];
-/** How one scene hands over to the next: fade (lift and cross-fade), or blur: the outgoing scene pushes through the lens and the next one pulls into focus, with the backdrop defocusing in step. Video only. */
-exports.TRANSITIONS = ["fade", "blur"];
+/** The video's backdrop layer: none, a Three.js particle space the camera moves through on each scene start and that pulses on each cue, calm: the same with fewer particles and a slower camera for long landscape videos, or drift: a sparse field of soft points turning slowly behind fixed cards, with no camera travel, pulse or tilt. Video only. */
+exports.BACKDROPS = ["none", "space", "calm", "drift"];
+/** How one scene hands over to the next: fade (lift and cross-fade), or blur: the outgoing scene pushes through the lens and the next one pulls into focus, with the backdrop defocusing in step, or 3d: each scene swings in on a hinge in depth and its cards tip up into place. Video only. */
+exports.TRANSITIONS = ["fade", "blur", "3d"];
 /**
  * Built-in style kits for html beats, in engine/styles/<name>.css. A kit styles the shared st-* classes (st-frame,
  * st-head, st-kicker, st-title, st-hi, st-list, st-item, st-num, st-icon, st-label, st-desc) in both layouts.
