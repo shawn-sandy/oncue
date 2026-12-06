@@ -1,7 +1,7 @@
 {
   "name": "oncue",
   "displayName": "OnCue",
-  "version": "2.11.2",
+  "version": "2.14.5",
   "description": "Explainer Shorts where every word lands on cue. Storyboard a topic into beats, record an ElevenLabs voiceover with word timestamps, and render a native PowerPoint deck and an animated MP4 in which every element enters on the word that names it: vertical 9:16 for Shorts, Reels and TikTok, widescreen 16:9 for YouTube, or a custom size. One short.json spec drives the deck, the script and the video. A deck you already have (.pptx, Google Slides download or PDF) becomes a narrated MP4 too, with the original file left unchanged.",
   "author": {
     "name": "Shawn Sandy",
@@ -25,5 +25,14 @@
     "theme",
     "research",
     "images"
-  ]
+  ],
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "enginePath": {
+      "type": "string",
+      "title": "OnCue engine folder (optional)",
+      "description": "Absolute path to another OnCue engine copy, such as the workspace engine new-project sets up, for the settings pane's check and stills. Empty: the plugin's own engine.",
+      "default": ""
+    }
+  }
 }

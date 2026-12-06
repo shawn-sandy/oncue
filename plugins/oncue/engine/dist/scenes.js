@@ -128,7 +128,7 @@ async function writeScenes(loaded, outDir, engineRoot) {
         for (const f of ["three.module.js", "three.core.js"]) {
             const src = (0, node_path_1.join)(engineRoot, "node_modules", "three", "build", f);
             if (!(0, node_fs_1.existsSync)(src))
-                throw new Error(`${src} is missing. Run npm install in the engine folder (theme.backdrop "space" or "calm" needs three).`);
+                throw new Error(`${src} is missing. Run npm install in the engine folder (every theme.backdrop but "none" needs three).`);
             (0, node_fs_1.copyFileSync)(src, (0, node_path_1.join)(outDir, f));
         }
     }
@@ -247,7 +247,7 @@ h2{font-size:${t(80)}}.hookline{font-size:${t(104)}}.cta{font-size:${t(120)}}
 .wide &.is-side .logo-xl,.wide &.is-side .logo-lg{width:320px;height:320px}
 }
 </style></head>
-<body><div id="stage"${stage.wide ? ' class="wide"' : ""}${backdrop ? ` data-backdrop="${(0, spec_1.look)(spec).backdrop}"` : ""}${L.transition === "blur" ? ' data-transition="blur"' : ""}>${blobs}<div id="progress"></div>
+<body><div id="stage"${stage.wide ? ' class="wide"' : ""}${backdrop ? ` data-backdrop="${(0, spec_1.look)(spec).backdrop}"` : ""}${L.transition !== "fade" ? ` data-transition="${L.transition}"` : ""}>${blobs}<div id="progress"></div>
 ${sceneHtml}
 </div><script src="render.js"></script>${backdrop ? '<script type="module" src="backdrop.mjs"></script>' : ""}</body></html>`;
     const file = (0, node_path_1.join)(outDir, "scenes.html");

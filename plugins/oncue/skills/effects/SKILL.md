@@ -25,7 +25,8 @@ These apply to every beat and need no markup. Full values in [the spec reference
 | Ask | Edit | Notes |
 | --- | --- | --- |
 | Smoother or more cinematic scene changes | `"transition": "blur"` | Default `fade`. Video only. |
-| Moving 3D background, depth, "space" | `"backdrop": "space"` | Points react to every cue word. `calm` for long landscape videos. Renders slower (WebGL). |
+| 3D card entrances | `"transition": "3d"` | Scenes swing in on a hinge; cards tip up into place on their cue. See [threejs](../threejs/SKILL.md). Video only. |
+| Moving 3D background, depth, "space" | `"backdrop": "space"` | Points react to every cue word. `calm` for long landscape videos; `drift` for a quiet field that only turns slowly. Renders slower (WebGL). |
 | Soft moving light behind the cards | `"background": "glow"` | `subtle` at 40%; `flat` turns it off. |
 | A different look for designed beats | `"htmlStyle": "neon"` | `basic`, `organic`, `indie`, `neon`, `corporate`, or a `.css` kit. Affects `html` beats only. |
 | Bolder, punchier type | `"weight": "heavy"`, `"type": "large"` | `large` can shrink a crowded scene; check the preview for `shrunk` warnings. |

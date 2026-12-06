@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OnCue settings, terminal, check failed</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#a8a59c}a:hover{color:#e8e6e0}
+button,input,select{font:inherit;color:inherit}
+</style>
+</helmet>
+<div style="width: 680px; box-sizing: border-box; padding: 16px 20px; background: #1a1a19; color: #e8e6e0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; line-height: 20px; display: flex; flex-direction: column; gap: 12px">
+
+  <div>
+    <h1 style="margin: 0; font-size: 13px; font-weight: 700">OnCue in 80 seconds</h1>
+    <div style="color: #a8a59c; white-space: nowrap; overflow: hidden">…/projects/oncue/003/short.json</div>
+    <div style="color: #a8a59c">9 beats: hook, list, card, chat, steps, media, grid, chat, cta</div>
+  </div>
+
+  <div style="display: flex; gap: 8px">
+    <button style="border: 0; padding: 0 8px; background: #e0875f; color: #1a1a19; font-weight: 700">Render stills (s)</button>
+    <button style="border: 1px solid #5c5a55; padding: 0 8px; background: transparent">Check (c)</button>
+    <button style="border: 1px solid #5c5a55; padding: 0 8px; background: transparent">Reload (r)</button>
+  </div>
+
+  <div role="status" style="display: flex; flex-direction: column; gap: 6px">
+    <div style="display: flex; gap: 1ch; color: #ff7b72"><span style="flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">✗ check: failed. The engine is not installed yet (it cannot load sharp).</span><button onClick="{{ toggle }}" aria-expanded="{{ expanded }}" style="flex: none; border: 1px solid #5c5a55; padding: 0 8px; background: transparent; color: #e8e6e0">{{ toggleLabel }} (d)</button></div>
+    <sc-if value="{{ open }}" hint-placeholder-val="{{ true }}">
+      <pre style="margin: 0; height: 140px; overflow-y: auto; box-sizing: border-box; padding: 0 0 0 2ch; border-left: 1px solid #5c5a55; color: #c9c6bd; font: inherit; white-space: pre-wrap">{{ details }}</pre>
+    </sc-if>
+  </div>
+
+  <section style="border: 1px solid #5c5a55; border-radius: 6px; padding: 4px 12px 8px">
+    <h2 style="margin: 0 0 4px; font-size: 13px; font-weight: 700">Format</h2>
+    <label style="display: grid; grid-template-columns: 14ch minmax(0, 1fr); gap: 1ch"><span style="color: #a8a59c">size</span><span>1080x1920 <span style="color: #a8a59c">▾</span></span></label>
+    <label style="display: grid; grid-template-columns: 14ch minmax(0, 1fr); gap: 1ch"><span style="color: #a8a59c">width</span><span style="text-decoration: underline; text-decoration-color: #5c5a55">1080</span></label>
+    <label style="display: grid; grid-template-columns: 14ch minmax(0, 1fr); gap: 1ch"><span style="color: #a8a59c">height</span><span style="text-decoration: underline; text-decoration-color: #5c5a55">1920</span></label>
+  </section>
+
+  <div style="color: #a8a59c">Theme and Brand sections follow, as in terminal-ok.</div>
+
+  <p style="margin: 0; color: #a8a59c">Narration, order and cues are edited in short.json, not here.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":680,"height":620}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { open: true }; }
+  renderVals() {
+    const open = this.state.open;
+    const details = "[sample engine output]\nError: Cannot find module 'sharp'\nRequire stack:\n- oncue-engine/dist/stills.js\n- oncue-engine/dist/cli.js\n    at Module._resolveFilename (node:internal/modules/cjs/loader:1145:15)\n    at Module._load (node:internal/modules/cjs/loader:986:27)\n\nRun npm install in the engine folder, or set enginePath.";
+    const toggle = () => this.setState({ open: !open });
+    const toggleLabel = open ? 'Hide details' : 'Show details';
+    const expanded = open ? 'true' : 'false';
+    const theme = [['radius','soft'],['type','regular'],['density','regular'],['background','flat'],['stroke','hairline'],['weight','semibold'],['header','brand'],['backdrop','none'],['transition','fade'],['htmlStyle','basic']]
+      .map(([key, v]) => ({ key, value: v + ' (default)' }));
+    const hex = { ground:'#fcfcfd', card:'#f1f3f5', chip:'#e6f2f6', rule:'#dde1e6', ink:'#101418', muted:'#5a6472', accent:'#0b6070', highlight:'#0b6070', you:'#0b6070', panel:'#e6f2f6', panelInk:'#101418', panelMuted:'#5a6472', panelRule:'#c9dfe6' };
+    const colors = Object.keys(hex).map((key) => ({ key, value: hex[key], swatch: 'color:' + hex[key] }));
+    const fonts = [['video sans','inter'],['video mono','jetbrains-mono'],['deck head','Arial'],['deck body','Arial'],['deck mono','(default)']].map(([key, value]) => ({ key, value }));
+    return { theme, colors, fonts, open, details, toggle, toggleLabel, expanded };
+  }
+}
+</script>
+</body>
+</html>

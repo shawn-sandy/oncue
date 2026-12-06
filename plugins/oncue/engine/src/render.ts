@@ -13,6 +13,7 @@
  *   data-dur="0.5"                         entrance length in seconds
  *   data-spot                              glow for ~1.4s after entering, then settle
  *   #stage[data-transition="blur"]         scenes hand over by pushing through the lens instead of lifting away
+ *   #stage[data-transition="3d"]           scenes swing in on a hinge in depth; up, left, right and pop tip in from a 3D angle
  *   .content / .center / .free                     the box a scene's content must fit (the fit guard shrinks it otherwise)
  */
 
@@ -40,7 +41,7 @@ interface Win extends Window {
   renderAt?: (t: number) => void;
   ready?: boolean;
   FIT?: Fit[];
-  /** Set by backdrop.mjs (theme.backdrop "space" or "calm"): draws the 3D layer and tilts the visible scene. Called last. */
+  /** Set by backdrop.mjs (any theme.backdrop but "none"): draws the 3D layer and, except for drift, tilts the visible scene. Called last. */
   drawBackdrop?: (t: number) => void;
   /** Set by backdrop.mjs when it cannot start, so capture fails at once with this message. */
   bootError?: string;
@@ -56,12 +57,28 @@ const FX_SET: ReadonlySet<string> = new Set(["up", "pop", "left", "right", "fade
 const SHAPES = "path,line,polyline,polygon,circle,ellipse,rect";
 /** Peak blur in design px for theme.transition "blur", at the very end of the outgoing scene and start of the incoming one. */
 const BLUR = 16;
+/** theme.transition "3d": how far a scene swings on its hinge and how far it sits back in depth as it enters or leaves. */
+const SWING = 26, DEPTH = 240;
+/** theme.transition "3d": the angle a card tips in from, and the perspective it is seen through. */
+const TIP = 55, LENS = 1000;
+
+/**
+ * A card's entrance transform for theme.transition "3d": the same move as the flat effect, seen through a lens and
+ * tipped in from an angle that eases to zero. Once settled it is the flat transform, so a held frame is unchanged.
+ */
+function tip(fx: Fx, e: number, flat: string): string {
+  if (e >= 1) return flat;
+  const k = (1 - e) * TIP;
+  const turn = fx === "left" ? `rotateY(${(-k).toFixed(2)}deg)` : fx === "right" ? `rotateY(${k.toFixed(2)}deg)` : `rotateX(${(-k).toFixed(2)}deg)`;
+  return `perspective(${LENS}px) ${flat} ${turn}`;
+}
 
 function setup(tl: TimelineB): (t: number) => void {
   const scenes = Array.from(document.querySelectorAll<HTMLElement>("#stage > section.scene"));
   if (scenes.length !== tl.scenes.length) throw new Error(`scenes: ${scenes.length} in markup, ${tl.scenes.length} in timeline`);
 
-  const blurMode = document.getElementById("stage")?.dataset["transition"] === "blur";
+  const transition = document.getElementById("stage")?.dataset["transition"];
+  const blurMode = transition === "blur", depthMode = transition === "3d";
   const anims: Anim[][] = scenes.map((sc, i) => {
     const timing = tl.scenes[i]!;
     return Array.from(sc.querySelectorAll<HTMLElement>("[data-fx]")).map((el) => {
@@ -112,6 +129,10 @@ function setup(tl: TimelineB): (t: number) => void {
         const out = 1 - fadeOut, inn = 1 - fadeIn, b = BLUR * Math.max(out, inn);
         sc.style.filter = b > 0.05 ? `blur(${b.toFixed(2)}px)` : "none";
         sc.style.transform = `scale(${1 + 0.018 * hold - 0.08 * inn + 0.18 * out})`;
+      } else if (depthMode) {
+        // Hinge: the incoming scene swings in from the right and back in depth; the outgoing one swings away left.
+        const out = 1 - fadeOut, inn = 1 - fadeIn;
+        sc.style.transform = `perspective(1800px) translateZ(${(-DEPTH * Math.max(out, inn)).toFixed(1)}px) rotateY(${(SWING * (inn - out)).toFixed(2)}deg) scale(${1 + 0.018 * hold})`;
       } else {
         const scale = 1.05 - 0.05 * fadeIn + 0.018 * hold - 0.02 * (1 - fadeOut);
         sc.style.transform = `translateY(${(1 - fadeIn) * 50 - (1 - fadeOut) * 60}px) scale(${scale})`;
@@ -124,11 +145,11 @@ function setup(tl: TimelineB): (t: number) => void {
         const e = easeOut(p);
         const s = a.el.style;
         switch (a.fx) {
-          case "up": s.opacity = String(e); s.transform = `translateY(${(1 - e) * 70}px)`; break;
+          case "up": { s.opacity = String(e); const f = `translateY(${(1 - e) * 70}px)`; s.transform = depthMode ? tip(a.fx, e, f) : f; break; }
           case "fade": s.opacity = String(e); break;
-          case "left": s.opacity = String(e); s.transform = `translateX(${(1 - e) * -120}px)`; break;
-          case "right": s.opacity = String(e); s.transform = `translateX(${(1 - e) * 120}px)`; break;
-          case "pop": { const b = p >= 1 ? 1 : backOut(p); s.opacity = String(clamp01(p * 2)); s.transform = `scale(${0.55 + 0.45 * b})`; break; }
+          case "left": { s.opacity = String(e); const f = `translateX(${(1 - e) * -120}px)`; s.transform = depthMode ? tip(a.fx, e, f) : f; break; }
+          case "right": { s.opacity = String(e); const f = `translateX(${(1 - e) * 120}px)`; s.transform = depthMode ? tip(a.fx, e, f) : f; break; }
+          case "pop": { const b = p >= 1 ? 1 : backOut(p); s.opacity = String(clamp01(p * 2)); const f = `scale(${0.55 + 0.45 * b})`; s.transform = depthMode ? tip(a.fx, e, f) : f; break; }
           case "drawY": s.transform = `scaleY(${easeInOut(p)})`; break;
           case "drawX": s.transform = `scaleX(${easeInOut(p)})`; break;
           case "draw": {

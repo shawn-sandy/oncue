@@ -156,7 +156,7 @@ Each stage is its own skill, so you can stop after any of them or start from an 
 | [storyboard](plugins/oncue/skills/storyboard/SKILL.md) | "storyboard a 60-second Short for this plugin" | `short.json`, a beat list, preview stills or a Design canvas |
 | [visuals](plugins/oncue/skills/visuals/SKILL.md) | "add a diagram of how it works to beat 3", "use my screenshot in beat 4" | `image` beats from your screenshots, drawn diagrams, a generation tool or licensed pictures, with alt text, a cue word and credits; safe after the voiceover |
 | [effects](plugins/oncue/skills/effects/SKILL.md) | "blur between scenes", "add a space backdrop", "make the arrow in beat 4 draw itself" | The edit in `short.json` (theme transitions, backdrop and glow, or `data-fx` motion and cue timing in html beats), checked; no narration changes, so safe after the voiceover |
-| [threejs](plugins/oncue/skills/threejs/SKILL.md) | "a 3D illustration for the hook", "show how it connects in 3D" | A Three.js scene from a recipe (hero, network, stack, bars, burst, wave), shaped to the beat (one node or slab per item) and styled from `short.json` (brand colours, background glow, line strength), rendered to a PNG `image` beat; one scene at rising times gives consecutive beats a moving sequence; no narration changes |
+| [threejs](plugins/oncue/skills/threejs/SKILL.md) | "3D card entrances", "a subtle 3D background" | 3D effects on the cards themselves: `theme.transition` `3d` swings each scene in on a hinge and tips its cards up into place on their cue words, and `theme.backdrop` `drift` adds a quiet field of slowly turning points; no illustrations and no narration changes |
 | [preview](plugins/oncue/skills/preview/SKILL.md) | "preview it", "the review page is blank" | The review page with every beat's frame, time range and cue words, published for comments or served over local HTTP so the frames load |
 | [voiceover](plugins/oncue/skills/voiceover/SKILL.md) | "voice it with ElevenLabs" | Two takes as MP3, each with a word-level transcript |
 | [vertical-deck](plugins/oncue/skills/vertical-deck/SKILL.md) | "make the 9:16 slides" or "make a 16:9 deck" | An editable .pptx, voiceover in the speaker notes |
@@ -231,11 +231,45 @@ Import `short.json`, select a scene, and edit its existing fields, brand colors,
 
 The editor previews supported layouts approximately. It does not support arbitrary positioning, custom HTML scenes, or importing freeform designs. Run the engine's `check` and render stills from the exported spec before approving the design. The local editor is browser-tested. A private Sites deployment succeeded, but hosted sign-in and import/edit/export testing remain incomplete.
 
+## Settings pane in Claude Code
+
+In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` in the working folder, or else the most recently changed `short.json` up to four folders below it, skipping `node_modules`, `build`, `dist` and hidden folders). A pane opens beside the chat with the spec's format, all ten theme keys, and the brand name, logo, colours and fonts. A pick or an Enter writes that one field back to `short.json` and runs the engine's `check`; Render stills runs `stills`, with `words.json` and `voiceover.mp3` when both sit beside the spec. The beats are listed by kind only: narration, beat order and cue words are neither shown nor edited. Each edit replaces the file in one step, so nothing reads it half written. If the file changed since the pane read it, the edit is refused and the pane reloads. That check is not atomic: a change that lands between the check and the write is overwritten. The pane runs the plugin's own engine; set the `enginePath` option in `/config` to use another copy, such as a workspace engine from new-project.
+
 ## Changelog
 
-### 2.11.2 (2026-12-05)
+### 2.14.5 (2026-12-06)
 
 - `check` now parses an html beat's markup instead of matching it against patterns, and allows only listed elements and attributes (layout, text, tables and static SVG). An event handler is refused however it is separated from the tag, `srcset` is refused, and `src` and SVG `href` values may not hide a remote address behind character references or backslashes. The video page is written from the checked markup, so it holds exactly what `check` allowed. An exported SVG's `xmlns` and URLs written as text, which the old patterns refused, are now allowed.
+
+### 2.14.4 (2026-12-06)
+
+- `/oncue-settings` pane: every field row (size, width, height, the ten theme selects, brand name, logo, fonts and colours) now has a blank line under it, so rows no longer touch. Layout only; the controls keep their keys and nothing about what a pick writes to `short.json` changes.
+
+### 2.14.3 (2026-12-06)
+
+- `/oncue-settings` pane layout: Render stills, Check and Reload now sit under the header instead of below every field. The result of a check or stills run is one line: the verdict, with a count of any warnings the engine printed after it, and a Show details button (`d`) that opens the full output. Details close again when a new run starts or another file opens. Long paths are cut from the start so the file name stays visible. Format, Theme and Brand are bordered sections, terminal labels line up in one column, and brand colours sit in two columns with a swatch beside each valid hex. Six new mod tests cover it.
+
+### 2.14.2 (2026-12-05)
+
+- `/oncue-settings` now opens a path picked as a file mention. The app puts an `@` in front of a file picked in the prompt, and the pane looked for a file whose name began with that `@`, so `/oncue-settings @projects/oncue/scripts/002/short.json` replied "No ... here" for a file that was there. The leading `@` is now dropped. One new mod test covers it.
+- When the engine is missing a package, the pane now says it is not installed and names the package, instead of a stack trace that cut off the package's name. The desktop app's copy of the plugin can ship without `node_modules`, so `check` there failed with a `MODULE_NOT_FOUND` trace for `sharp`. If an installed `oncue-engine/` sits in the working folder, the message suggests setting the `enginePath` option to it. The pane never runs that folder on its own, because it is the repository's code. Two new mod tests cover it.
+
+### 2.14.1 (2026-12-05)
+
+- `/oncue-settings` with no path now finds a spec that is not in the working folder: it opens the most recently changed `short.json` up to four folders below, skipping `node_modules`, `build`, `dist` and hidden folders, and says when it picked one of several. The search lists at most 400 folders and says so when it stops there, whether or not it found a spec. Before, a bare command in a media workspace, where specs sit in `projects/<name>/<NNN>/`, replied "No short.json here" and opened no pane. Seven new mod tests cover it.
+
+### 2.14.0 (2026-12-05)
+
+- New settings pane for Claude Code: `/oncue-settings` opens a pane that shows a `short.json`'s format, brand and theme, writes each edit back to the file, refuses an edit when the file changed since it was read (a change landing between that check and the write is still overwritten), and runs the engine's `check` and `stills`. It is a hooks module (`hooks/register.tsx`) in this plugin, with eleven tests run by `claude plugin test plugins/oncue`.
+
+### 2.13.0 (2026-12-05)
+
+- The visuals skill gains two lanes that write `html` beats, so a picture animates on cue words and fills the frame instead of sitting letterboxed in an `image` beat. `skills/visuals/scripts/diagram.mjs` turns a grid, list or steps beat into a diagram that strokes one branch per item on that item's own cue word (fan-out for grid and list, a flow for steps), laid out for portrait and landscape from one set of numbers so each branch ends at its row. `skills/visuals/scripts/art-beat.mjs` places a local image as a full-frame background behind a hook or cta beat's own text, re-encoded to a JPEG of at most 1600 px and refused over 150 KB. Neither changes a `vo`. The skill tells the model to estimate and ask before spending ElevenLabs credits on art; the research skill's Visual ideas table gains a Lane column.
+
+### 2.12.0 (2026-12-05)
+
+- The threejs skill now puts 3D on the cards themselves instead of drawing illustrations. New `theme.transition` `3d`: each scene swings in on a hinge in depth as the previous one swings away, and every card that enters with `up`, `left`, `right` or `pop` tips in from a 3D angle on its cue word and settles flat. New `theme.backdrop` `drift`: a sparse field of points turning slowly behind fixed cards, with no camera travel, cue pulse or card tilt. Both stay a pure function of time.
+- Removed the threejs recipe scene (`skills/threejs/assets/scene.html`) and its `scripts/render.mjs`: the skill no longer renders hero, network, stack, bars, burst or wave PNGs for image beats.
 
 ### 2.11.1 (2026-12-05)
 

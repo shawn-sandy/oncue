@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * theme.backdrop "space" (and its quieter variant "calm"): a Three.js particle field behind the scenes, driven by the timeline.
+ * theme.backdrop "space" (and its quieter variants "calm" and "drift", below): a Three.js particle field behind the scenes, driven by the timeline.
  * - each scene owns a point in space, and the camera travels to it as the scene starts
  * - every cue word fires a pulse: the particles swell and brighten
  * - the visible scene tilts with the camera, so the cards and the field move as one
@@ -8,6 +8,8 @@
  *
  * It adds no 3D objects of its own: the cards are the subject, the field is only depth and motion.
  * "calm" is for long landscape videos: a fifth of the particles, and half the camera sway and card tilt.
+ * "drift" is the quietest: a sparse field of soft points around a fixed camera, turning slowly. No camera travel,
+ * no cue pulse and no card tilt, so nothing in it competes with the cards.
  *
  * Contract with render.ts: on success this sets window.drawBackdrop(t), which renderAt calls last; on any failure
  * it sets window.bootError. Either way it then dispatches "oncue-backdrop". Every frame is a pure function of t and
@@ -23,7 +25,7 @@ const w = /** @type {Win} */ (window);
 const STEP = 40;
 
 /** Per-value look: particle count and a multiplier on sway and card tilt. */
-const LOOKS = { space: { particles: 5000, speed: 1 }, calm: { particles: 1000, speed: 0.5 } };
+const LOOKS = { space: { particles: 5000, speed: 1, drift: false }, calm: { particles: 1000, speed: 0.5, drift: false }, drift: { particles: 700, speed: 1, drift: true } };
 
 /** Builds the layer. Imports are dynamic so a missing or blocked file becomes a bootError, not a silent hang. */
 async function start() {
@@ -61,11 +63,12 @@ async function start() {
   const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let x = Math.imul(seed ^ (seed >>> 15), 1 | seed); x ^= x + Math.imul(x ^ (x >>> 7), 61 | x); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
   const anchor = (/** @type {number} */ i) => new THREE.Vector3(Math.sin(i * 1.7) * 6, Math.cos(i * 1.3) * 4, -i * STEP);
 
-  // A loose tunnel of points along the whole path, mostly accent with a few highlight sparks.
+  // A loose tunnel of points along the whole path (drift: a shell around the fixed camera's view), mostly accent
+  // with a few highlight sparks.
   const P = mode.particles, pos = new Float32Array(P * 3), pc = new Float32Array(P * 3);
   for (let j = 0; j < P; j++) {
     const a = rnd() * Math.PI * 2, r = 6 + rnd() * 22;
-    pos.set([Math.cos(a) * r, Math.sin(a) * r * 1.4, 20 - rnd() * (N * STEP + 40)], j * 3);
+    pos.set(mode.drift ? [(rnd() - 0.5) * 50, (rnd() - 0.5) * 60, -rnd() * 40] : [Math.cos(a) * r, Math.sin(a) * r * 1.4, 20 - rnd() * (N * STEP + 40)], j * 3);
     const c = rnd() < 0.18 ? hl : accent;
     pc.set([c.r, c.g, c.b], j * 3);
   }
@@ -79,11 +82,26 @@ async function start() {
   grad.addColorStop(0, "#fff"); grad.addColorStop(0.45, "rgba(255,255,255,0.85)"); grad.addColorStop(1, "rgba(255,255,255,0)");
   g.fillStyle = grad; g.fillRect(0, 0, 64, 64);
   const pm = new THREE.PointsMaterial({ size: 0.16, map: new THREE.CanvasTexture(dot), vertexColors: true, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending });
-  scene.add(new THREE.Points(pg, pm));
+  const field = new THREE.Points(pg, pm);
+  scene.add(field);
 
   const cues = cueTimes(tl);
   const sceneEls = /** @type {HTMLElement[]} */ (Array.from(document.querySelectorAll("section.scene")));
   const v = new THREE.Vector3(), look = new THREE.Vector3();
+
+  if (mode.drift) {
+    camera.position.set(0, 0, 14);
+    camera.lookAt(0, 0, -10);
+    w.drawBackdrop = (t) => {
+      // A slow turn and sway: about 2 degrees a second, so the field reads as depth, never as motion to follow.
+      field.rotation.set(Math.sin(t * 0.07) * 0.08, t * 0.035, 0);
+      const f = blur ? defocus(tl, t) : 0;
+      pm.size = 0.14 + 0.45 * f;
+      pm.opacity = 0.32 * (1 - 0.6 * f);
+      renderer.render(scene, camera);
+    };
+    return;
+  }
 
   w.drawBackdrop = (t) => {
     const i = sceneAt(tl, t + LEAVE); // the scene the camera is heading to

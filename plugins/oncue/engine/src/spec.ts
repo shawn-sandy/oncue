@@ -61,11 +61,11 @@ export const DEFAULTS = {
 /** What content scenes show above the kicker: logo and name, logo only, or nothing. */
 export const HEADERS = ["brand", "logo", "none"] as const;
 export type Header = (typeof HEADERS)[number];
-/** The video's backdrop layer: none, a Three.js particle space the camera moves through on each scene start and that pulses on each cue, or calm: the same with fewer particles and a slower camera for long landscape videos. Video only. */
-export const BACKDROPS = ["none", "space", "calm"] as const;
+/** The video's backdrop layer: none, a Three.js particle space the camera moves through on each scene start and that pulses on each cue, calm: the same with fewer particles and a slower camera for long landscape videos, or drift: a sparse field of soft points turning slowly behind fixed cards, with no camera travel, pulse or tilt. Video only. */
+export const BACKDROPS = ["none", "space", "calm", "drift"] as const;
 export type Backdrop = (typeof BACKDROPS)[number];
-/** How one scene hands over to the next: fade (lift and cross-fade), or blur: the outgoing scene pushes through the lens and the next one pulls into focus, with the backdrop defocusing in step. Video only. */
-export const TRANSITIONS = ["fade", "blur"] as const;
+/** How one scene hands over to the next: fade (lift and cross-fade), or blur: the outgoing scene pushes through the lens and the next one pulls into focus, with the backdrop defocusing in step, or 3d: each scene swings in on a hinge in depth and its cards tip up into place. Video only. */
+export const TRANSITIONS = ["fade", "blur", "3d"] as const;
 export type Transition = (typeof TRANSITIONS)[number];
 /**
  * Built-in style kits for html beats, in engine/styles/<name>.css. A kit styles the shared st-* classes (st-frame,
