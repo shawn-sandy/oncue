@@ -138,3 +138,26 @@ test("ripples spread from the logo and the stripes drift, the same at the same t
   assert.notEqual(bg, "0px 0px");
   assert.deepEqual(await probe(1, ".pz-stripes", "backgroundPosition"), [bg]);
 });
+
+test("a near-square landscape frame (1200×1080) keeps the logo disc inside the frame and room for the headline", async (t) => {
+  if (unavailable) return t.skip(unavailable);
+  if (!browser) throw new Error("no browser");
+  const folder = join(dir, `spec-${n++}`);
+  mkdirSync(folder);
+  copyFileSync(new URL("logo.png", example), join(folder, "logo.png"));
+  const file = join(folder, "short.json");
+  writeFileSync(file, JSON.stringify({ ...sample, theme: undefined, format: { width: 1200, height: 1080 }, lines: [hook, list] }));
+  const html = await scenes.writeScenes(spec.loadSpec(file), join(folder, "out"), engine);
+  const p = await browser.newPage({ viewport: { width: 1200, height: 1080 } });
+  await p.addInitScript(`window.TIMELINE = ${JSON.stringify(TIMELINE)};`);
+  await p.goto(`file://${html}`);
+  await p.waitForFunction(() => /** @type {any} */ (window).ready === true || /** @type {any} */ (window).bootError);
+  const box = await p.evaluate(() => {
+    /** @type {any} */ (window).renderAt(0);
+    const sc = document.querySelectorAll("#stage > section.scene")[0];
+    const r = (/** @type {string} */ s) => { const b = sc?.querySelector(s)?.getBoundingClientRect(); return b && { left: b.left, right: b.right, top: b.top, bottom: b.bottom, width: b.width }; };
+    return { disc: r(".pz-badge"), text: r(".center.hook") };
+  });
+  assert.ok(box.disc && box.disc.left >= 0 && box.disc.right <= 1200 && box.disc.top >= 0 && box.disc.bottom <= 1080, `disc ${JSON.stringify(box.disc)}`);
+  assert.ok(box.text && box.text.width >= 600, `headline box ${JSON.stringify(box.text)}`);
+});

@@ -181,3 +181,8 @@ test("a nested <section class=\"scene\"> in an html beat does not join the timel
   const run = spawnSync(process.execPath, ["dist/cli.js", "stills", join(folder, "short.json")], { cwd: engine, encoding: "utf8" });
   assert.equal(run.status, 0, run.stderr);
 });
+
+test("an html beat may use the pulse effect", () => {
+  const { spec: s } = write("pulse", { ...sample, lines: [sample.lines[0], { ...line, scene: { ...scene, html: `<h2 data-fx="pulse" data-cue="big">Big idea</h2>` } }] });
+  assert.equal(s.lines.length, 2);
+});

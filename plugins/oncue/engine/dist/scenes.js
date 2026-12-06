@@ -149,8 +149,10 @@ async function writeScenes(loaded, outDir, engineRoot) {
         ? (0, sharp_1.default)((0, node_path_1.resolve)(loaded.dir, l.scene.src)).autoOrient().resize(2160, 2160, { fit: "inside", withoutEnlargement: true }).toFile((0, node_path_1.join)(outDir, imageFile(i, l.scene.src)))
         : undefined));
     const stage = (0, spec_1.stageFor)(spec.format);
-    // Portrait frames shorter than 3:2 tall get a compact hook poster; its tall layout needs about 1920 px of height.
-    const squat = !stage.wide && stage.height < 1.5 * stage.width;
+    // Near-square frames (under 3:2 either way) get a compact hook poster: the tall layout needs about 1920 px of height,
+    // the wide one about 1920 px of width. In landscape its rules carry .wide so they outrank the wide ones.
+    const squat = stage.height < 1.5 * stage.width && stage.width < 1.5 * stage.height;
+    const sq = stage.wide ? ".wide & " : "";
     // Theme scales on the design px; look() fills unset keys from DEFAULTS.
     const L = (0, spec_1.look)(spec);
     const px = (v) => `${Math.round(v * 100) / 100}px`;
@@ -277,17 +279,17 @@ h2{font-size:${t(80)}}.hookline{font-size:${t(128)}}.cta{font-size:${t(120)}}
 .wide &.is-side .center{align-items:flex-start;text-align:left;padding-left:420px}
 .wide &.is-side .center>[data-float]{position:absolute;left:0;top:0;bottom:0;display:flex;align-items:center}
 /* The poster in landscape: rings and logo on the right, the text in a column on the left, whichever hook layout is set. */
-.wide & .pz-rings,.wide & .pz-logo{left:1450px;top:560px}
+${squat ? "" : `.wide & .pz-rings,.wide & .pz-logo{left:1450px;top:560px}
 .wide & .pz-tag{top:64px;left:110px}
 .wide & .pz-dots{left:auto;right:40px;top:40px;width:264px;height:264px}
 .wide & .pz-badge .logo-xl{width:230px;height:230px}
 .wide & .pz-stripes{height:110px}
-.wide & .center.hook{left:110px;right:880px;top:170px;bottom:130px;padding-left:0;justify-content:center}
+.wide & .center.hook{left:110px;right:880px;top:170px;bottom:130px;padding-left:0;justify-content:center}`}
 /* A frame too short for the tall poster (a square one): logo and rings move to the top right, the text takes the column below the tag. */
-${squat ? `.pz-rings,.pz-logo{left:auto;right:170px;top:150px}.pz-rings{left:calc(100% - 170px)}
-.pz-badge,.pz-ripple{width:180px;height:180px;left:-90px;top:-90px}.pz-badge .logo-xl{width:110px;height:110px}
-.pz-dots{left:auto;right:40px;top:auto;bottom:310px;width:264px;height:132px}
-.center.hook{top:220px}` : ""}
+${squat ? `${sq}.pz-rings,${sq}.pz-logo{left:auto;right:170px;top:150px}${sq}.pz-rings{left:calc(100% - 170px)}
+${sq}.pz-badge,${sq}.pz-ripple{width:180px;height:180px;left:-90px;top:-90px}${sq}.pz-badge .logo-xl{width:110px;height:110px}
+${sq}.pz-dots{left:auto;right:40px;top:auto;bottom:310px;width:264px;height:132px}
+${sq}.center.hook{top:220px;bottom:340px;padding-left:0}` : ""}
 .wide &.is-side .logo-xl,.wide &.is-side .logo-lg{width:320px;height:320px}
 }
 </style></head>
