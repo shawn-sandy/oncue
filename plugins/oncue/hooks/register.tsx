@@ -123,7 +123,8 @@ async function run($: $, engine: string, cmd: 'check' | 'stills'): Promise<void>
     const r = await $.process.run(argv, { cwd: dirOf(d.path), timeoutMs: cmd === 'stills' ? 600_000 : 60_000 })
     const all = `${r.stdout}\n${r.stderr}`.trim()
     // The missing package's name sits at the top of a long trace, past the tail shown: test the whole output.
-    const missing = /Cannot find (?:module|package) '([^']+)'/.exec(all)
+    // Only a failed run: a passing check prints every narration line, and one may quote this very error.
+    const missing = r.exitCode !== 0 ? /Cannot find (?:module|package) '([^']+)'/.exec(all) : null
     let out = all.split('\n').slice(-14).join('\n') || `exit ${r.exitCode}`
     if (missing) {
       // An app's copy of the plugin may ship without node_modules: point at an installed workspace engine, never run it.
