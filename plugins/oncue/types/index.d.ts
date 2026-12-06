@@ -9,6 +9,8 @@ declare module 'claude-code' {
     oncue: {
       doc: Shaped<Doc | null>
       report: Shaped<Report | null>
+      /** Whether the pane shows the last run's whole output, not just its last line. */
+      details: Shaped<boolean>
     }
   }
 }

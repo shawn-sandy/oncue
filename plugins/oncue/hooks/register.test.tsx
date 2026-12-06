@@ -147,6 +147,46 @@ test('labels carry no colon of their own, the default is listed once, and the re
   await ui.unmount()
 })
 
+test('the actions sit above the fields and a cut path keeps its file name', async ($, on) => {
+  host(on as unknown as Hook, fresh(), [])
+
+  await $.command.run(OPEN)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  const all = await ui.findAll({})
+  const at = (key: string) => all.findIndex((el) => el.key === key)
+  expect(at('stills')).toBeGreaterThan(-1)
+  expect(at('stills')).toBeLessThan(at('format'))
+  expect((await ui.find({ type: 'Text', text: PATH }))?.props.wrap).toBe('truncate-start')
+  await ui.unmount()
+})
+
+test('a long engine report shows its last line until details are opened, and closes again', async ($, on) => {
+  host(on as unknown as Hook, fresh(), [], { stdout: () => 'first line\nsecond line\nError: last line' })
+
+  await $.command.run(OPEN)
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect(await ui.find({ type: 'Text', text: /check: Error: last line/ })).toBeDefined()
+  expect(await ui.find({ text: /first line/ })).toBeUndefined()
+
+  await ui.press({ key: 'details' })
+  expect((await ui.find({ type: 'Code' }))?.text).toMatch(/first line[\s\S]*Error: last line/)
+
+  await ui.press({ key: 'details' })
+  expect(await ui.find({ type: 'Code' })).toBeUndefined()
+  expect(await ui.find({ text: /first line/ })).toBeUndefined()
+  await ui.unmount()
+})
+
+test('a one-line report has no details button', async ($, on) => {
+  host(on as unknown as Hook, fresh(), [])
+
+  await $.command.run(OPEN)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect(await ui.find({ type: 'Text', text: /9 beats\. OK\./ })).toBeDefined()
+  expect(await ui.find({ key: 'details' })).toBeUndefined()
+  await ui.unmount()
+})
+
 test('without an engine path the plugin runs its own engine', async ($, on) => {
   const files = fresh()
   const runs: string[][] = []

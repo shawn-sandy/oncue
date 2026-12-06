@@ -1,5 +1,5 @@
 import { atom, read, update } from 'claude-code'
-import type { EngineInterface, Register } from 'claude-code'
+import type { EngineInterface, Register, RenderChildren } from 'claude-code'
 
 import type { Doc, Report } from '../types'
 
@@ -13,6 +13,10 @@ const COMMAND = 'oncue-settings'
 // Change a tag when that value's fields change: it declines what an earlier version stored.
 const doc = atom({ plugin: 'oncue', key: 'doc' } as const, null, { shape: 'doc-1' })
 const report = atom({ plugin: 'oncue', key: 'report' } as const, null, { shape: 'report-2' })
+// Whether the pane shows the engine's whole output under the one-line result.
+const details = atom({ plugin: 'oncue', key: 'details' } as const, false, { shape: 'details-1' })
+// Terminal labels are padded to this many cells so the controls line up in one column.
+const LABEL = 12
 
 const COLORS = ['ground', 'card', 'chip', 'rule', 'ink', 'muted', 'accent', 'highlight', 'you', 'panel', 'panelInk', 'panelMuted', 'panelRule'] as const
 // The theme keys and values engine/src/spec.ts accepts, default first.
@@ -227,9 +231,12 @@ export const register: Register = (on, options) => {
   })
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
-    const { Box, Text, Select, Input, Button } = $.ui.resolve(e)
+    const { Box, Text, Select, Input, Button, Code } = $.ui.resolve(e)
     const d = await read($, doc)
     const r = await read($, report)
+    const open = await read($, details)
+    // ponytail: padding aligns only in a monospace terminal; desktop lays its own labels out.
+    const pad = (label: string) => (e.surface === 'terminal' ? label.padEnd(LABEL) : label)
     if (!d) return <Text dimColor>No short.json open. Run /{COMMAND} [path].</Text>
 
     let spec: unknown
@@ -252,7 +259,7 @@ export const register: Register = (on, options) => {
     const field = (path: readonly string[], label: string, check?: (v: string) => string | null) => (
       <Input
         key={path.join('.')}
-        label={label}
+        label={pad(label)}
         value={text(at(spec, path))}
         onSubmit={(raw) => {
           const v = raw.trim()
@@ -266,7 +273,7 @@ export const register: Register = (on, options) => {
     const side = (key: 'width' | 'height') => (
       <Input
         key={`format.${key}`}
-        label={key}
+        label={pad(key)}
         value={key === 'width' ? wide : tall}
         onSubmit={(raw) => {
           const n = Number(raw.trim())
@@ -276,30 +283,74 @@ export const register: Register = (on, options) => {
       />
     )
 
-    return (
-      <Box flexDirection="column">
-        <Text bold>{text(at(spec, ['title'])) || 'Untitled'}</Text>
-        <Text dimColor>{d.path}</Text>
-        <Text dimColor>{lines.length} beats: {kinds}. Narration, order and cues are not edited here.</Text>
-        {/* A run that began before another file was opened may still report: show only this file's. */}
-        {r?.path === d.path && <Text color={r.ok ? undefined : 'red'}>{r.label}: {r.text}</Text>}
+    /** One bordered group of fields under a bold heading. */
+    const section = (title: string, children: RenderChildren) => (
+      <Box key={`section.${title}`} flexDirection="column" borderStyle="round" borderDimColor paddingX={1}>
+        <Text bold>{title}</Text>
+        {children}
+      </Box>
+    )
+    /** A brand colour field with a swatch of the colour it holds, when that is a valid hex. */
+    const color = (c: string) => {
+      const v = text(at(spec, ['brand', 'colors', c]))
+      return (
+        <Box key={`color.${c}`} flexDirection="row" gap={1} width="50%">
+          {field(['brand', 'colors', c], c, hex)}
+          <Text color={hex(v) ? undefined : v}>{hex(v) ? '  ' : '██'}</Text>
+        </Box>
+      )
+    }
+    // A run that began before another file was opened may still report: show only this file's.
+    const mine = r?.path === d.path ? r : null
+    const out = mine ? mine.text.split('\n').filter((l) => l.trim()) : []
 
-        <Text bold>Format</Text>
-        <Select
+    return (
+      <Box flexDirection="column" gap={1}>
+        <Box flexDirection="column">
+          <Text bold>{text(at(spec, ['title'])) || 'Untitled'}</Text>
+          <Text dimColor wrap="truncate-start">{d.path}</Text>
+          <Text dimColor>{lines.length} beats: {kinds}</Text>
+        </Box>
+
+        <Box flexDirection="row" gap={1}>
+          <Button key="stills" label="Render stills" hotkey="s" variant="primary" onPress={() => void run($, engine, 'stills')} />
+          <Button key="check" label="Check" hotkey="c" onPress={() => void run($, engine, 'check')} />
+          <Button key="reload" label="Reload" hotkey="r" onPress={() => void load($, d.path)} />
+        </Box>
+
+        {/* The last line is the verdict (and the install hint when there is one); the rest waits behind Show details. */}
+        {mine && (
+          <Box flexDirection="column">
+            <Box flexDirection="row" gap={1}>
+              <Text color={mine.ok ? undefined : 'red'} wrap="truncate-end">
+                {mine.label}: {out.at(-1) ?? ''}
+              </Text>
+              {out.length > 1 && <Button key="details" label={open ? 'Hide details' : 'Show details'} hotkey="d" plain onPress={() => void update($, details, (v) => !v)} />}
+            </Box>
+            {open && out.length > 1 && (
+              <Box height={8} overflowY="scroll">
+                <Code source={mine.text} wrap="wrap" />
+              </Box>
+            )}
+          </Box>
+        )}
+
+        {section('Format', [
+          <Select
           key="format"
-          label="size"
+          label={pad('size')}
           options={(FORMATS.includes(size) ? FORMATS : [...FORMATS, size]).map((f) => ({ value: f, label: f === size && !FORMATS.includes(f) ? `${f} (custom)` : f }))}
           value={size}
           onSelect={(v) => {
             const [fw, fh] = v.split('x').map(Number)
             if (v !== size) void apply($, engine, ['format'], { ...(isObj(at(spec, ['format'])) ? (at(spec, ['format']) as Obj) : {}), width: fw, height: fh })
           }}
-        />
-        {side('width')}
-        {side('height')}
+        />,
+          side('width'),
+          side('height'),
+        ])}
 
-        <Text bold>Theme</Text>
-        {Object.entries(THEME).map(([key, values]) => {
+        {section('Theme', Object.entries(THEME).map(([key, values]) => {
           const now = text(at(spec, ['theme', key]))
           // The default is the (default) option, so it is not listed again.
           const rest = values.slice(1)
@@ -307,29 +358,30 @@ export const register: Register = (on, options) => {
           return (
             <Select
               key={`theme.${key}`}
-              label={key}
+              label={pad(key)}
               options={[{ value: UNSET, label: `${values[0]} ${UNSET}` }, ...[...rest, ...extra].map((v) => ({ value: v }))]}
               value={now || UNSET}
               onSelect={(v) => void apply($, engine, ['theme', key], v === UNSET ? undefined : v)}
             />
           )
-        })}
+        }))}
 
-        <Text bold>Brand</Text>
-        {field(['brand', 'name'], 'name')}
-        {field(['brand', 'logo'], 'logo')}
-        {COLORS.map((c) => field(['brand', 'colors', c], c, hex))}
-        {field(['brand', 'fonts', 'sans'], 'video sans')}
-        {field(['brand', 'fonts', 'mono'], 'video mono')}
-        {field(['brand', 'deckFonts', 'head'], 'deck head')}
-        {field(['brand', 'deckFonts', 'body'], 'deck body')}
-        {field(['brand', 'deckFonts', 'mono'], 'deck mono')}
+        {section('Brand', [
+          field(['brand', 'name'], 'name'),
+          field(['brand', 'logo'], 'logo'),
+          <Text key="colors" dimColor>Colours</Text>,
+          <Box key="color-grid" flexDirection="row" flexWrap="wrap">
+            {COLORS.map(color)}
+          </Box>,
+          <Text key="fonts" dimColor>Fonts</Text>,
+          field(['brand', 'fonts', 'sans'], 'video sans'),
+          field(['brand', 'fonts', 'mono'], 'video mono'),
+          field(['brand', 'deckFonts', 'head'], 'deck head'),
+          field(['brand', 'deckFonts', 'body'], 'deck body'),
+          field(['brand', 'deckFonts', 'mono'], 'deck mono'),
+        ])}
 
-        <Box flexDirection="row" gap={1}>
-          <Button key="check" label="Check" hotkey="c" onPress={() => void run($, engine, 'check')} />
-          <Button key="stills" label="Render stills" hotkey="s" variant="primary" onPress={() => void run($, engine, 'stills')} />
-          <Button key="reload" label="Reload" hotkey="r" onPress={() => void load($, d.path)} />
-        </Box>
+        <Text dimColor>Narration, order and cues are edited in short.json, not here.</Text>
       </Box>
     )
   })
