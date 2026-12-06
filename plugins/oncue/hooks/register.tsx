@@ -261,6 +261,7 @@ export const register: Register = (on, options) => {
     const tall = text(at(spec, ['format', 'height']))
     const size = `${wide}x${tall}`
     const field = (path: readonly string[], label: string, check?: (v: string) => string | null) => (
+      <Box key={`pad.${path.join('.')}`} paddingBottom={1}>
       <Input
         key={path.join('.')}
         label={pad(label)}
@@ -272,9 +273,11 @@ export const register: Register = (on, options) => {
           else void apply($, engine, path, v === '' ? undefined : v)
         }}
       />
+      </Box>
     )
     const hex = (v: string) => (/^#[0-9a-fA-F]{6}$/.test(v) ? null : 'needs #rrggbb')
     const side = (key: 'width' | 'height') => (
+      <Box key={`pad.format.${key}`} paddingBottom={1}>
       <Input
         key={`format.${key}`}
         label={pad(key)}
@@ -285,6 +288,7 @@ export const register: Register = (on, options) => {
           else void apply($, engine, ['format', key], n)
         }}
       />
+      </Box>
     )
 
     /** One bordered group of fields under a bold heading. */
@@ -298,7 +302,7 @@ export const register: Register = (on, options) => {
     const color = (c: string) => {
       const v = text(at(spec, ['brand', 'colors', c]))
       return (
-        <Box key={`color.${c}`} flexDirection="row" gap={1} width="50%">
+        <Box key={`color.${c}`} flexDirection="row" gap={1} width="50%" paddingBottom={1}>
           {field(['brand', 'colors', c], c, hex)}
           <Text color={hex(v) ? undefined : v}>{hex(v) ? '  ' : '██'}</Text>
         </Box>
@@ -343,6 +347,7 @@ export const register: Register = (on, options) => {
         )}
 
         {section('Format', [
+          <Box key="pad.format" paddingBottom={1}>
           <Select
           key="format"
           label={pad('size')}
@@ -352,7 +357,8 @@ export const register: Register = (on, options) => {
             const [fw, fh] = v.split('x').map(Number)
             if (v !== size) void apply($, engine, ['format'], { ...(isObj(at(spec, ['format'])) ? (at(spec, ['format']) as Obj) : {}), width: fw, height: fh })
           }}
-        />,
+        />
+          </Box>,
           side('width'),
           side('height'),
         ])}
@@ -363,6 +369,7 @@ export const register: Register = (on, options) => {
           const rest = values.slice(1)
           const extra = now && !rest.includes(now) ? [now] : []
           return (
+            <Box key={`pad.theme.${key}`} paddingBottom={1}>
             <Select
               key={`theme.${key}`}
               label={pad(key)}
@@ -370,6 +377,7 @@ export const register: Register = (on, options) => {
               value={now || UNSET}
               onSelect={(v) => void apply($, engine, ['theme', key], v === UNSET ? undefined : v)}
             />
+            </Box>
           )
         }))}
 
