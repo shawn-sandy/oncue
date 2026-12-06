@@ -69,9 +69,13 @@ test("every scene of the sample at 1920×1080 stays inside the frame", async (t)
         /** @type {any} */ (window).renderAt(at);
         const sc = /** @type {Element} */ (document.querySelectorAll("section.scene")[i]);
         // A Range counts text at any depth but only its top-level elements' boxes, so add every element's box too.
-        const range = document.createRange();
-        range.selectNodeContents(sc);
-        const rects = [...range.getClientRects(), ...[...sc.querySelectorAll("*")].map((e) => e.getBoundingClientRect())]
+        // The hook's .poster is a full-bleed background whose stripes and rings bleed off the edges on purpose: skip it.
+        const parts = [...sc.children].filter((e) => !e.matches(".poster"));
+        const rects = parts.flatMap((p) => {
+          const range = document.createRange();
+          range.selectNodeContents(p);
+          return [...range.getClientRects(), p.getBoundingClientRect(), ...[...p.querySelectorAll("*")].map((e) => e.getBoundingClientRect())];
+        })
           .filter((r) => r.width > 0 || r.height > 0);
         return {
           left: Math.round(Math.min(...rects.map((r) => r.left))), top: Math.round(Math.min(...rects.map((r) => r.top))),

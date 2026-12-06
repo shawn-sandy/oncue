@@ -46,6 +46,7 @@ These apply to every beat and need no markup. Full values in [the spec reference
 | An arrow, circle or underline draws itself | `data-fx="draw"` on an SVG `<path>` with `fill="none"` and a `stroke` |
 | Handwritten note | `class="st-note" data-fx="write"`, two or three words |
 | Highlight glow after it lands | add `data-spot` |
+| Stress something already on screen | `data-fx="pulse"`: it stays shown, then swells and settles on its cue (`data-dur` sets how long) |
 | Land on a word | `data-cue="name"` plus `"cues": { "name": { "word": "...", "nth": 1, "offset": 0 } }`; `data-cue="start"` needs no entry |
 | Stagger or slow down | `data-delay` (seconds after the cue), `data-dur` (entrance length) |
 

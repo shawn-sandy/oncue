@@ -95,7 +95,7 @@ const HTML_BANNED = /<\s*(script|style|link|iframe|object|embed|base|meta|form)\
 const CSS_BANNED = /@import|@keyframes|image-set|file:|\bsrc\s*\(|\b(?:animation|transition)(?:-[a-z]+)?\s*:|\b(?:https?:)?\/\/[\w-]+\.|expression\s*\(|url\(\s*(?!['"]?(?:data:|#))/i;
 /** Attributes that load or link a resource: each must be a data: URI or an in-page #reference (src may also be logo.png). */
 const URL_ATTRS = /\b(src|srcset|href|xlink:href|poster|action|formaction|data|background|ping|manifest|codebase|cite)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]*))/gi;
-const FX_NAMES = new Set(["up", "pop", "left", "right", "fade", "drawY", "drawX", "type", "draw", "write"]);
+const FX_NAMES = new Set(["up", "pop", "left", "right", "fade", "drawY", "drawX", "type", "draw", "write", "pulse"]);
 /** True when css's braces balance and never close early, ignoring any inside strings and comments; so it cannot leave its wrapper. */
 function cssBalanced(css) {
     const bare = css.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/"[^"\n]*"|'[^'\n]*'/g, '""');
