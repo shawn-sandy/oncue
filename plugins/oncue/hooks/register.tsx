@@ -106,6 +106,7 @@ async function run($: $, engine: string, cmd: 'check' | 'stills'): Promise<void>
   const d = await read($, doc)
   if (!d) return
   // The plugin's own engine unless the enginePath option names another copy (a workspace engine from new-project).
+  // A workspace engine never runs on its own: its folder is the repository's code, so running it is the user's opt-in.
   const argv = ['node', `${engine || `${$.plugin.root}/engine`}/dist/cli.js`, cmd, d.path]
   if (cmd === 'stills') {
     // The recording only when both halves are there: the engine refuses one without the other.
@@ -120,9 +121,18 @@ async function run($: $, engine: string, cmd: 'check' | 'stills'): Promise<void>
   await done(true, `${cmd} running...`)
   try {
     const r = await $.process.run(argv, { cwd: dirOf(d.path), timeoutMs: cmd === 'stills' ? 600_000 : 60_000 })
-    const out = `${r.stdout}\n${r.stderr}`.trim().split('\n').slice(-14).join('\n')
-    const hint = /Cannot find (module|package)/.test(out) ? '\nThe engine is not installed yet: ask Claude to set up OnCue.' : ''
-    await done(r.exitCode === 0, (out || `exit ${r.exitCode}`) + hint)
+    const all = `${r.stdout}\n${r.stderr}`.trim()
+    // The missing package's name sits at the top of a long trace, past the tail shown: test the whole output.
+    // Only a failed run: a passing check prints every narration line, and one may quote this very error.
+    const missing = r.exitCode !== 0 ? /Cannot find (?:module|package) '([^']+)'/.exec(all) : null
+    let out = all.split('\n').slice(-14).join('\n') || `exit ${r.exitCode}`
+    if (missing) {
+      // An app's copy of the plugin may ship without node_modules: point at an installed workspace engine, never run it.
+      const local = `${await $.session.cwd()}/oncue-engine`
+      const tip = !engine && (await $.fs.exists(`${local}/node_modules`)) ? ` Or set the enginePath option in /config to ${local}.` : ''
+      out = `The engine is not installed yet (it cannot load ${missing[1]}): ask Claude to set up OnCue.${tip}`
+    }
+    await done(r.exitCode === 0, out)
   } catch (err) {
     await done(false, err instanceof Error ? err.message : String(err))
   }
@@ -175,7 +185,8 @@ export const register: Register = (on, options) => {
   })
 
   on('command.run', { command: COMMAND }, async ($, e) => {
-    const given = e.args.trim()
+    // A file picked in the prompt arrives as an @ mention: the @ marks it, it is not part of the path.
+    const given = e.args.trim().replace(/^@/, '')
     let path = given || 'short.json'
     let note = ''
     // No path and none here: look in the folders below, so a spec in projects/<name>/<NNN>/ still opens.

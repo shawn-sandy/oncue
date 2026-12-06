@@ -29,6 +29,8 @@ type Extra = {
   writes?: string[]
   /** What the engine prints for an argv; may wait. */
   stdout?: (argv: string[]) => string | Promise<string>
+  /** The engine's exit code; 0 when absent. */
+  exitCode?: number
   /** Runs before `fs.exists` answers; may wait. */
   beforeExists?: (path: string) => void | Promise<void>
 }
@@ -60,9 +62,10 @@ function host(on: Hook, files: Files, runs: string[][], extra: Extra = {}): void
   on('process.run', (async (_: unknown, e: { argv: string[] }) => {
     runs.push([...e.argv])
     const stdout = (await extra.stdout?.(e.argv)) ?? '9 beats. OK.'
-    return { value: { exitCode: 0, stdout, stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
+    return { value: { exitCode: extra.exitCode ?? 0, stdout, stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
   }) as never)
   on('ui.open', (() => ({ value: { isPlaced: true } })) as never)
+  on('session.cwd', (() => ({ value: CWD })) as never)
 }
 
 const fresh = (): Files => new Map([[PATH, `${JSON.stringify(SPEC, null, 2)}\n`]])
@@ -373,4 +376,51 @@ test('with no path, a spec found by a search the folder cap cut short opens with
   const r = await $.command.run(BARE)
   expect(r?.text).toMatch(/opened for f000\/short\.json/)
   expect(r?.text).toMatch(/search stopped after 400 folders/)
+})
+
+test('a path picked as a file mention, with its leading @, opens the file', async ($, on) => {
+  const files = disk({ 'projects/demo/001/short.json': 'Mentioned' })
+  host(on as unknown as Hook, files, [])
+
+  const r = await $.command.run({ ...OPEN, args: '@projects/demo/001/short.json' })
+  expect(r?.text).toMatch(/opened for projects\/demo\/001\/short\.json/)
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect(await ui.find({ type: 'Text', text: /^Mentioned$/ })).toBeDefined()
+  await ui.unmount()
+})
+
+test('without an engine path, a workspace engine is never run, only suggested when a package is missing', async ($, on) => {
+  const files = fresh()
+  // The fake disk answers exists for an exact key, so the folder itself stands in.
+  files.set(`${CWD}/oncue-engine/node_modules`, '')
+  const runs: string[][] = []
+  host(on as unknown as Hook, files, runs, { stdout: () => "Error: Cannot find module 'sharp'", exitCode: 1 })
+
+  await $.command.run(OPEN)
+  // A folder in the working tree is the repository's code, not OnCue's: running it needs the enginePath opt-in.
+  expect(runs.at(-1)?.[1]).not.toBe(`${CWD}/oncue-engine/dist/cli.js`)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect(await ui.find({ type: 'Text', text: new RegExp(`enginePath.*${CWD}/oncue-engine`) })).toBeDefined()
+  await ui.unmount()
+})
+
+test('an engine missing a package says it is not installed, even when the stack trace is long', async ($, on) => {
+  const trace = ["Error: Cannot find module 'sharp'", ...Array.from({ length: 20 }, (_, i) => `    at frame${i} (x.js:1:1)`)].join('\n')
+  host(on as unknown as Hook, fresh(), [], { stdout: () => trace, exitCode: 1 })
+
+  await $.command.run(OPEN)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect(await ui.find({ type: 'Text', text: /engine is not installed/ })).toBeDefined()
+  await ui.unmount()
+})
+
+test('a check that passes is shown as it is, even when a narration line names a missing module', async ($, on) => {
+  const out = ["1 hook   Cannot find module 'sharp' is the error you will meet.", ...Array.from({ length: 20 }, (_, i) => `${i + 2} card   Beat ${i + 2}.`), '21 beats. OK.'].join('\n')
+  host(on as unknown as Hook, fresh(), [], { stdout: () => out })
+
+  await $.command.run(OPEN)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect(await ui.find({ type: 'Text', text: /21 beats\. OK\./ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /engine is not installed/ })).toBeUndefined()
+  await ui.unmount()
 })
