@@ -187,6 +187,8 @@ export const register: Register = (on, options) => {
       }
       path = hit.path
       if (hit.count > 1) note = ` It is the newest of ${hit.count} found; give a path to open another.`
+      // A cut search may have missed a newer spec: say so, so the pick is not taken as the newest overall.
+      if (truncated) note += ` The search stopped after ${BUDGET} folders, so a newer short.json may sit further on; give a path to open it.`
     }
     if (!(await $.fs.exists(path))) return { text: `No ${path} here. Give the path: /${COMMAND} path/to/short.json` }
     await say($, await load($, path), 'check', true, 'check running...')

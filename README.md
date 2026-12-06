@@ -239,7 +239,7 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ### 2.14.1 (2026-12-05)
 
-- `/oncue-settings` with no path now finds a spec that is not in the working folder: it opens the most recently changed `short.json` up to four folders below, skipping `node_modules`, `build`, `dist` and hidden folders, and says when it picked one of several. The search lists at most 400 folders and says so when it stops there. Before, a bare command in a media workspace, where specs sit in `projects/<name>/<NNN>/`, replied "No short.json here" and opened no pane. Six new mod tests cover it.
+- `/oncue-settings` with no path now finds a spec that is not in the working folder: it opens the most recently changed `short.json` up to four folders below, skipping `node_modules`, `build`, `dist` and hidden folders, and says when it picked one of several. The search lists at most 400 folders and says so when it stops there, whether or not it found a spec. Before, a bare command in a media workspace, where specs sit in `projects/<name>/<NNN>/`, replied "No short.json here" and opened no pane. Seven new mod tests cover it.
 
 ### 2.14.0 (2026-12-05)
 

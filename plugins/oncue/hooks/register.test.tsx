@@ -362,3 +362,15 @@ test('with no path, a search cut short by the folder cap says so instead of clai
   expect(r?.text).toMatch(/search stopped after 400 folders/)
   expect(r?.text).not.toMatch(/up to 4 folders below/)
 })
+
+test('with no path, a spec found by a search the folder cap cut short opens with a warning', async ($, on) => {
+  // f000 holds an older spec; the newer one in f400 sits past the cap and is never listed.
+  const files: Files = new Map(Array.from({ length: 401 }, (_, i) => [`${CWD}/f${String(i).padStart(3, '0')}/notes.txt`, ''] as [string, string]))
+  files.set(`${CWD}/f000/short.json`, body('Older'))
+  files.set(`${CWD}/f400/short.json`, body('Newer'))
+  host(on as unknown as Hook, files, [])
+  lister(on as unknown as Hook, files, { [`${CWD}/f000/short.json`]: 1, [`${CWD}/f400/short.json`]: 9 })
+  const r = await $.command.run(BARE)
+  expect(r?.text).toMatch(/opened for f000\/short\.json/)
+  expect(r?.text).toMatch(/search stopped after 400 folders/)
+})
