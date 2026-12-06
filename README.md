@@ -237,6 +237,10 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
+### 2.14.3 (2026-12-06)
+
+- `/oncue-settings` pane layout: Render stills, Check and Reload now sit under the header instead of below every field. The result of a check or stills run is one line: the verdict, with a count of any warnings the engine printed after it, and a Show details button (`d`) that opens the full output. Details close again when a new run starts or another file opens. Long paths are cut from the start so the file name stays visible. Format, Theme and Brand are bordered sections, terminal labels line up in one column, and brand colours sit in two columns with a swatch beside each valid hex. Six new mod tests cover it.
+
 ### 2.14.2 (2026-12-05)
 
 - `/oncue-settings` now opens a path picked as a file mention. The app puts an `@` in front of a file picked in the prompt, and the pane looked for a file whose name began with that `@`, so `/oncue-settings @projects/oncue/scripts/002/short.json` replied "No ... here" for a file that was there. The leading `@` is now dropped. One new mod test covers it.
