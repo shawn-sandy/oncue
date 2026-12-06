@@ -239,7 +239,7 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ### 2.15.1 (2026-12-06)
 
-- The `/oncue-settings` pane's Render stills and Check no longer dead-end on an installed plugin. Its own engine copy never has `node_modules` (setup never installs into the plugin cache), so every run failed with "cannot load sharp". When `oncue-engine/` in the working folder has its packages installed, the pane now shows a Use workspace engine button (hotkey `w`) beside that error. Pressing it runs the failed command again with the workspace engine and keeps that choice for later runs. The workspace engine still never runs unasked, and a set `enginePath` option still wins. A new hook test covers the press, the rerun and the next Check.
+- The `/oncue-settings` pane's Render stills and Check no longer dead-end on an installed plugin. Its own engine copy never has `node_modules` (setup never installs into the plugin cache), so every run failed with "cannot load sharp". When `oncue-engine/` in the working folder has its packages installed, the pane now shows a Use workspace engine button (hotkey `w`) beside that error. Pressing it runs the failed command again with the workspace engine and keeps that choice for later runs. If that folder later loses its packages, the choice is dropped and the plugin's own engine runs again, so the button can come back. The workspace engine still never runs unasked, and a set `enginePath` option still wins. A new hook test covers the press, the rerun and the next Check.
 
 ### 2.15.0 (2026-12-06)
 

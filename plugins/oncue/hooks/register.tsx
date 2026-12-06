@@ -115,7 +115,12 @@ async function run($: $, engine: string, cmd: 'check' | 'stills'): Promise<void>
   if (!d) return
   // The plugin's own engine unless the enginePath option or the pane's button names another copy (a workspace engine from new-project).
   // A workspace engine never runs on its own: its folder is the repository's code, so running it is the user's opt-in.
-  const chosen = engine || (await read($, picked))
+  let chosen = engine || (await read($, picked))
+  // A pick whose folder lost its packages (deleted, reinstalling) is dropped, so the plugin's own engine runs and the button can come back.
+  if (!engine && chosen && !(await $.fs.exists(`${chosen}/node_modules`))) {
+    await update($, picked, () => '')
+    chosen = ''
+  }
   const argv = ['node', `${chosen || `${$.plugin.root}/engine`}/dist/cli.js`, cmd, d.path]
   if (cmd === 'stills') {
     // The recording only when both halves are there: the engine refuses one without the other.
@@ -350,6 +355,8 @@ export const register: Register = (on, options) => {
                   label="Use workspace engine"
                   hotkey="w"
                   onPress={async () => {
+                    // Another file may have opened since this was drawn: the press belongs to the report it was shown with.
+                    if ((await read($, doc))?.path !== mine.path) return
                     await update($, picked, () => mine.fix ?? '')
                     await run($, engine, mine.label as 'check' | 'stills')
                   }}

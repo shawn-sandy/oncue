@@ -499,6 +499,12 @@ test('pressing Use workspace engine runs the failed command again with it, and l
 
   await ui.press({ key: 'check' })
   expect(runs.at(-1)?.slice(1, 3)).toEqual([`${CWD}/oncue-engine/dist/cli.js`, 'check'])
+
+  // The picked copy lost its packages: the pick is dropped and the plugin's own engine runs again.
+  files.delete(`${CWD}/oncue-engine/node_modules`)
+  await ui.press({ key: 'check' })
+  expect(runs.at(-1)?.[1]).toMatch(/\/engine\/dist\/cli\.js$/)
+  expect(runs.at(-1)?.[1]).not.toBe(`${CWD}/oncue-engine/dist/cli.js`)
   await ui.unmount()
 })
 
