@@ -102,6 +102,8 @@ async function load($: $, path: string): Promise<string> {
   const body = await $.fs.read(path)
   const real = stat.realPath ?? path
   await update($, doc, () => ({ path: real, text: body }))
+  // A new file starts with its details closed.
+  await update($, details, () => false)
   return real
 }
 
@@ -122,6 +124,8 @@ async function run($: $, engine: string, cmd: 'check' | 'stills'): Promise<void>
   // one that ends, or even starts, after another file was opened leaves that file's report alone. update
   // reads the live report, where read() in this dispatch would still show the file as it stood at the start.
   const done = (ok: boolean, body: string) => update($, report, (now) => (now?.path === d.path ? { path: d.path, label: cmd, ok, text: body } : now))
+  // Each run starts with its details closed: what was opened belonged to the last result.
+  await update($, details, () => false)
   await done(true, `${cmd} running...`)
   try {
     const r = await $.process.run(argv, { cwd: dirOf(d.path), timeoutMs: cmd === 'stills' ? 600_000 : 60_000 })
@@ -303,6 +307,9 @@ export const register: Register = (on, options) => {
     // A run that began before another file was opened may still report: show only this file's.
     const mine = r?.path === d.path ? r : null
     const out = mine ? mine.text.split('\n').filter((l) => l.trim()) : []
+    // The engine prints its warnings after the verdict, so the verdict is the last line that is not one.
+    const warnings = out.filter((l) => l.startsWith('warning:')).length
+    const verdict = out.filter((l) => !l.startsWith('warning:')).at(-1) ?? out.at(-1) ?? ''
 
     return (
       <Box flexDirection="column" gap={1}>
@@ -318,19 +325,19 @@ export const register: Register = (on, options) => {
           <Button key="reload" label="Reload" hotkey="r" onPress={() => void load($, d.path)} />
         </Box>
 
-        {/* The last line is the verdict (and the install hint when there is one); the rest waits behind Show details. */}
+        {/* One line: the verdict (or the install hint) and a warning count; the rest waits behind Show details. */}
         {mine && (
           <Box flexDirection="column">
             <Box flexDirection="row" gap={1}>
               <Text color={mine.ok ? undefined : 'red'} wrap="truncate-end">
-                {mine.label}: {out.at(-1) ?? ''}
+                {mine.label}: {verdict}
+                {warnings ? ` (${warnings} warning${warnings === 1 ? '' : 's'})` : ''}
               </Text>
               {out.length > 1 && <Button key="details" label={open ? 'Hide details' : 'Show details'} hotkey="d" plain onPress={() => void update($, details, (v) => !v)} />}
             </Box>
             {open && out.length > 1 && (
-              <Box height={8} overflowY="scroll">
-                <Code source={mine.text} wrap="wrap" />
-              </Box>
+              // No scrolling Box: in a Pane that would pin the fields below. run() already keeps the last 14 lines.
+              <Code source={mine.text} wrap="wrap" />
             )}
           </Box>
         )}

@@ -177,6 +177,39 @@ test('a long engine report shows its last line until details are opened, and clo
   await ui.unmount()
 })
 
+test('warnings printed after the verdict do not replace it in the one-line result', async ($, on) => {
+  host(on as unknown as Hook, fresh(), [], { stdout: () => '1 hook  Hello there.\n\n1 beats. OK.\nwarning: ink on ground is low contrast\nwarning: beat 1 is long' })
+
+  await $.command.run(OPEN)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect(await ui.find({ type: 'Text', text: /check: 1 beats\. OK\..*2 warnings/ })).toBeDefined()
+  await ui.unmount()
+})
+
+test('a new run closes details the person opened on the last one', async ($, on) => {
+  host(on as unknown as Hook, fresh(), [], { stdout: () => 'first line\nsecond line\nError: last line' })
+
+  await $.command.run(OPEN)
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  await ui.press({ key: 'details' })
+  expect(await ui.find({ type: 'Code' })).toBeDefined()
+
+  await ui.press({ key: 'check' })
+  expect(await ui.find({ type: 'Code' })).toBeUndefined()
+  expect((await ui.find({ key: 'details' }))?.text).toBe('Show details')
+  await ui.unmount()
+})
+
+test('the details box does not take over the pane scroll', async ($, on) => {
+  host(on as unknown as Hook, fresh(), [], { stdout: () => 'first line\nsecond line\nError: last line' })
+
+  await $.command.run(OPEN)
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  await ui.press({ key: 'details' })
+  expect((await ui.findAll({ type: 'Box' })).filter((b) => b.props.overflowY === 'scroll')).toEqual([])
+  await ui.unmount()
+})
+
 test('a one-line report has no details button', async ($, on) => {
   host(on as unknown as Hook, fresh(), [])
 
