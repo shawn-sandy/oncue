@@ -12,9 +12,11 @@ const PANE = 'oncue-settings'
 const COMMAND = 'oncue-settings'
 // Change a tag when that value's fields change: it declines what an earlier version stored.
 const doc = atom({ plugin: 'oncue', key: 'doc' } as const, null, { shape: 'doc-1' })
-const report = atom({ plugin: 'oncue', key: 'report' } as const, null, { shape: 'report-2' })
+const report = atom({ plugin: 'oncue', key: 'report' } as const, null, { shape: 'report-3' })
 // Whether the pane shows the engine's whole output under the one-line result.
 const details = atom({ plugin: 'oncue', key: 'details' } as const, false, { shape: 'details-1' })
+// A workspace engine the person picked with the pane's button: their opt-in, like the enginePath option.
+const picked = atom({ plugin: 'oncue', key: 'picked' } as const, '', { shape: 'picked-1' })
 // Terminal labels are padded to this many cells so the controls line up in one column.
 const LABEL = 12
 
@@ -111,9 +113,10 @@ async function load($: $, path: string): Promise<string> {
 async function run($: $, engine: string, cmd: 'check' | 'stills'): Promise<void> {
   const d = await read($, doc)
   if (!d) return
-  // The plugin's own engine unless the enginePath option names another copy (a workspace engine from new-project).
+  // The plugin's own engine unless the enginePath option or the pane's button names another copy (a workspace engine from new-project).
   // A workspace engine never runs on its own: its folder is the repository's code, so running it is the user's opt-in.
-  const argv = ['node', `${engine || `${$.plugin.root}/engine`}/dist/cli.js`, cmd, d.path]
+  const chosen = engine || (await read($, picked))
+  const argv = ['node', `${chosen || `${$.plugin.root}/engine`}/dist/cli.js`, cmd, d.path]
   if (cmd === 'stills') {
     // The recording only when both halves are there: the engine refuses one without the other.
     const dir = dirOf(d.path)
@@ -123,7 +126,8 @@ async function run($: $, engine: string, cmd: 'check' | 'stills'): Promise<void>
   // Opening a file claims the report for it, so a run reports only while the report is still its file's:
   // one that ends, or even starts, after another file was opened leaves that file's report alone. update
   // reads the live report, where read() in this dispatch would still show the file as it stood at the start.
-  const done = (ok: boolean, body: string) => update($, report, (now) => (now?.path === d.path ? { path: d.path, label: cmd, ok, text: body } : now))
+  const done = (ok: boolean, body: string, fix?: string) =>
+    update($, report, (now) => (now?.path === d.path ? { path: d.path, label: cmd, ok, text: body, ...(fix ? { fix } : {}) } : now))
   // Each run starts with its details closed: what was opened belonged to the last result.
   await update($, details, () => false)
   await done(true, `${cmd} running...`)
@@ -134,13 +138,16 @@ async function run($: $, engine: string, cmd: 'check' | 'stills'): Promise<void>
     // Only a failed run: a passing check prints every narration line, and one may quote this very error.
     const missing = r.exitCode !== 0 ? /Cannot find (?:module|package) '([^']+)'/.exec(all) : null
     let out = all.split('\n').slice(-14).join('\n') || `exit ${r.exitCode}`
+    let fix: string | undefined
     if (missing) {
-      // An app's copy of the plugin may ship without node_modules: point at an installed workspace engine, never run it.
+      // An installed plugin never has node_modules (setup never installs into the plugin cache):
+      // offer an installed workspace engine behind a button, never run it unasked.
       const local = `${await $.session.cwd()}/oncue-engine`
-      const tip = !engine && (await $.fs.exists(`${local}/node_modules`)) ? ` Or set the enginePath option in /config to ${local}.` : ''
+      if (!chosen && (await $.fs.exists(`${local}/node_modules`))) fix = local
+      const tip = fix ? ` Or press Use workspace engine, or set the enginePath option in /config to ${local}.` : ''
       out = `The engine is not installed yet (it cannot load ${missing[1]}): ask Claude to set up OnCue.${tip}`
     }
-    await done(r.exitCode === 0, out)
+    await done(r.exitCode === 0, out, fix)
   } catch (err) {
     await done(false, err instanceof Error ? err.message : String(err))
   }
@@ -337,6 +344,17 @@ export const register: Register = (on, options) => {
                 {mine.label}: {verdict}
                 {warnings ? ` (${warnings} warning${warnings === 1 ? '' : 's'})` : ''}
               </Text>
+              {mine.fix && (mine.label === 'check' || mine.label === 'stills') && (
+                <Button
+                  key="use-workspace"
+                  label="Use workspace engine"
+                  hotkey="w"
+                  onPress={async () => {
+                    await update($, picked, () => mine.fix ?? '')
+                    await run($, engine, mine.label as 'check' | 'stills')
+                  }}
+                />
+              )}
               {out.length > 1 && <Button key="details" label={open ? 'Hide details' : 'Show details'} hotkey="d" plain onPress={() => void update($, details, (v) => !v)} />}
             </Box>
             {open && out.length > 1 && (

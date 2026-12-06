@@ -29,8 +29,8 @@ type Extra = {
   writes?: string[]
   /** What the engine prints for an argv; may wait. */
   stdout?: (argv: string[]) => string | Promise<string>
-  /** The engine's exit code; 0 when absent. */
-  exitCode?: number
+  /** The engine's exit code, or one per argv; 0 when absent. */
+  exitCode?: number | ((argv: string[]) => number)
   /** Runs before `fs.exists` answers; may wait. */
   beforeExists?: (path: string) => void | Promise<void>
 }
@@ -62,7 +62,7 @@ function host(on: Hook, files: Files, runs: string[][], extra: Extra = {}): void
   on('process.run', (async (_: unknown, e: { argv: string[] }) => {
     runs.push([...e.argv])
     const stdout = (await extra.stdout?.(e.argv)) ?? '9 beats. OK.'
-    return { value: { exitCode: extra.exitCode ?? 0, stdout, stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
+    return { value: { exitCode: (typeof extra.exitCode === 'function' ? extra.exitCode(e.argv) : extra.exitCode) ?? 0, stdout, stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
   }) as never)
   on('ui.open', (() => ({ value: { isPlaced: true } })) as never)
   on('session.cwd', (() => ({ value: CWD })) as never)
@@ -474,6 +474,31 @@ test('without an engine path, a workspace engine is never run, only suggested wh
   expect(runs.at(-1)?.[1]).not.toBe(`${CWD}/oncue-engine/dist/cli.js`)
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
   expect(await ui.find({ type: 'Text', text: new RegExp(`enginePath.*${CWD}/oncue-engine`) })).toBeDefined()
+  await ui.unmount()
+})
+
+test('pressing Use workspace engine runs the failed command again with it, and later runs keep it', async ($, on) => {
+  const files = fresh()
+  files.set(`${CWD}/oncue-engine/node_modules`, '')
+  const runs: string[][] = []
+  // The plugin's own copy has no packages; the workspace copy does.
+  const workspace = (argv: string[]) => argv[1] === `${CWD}/oncue-engine/dist/cli.js`
+  host(on as unknown as Hook, files, runs, {
+    stdout: (argv) => (workspace(argv) ? '9 beats. OK.' : "Error: Cannot find module 'sharp'"),
+    exitCode: (argv) => (workspace(argv) ? 0 : 1),
+  })
+
+  await $.command.run(OPEN)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await ui.press({ key: 'stills' })
+  expect(runs.at(-1)?.[1]).not.toBe(`${CWD}/oncue-engine/dist/cli.js`)
+
+  await ui.press({ key: 'use-workspace' })
+  expect(runs.at(-1)?.slice(1, 3)).toEqual([`${CWD}/oncue-engine/dist/cli.js`, 'stills'])
+  expect(await ui.find({ type: 'Text', text: /9 beats\. OK\./ })).toBeDefined()
+
+  await ui.press({ key: 'check' })
+  expect(runs.at(-1)?.slice(1, 3)).toEqual([`${CWD}/oncue-engine/dist/cli.js`, 'check'])
   await ui.unmount()
 })
 
