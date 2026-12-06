@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OnCue settings, desktop, check failed, details open</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#5a5955}a:hover{color:#1f1f1e}
+select,input,button{font:inherit}
+</style>
+</helmet>
+<div style="width: 520px; box-sizing: border-box; padding: 20px 20px 24px; background: #ffffff; color: #1f1f1e; font-family: Inter, system-ui, sans-serif; font-size: 13px; display: flex; flex-direction: column; gap: 16px">
+
+  <div style="display: flex; flex-direction: column; gap: 4px">
+    <h1 style="margin: 0; font-size: 17px; font-weight: 600">OnCue in 80 seconds</h1>
+    <div style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #5a5955; white-space: nowrap; overflow: hidden; direction: rtl; text-align: left">…/projects/oncue/003/short.json</div>
+    <div style="font-size: 12px; color: #5a5955">9 beats: hook, list, card, chat, steps, media, grid, chat, cta</div>
+  </div>
+
+  <div style="display: flex; gap: 8px; flex-wrap: wrap">
+    <button style="height: 32px; padding: 0 14px; border-radius: 6px; border: 1px solid #1f1f1e; background: #1f1f1e; color: #ffffff; font-weight: 500">Render stills <span style="opacity: .7">s</span></button>
+    <button style="height: 32px; padding: 0 14px; border-radius: 6px; border: 1px solid #d6d4cc; background: #ffffff; color: #1f1f1e">Check <span style="color: #5a5955">c</span></button>
+    <button style="height: 32px; padding: 0 14px; border-radius: 6px; border: 1px solid #d6d4cc; background: #ffffff; color: #1f1f1e">Reload <span style="color: #5a5955">r</span></button>
+  </div>
+
+  <div role="status" style="display: flex; flex-direction: column; gap: 8px; padding: 6px 6px 6px 12px; border-radius: 6px; background: #fdf0ef; color: #a3261b">
+    <div style="display: flex; align-items: center; gap: 8px; min-height: 20px">
+      <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" style="flex: none"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>
+      <span style="flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis"><b style="font-weight: 600">check: failed.</b> The engine is not installed yet (it cannot load sharp).</span>
+      <button onClick="{{ toggle }}" aria-expanded="{{ expanded }}" style="flex: none; height: 26px; padding: 0 10px; border-radius: 5px; border: 1px solid #e8c3bf; background: #ffffff; color: #a3261b">{{ toggleLabel }}</button>
+    </div>
+    <sc-if value="{{ open }}" hint-placeholder-val="{{ true }}">
+      <pre style="margin: 0 6px 6px 0; height: 140px; overflow-y: auto; box-sizing: border-box; padding: 10px 12px; border-radius: 6px; background: #1f1f1e; color: #e8e6e0; font-family: 'JetBrains Mono', monospace; font-size: 11.5px; line-height: 1.5; white-space: pre-wrap">{{ details }}</pre>
+    </sc-if>
+  </div>
+
+  <section style="border: 1px solid #e3e1da; border-radius: 8px; padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 8px">
+    <h2 style="margin: 0 0 4px; font-size: 13px; font-weight: 600">Format</h2>
+    <label style="display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: center; gap: 12px"><span style="color: #5a5955">size</span><select style="height: 32px; border: 1px solid #d6d4cc; border-radius: 6px; padding: 0 8px; background: #fff"><option>1080x1920</option></select></label>
+    <label style="display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: center; gap: 12px"><span style="color: #5a5955">width</span><input value="1080" style="height: 32px; box-sizing: border-box; border: 1px solid #d6d4cc; border-radius: 6px; padding: 0 8px"></label>
+    <label style="display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: center; gap: 12px"><span style="color: #5a5955">height</span><input value="1920" style="height: 32px; box-sizing: border-box; border: 1px solid #d6d4cc; border-radius: 6px; padding: 0 8px"></label>
+  </section>
+
+  <section style="border: 1px solid #e3e1da; border-radius: 8px; padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 8px">
+    <h2 style="margin: 0 0 4px; font-size: 13px; font-weight: 600">Theme</h2>
+    <sc-for list="{{ theme }}" as="t" hint-placeholder-count="10">
+      <label style="display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: center; gap: 12px"><span style="color: #5a5955">{{ t.key }}</span><select style="height: 32px; border: 1px solid #d6d4cc; border-radius: 6px; padding: 0 8px; background: #fff"><option>{{ t.value }}</option></select></label>
+    </sc-for>
+  </section>
+
+  <section style="border: 1px solid #e3e1da; border-radius: 8px; padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 8px">
+    <h2 style="margin: 0 0 4px; font-size: 13px; font-weight: 600">Brand</h2>
+    <label style="display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: center; gap: 12px"><span style="color: #5a5955">name</span><input value="OnCue" style="height: 32px; box-sizing: border-box; border: 1px solid #d6d4cc; border-radius: 6px; padding: 0 8px"></label>
+    <label style="display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: center; gap: 12px"><span style="color: #5a5955">logo</span><input value="logo.png" style="height: 32px; box-sizing: border-box; border: 1px solid #d6d4cc; border-radius: 6px; padding: 0 8px"></label>
+    <h3 style="margin: 8px 0 0; font-size: 12px; font-weight: 600; color: #5a5955">Colours</h3>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; row-gap: 8px">
+      <sc-for list="{{ colors }}" as="c" hint-placeholder-count="13">
+        <label style="display: grid; grid-template-columns: 84px 18px minmax(0, 1fr); align-items: center; gap: 6px"><span style="color: #5a5955">{{ c.key }}</span><span aria-hidden="true" style="{{ c.swatch }}"></span><input value="{{ c.value }}" style="height: 30px; min-width: 0; box-sizing: border-box; border: 1px solid #d6d4cc; border-radius: 6px; padding: 0 6px; font-family: 'JetBrains Mono', monospace; font-size: 12px"></label>
+      </sc-for>
+    </div>
+    <h3 style="margin: 8px 0 0; font-size: 12px; font-weight: 600; color: #5a5955">Fonts</h3>
+    <sc-for list="{{ fonts }}" as="f" hint-placeholder-count="5">
+      <label style="display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: center; gap: 12px"><span style="color: #5a5955">{{ f.key }}</span><input value="{{ f.value }}" placeholder="(default)" style="height: 32px; box-sizing: border-box; border: 1px solid #d6d4cc; border-radius: 6px; padding: 0 8px"></label>
+    </sc-for>
+  </section>
+
+  <p style="margin: 0; font-size: 12px; color: #5a5955">Narration, order and cues are edited in short.json, not here.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":520,"height":1800}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { open: true }; }
+  renderVals() {
+    const open = this.state.open;
+    const details = "[sample engine output]\nError: Cannot find module 'sharp'\nRequire stack:\n- oncue-engine/dist/stills.js\n- oncue-engine/dist/cli.js\n    at Module._resolveFilename (node:internal/modules/cjs/loader:1145:15)\n    at Module._load (node:internal/modules/cjs/loader:986:27)\n    at Module.require (node:internal/modules/cjs/loader:1233:19)\n\nRun npm install in the engine folder, or set enginePath.";
+    const toggle = () => this.setState({ open: !open });
+    const toggleLabel = open ? 'Hide details' : 'Show details';
+    const expanded = open ? 'true' : 'false';
+    const theme = [['radius','soft'],['type','regular'],['density','regular'],['background','flat'],['stroke','hairline'],['weight','semibold'],['header','brand'],['backdrop','none'],['transition','fade'],['htmlStyle','basic']]
+      .map(([key, v]) => ({ key, value: v + ' (default)' }));
+    const hex = { ground:'#fcfcfd', card:'#f1f3f5', chip:'#e6f2f6', rule:'#dde1e6', ink:'#101418', muted:'#5a6472', accent:'#0b6070', highlight:'#0b6070', you:'#0b6070', panel:'#e6f2f6', panelInk:'#101418', panelMuted:'#5a6472', panelRule:'#c9dfe6' };
+    const colors = Object.keys(hex).map((key) => ({ key, value: hex[key], swatch: 'width:18px;height:18px;border-radius:4px;border:1px solid #d6d4cc;box-sizing:border-box;background:' + hex[key] }));
+    const fonts = [['video sans','inter'],['video mono','jetbrains-mono'],['deck head','Arial'],['deck body','Arial'],['deck mono','']].map(([key, value]) => ({ key, value }));
+    return { theme, colors, fonts, open, details, toggle, toggleLabel, expanded };
+  }
+}
+</script>
+</body>
+</html>
