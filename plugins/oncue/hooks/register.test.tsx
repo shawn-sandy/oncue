@@ -387,15 +387,19 @@ test('a path picked as a file mention, with its leading @, opens the file', asyn
   await ui.unmount()
 })
 
-test('without an engine path, an installed workspace engine in the working folder runs', async ($, on) => {
+test('without an engine path, a workspace engine is never run, only suggested when a package is missing', async ($, on) => {
   const files = fresh()
   // The fake disk answers exists for an exact key, so the folder itself stands in.
   files.set(`${CWD}/oncue-engine/node_modules`, '')
   const runs: string[][] = []
-  host(on as unknown as Hook, files, runs)
+  host(on as unknown as Hook, files, runs, { stdout: () => "Error: Cannot find module 'sharp'" })
 
   await $.command.run(OPEN)
-  expect(runs.at(-1)?.[1]).toBe(`${CWD}/oncue-engine/dist/cli.js`)
+  // A folder in the working tree is the repository's code, not OnCue's: running it needs the enginePath opt-in.
+  expect(runs.at(-1)?.[1]).not.toBe(`${CWD}/oncue-engine/dist/cli.js`)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect(await ui.find({ type: 'Text', text: new RegExp(`enginePath.*${CWD}/oncue-engine`) })).toBeDefined()
+  await ui.unmount()
 })
 
 test('an engine missing a package says it is not installed, even when the stack trace is long', async ($, on) => {

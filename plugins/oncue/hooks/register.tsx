@@ -105,11 +105,9 @@ async function load($: $, path: string): Promise<string> {
 async function run($: $, engine: string, cmd: 'check' | 'stills'): Promise<void> {
   const d = await read($, doc)
   if (!d) return
-  // The enginePath option first; else the installed workspace engine new-project makes, since an app's copy of
-  // the plugin may ship without node_modules; else the plugin's own engine.
-  const cwd = await $.session.cwd()
-  const local = (await $.fs.exists(`${cwd}/oncue-engine/node_modules`)) ? `${cwd}/oncue-engine` : ''
-  const argv = ['node', `${engine || local || `${$.plugin.root}/engine`}/dist/cli.js`, cmd, d.path]
+  // The plugin's own engine unless the enginePath option names another copy (a workspace engine from new-project).
+  // A workspace engine never runs on its own: its folder is the repository's code, so running it is the user's opt-in.
+  const argv = ['node', `${engine || `${$.plugin.root}/engine`}/dist/cli.js`, cmd, d.path]
   if (cmd === 'stills') {
     // The recording only when both halves are there: the engine refuses one without the other.
     const dir = dirOf(d.path)
@@ -126,9 +124,13 @@ async function run($: $, engine: string, cmd: 'check' | 'stills'): Promise<void>
     const all = `${r.stdout}\n${r.stderr}`.trim()
     // The missing package's name sits at the top of a long trace, past the tail shown: test the whole output.
     const missing = /Cannot find (?:module|package) '([^']+)'/.exec(all)
-    const out = missing
-      ? `The engine is not installed yet (it cannot load ${missing[1]}): ask Claude to set up OnCue.`
-      : all.split('\n').slice(-14).join('\n') || `exit ${r.exitCode}`
+    let out = all.split('\n').slice(-14).join('\n') || `exit ${r.exitCode}`
+    if (missing) {
+      // An app's copy of the plugin may ship without node_modules: point at an installed workspace engine, never run it.
+      const local = `${await $.session.cwd()}/oncue-engine`
+      const tip = !engine && (await $.fs.exists(`${local}/node_modules`)) ? ` Or set the enginePath option in /config to ${local}.` : ''
+      out = `The engine is not installed yet (it cannot load ${missing[1]}): ask Claude to set up OnCue.${tip}`
+    }
     await done(r.exitCode === 0, out)
   } catch (err) {
     await done(false, err instanceof Error ? err.message : String(err))
