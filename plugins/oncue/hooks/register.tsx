@@ -175,7 +175,8 @@ export const register: Register = (on, options) => {
   })
 
   on('command.run', { command: COMMAND }, async ($, e) => {
-    const given = e.args.trim()
+    // A file picked in the prompt arrives as an @ mention: the @ marks it, it is not part of the path.
+    const given = e.args.trim().replace(/^@/, '')
     let path = given || 'short.json'
     let note = ''
     // No path and none here: look in the folders below, so a spec in projects/<name>/<NNN>/ still opens.

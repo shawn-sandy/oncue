@@ -374,3 +374,14 @@ test('with no path, a spec found by a search the folder cap cut short opens with
   expect(r?.text).toMatch(/opened for f000\/short\.json/)
   expect(r?.text).toMatch(/search stopped after 400 folders/)
 })
+
+test('a path picked as a file mention, with its leading @, opens the file', async ($, on) => {
+  const files = disk({ 'projects/demo/001/short.json': 'Mentioned' })
+  host(on as unknown as Hook, files, [])
+
+  const r = await $.command.run({ ...OPEN, args: '@projects/demo/001/short.json' })
+  expect(r?.text).toMatch(/opened for projects\/demo\/001\/short\.json/)
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect(await ui.find({ type: 'Text', text: /^Mentioned$/ })).toBeDefined()
+  await ui.unmount()
+})
