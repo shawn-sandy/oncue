@@ -237,6 +237,10 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
+### 2.14.4 (2026-12-06)
+
+- `/oncue-settings` pane: every field row (size, width, height, the ten theme selects, brand name, logo, fonts and colours) now has a blank line under it, so rows no longer touch. Layout only; the controls keep their keys and nothing about what a pick writes to `short.json` changes.
+
 ### 2.14.3 (2026-12-06)
 
 - `/oncue-settings` pane layout: Render stills, Check and Reload now sit under the header instead of below every field. The result of a check or stills run is one line: the verdict, with a count of any warnings the engine printed after it, and a Show details button (`d`) that opens the full output. Details close again when a new run starts or another file opens. Long paths are cut from the start so the file name stays visible. Format, Theme and Brand are bordered sections, terminal labels line up in one column, and brand colours sit in two columns with a swatch beside each valid hex. Six new mod tests cover it.
