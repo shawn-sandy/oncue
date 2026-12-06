@@ -63,6 +63,7 @@ function host(on: Hook, files: Files, runs: string[][], extra: Extra = {}): void
     return { value: { exitCode: 0, stdout, stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
   }) as never)
   on('ui.open', (() => ({ value: { isPlaced: true } })) as never)
+  on('session.cwd', (() => ({ value: CWD })) as never)
 }
 
 const fresh = (): Files => new Map([[PATH, `${JSON.stringify(SPEC, null, 2)}\n`]])
@@ -383,5 +384,26 @@ test('a path picked as a file mention, with its leading @, opens the file', asyn
   expect(r?.text).toMatch(/opened for projects\/demo\/001\/short\.json/)
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
   expect(await ui.find({ type: 'Text', text: /^Mentioned$/ })).toBeDefined()
+  await ui.unmount()
+})
+
+test('without an engine path, an installed workspace engine in the working folder runs', async ($, on) => {
+  const files = fresh()
+  // The fake disk answers exists for an exact key, so the folder itself stands in.
+  files.set(`${CWD}/oncue-engine/node_modules`, '')
+  const runs: string[][] = []
+  host(on as unknown as Hook, files, runs)
+
+  await $.command.run(OPEN)
+  expect(runs.at(-1)?.[1]).toBe(`${CWD}/oncue-engine/dist/cli.js`)
+})
+
+test('an engine missing a package says it is not installed, even when the stack trace is long', async ($, on) => {
+  const trace = ["Error: Cannot find module 'sharp'", ...Array.from({ length: 20 }, (_, i) => `    at frame${i} (x.js:1:1)`)].join('\n')
+  host(on as unknown as Hook, fresh(), [], { stdout: () => trace })
+
+  await $.command.run(OPEN)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect(await ui.find({ type: 'Text', text: /engine is not installed/ })).toBeDefined()
   await ui.unmount()
 })

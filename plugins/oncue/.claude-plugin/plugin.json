@@ -31,7 +31,7 @@
     "enginePath": {
       "type": "string",
       "title": "OnCue engine folder (optional)",
-      "description": "Absolute path to another OnCue engine copy, such as the workspace engine new-project sets up, for the settings pane's check and stills. Empty: the plugin's own engine.",
+      "description": "Absolute path to another OnCue engine copy, such as the workspace engine new-project sets up, for the settings pane's check and stills. Empty: an installed oncue-engine/ in the working folder, else the plugin's own engine.",
       "default": ""
     }
   }

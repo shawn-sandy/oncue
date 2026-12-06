@@ -105,8 +105,11 @@ async function load($: $, path: string): Promise<string> {
 async function run($: $, engine: string, cmd: 'check' | 'stills'): Promise<void> {
   const d = await read($, doc)
   if (!d) return
-  // The plugin's own engine unless the enginePath option names another copy (a workspace engine from new-project).
-  const argv = ['node', `${engine || `${$.plugin.root}/engine`}/dist/cli.js`, cmd, d.path]
+  // The enginePath option first; else the installed workspace engine new-project makes, since an app's copy of
+  // the plugin may ship without node_modules; else the plugin's own engine.
+  const cwd = await $.session.cwd()
+  const local = (await $.fs.exists(`${cwd}/oncue-engine/node_modules`)) ? `${cwd}/oncue-engine` : ''
+  const argv = ['node', `${engine || local || `${$.plugin.root}/engine`}/dist/cli.js`, cmd, d.path]
   if (cmd === 'stills') {
     // The recording only when both halves are there: the engine refuses one without the other.
     const dir = dirOf(d.path)
@@ -120,9 +123,13 @@ async function run($: $, engine: string, cmd: 'check' | 'stills'): Promise<void>
   await done(true, `${cmd} running...`)
   try {
     const r = await $.process.run(argv, { cwd: dirOf(d.path), timeoutMs: cmd === 'stills' ? 600_000 : 60_000 })
-    const out = `${r.stdout}\n${r.stderr}`.trim().split('\n').slice(-14).join('\n')
-    const hint = /Cannot find (module|package)/.test(out) ? '\nThe engine is not installed yet: ask Claude to set up OnCue.' : ''
-    await done(r.exitCode === 0, (out || `exit ${r.exitCode}`) + hint)
+    const all = `${r.stdout}\n${r.stderr}`.trim()
+    // The missing package's name sits at the top of a long trace, past the tail shown: test the whole output.
+    const missing = /Cannot find (?:module|package) '([^']+)'/.exec(all)
+    const out = missing
+      ? `The engine is not installed yet (it cannot load ${missing[1]}): ask Claude to set up OnCue.`
+      : all.split('\n').slice(-14).join('\n') || `exit ${r.exitCode}`
+    await done(r.exitCode === 0, out)
   } catch (err) {
     await done(false, err instanceof Error ? err.message : String(err))
   }
