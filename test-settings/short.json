@@ -1,35 +1,95 @@
 {
   "title": "Settings pane test",
-  "format": { "width": 1080, "height": 1920 },
+  "format": {
+    "width": 1080,
+    "height": 1920
+  },
   "brand": {
     "name": "Test",
     "logo": "logo.png",
     "colors": {
-      "ground": "#fcfcfd", "card": "#f1f3f5", "chip": "#e6f2f6", "rule": "#dde1e6",
-      "ink": "#101418", "muted": "#5a6472", "accent": "#0b6070", "highlight": "#0b6070", "you": "#0b6070",
-      "panel": "#e6f2f6", "panelInk": "#101418", "panelMuted": "#5a6472", "panelRule": "#c9dfe6"
+      "ground": "#fcfcfd",
+      "card": "#f1f3f5",
+      "chip": "#e6f2f6",
+      "rule": "#dde1e6",
+      "ink": "#101418",
+      "muted": "#5a6472",
+      "accent": "#0b6070",
+      "highlight": "#0b6070",
+      "you": "#0b6070",
+      "panel": "#e6f2f6",
+      "panelInk": "#101418",
+      "panelMuted": "#5a6472",
+      "panelRule": "#c9dfe6"
     },
-    "fonts": { "sans": "inter", "mono": "jetbrains-mono" },
-    "deckFonts": { "head": "Arial", "body": "Arial" }
+    "fonts": {
+      "sans": "inter",
+      "mono": "jetbrains-mono"
+    },
+    "deckFonts": {
+      "head": "Arial",
+      "body": "Arial"
+    }
   },
   "lines": [
     {
       "vo": "This is a test video for the settings pane.",
-      "scene": { "kind": "hook", "headline": "Settings pane {test.}", "headlineCue": { "word": "this" },
-        "sub": "Change the format, brand and theme", "subCue": { "word": "settings" } }
+      "scene": {
+        "kind": "hook",
+        "headline": "Settings pane {test.}",
+        "headlineCue": {
+          "word": "this"
+        },
+        "sub": "Change the format, brand and theme",
+        "subCue": {
+          "word": "settings"
+        }
+      }
     },
     {
       "vo": "Pick a theme, change a colour, then check the file.",
-      "scene": { "kind": "steps", "kicker": "Try it", "title": "Three things {to try.}",
+      "scene": {
+        "kind": "steps",
+        "kicker": "Try it",
+        "title": "Three things {to try.}",
         "steps": [
-          { "title": "Theme", "desc": "Pick one from the list", "cue": { "word": "theme" } },
-          { "title": "Colour", "desc": "Type a #rrggbb value", "cue": { "word": "colour" } },
-          { "title": "Check", "desc": "Run the engine check", "cue": { "word": "check" } }
-        ] }
+          {
+            "title": "Theme",
+            "desc": "Pick one from the list",
+            "cue": {
+              "word": "theme"
+            }
+          },
+          {
+            "title": "Colour",
+            "desc": "Type a #rrggbb value",
+            "cue": {
+              "word": "colour"
+            }
+          },
+          {
+            "title": "Check",
+            "desc": "Run the engine check",
+            "cue": {
+              "word": "check"
+            }
+          }
+        ]
+      }
     },
     {
       "vo": "That is the whole test.",
-      "scene": { "kind": "cta", "headline": "Done.", "sub": "Settings pane test", "subCue": { "word": "whole" } }
+      "scene": {
+        "kind": "cta",
+        "headline": "Done.",
+        "sub": "Settings pane test",
+        "subCue": {
+          "word": "whole"
+        }
+      }
     }
-  ]
+  ],
+  "theme": {
+    "radius": "sharp"
+  }
 }
