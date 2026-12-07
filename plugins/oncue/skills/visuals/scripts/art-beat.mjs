@@ -11,7 +11,7 @@
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 
 const MAX_SIDE = 1600, LIMIT = 150 * 1024;
 const die = (/** @type {string} */ msg, code = 1) => { console.error(`art-beat: ${msg}`); process.exit(code); };
@@ -21,8 +21,11 @@ const write = args.includes("--write");
 const [file, beatArg, image] = args.filter((a) => !a.startsWith("--"));
 if (!file || !beatArg || !image) die("usage: node art-beat.mjs <short.json> <beat> <image> [--write]", 2);
 
-const require = createRequire(import.meta.url);
-const engine = (/** @type {string} */ p) => fileURLToPath(new URL(`../../../engine/${p}`, import.meta.url));
+// The engine is the folder this runs from (the workspace oncue-engine/): an installed plugin's own engine has no node_modules.
+const root = process.cwd();
+if (!existsSync(join(root, "dist", "spec.js")) || !existsSync(join(root, "node_modules", "sharp"))) die(`run this from the OnCue engine folder (oncue-engine/, with npm install done); ${root} is not one`, 2);
+const require = createRequire(join(root, "package.json"));
+const engine = (/** @type {string} */ p) => join(root, p);
 try { require(engine("dist/spec.js")).loadSpec(file); } catch (e) { die(String(/** @type {Error} */ (e).message ?? e)); }
 
 const raw = JSON.parse(readFileSync(file, "utf8"));

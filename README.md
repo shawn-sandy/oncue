@@ -128,7 +128,7 @@ The deck-to-video skill shows each slide exactly as you designed it, narrates it
 
 - **Your file is never changed.** The work happens on a copy in a separate project folder. The original's SHA-256 checksum and modified time are recorded in `source-manifest.json`, and every step fails if they move.
 - **Narration comes from your speaker notes, as written.** A slide without notes gets a line drafted from what is on it. Notes that read like reminders to yourself ("Personal anecdote:") and words a voice would stumble on (`/model`, `200K`, `$0.00014`) are flagged, and you decide whether to have them rewritten as spoken lines. Every line waits in `narration.md`, and nothing is recorded, and no credits are spent, until you set `approved: true` there.
-- **Slides are still pictures.** Animations, builds and transitions are not carried over, and hidden slides are skipped. The video keeps the deck's shape, scaled to fit 1920×1080.
+- **Slides are still pictures.** Animations and builds are not carried over; a slide's push or wipe transition is kept and anything else becomes a fade. Hidden slides are skipped. The video keeps the deck's shape, scaled to fit 1920×1080.
 - **Rendering needs LibreOffice and poppler** (`brew install --cask libreoffice` and `brew install poppler` on macOS). LibreOffice substitutes missing fonts, so a PDF export is the most faithful input, though a PDF has no speaker notes. Without those tools, export the slides as images from your presentation app and pass the folder with `--pages`.
 
 The same three steps by hand, from the engine folder:
@@ -164,12 +164,12 @@ Each stage is its own skill, so you can stop after any of them or start from an 
 
 ## How it works
 
-1. **Storyboard.** The assistant writes the beats into `short.json`: each beat's voiceover line, a scene (`hook`, `list`, `card`, `chat`, `steps`, `grid`, `media`, `image` or `cta`), and for each element the word it should enter on. It also sets the look: brand colours and fonts, and an optional `theme` for corners, type size, spacing, background and header, taken from your words, a DESIGN.md, design tokens, Figma, a reference image or a site, or found in an earlier Short, the project's stylesheets or host-specific Design Systems when their supported tool is available. See [the spec reference](plugins/oncue/skills/storyboard/references/spec.md).
+1. **Storyboard.** The assistant writes the beats into `short.json`: each beat's voiceover line, a scene (`hook`, `list`, `card`, `chat`, `steps`, `grid`, `media`, `image`, `html` or `cta`), and for each element the word it should enter on. It also sets the look: brand colours and fonts, and an optional `theme` for corners, type size, spacing, background and header, taken from your words, a DESIGN.md, design tokens, Figma, a reference image or a site, or found in an earlier Short, the project's stylesheets or host-specific Design Systems when their supported tool is available. See [the spec reference](plugins/oncue/skills/storyboard/references/spec.md).
 2. **Voiceover.** The ElevenLabs connector reads the whole script in one take for a consistent voice, then transcribes it with word timestamps.
 3. **Deck.** The engine writes real PowerPoint text and shapes in your brand colours, on a 9:16 or 16:9 slide by the spec's orientation.
 4. **Video.** Each scene is an HTML page stepped frame by frame in headless Chromium at the spec's size; a scene too big for its frame is shrunk to fit, with a warning, with entrances on cue words, a typing effect, spotlight glows, drawn lines, scene transitions and a progress bar. ffmpeg encodes the frames and lays in the voice.
 
-The worked example is a generic sample Short about OnCue itself: [examples/sample/short.json](plugins/oncue/engine/examples/sample/short.json). It uses every scene kind except `image` and the default look, and ships without a voiceover, so its stills and video are timed from the script.
+The worked example is a generic sample Short about OnCue itself: [examples/sample/short.json](plugins/oncue/engine/examples/sample/short.json). It uses every scene kind except `image` and `html`, and the default look, and ships without a voiceover, so its stills and video are timed from the script.
 
 ## Troubleshooting
 
@@ -236,6 +236,13 @@ The editor previews supported layouts approximately. It does not support arbitra
 In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` in the working folder, or else the most recently changed `short.json` up to four folders below it, skipping `node_modules`, `build`, `dist` and hidden folders). A pane opens beside the chat with the spec's format, all ten theme keys, and the brand name, logo, colours and fonts. A pick or an Enter writes that one field back to `short.json` and runs the engine's `check`; Render stills runs `stills`, with `words.json` and `voiceover.mp3` when both sit beside the spec. The beats are listed by kind only: narration, beat order and cue words are neither shown nor edited. Each edit replaces the file in one step, so nothing reads it half written. If the file changed since the pane read it, the edit is refused and the pane reloads. That check is not atomic: a change that lands between the check and the write is overwritten. The pane runs the plugin's own engine; set the `enginePath` option in `/config` to use another copy, such as a workspace engine from new-project. An installed plugin's engine has no packages of its own, so when a run fails for a missing package and `oncue-engine/` in the working folder has its packages installed, the pane offers a Use workspace engine button: pressing it runs the same command again with that engine, and later runs keep it.
 
 ## Changelog
+
+### 2.15.3 (2026-12-07)
+
+- The visuals skill's diagram and art lanes work on an installed plugin. `diagram.mjs` and `art-beat.mjs` loaded the engine bundled beside the skill, which never has `node_modules`, so both stopped with "Cannot find module 'sharp'". They now use the engine folder they are run from, the workspace `oncue-engine/`, and stop with a message naming the folder when run anywhere else. The skill now runs them as `node <skill folder>/scripts/…` from that folder.
+- `check` refuses a storyboard that `deck`, `stills` and `video` would crash on. `loadSpec` now checks each built-in scene kind's required fields (for example a `list` beat's `items`, each item's `icon` and `title`, a `card` beat's `card.rows`, an `image` beat's `kicker` and `title`, a chat turn's `from`), that optional text such as `sub` or `desc` is a string, and every cue's shape (`word`, a whole number `nth` from 1, a numeric `offset`), and names the field to fix. Before, such a spec passed `check` and then crashed with "Cannot read properties of undefined". What rendered before still passes: `null` counts as unset, and an empty list is allowed for every kind but `steps`. The one new refusal of a spec that rendered is an `nth` written as a string, such as `"2"`.
+- `npm run validate` fails when `plugin.json`'s version has no `### X.Y.Z` changelog heading in README, so a version bump cannot reach `main` without release notes.
+- Docs: the voiceover skill names the ElevenLabs connector's real upload tools; the README says a deck's push and wipe transitions are kept, lists `html` among the scene kinds, and says the sample skips `image` and `html`; the spec reference documents the reserved `data-cue="line"`.
 
 ### 2.15.2 (2026-12-07)
 

@@ -183,6 +183,98 @@ function checkHtmlScene(sc, at) {
         if (k === "start" || k === "line")
             fail(`${at}.cues.${k}`, "is a reserved cue name");
 }
+const NEEDS = {
+    hook: { text: ["headline"], opt: ["sub"] },
+    list: { text: ["kicker", "title"], list: { at: "items", text: ["icon", "title"], opt: ["desc"] } },
+    card: { text: ["kicker", "title", "card.title"], opt: ["card.meta"], list: { at: "card.rows", text: ["label", "value"] } },
+    chat: { text: ["kicker", "title"], list: { at: "turns", text: ["text"] } },
+    steps: { text: ["kicker", "title"], list: { at: "steps", text: ["title"], opt: ["desc"], nonEmpty: true }, part: ["result", ["text"]] },
+    grid: { text: ["kicker", "title"], list: { at: "tiles", text: ["icon", "label"] } },
+    media: { text: ["kicker", "title"], list: { at: "moments", text: ["time", "label"] } },
+    cta: { text: ["headline"], opt: ["sub", "follow"], part: ["pill", ["icon", "text"]] },
+    image: { text: ["kicker", "title"], opt: ["caption"] },
+};
+/** A plain object, not null or an array. */
+const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+/** The value at a dotted path such as "card.rows", or undefined when a step is missing. */
+const at = (o, path) => path.split(".").reduce((v, k) => (isObj(v) ? v[k] : undefined), o);
+/** Checks one scene's required fields (by NEEDS) and every cue in it; path is "lines[i].scene". */
+function checkScene(sc, kind, path) {
+    const needs = NEEDS[kind];
+    if (needs) {
+        for (const f of needs.text) {
+            const parent = f.includes(".") ? f.slice(0, f.lastIndexOf(".")) : undefined;
+            if (parent && !isObj(at(sc, parent)))
+                fail(`${path}.${parent}`, "is required");
+            str(at(sc, f), `${path}.${f}`);
+        }
+        for (const f of needs.opt ?? [])
+            optStr(at(sc, f), `${path}.${f}`);
+        if (needs.list) {
+            const { at: f, text, opt = [], nonEmpty } = needs.list;
+            const items = at(sc, f);
+            if (!Array.isArray(items))
+                fail(`${path}.${f}`, "must be a list");
+            if (nonEmpty && items.length === 0)
+                fail(`${path}.${f}`, "needs at least one entry");
+            items.forEach((it, i) => {
+                if (!isObj(it))
+                    fail(`${path}.${f}[${i}]`, "must be an object");
+                for (const k of text)
+                    str(it[k], `${path}.${f}[${i}].${k}`);
+                for (const k of opt)
+                    optStr(it[k], `${path}.${f}[${i}].${k}`);
+                if (kind === "chat" && it.from !== "you" && it.from !== "app")
+                    fail(`${path}.${f}[${i}].from`, 'must be "you" or "app"');
+            });
+        }
+        if (needs.part && sc[needs.part[0]] != null) {
+            const [f, fields] = needs.part;
+            const part = sc[f];
+            if (!isObj(part))
+                fail(`${path}.${f}`, "must be an object");
+            for (const k of fields)
+                str(part[k], `${path}.${f}.${k}`);
+        }
+    }
+    checkCues(sc, path);
+}
+/** Optional text: absent or null, or a string (an empty one renders as nothing). */
+function optStr(v, path) { if (v != null && typeof v !== "string")
+    fail(path, "must be a string"); }
+/** Every `cue`, `…Cue` and html `cues` entry, at any depth: a word, and nth and offset when given. */
+function checkCues(v, path) {
+    if (Array.isArray(v)) {
+        v.forEach((x, i) => checkCues(x, `${path}[${i}]`));
+        return;
+    }
+    if (!isObj(v))
+        return;
+    for (const [k, x] of Object.entries(v)) {
+        const p = `${path}.${k}`;
+        if (k === "cues" && isObj(x)) {
+            for (const [n, c] of Object.entries(x))
+                checkCue(c, `${p}.${n}`);
+            continue;
+        }
+        if (k === "cue" || k.endsWith("Cue")) {
+            if (x != null)
+                checkCue(x, p);
+            continue;
+        }
+        checkCues(x, p);
+    }
+}
+/** One cue: an object with a non-empty word, nth a whole number from 1, offset a finite number of seconds. */
+function checkCue(c, path) {
+    if (!isObj(c))
+        fail(path, 'must be an object such as { "word": "save" }');
+    str(c.word, `${path}.word`);
+    if (c.nth !== undefined && (typeof c.nth !== "number" || !Number.isInteger(c.nth) || c.nth < 1))
+        fail(`${path}.nth`, "must be a whole number, 1 or more");
+    if (c.offset !== undefined && (typeof c.offset !== "number" || !Number.isFinite(c.offset)))
+        fail(`${path}.offset`, "must be a number of seconds");
+}
 /** theme is optional; each key it has must be a known key with one of its listed values. */
 function checkTheme(theme) {
     if (theme === undefined)
@@ -272,6 +364,7 @@ function loadSpec(file) {
                 fail(`${at}.src`, `file not found: ${picture} (paths are relative to short.json)`);
             str(l.scene.alt, `${at}.alt`);
         }
+        checkScene(l.scene, l.scene.kind, `lines[${i}].scene`);
     });
     const htmlCss = htmlStyleCss(spec, dir);
     return { spec, dir, logoPath: (0, node_path_1.resolve)(dir, b.logo), ...(htmlCss === undefined ? {} : { htmlCss }) };
