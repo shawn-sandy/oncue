@@ -184,14 +184,15 @@ function checkHtmlScene(sc, at) {
             fail(`${at}.cues.${k}`, "is a reserved cue name");
 }
 const NEEDS = {
-    hook: { text: ["headline"] },
-    list: { text: ["kicker", "title"], list: ["items", ["icon", "title"]] },
-    card: { text: ["kicker", "title", "card.title"], list: ["card.rows", ["label", "value"]] },
-    chat: { text: ["kicker", "title"], list: ["turns", ["text"]] },
-    steps: { text: ["kicker", "title"], list: ["steps", ["title"]], part: ["result", ["text"]] },
-    grid: { text: ["kicker", "title"], list: ["tiles", ["icon", "label"]] },
-    media: { text: ["kicker", "title"], list: ["moments", ["time", "label"]] },
-    cta: { text: ["headline"], part: ["pill", ["icon", "text"]] },
+    hook: { text: ["headline"], opt: ["sub"] },
+    list: { text: ["kicker", "title"], list: { at: "items", text: ["icon", "title"], opt: ["desc"] } },
+    card: { text: ["kicker", "title", "card.title"], opt: ["card.meta"], list: { at: "card.rows", text: ["label", "value"] } },
+    chat: { text: ["kicker", "title"], list: { at: "turns", text: ["text"] } },
+    steps: { text: ["kicker", "title"], list: { at: "steps", text: ["title"], opt: ["desc"], nonEmpty: true }, part: ["result", ["text"]] },
+    grid: { text: ["kicker", "title"], list: { at: "tiles", text: ["icon", "label"] } },
+    media: { text: ["kicker", "title"], list: { at: "moments", text: ["time", "label"] } },
+    cta: { text: ["headline"], opt: ["sub", "follow"], part: ["pill", ["icon", "text"]] },
+    image: { text: ["kicker", "title"], opt: ["caption"] },
 };
 /** A plain object, not null or an array. */
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
@@ -207,21 +208,27 @@ function checkScene(sc, kind, path) {
                 fail(`${path}.${parent}`, "is required");
             str(at(sc, f), `${path}.${f}`);
         }
+        for (const f of needs.opt ?? [])
+            optStr(at(sc, f), `${path}.${f}`);
         if (needs.list) {
-            const [f, fields] = needs.list;
+            const { at: f, text, opt = [], nonEmpty } = needs.list;
             const items = at(sc, f);
-            if (!Array.isArray(items) || items.length === 0)
+            if (!Array.isArray(items))
+                fail(`${path}.${f}`, "must be a list");
+            if (nonEmpty && items.length === 0)
                 fail(`${path}.${f}`, "needs at least one entry");
             items.forEach((it, i) => {
                 if (!isObj(it))
                     fail(`${path}.${f}[${i}]`, "must be an object");
-                for (const k of fields)
+                for (const k of text)
                     str(it[k], `${path}.${f}[${i}].${k}`);
+                for (const k of opt)
+                    optStr(it[k], `${path}.${f}[${i}].${k}`);
                 if (kind === "chat" && it.from !== "you" && it.from !== "app")
                     fail(`${path}.${f}[${i}].from`, 'must be "you" or "app"');
             });
         }
-        if (needs.part && sc[needs.part[0]] !== undefined) {
+        if (needs.part && sc[needs.part[0]] != null) {
             const [f, fields] = needs.part;
             const part = sc[f];
             if (!isObj(part))
@@ -232,6 +239,9 @@ function checkScene(sc, kind, path) {
     }
     checkCues(sc, path);
 }
+/** Optional text: absent or null, or a string (an empty one renders as nothing). */
+function optStr(v, path) { if (v != null && typeof v !== "string")
+    fail(path, "must be a string"); }
 /** Every `cue`, `…Cue` and html `cues` entry, at any depth: a word, and nth and offset when given. */
 function checkCues(v, path) {
     if (Array.isArray(v)) {
@@ -248,7 +258,7 @@ function checkCues(v, path) {
             continue;
         }
         if (k === "cue" || k.endsWith("Cue")) {
-            if (x !== undefined)
+            if (x != null)
                 checkCue(x, p);
             continue;
         }

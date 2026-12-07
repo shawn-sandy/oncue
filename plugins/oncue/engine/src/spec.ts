@@ -257,19 +257,23 @@ function checkHtmlScene(sc: HtmlScene, at: string): void {
 }
 
 /**
- * The fields each built-in kind draws, so `check` refuses what `deck` and `video` would crash on. text: required
- * strings; list: a required non-empty array and the strings each item needs; part: an optional object and its strings.
+ * The fields each built-in kind draws, so `check` refuses what `deck`, `stills` and `video` would crash on.
+ * text: required strings. opt: optional text, a string when set. list: the required array, the strings each entry
+ * needs, its optional text, and whether it may be empty (2.15.1 rendered an empty list for every kind but steps).
+ * part: an optional object and its strings. null counts as unset, as 2.15.1 rendered it. image's src and alt are
+ * checked with its file in loadSpec.
  */
-type Needs = { text: string[]; list?: [string, string[]]; part?: [string, string[]] };
+type Needs = { text: string[]; opt?: string[]; list?: { at: string; text: string[]; opt?: string[]; nonEmpty?: true }; part?: [string, string[]] };
 const NEEDS: Partial<Record<SceneKind, Needs>> = {
-  hook: { text: ["headline"] },
-  list: { text: ["kicker", "title"], list: ["items", ["icon", "title"]] },
-  card: { text: ["kicker", "title", "card.title"], list: ["card.rows", ["label", "value"]] },
-  chat: { text: ["kicker", "title"], list: ["turns", ["text"]] },
-  steps: { text: ["kicker", "title"], list: ["steps", ["title"]], part: ["result", ["text"]] },
-  grid: { text: ["kicker", "title"], list: ["tiles", ["icon", "label"]] },
-  media: { text: ["kicker", "title"], list: ["moments", ["time", "label"]] },
-  cta: { text: ["headline"], part: ["pill", ["icon", "text"]] },
+  hook: { text: ["headline"], opt: ["sub"] },
+  list: { text: ["kicker", "title"], list: { at: "items", text: ["icon", "title"], opt: ["desc"] } },
+  card: { text: ["kicker", "title", "card.title"], opt: ["card.meta"], list: { at: "card.rows", text: ["label", "value"] } },
+  chat: { text: ["kicker", "title"], list: { at: "turns", text: ["text"] } },
+  steps: { text: ["kicker", "title"], list: { at: "steps", text: ["title"], opt: ["desc"], nonEmpty: true }, part: ["result", ["text"]] },
+  grid: { text: ["kicker", "title"], list: { at: "tiles", text: ["icon", "label"] } },
+  media: { text: ["kicker", "title"], list: { at: "moments", text: ["time", "label"] } },
+  cta: { text: ["headline"], opt: ["sub", "follow"], part: ["pill", ["icon", "text"]] },
+  image: { text: ["kicker", "title"], opt: ["caption"] },
 };
 /** A plain object, not null or an array. */
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
@@ -285,17 +289,20 @@ function checkScene(sc: Record<string, unknown>, kind: SceneKind, path: string):
       if (parent && !isObj(at(sc, parent))) fail(`${path}.${parent}`, "is required");
       str(at(sc, f), `${path}.${f}`);
     }
+    for (const f of needs.opt ?? []) optStr(at(sc, f), `${path}.${f}`);
     if (needs.list) {
-      const [f, fields] = needs.list;
+      const { at: f, text, opt = [], nonEmpty } = needs.list;
       const items = at(sc, f);
-      if (!Array.isArray(items) || items.length === 0) fail(`${path}.${f}`, "needs at least one entry");
+      if (!Array.isArray(items)) fail(`${path}.${f}`, "must be a list");
+      if (nonEmpty && items.length === 0) fail(`${path}.${f}`, "needs at least one entry");
       items.forEach((it: unknown, i) => {
         if (!isObj(it)) fail(`${path}.${f}[${i}]`, "must be an object");
-        for (const k of fields) str(it[k], `${path}.${f}[${i}].${k}`);
+        for (const k of text) str(it[k], `${path}.${f}[${i}].${k}`);
+        for (const k of opt) optStr(it[k], `${path}.${f}[${i}].${k}`);
         if (kind === "chat" && it.from !== "you" && it.from !== "app") fail(`${path}.${f}[${i}].from`, 'must be "you" or "app"');
       });
     }
-    if (needs.part && sc[needs.part[0]] !== undefined) {
+    if (needs.part && sc[needs.part[0]] != null) {
       const [f, fields] = needs.part;
       const part = sc[f];
       if (!isObj(part)) fail(`${path}.${f}`, "must be an object");
@@ -305,6 +312,9 @@ function checkScene(sc: Record<string, unknown>, kind: SceneKind, path: string):
   checkCues(sc, path);
 }
 
+/** Optional text: absent or null, or a string (an empty one renders as nothing). */
+function optStr(v: unknown, path: string): void { if (v != null && typeof v !== "string") fail(path, "must be a string"); }
+
 /** Every `cue`, `…Cue` and html `cues` entry, at any depth: a word, and nth and offset when given. */
 function checkCues(v: unknown, path: string): void {
   if (Array.isArray(v)) { v.forEach((x, i) => checkCues(x, `${path}[${i}]`)); return; }
@@ -312,7 +322,7 @@ function checkCues(v: unknown, path: string): void {
   for (const [k, x] of Object.entries(v)) {
     const p = `${path}.${k}`;
     if (k === "cues" && isObj(x)) { for (const [n, c] of Object.entries(x)) checkCue(c, `${p}.${n}`); continue; }
-    if (k === "cue" || k.endsWith("Cue")) { if (x !== undefined) checkCue(x, p); continue; }
+    if (k === "cue" || k.endsWith("Cue")) { if (x != null) checkCue(x, p); continue; }
     checkCues(x, p);
   }
 }
