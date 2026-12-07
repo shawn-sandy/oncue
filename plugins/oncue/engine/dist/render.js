@@ -14,7 +14,7 @@
  *                                          pulse: already shown; swells and settles back on its cue (emphasis, not an entrance)
  *   data-dur="0.5"                         entrance length in seconds
  *   data-spot                              glow for ~1.4s after entering, then settle
- *   data-spin                              turns slowly with time (the hook poster's dashed ring)
+ *   data-spin="-0.6"                       turns slowly with time, the value scaling speed and direction (1 when empty)
  *   data-pan                               slides its background sideways with time (the hook poster's stripes)
  *   data-ripple="1.2"                      spreads out and fades every RIPPLE seconds, starting that many seconds in (unseen before)
  *   #stage[data-transition="blur"]         scenes hand over by pushing through the lens instead of lifting away
@@ -91,7 +91,7 @@ function setup(tl) {
             b.style.transform = `translate(${Math.sin(t * 0.21 * k + k) * 90}px, ${Math.cos(t * 0.17 * k + 2 * k) * 120}px) scale(${1 + 0.08 * Math.sin(t * 0.3 + k)})`;
         });
         floaters.forEach((f, i) => { f.style.translate = `0 ${Math.sin(t * 1.4 + i) * 10}px`; });
-        spinners.forEach((s) => { s.style.rotate = `${(t * 9).toFixed(2)}deg`; });
+        spinners.forEach((s) => { s.style.rotate = `${(t * 9 * (Number(s.dataset["spin"]) || 1)).toFixed(2)}deg`; });
         // Every one of these is at rest at t = 0, so the first frame (the cover) is unchanged.
         pans.forEach((p) => { p.style.backgroundPosition = `${(t * 28).toFixed(1)}px 0px`; });
         ripples.forEach(({ el, from }) => {

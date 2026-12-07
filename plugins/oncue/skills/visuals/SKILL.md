@@ -71,12 +71,12 @@ Pick a lane per beat:
 - **Art** for a `hook` or `cta` beat that sets a mood. A picture fills the whole frame behind the beat's own headline and text, which keep their cue words.
 - Everything else (`card`, `chat`, `media`, `image`, `html`) gets neither lane; its fixed layout already shows its structure.
 
-From the engine folder (the scripts read the engine's `dist/` and `sharp`, so set it up first as in the explainer-video skill):
+The scripts are bundled in `scripts/` in this skill's folder. Run them from the engine folder, the writable `oncue-engine/` copy set up as in the explainer-video skill: they read that folder's `dist/` and `sharp`, and stop with a message when run anywhere else.
 
 ```bash
-node ../skills/visuals/scripts/diagram.mjs <folder>/short.json <beat>            # prints the scene; add --write to apply it
-node ../skills/visuals/scripts/diagram.mjs <folder>/short.json <beat> --layout flow
-node ../skills/visuals/scripts/art-beat.mjs <folder>/short.json <beat> <image> --write
+node <skill folder>/scripts/diagram.mjs <folder>/short.json <beat>            # prints the scene; add --write to apply it
+node <skill folder>/scripts/diagram.mjs <folder>/short.json <beat> --layout flow
+node <skill folder>/scripts/art-beat.mjs <folder>/short.json <beat> <image> --write
 ```
 
 `art-beat.mjs` places a picture you already have; it generates nothing. It re-encodes to a JPEG of at most 1600 px and refuses, with the measured size, a picture that stays over 150 KB, because html beats take pictures only as `data:` URIs inside `short.json`. To make the picture with the ElevenLabs connector, in this order:
@@ -87,6 +87,26 @@ node ../skills/visuals/scripts/art-beat.mjs <folder>/short.json <beat> <image> -
 4. Run `art-beat.mjs` on the downloaded file. Smooth, painterly art compresses well; fine grain does not.
 
 Then `check`, and run `stills --at <time>` at each cue time of a diagram beat to see its branches arrive, and at the end of an art beat to see the headline on the picture. Under `theme.transition` `3d` the diagram's rows tip in like built-in cards. An art beat covers any `theme.backdrop` on its own beat, on purpose: the picture is the mood there. In the deck, an `html` beat shows only its `points`, so both lanes write the beat's own text there.
+
+## The cover, from the video's prompt
+
+The first frame is the video's cover: the hook beat's poster. Without `cover` every video opens on the same poster, so give every new video its own, picked from the prompt the person used to ask for the video (the brief's topic, audience and angle, in their words). Free, offline, no credits:
+
+```bash
+node <skill folder>/scripts/cover.mjs <folder>/short.json --prompt "<the video's prompt>" --write --out <folder>/cover.png
+```
+
+Each `style` is its own composition, drawn by the engine in one clean vocabulary (flat colour, the logo on a disc or tile, hairline and dashed figures, a dot, line or grid texture):
+
+| `style` | Composition | Picked by prompts about |
+| --- | --- | --- |
+| `poster` | Logo and rings upper right, headline lower left, hatched band at the foot | habits, memory, repetition |
+| `blueprint` | Monospace headline on top over a hatched rule, small logo tile at the foot, grid texture | code, CLIs, tools, data |
+| `burst` | Everything centred: logo in rays, centred headline below | launches, newcomers, simple ideas |
+| `split` | Colour block on top with stacked tiles, ink headline on the ground below | how something works inside |
+| `orbit` | Oversized headline at the foot, orbits bleeding off a top corner | teams, sharing, connecting |
+
+A hash of the prompt picks the `fill` (`accent` or `ink`) and `flip`, so two prompts get two covers and the same prompt always gets the same one. `--write` sets `cover` on the hook in `short.json`, which the video then draws with its motion; `--out` renders the cover frame as a PNG for a thumbnail upload, without touching `build/`. Tell the person the style, fill and side it chose. To change one, set that key in `cover` by hand (spec reference, `../storyboard/references/spec.md`). Square frames keep the poster's compact layout and differ only by figure and fill. Never swap in generated art for the cover.
 
 ## 4. Picture rules
 

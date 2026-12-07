@@ -7,8 +7,8 @@ import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-/** @param {{ compatibility?: string, body?: string, refs?: Record<string, string>, name?: string }} options */
-function validate({ compatibility = "compatibility: 'Node.js 22+.'", body = "Use supplied material.", refs = {}, name = "storyboard" } = {}) {
+/** @param {{ compatibility?: string, body?: string, refs?: Record<string, string>, name?: string, readme?: string }} options */
+function validate({ compatibility = "compatibility: 'Node.js 22+.'", body = "Use supplied material.", refs = {}, name = "storyboard", readme = "Fixture\n\n## Changelog\n\n### 1.0.0 (2026-01-01)\n\n- First.\n" } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "oncue-validator-"));
   /** @param {string} path @param {string} text */
   const write = (path, text) => { const file = join(dir, path); mkdirSync(join(file, ".."), { recursive: true }); writeFileSync(file, text); };
@@ -19,7 +19,7 @@ function validate({ compatibility = "compatibility: 'Node.js 22+.'", body = "Use
     write("plugins/oncue/.claude-plugin/plugin.json", JSON.stringify({ name: "oncue", version: "1.0.0", description: "Fixture", author: { name: "Test" } }));
     write(`plugins/oncue/skills/${name}/SKILL.md`, `---\nname: ${name}\ndescription: Test this workflow.\n${compatibility}\n---\n\n${body}\n`);
     for (const [path, text] of Object.entries(refs)) write(`plugins/oncue/skills/${name}/references/${path}`, text);
-    write("README.md", "Fixture\n");
+    write("README.md", readme);
     // Isolate the optional external CLI: these fixtures test this script, not Claude installation.
     return spawnSync(process.execPath, [join(dir, "scripts", "validate.mjs")], { encoding: "utf8", env: { ...process.env, PATH: "" } });
   } finally { rmSync(dir, { recursive: true, force: true }); }
@@ -84,4 +84,20 @@ test("preserves a guarded Claude Design System adapter, without exempting its ot
     assert.notEqual(invalid.status, 0);
     assert.match(invalid.stderr, /host-specific/);
   }
+});
+
+test("rejects a plugin version with no changelog entry in README", () => {
+  const run = validate({ readme: "Fixture\n\n## Changelog\n\n### 0.9.0 (2026-01-01)\n\n- Older.\n" });
+  assert.notEqual(run.status, 0);
+  assert.match(run.stderr, /1\.0\.0/);
+});
+
+test("a changelog heading for a longer version does not count for this one", () => {
+  const run = validate({ readme: "Fixture\n\n### 1.0.01 (2026-01-01)\n" });
+  assert.notEqual(run.status, 0);
+});
+
+test("a bare version heading with no date does not count, matching release.sh", () => {
+  const run = validate({ readme: "Fixture\n\n### 1.0.0\n" });
+  assert.notEqual(run.status, 0);
 });

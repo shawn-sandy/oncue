@@ -128,7 +128,7 @@ The deck-to-video skill shows each slide exactly as you designed it, narrates it
 
 - **Your file is never changed.** The work happens on a copy in a separate project folder. The original's SHA-256 checksum and modified time are recorded in `source-manifest.json`, and every step fails if they move.
 - **Narration comes from your speaker notes, as written.** A slide without notes gets a line drafted from what is on it. Notes that read like reminders to yourself ("Personal anecdote:") and words a voice would stumble on (`/model`, `200K`, `$0.00014`) are flagged, and you decide whether to have them rewritten as spoken lines. Every line waits in `narration.md`, and nothing is recorded, and no credits are spent, until you set `approved: true` there.
-- **Slides are still pictures.** Animations, builds and transitions are not carried over, and hidden slides are skipped. The video keeps the deck's shape, scaled to fit 1920×1080.
+- **Slides are still pictures.** Animations and builds are not carried over; a slide's push or wipe transition is kept and anything else becomes a fade. Hidden slides are skipped. The video keeps the deck's shape, scaled to fit 1920×1080.
 - **Rendering needs LibreOffice and poppler** (`brew install --cask libreoffice` and `brew install poppler` on macOS). LibreOffice substitutes missing fonts, so a PDF export is the most faithful input, though a PDF has no speaker notes. Without those tools, export the slides as images from your presentation app and pass the folder with `--pages`.
 
 The same three steps by hand, from the engine folder:
@@ -164,12 +164,12 @@ Each stage is its own skill, so you can stop after any of them or start from an 
 
 ## How it works
 
-1. **Storyboard.** The assistant writes the beats into `short.json`: each beat's voiceover line, a scene (`hook`, `list`, `card`, `chat`, `steps`, `grid`, `media`, `image` or `cta`), and for each element the word it should enter on. It also sets the look: brand colours and fonts, and an optional `theme` for corners, type size, spacing, background and header, taken from your words, a DESIGN.md, design tokens, Figma, a reference image or a site, or found in an earlier Short, the project's stylesheets or host-specific Design Systems when their supported tool is available. See [the spec reference](plugins/oncue/skills/storyboard/references/spec.md).
+1. **Storyboard.** The assistant writes the beats into `short.json`: each beat's voiceover line, a scene (`hook`, `list`, `card`, `chat`, `steps`, `grid`, `media`, `image`, `html` or `cta`), and for each element the word it should enter on. It also sets the look: brand colours and fonts, and an optional `theme` for corners, type size, spacing, background and header, taken from your words, a DESIGN.md, design tokens, Figma, a reference image or a site, or found in an earlier Short, the project's stylesheets or host-specific Design Systems when their supported tool is available. See [the spec reference](plugins/oncue/skills/storyboard/references/spec.md).
 2. **Voiceover.** The ElevenLabs connector reads the whole script in one take for a consistent voice, then transcribes it with word timestamps.
 3. **Deck.** The engine writes real PowerPoint text and shapes in your brand colours, on a 9:16 or 16:9 slide by the spec's orientation.
 4. **Video.** Each scene is an HTML page stepped frame by frame in headless Chromium at the spec's size; a scene too big for its frame is shrunk to fit, with a warning, with entrances on cue words, a typing effect, spotlight glows, drawn lines, scene transitions and a progress bar. ffmpeg encodes the frames and lays in the voice.
 
-The worked example is a generic sample Short about OnCue itself: [examples/sample/short.json](plugins/oncue/engine/examples/sample/short.json). It uses every scene kind except `image` and the default look, and ships without a voiceover, so its stills and video are timed from the script.
+The worked example is a generic sample Short about OnCue itself: [examples/sample/short.json](plugins/oncue/engine/examples/sample/short.json). It uses every scene kind except `image` and `html`, and the default look, and ships without a voiceover, so its stills and video are timed from the script.
 
 ## Troubleshooting
 
@@ -237,9 +237,26 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.15.2 (2026-12-07)
+### 2.16.1 (2026-12-07)
 
 - `check` now parses an html beat's markup instead of matching it against patterns, and allows only listed elements and attributes (layout, text, tables and static SVG). An event handler is refused however it is separated from the tag, `srcset` is refused, and `src` and SVG `href` values may not hide a remote address behind character references or backslashes. The video page is written from the checked markup, so it holds exactly what `check` allowed. An exported SVG's `xmlns` and URLs written as text, which the old patterns refused, are now allowed.
+
+### 2.16.0 (2026-12-07)
+
+- Every video gets its own cover. Before, every video opened on the same poster layout, only recoloured. The hook takes a new `cover` with three keys. `style` is the composition: `poster` (the old one and still the default), `blueprint` (a monospace headline on top and a small logo tile on a grid), `burst` (centred, with rays), `split` (a colour block over an ink headline on the ground) or `orbit` (oversized type with orbits off a corner). `fill` is `accent` or `ink`, and on ink the figure is drawn in a light tint of the accent. `flip` moves the figure to the other side: in portrait for every style but the centred `burst`, and in landscape for `poster` and `split`. Portrait and landscape frames each have their own layout per style; square frames keep the compact poster and draw the new figures smaller. The figures move after the cover frame, because `data-spin` now takes a speed, so rays, squares and orbits turn at their own rates. The deck's hook slide is unchanged.
+- A new script, `skills/visuals/scripts/cover.mjs`, picks the cover from the prompt the video was asked for. The prompt's words pick the style, and a hash of the prompt picks the fill and side, so the same prompt always gets the same cover. `--write` sets it in `short.json`, and `--out` renders the cover frame as a PNG from a scratch copy. The visuals skill documents it, and the explainer-video skill runs it after the beats are approved.
+- `engine/examples/covers/` has four covers made from the prompts of a real session, and a new test, `test/visuals-cover.test.mjs`, covers the spec checks, the choice from the prompt, `--write` and the rendered fill.
+
+### 2.15.3 (2026-12-07)
+
+- The visuals skill's diagram and art lanes work on an installed plugin. `diagram.mjs` and `art-beat.mjs` loaded the engine bundled beside the skill, which never has `node_modules`, so both stopped with "Cannot find module 'sharp'". They now use the engine folder they are run from, the workspace `oncue-engine/`, and stop with a message naming the folder when run anywhere else. The skill now runs them as `node <skill folder>/scripts/…` from that folder.
+- `check` refuses a storyboard that `deck`, `stills` and `video` would crash on. `loadSpec` now checks each built-in scene kind's required fields (for example a `list` beat's `items`, each item's `icon` and `title`, a `card` beat's `card.rows`, an `image` beat's `kicker` and `title`, a chat turn's `from`), that optional text such as `sub` or `desc` is a string, and every cue's shape (`word`, a whole number `nth` from 1, a numeric `offset`), and names the field to fix. Before, such a spec passed `check` and then crashed with "Cannot read properties of undefined". What rendered before still passes: `null` counts as unset, and an empty list is allowed for every kind but `steps`. The one new refusal of a spec that rendered is an `nth` written as a string, such as `"2"`.
+- `npm run validate` fails when `plugin.json`'s version has no `### X.Y.Z` changelog heading in README, so a version bump cannot reach `main` without release notes.
+- Docs: the voiceover skill names the ElevenLabs connector's real upload tools; the README says a deck's push and wipe transitions are kept, lists `html` among the scene kinds, and says the sample skips `image` and `html`; the spec reference documents the reserved `data-cue="line"`.
+
+### 2.15.2 (2026-12-07)
+
+- The person now sees the review page before approving the beats and again after the voiceover. The storyboard skill used to say only to make a contact sheet and "show it", so a run could look at the frames itself, ask for approval, and never open `build/stills/index.html`; the preview skill was reached only at render time. Storyboard, explainer-video and voiceover now open the page with the preview skill (published, served over HTTP or opened in the system browser) once stills render, republishing to the same URL after the voice-timed stills, and ask for approval only once it shows every frame or no route works They show the page that run just wrote rather than rendering again, so an older recording or take named in the project notes cannot replace or delete it.
 
 ### 2.15.1 (2026-12-06)
 

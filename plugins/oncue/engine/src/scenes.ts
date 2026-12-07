@@ -7,7 +7,7 @@ import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node
 import { extname, join, resolve } from "node:path";
 import sharp from "sharp";
 import { iconSvg } from "./icons";
-import type { Colors, LoadedSpec, Rich, Scene } from "./spec";
+import type { Colors, CoverStyle, LoadedSpec, Rich, Scene } from "./spec";
 import { htmlBeatTokens, look, runs, stageFor, WIDE } from "./spec";
 import { serializeFragment } from "./html-fragment";
 
@@ -33,6 +33,15 @@ function fx(kind: string, cue?: string, extra: { delay?: number; dur?: number; s
 const content = (kicker: string, title: Rich, inner: string): string =>
   `<div class="content"><div class="head"><div class="kicker" ${fx("up", undefined, { delay: 0.1 })}>${esc(kicker)}</div>\n<h2 ${fx("up", undefined, { delay: 0.2 })}>${rich(title)}</h2></div><div class="body">${inner}</div></div>`;
 
+/** Each cover style's figure, centred on the logo. Every moving part is at rest at t = 0, so the cover frame is finished. */
+const FIGURES: Record<CoverStyle, string> = {
+  poster: `<i></i><i></i><i class="pz-dash" data-spin></i>`,
+  blueprint: `<i class="sq"></i><i class="sq tilt"></i><i class="sq pz-dash" data-spin="-0.6"></i>`,
+  burst: `<i class="pz-rays" data-spin="0.5"></i><i></i>`,
+  split: `<i class="card c3"></i><i class="card c2"></i><i class="card c1"></i>`,
+  orbit: `<i class="orb o1" data-spin="2"><b></b></i><i class="orb o2" data-spin="-1.2"><b></b></i><i class="orb o3 pz-dash" data-spin="0.7"><b></b></i>`,
+};
+
 /** Where beat i's picture is copied, relative to the scenes page: numbered by beat, so names never collide or need escaping. */
 const imageFile = (i: number, src: string): string => `images/beat-${i + 1}${extname(src).toLowerCase()}`;
 
@@ -49,10 +58,12 @@ function body(scene: Scene, c: Colors, i: number, brand: string): string {
         const pulse = fx("pulse", "headline", { delay: Number((0.08 * i).toFixed(2)), dur: 0.5 });
         return `<span class="w${r.accent ? " acc" : ""}" ${fx("up", undefined, { delay: Number((0.08 * i++).toFixed(2)) })}><span class="p" ${pulse}>${esc(w)}</span>${mark}</span>`;
       })).join(" ");
-      // A poster behind the text: the accent fills the frame, with rings, a dot grid and stripes in tints of the ground.
+      // A poster behind the text: the accent (or ink) fills the frame, with a figure around the logo and a texture in tints
+      // of the ground. scene.cover picks the composition (style), the fill and the side, so each video gets its own cover.
       // Ground-coloured type on the accent passes contrast wherever brand.colors.accent on ground does (loadSpec checks that pair).
-      return `<div class="poster"><div class="pz-stripes" data-pan></div><div class="pz-dots"></div>
-<div class="pz-rings"><i></i><i></i><i class="pz-dash" data-spin></i></div>
+      const cv = scene.cover ?? {}, style = cv.style ?? "poster";
+      return `<div class="poster s-${style}${cv.fill === "ink" ? " f-ink" : ""}${cv.flip ? " flip" : ""}"><div class="pz-stripes" data-pan></div><div class="pz-dots"></div><div class="pz-grid"></div>
+<div class="pz-rings">${FIGURES[style]}</div>
 <div class="pz-tag" ${fx("fade")}>${esc(brand)}</div>
 <div class="pz-logo" data-float><i class="pz-ripple" data-ripple="0"></i><i class="pz-ripple" data-ripple="1.2"></i>
 <div class="pz-pulse" ${fx("pulse", "headline", { dur: 0.6 })}><div class="pz-badge" ${fx("pop", undefined, { delay: 0.05, dur: 0.7 })}><img class="logo-xl" src="logo.png" alt=""></div></div></div></div>
@@ -209,19 +220,38 @@ h1,h2{margin:0;font-weight:${L.weight};letter-spacing:-.02em;line-height:1.08}
 h2{font-size:${t(80)}}.hookline{font-size:${t(128)}}.cta{font-size:${t(120)}}
 .w{display:inline-block}
 /* The hook is the cover, laid out as a poster: the accent fills the frame and every graphic is a tint of the ground. */
-.poster{position:absolute;inset:0;overflow:hidden;background:var(--accent);color:var(--ground)}
-.pz-stripes{position:absolute;left:0;right:0;bottom:0;height:300px;opacity:.1;background:repeating-linear-gradient(-45deg,var(--ground) 0 18px,transparent 18px 45.255px) 0 0/64px 64px}
-.pz-dots{position:absolute;left:60px;top:230px;width:352px;height:352px;opacity:.28;background:radial-gradient(circle,var(--ground) 5px,transparent 6px) 0 0/44px 44px}
+.poster{position:absolute;inset:0;overflow:hidden;background:var(--accent);color:var(--ground);--fig:var(--ground)}
+/* fill: ink puts the poster on the ink colour; the figure and textures take a light tint of the accent. */
+.poster.f-ink{background:var(--ink);--fig:color-mix(in srgb,var(--accent) 55%,var(--ground))}
+.pz-stripes{position:absolute;left:0;right:0;bottom:0;height:300px;opacity:.1;background:repeating-linear-gradient(-45deg,var(--fig) 0 18px,transparent 18px 45.255px) 0 0/64px 64px}
+.pz-dots{position:absolute;left:60px;top:230px;width:352px;height:352px;opacity:.28;background:radial-gradient(circle,var(--fig) 5px,transparent 6px) 0 0/44px 44px}
 .pz-rings{position:absolute;left:720px;top:620px}
-.pz-rings>i{position:absolute;border-radius:50%;border:3px solid var(--ground);opacity:.2;translate:-50% -50%}
+.pz-rings>i{position:absolute;border-radius:50%;border:3px solid var(--fig);opacity:.2;translate:-50% -50%}
 .pz-rings>i:nth-child(1){width:520px;height:520px}.pz-rings>i:nth-child(2){width:780px;height:780px;opacity:.12}
-.pz-rings>i.pz-dash{width:640px;height:640px;border:6px dashed var(--ground);opacity:.35}
+.pz-rings>i.pz-dash{width:640px;height:640px;border:6px dashed var(--fig);opacity:.35}
 .pz-tag{position:absolute;left:90px;top:96px;padding:${d(12)} ${d(30)};border:3px solid var(--ground);border-radius:999px;font-family:"Mono",monospace;font-size:${t(32)};letter-spacing:.16em;text-transform:uppercase}
-.pz-logo{position:absolute;left:720px;top:620px;width:0;height:0}
-.pz-badge{position:absolute;width:380px;height:380px;left:-190px;top:-190px;border-radius:50%;background:var(--ground);display:flex;align-items:center;justify-content:center;box-shadow:0 30px 80px rgba(0,0,0,.25)}
-.pz-badge .logo-xl{width:230px;height:230px}
+.pz-logo{position:absolute;left:720px;top:620px;width:0;height:0;--disc:380px}
+.pz-badge{position:absolute;width:var(--disc);height:var(--disc);left:calc(var(--disc)/-2);top:calc(var(--disc)/-2);border-radius:50%;background:var(--ground);display:flex;align-items:center;justify-content:center;box-shadow:0 30px 80px rgba(0,0,0,.25)}
+.pz-badge .logo-xl{width:calc(var(--disc)*.605);height:calc(var(--disc)*.605)}
 .pz-pulse{position:absolute;left:0;top:0;width:0;height:0}
-.pz-ripple{position:absolute;width:380px;height:380px;left:-190px;top:-190px;border-radius:50%;border:4px solid var(--ground);opacity:0}
+.pz-ripple{position:absolute;width:var(--disc);height:var(--disc);left:calc(var(--disc)/-2);top:calc(var(--disc)/-2);border-radius:50%;border:4px solid var(--fig);opacity:0}
+/* Cover styles (scene.cover): each has its own composition and figure in one vocabulary: hairline and dashed strokes, dot and line
+   textures, all in tints of --fig (the ground, or a light accent on ink) on one flat fill. */
+.pz-grid{display:none;position:absolute;inset:0;opacity:.09;background:linear-gradient(var(--fig) 2px,transparent 2px) 0 0/90px 90px,linear-gradient(90deg,var(--fig) 2px,transparent 2px) 0 0/90px 90px}
+.s-blueprint .pz-grid{display:block}.s-blueprint .pz-stripes,.s-blueprint .pz-dots,.s-burst .pz-dots,.s-burst .pz-stripes,.s-split .pz-stripes,.s-orbit .pz-stripes{display:none}
+.s-blueprint .pz-badge,.s-blueprint .pz-ripple,.s-split .pz-badge,.s-split .pz-ripple{border-radius:22%}
+.pz-rings>i.sq{width:560px;height:560px;border-radius:12%}.pz-rings>i.sq.tilt{width:700px;height:700px;transform:rotate(45deg);opacity:.12}
+.pz-rings>i.sq.pz-dash{width:820px;height:820px;border-radius:16%}
+.pz-rings>i.pz-rays{width:1100px;height:1100px;border:0;opacity:.2;background:repeating-conic-gradient(var(--fig) 0 1.2deg,transparent 1.2deg 10deg);-webkit-mask:radial-gradient(circle,transparent 0 250px,#000 252px 420px,transparent 550px);mask:radial-gradient(circle,transparent 0 250px,#000 252px 420px,transparent 550px)}
+.s-burst .pz-rings>i:not(.pz-rays){width:560px;height:560px;opacity:.3}
+.pz-rings>i.card{width:440px;height:440px;border-radius:22%;opacity:.2}
+.pz-rings>i.card.c2{margin:-70px 0 0 70px;opacity:.32}.pz-rings>i.card.c3{margin:-140px 0 0 140px;background:var(--fig);opacity:.1;border-style:dashed}
+.pz-rings>i.card.c1{margin:70px 0 0 -70px;opacity:.14}
+.pz-rings>i.orb{opacity:.28}.pz-rings>i.o1{width:540px;height:540px}.pz-rings>i.o2{width:740px;height:740px;opacity:.18}.pz-rings>i.o3{width:940px;height:940px;border-width:4px;opacity:.22}
+.pz-rings>i.orb>b{position:absolute;left:50%;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:var(--fig)}
+.pz-rings>i.o2>b{top:auto;bottom:0;margin:0 0 -11px -11px;width:22px;height:22px}.pz-rings>i.o3>b{left:0;top:50%;margin:-18px 0 0 -18px;width:36px;height:36px}
+&:has(.f-ink) .mark{background:var(--accent);opacity:.75}
+&:has(.f-ink) .hook .code{color:inherit}
 .hookline .p{display:inline-block}
 .center.hook{top:900px;bottom:340px;align-items:flex-start;justify-content:flex-start;text-align:left;gap:${d(36)};color:var(--ground)}
 .hook .hookline{font-size:${t(128)};line-height:1;letter-spacing:-.04em}
@@ -290,14 +320,54 @@ h2{font-size:${t(80)}}.hookline{font-size:${t(128)}}.cta{font-size:${t(120)}}
 ${squat ? "" : `.wide & .pz-rings,.wide & .pz-logo{left:1450px;top:560px}
 .wide & .pz-tag{top:64px;left:110px}
 .wide & .pz-dots{left:auto;right:40px;top:40px;width:264px;height:264px}
-.wide & .pz-badge .logo-xl{width:230px;height:230px}
+.wide & .pz-badge .logo-xl{width:calc(var(--disc)*.605);height:calc(var(--disc)*.605)}
 .wide & .pz-stripes{height:110px}
 .wide & .center.hook{left:110px;right:880px;top:170px;bottom:130px;padding-left:0;justify-content:center}`}
+/* Each style's own composition, in portrait and landscape; a square frame keeps the poster's compact layout below. */
+${squat ? "" : `&:has(.s-split) .center.hook{color:var(--ink)}&:has(.s-split) .hook .acc{color:var(--accent)}&:has(.s-split) .mark{background:var(--accent);opacity:.18}
+&:has(.s-split) .hook .sub{color:var(--muted);opacity:1;border-left-color:var(--accent)}&:has(.s-split) .hook .sub .acc{color:var(--accent)}`}
+${squat ? "" : stage.wide ? `.wide & .s-poster.flip .pz-rings,.wide & .s-poster.flip .pz-logo{left:470px}.wide & .s-poster.flip .pz-dots{right:auto;left:40px}.wide & .s-poster.flip .pz-tag{left:auto;right:110px}
+.wide &:has(.s-poster.flip) .center.hook{left:930px;right:110px}
+.wide & .s-blueprint .pz-rings,.wide & .s-blueprint .pz-logo{left:1620px;top:800px}.wide & .s-blueprint .pz-logo{--disc:240px}.wide & .s-blueprint .pz-rings{scale:.55}
+.wide & .s-blueprint .pz-stripes{display:block;top:auto;bottom:110px;left:110px;right:600px;height:24px;opacity:.35}
+.wide &:has(.s-blueprint) .center.hook{left:110px;right:560px;top:170px;bottom:200px;justify-content:flex-start}
+.wide &:has(.s-blueprint) .hook .hookline{font-family:"Mono",monospace;font-size:${t(100)};letter-spacing:-.03em;line-height:1.05}
+.wide & .s-burst .pz-rings,.wide & .s-burst .pz-logo{left:960px;top:330px}.wide & .s-burst .pz-logo{--disc:280px}.wide & .s-burst .pz-rings{scale:.8}
+.wide & .s-burst .pz-tag{left:110px}
+.wide &:has(.s-burst) .center.hook{left:160px;right:160px;top:560px;bottom:90px;justify-content:flex-start;align-items:center;text-align:center}
+.wide &:has(.s-burst) .hook .hookline{font-size:${t(100)}}
+.wide & .s-split{background:linear-gradient(90deg,var(--accent) 0 42%,var(--ground) 42%)}.wide & .s-split.f-ink{background:linear-gradient(90deg,var(--ink) 0 42%,var(--ground) 42%)}
+.wide & .s-split .pz-rings,.wide & .s-split .pz-logo{left:400px;top:560px}.wide & .s-split.flip .pz-rings{scale:-.8 .8}.wide & .s-split .pz-logo{--disc:300px}.wide & .s-split .pz-rings{scale:.8}.wide & .s-split .pz-dots{display:none}
+.wide &:has(.s-split) .center.hook{left:920px;right:110px;top:110px;bottom:110px;justify-content:center}
+.wide & .s-orbit .pz-rings,.wide & .s-orbit .pz-logo{left:1700px;top:230px}.wide & .s-orbit .pz-logo{--disc:240px}.wide & .s-orbit .pz-rings{scale:1.2}
+.wide & .s-orbit .pz-dots{right:auto;left:110px;top:auto;bottom:60px;width:264px;height:88px}
+.wide &:has(.s-orbit) .center.hook{left:110px;right:560px;top:170px;bottom:180px;justify-content:flex-end}
+.wide &:has(.s-orbit) .hook .hookline{font-size:${t(140)};letter-spacing:-.05em;line-height:.95}` : `.s-poster.flip .pz-rings,.s-poster.flip .pz-logo{left:360px}.s-poster.flip .pz-dots{left:auto;right:60px}.s-poster.flip .pz-tag{left:auto;right:90px}
+.s-blueprint .pz-rings,.s-blueprint .pz-logo{left:300px;top:1360px}.s-blueprint .pz-logo{--disc:240px}.s-blueprint .pz-rings{scale:.55}
+.s-blueprint.flip .pz-rings,.s-blueprint.flip .pz-logo{left:780px}
+.s-blueprint .pz-stripes{display:block;top:1060px;bottom:auto;left:90px;right:90px;height:24px;opacity:.35}
+&:has(.s-blueprint) .center.hook{top:250px;bottom:900px;justify-content:flex-end}
+&:has(.s-blueprint) .hook .hookline{font-family:"Mono",monospace;font-size:${t(112)};letter-spacing:-.03em;line-height:1.05}
+.s-burst .pz-rings,.s-burst .pz-logo{left:540px;top:660px}.s-burst .pz-tag{left:50%;translate:-50% 0}
+&:has(.s-burst) .center.hook{top:1080px;bottom:340px;align-items:center;text-align:center}
+&:has(.s-burst) .hook .hookline{font-size:${t(118)}}&:has(.s-burst) .hook .sub{border-left:0;padding-left:0}
+.s-split{background:linear-gradient(var(--accent) 0 50%,var(--ground) 50%)}.s-split.f-ink{background:linear-gradient(var(--ink) 0 50%,var(--ground) 50%)}
+.s-split .pz-rings,.s-split .pz-logo{left:540px;top:540px}.s-split.flip .pz-rings{scale:-1 1}
+.s-split .pz-dots{left:60px;top:200px;width:264px;height:264px}.s-split.flip .pz-dots{left:auto;right:60px}
+.s-split .pz-stripes{display:block;top:900px;bottom:auto;height:60px;opacity:.2}
+&:has(.s-split) .center.hook{top:1000px;bottom:340px;justify-content:center}
+.s-orbit .pz-rings,.s-orbit .pz-logo{left:840px;top:400px}.s-orbit .pz-logo{--disc:280px}.s-orbit .pz-rings{scale:1.3}
+.s-orbit.flip .pz-rings,.s-orbit.flip .pz-logo{left:240px}.s-orbit.flip .pz-tag{left:auto;right:90px}
+.s-orbit .pz-dots{top:auto;bottom:360px;left:auto;right:60px;width:264px;height:88px}
+&:has(.s-orbit) .center.hook{top:760px;bottom:360px;justify-content:flex-end}
+&:has(.s-orbit) .hook .hookline{font-size:${t(150)};letter-spacing:-.05em;line-height:.95}
+&:has(.s-orbit.flip) .center.hook{align-items:flex-end;text-align:right}&:has(.s-orbit.flip) .hook .sub{border-left:0;padding-left:0;border-right:8px solid var(--ground);padding-right:${d(30)}}`}
 /* A frame too short for the tall poster (a square one): logo and rings move to the top right, the text takes the column below the tag. */
 ${squat ? `${sq}.pz-rings,${sq}.pz-logo{left:auto;right:170px;top:150px}${sq}.pz-rings{left:calc(100% - 170px)}
 ${sq}.pz-badge,${sq}.pz-ripple{width:180px;height:180px;left:-90px;top:-90px}${sq}.pz-badge .logo-xl{width:110px;height:110px}
 ${sq}.pz-dots{left:auto;right:40px;top:auto;bottom:310px;width:264px;height:132px}
-${sq}.center.hook{top:220px;bottom:340px;padding-left:0}` : ""}
+${sq}.center.hook{top:220px;bottom:340px;padding-left:0}
+${sq}.poster:not(.s-poster) .pz-rings{scale:.55}` : ""}
 .wide &.is-side .logo-xl,.wide &.is-side .logo-lg{width:320px;height:320px}
 }
 </style></head>

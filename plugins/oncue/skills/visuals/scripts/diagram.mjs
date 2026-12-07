@@ -8,9 +8,9 @@
  * <beat> is 1-based. Prints the scene JSON; --write replaces that beat's scene in short.json instead.
  * fanout (grid, list): one source, one branch per item. flow (steps): the items joined in sequence.
  */
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 
 const SUPPORTED = "grid, list, steps";
 const die = (/** @type {string} */ msg, code = 1) => { console.error(`diagram: ${msg}`); process.exit(code); };
@@ -24,9 +24,12 @@ const [file, beatArg] = pos;
 if (!file || !beatArg) die("usage: node diagram.mjs <short.json> <beat> [--layout fanout|flow] [--write]", 2);
 if (args.some((a) => a.startsWith("--layout")) && layoutArg !== "fanout" && layoutArg !== "flow") die("--layout must be fanout or flow", 2);
 
+// The engine is the folder this runs from (the workspace oncue-engine/): an installed plugin's own engine has no node_modules.
+const engine = process.cwd();
+if (!existsSync(join(engine, "dist", "spec.js")) || !existsSync(join(engine, "node_modules", "sharp"))) die(`run this from the OnCue engine folder (oncue-engine/, with npm install done); ${engine} is not one`, 2);
 // loadSpec validates the whole storyboard first, so a bad file fails here with the engine's own message.
-const require = createRequire(import.meta.url);
-const spec = require(fileURLToPath(new URL("../../../engine/dist/spec.js", import.meta.url)));
+const require = createRequire(join(engine, "package.json"));
+const spec = require(join(engine, "dist", "spec.js"));
 try { spec.loadSpec(file); } catch (e) { die(String(/** @type {Error} */ (e).message ?? e)); }
 
 const raw = JSON.parse(readFileSync(file, "utf8"));

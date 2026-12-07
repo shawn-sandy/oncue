@@ -127,6 +127,8 @@ test("storyboard editor preserves specs, edits scenes and protects narration", a
         vo: "A local picture.",
         scene: {
           kind: "image",
+          // kicker is required: without it deck and stills crash, so loadSpec refuses the spec.
+          kicker: "Picture",
           title: "Local picture",
           src: "logo.png",
           alt: "Logo",
