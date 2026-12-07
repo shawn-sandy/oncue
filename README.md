@@ -237,6 +237,10 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
+### 2.16.0 (2026-12-07)
+
+- Every video gets its own cover, drawn from the prompt it was asked for. Before, the first frame was the same poster layout for every video, only recoloured. A new script, `skills/visuals/scripts/cover.mjs`, reads the prompt: its words pick a motif (terminal, network, layers, bloom, waves or orbit) and a hash of it picks the hue, the layout and where the shapes fall. The same prompt always draws the same cover. It writes a PNG with the headline, for a thumbnail, or with `--art` a textless one that `art-beat.mjs` places behind the hook. Free and offline, no credits. The visuals skill documents the cover lane and the explainer-video skill runs it after the beats are approved. A new test, `test/visuals-cover.test.mjs`, checks that four prompts give four motifs, accents and images, that a prompt's cover is stable, and that the art lane takes the `--art` cover.
+
 ### 2.15.1 (2026-12-06)
 
 - The `/oncue-settings` pane's Render stills and Check no longer dead-end on an installed plugin. Its own engine copy never has `node_modules` (setup never installs into the plugin cache), so every run failed with "cannot load sharp". When `oncue-engine/` in the working folder has its packages installed, the pane now shows a Use workspace engine button (hotkey `w`) beside that error. Pressing it runs the failed command again with the workspace engine and keeps that choice for later runs. If that folder later loses its packages, the choice is dropped and the plugin's own engine runs again, so the button can come back. The workspace engine still never runs unasked, and a set `enginePath` option still wins. A new hook test covers the press, the rerun and the next Check.
