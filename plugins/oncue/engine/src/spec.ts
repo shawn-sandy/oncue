@@ -95,10 +95,10 @@ export function look(spec: Spec): Look {
 /** Text may mark an accent span with {braces} and inline code with `backticks`. */
 export type Rich = string;
 
-/** The hook poster's look, picked per video so no two videos share a cover: the figure around the logo, the poster's fill, and flip to mirror it. */
-export const COVER_MOTIFS = ["rings", "grid", "rays", "stack", "orbit"] as const;
-export type CoverMotif = (typeof COVER_MOTIFS)[number];
-export interface Cover { motif?: CoverMotif; fill?: "accent" | "ink"; flip?: boolean }
+/** The hook poster's look, picked per video so no two videos share a cover: its composition (style), its fill, and flip to mirror it. */
+export const COVER_STYLES = ["poster", "blueprint", "burst", "split", "orbit"] as const;
+export type CoverStyle = (typeof COVER_STYLES)[number];
+export interface Cover { style?: CoverStyle; fill?: "accent" | "ink"; flip?: boolean }
 export interface HookScene { kind: "hook"; headline: Rich; headlineCue?: Cue; sub?: Rich; subCue?: Cue; cover?: Cover }
 export interface ListScene { kind: "list"; kicker: string; title: Rich; items: { icon: string; title: string; desc?: Rich; cue?: Cue }[] }
 export interface CardScene {
@@ -306,10 +306,10 @@ export function contrastWarnings(c: Colors): string[] {
 /** Reads and checks short.json; every error names the field to fix. Pictures' contents are checked by checkPictures. */
 /** A hook's cover: every key optional, each from its fixed set. */
 function checkCover(c: unknown, at: string): void {
-  if (!c || typeof c !== "object" || Array.isArray(c)) fail(at, 'must be an object such as { "motif": "grid" }');
-  const { motif, fill, flip, ...rest } = c as Record<string, unknown>;
-  for (const k of Object.keys(rest)) fail(`${at}.${k}`, "is not a cover key; use motif, fill, flip");
-  if (motif !== undefined && !(COVER_MOTIFS as readonly unknown[]).includes(motif)) fail(`${at}.motif`, `must be one of ${COVER_MOTIFS.join(", ")}`);
+  if (!c || typeof c !== "object" || Array.isArray(c)) fail(at, 'must be an object such as { "style": "split" }');
+  const { style, fill, flip, ...rest } = c as Record<string, unknown>;
+  for (const k of Object.keys(rest)) fail(`${at}.${k}`, "is not a cover key; use style, fill, flip");
+  if (style !== undefined && !(COVER_STYLES as readonly unknown[]).includes(style)) fail(`${at}.style`, `must be one of ${COVER_STYLES.join(", ")}`);
   if (fill !== undefined && fill !== "accent" && fill !== "ink") fail(`${at}.fill`, "must be accent or ink");
   if (flip !== undefined && typeof flip !== "boolean") fail(`${at}.flip`, "must be true or false");
 }

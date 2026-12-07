@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.plain = exports.WIDE = exports.COVER_MOTIFS = exports.HTML_STYLES = exports.TRANSITIONS = exports.BACKDROPS = exports.HEADERS = exports.DEFAULTS = exports.SCALES = void 0;
+exports.plain = exports.WIDE = exports.COVER_STYLES = exports.HTML_STYLES = exports.TRANSITIONS = exports.BACKDROPS = exports.HEADERS = exports.DEFAULTS = exports.SCALES = void 0;
 exports.look = look;
 exports.checkFormat = checkFormat;
 exports.stageFor = stageFor;
@@ -59,8 +59,8 @@ function look(spec) {
         header: t.header ?? exports.DEFAULTS.header, backdrop: t.backdrop ?? exports.DEFAULTS.backdrop, transition: t.transition ?? exports.DEFAULTS.transition,
     };
 }
-/** The hook poster's look, picked per video so no two videos share a cover: the figure around the logo, the poster's fill, and flip to mirror it. */
-exports.COVER_MOTIFS = ["rings", "grid", "rays", "stack", "orbit"];
+/** The hook poster's look, picked per video so no two videos share a cover: its composition (style), its fill, and flip to mirror it. */
+exports.COVER_STYLES = ["poster", "blueprint", "burst", "split", "orbit"];
 const KINDS = new Set(["hook", "list", "card", "chat", "steps", "grid", "media", "image", "html", "cta"]);
 const HEX = /^#[0-9a-fA-F]{6}$/;
 function fail(path, msg) { throw new Error(`short.json ${path}: ${msg}`); }
@@ -234,12 +234,12 @@ function contrastWarnings(c) {
 /** A hook's cover: every key optional, each from its fixed set. */
 function checkCover(c, at) {
     if (!c || typeof c !== "object" || Array.isArray(c))
-        fail(at, 'must be an object such as { "motif": "grid" }');
-    const { motif, fill, flip, ...rest } = c;
+        fail(at, 'must be an object such as { "style": "split" }');
+    const { style, fill, flip, ...rest } = c;
     for (const k of Object.keys(rest))
-        fail(`${at}.${k}`, "is not a cover key; use motif, fill, flip");
-    if (motif !== undefined && !exports.COVER_MOTIFS.includes(motif))
-        fail(`${at}.motif`, `must be one of ${exports.COVER_MOTIFS.join(", ")}`);
+        fail(`${at}.${k}`, "is not a cover key; use style, fill, flip");
+    if (style !== undefined && !exports.COVER_STYLES.includes(style))
+        fail(`${at}.style`, `must be one of ${exports.COVER_STYLES.join(", ")}`);
     if (fill !== undefined && fill !== "accent" && fill !== "ink")
         fail(`${at}.fill`, "must be accent or ink");
     if (flip !== undefined && typeof flip !== "boolean")

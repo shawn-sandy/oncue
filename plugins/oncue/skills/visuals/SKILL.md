@@ -90,13 +90,23 @@ Then `check`, and run `stills --at <time>` at each cue time of a diagram beat to
 
 ## The cover, from the video's prompt
 
-The first frame is the video's cover: the hook beat's poster, in the engine's own style (flat fill, logo on a disc, hairline and dashed figures, a dot or line texture). Without `cover` every video gets the same poster, so give every new video its own, picked from the prompt the person used to ask for the video (the brief's topic, audience and angle, in their words). Free, offline, no credits:
+The first frame is the video's cover: the hook beat's poster. Without `cover` every video opens on the same poster, so give every new video its own, picked from the prompt the person used to ask for the video (the brief's topic, audience and angle, in their words). Free, offline, no credits:
 
 ```bash
 node ../skills/visuals/scripts/cover.mjs <folder>/short.json --prompt "<the video's prompt>" --write --out <folder>/cover.png
 ```
 
-The prompt's words pick the `motif`: `grid` for code and tools, `stack` for how something works inside, `orbit` for teams and sharing, `rays` for launches and newcomers, `rings` for habits and memory. A hash of the prompt picks the `fill` (`accent` or `ink`) and `flip`, so two prompts get two covers and the same prompt always gets the same one. `--write` sets `cover` on the hook in `short.json`, which the video then draws with its motion; `--out` renders the cover frame as a PNG for a thumbnail upload, without touching `build/`. Tell the person the motif, fill and side it chose. To change one, set that key in `cover` by hand (spec reference, `../storyboard/references/spec.md`); every choice stays in the poster's style, so never swap in generated art for the cover.
+Each `style` is its own composition, drawn by the engine in one clean vocabulary (flat colour, the logo on a disc or tile, hairline and dashed figures, a dot, line or grid texture):
+
+| `style` | Composition | Picked by prompts about |
+| --- | --- | --- |
+| `poster` | Logo and rings upper right, headline lower left, hatched band at the foot | habits, memory, repetition |
+| `blueprint` | Monospace headline on top over a hatched rule, small logo tile at the foot, grid texture | code, CLIs, tools, data |
+| `burst` | Everything centred: logo in rays, centred headline below | launches, newcomers, simple ideas |
+| `split` | Colour block on top with stacked tiles, ink headline on the ground below | how something works inside |
+| `orbit` | Oversized headline at the foot, orbits bleeding off a top corner | teams, sharing, connecting |
+
+A hash of the prompt picks the `fill` (`accent` or `ink`) and `flip`, so two prompts get two covers and the same prompt always gets the same one. `--write` sets `cover` on the hook in `short.json`, which the video then draws with its motion; `--out` renders the cover frame as a PNG for a thumbnail upload, without touching `build/`. Tell the person the style, fill and side it chose. To change one, set that key in `cover` by hand (spec reference, `../storyboard/references/spec.md`). Square frames keep the poster's compact layout and differ only by figure and fill. Never swap in generated art for the cover.
 
 ## 4. Picture rules
 

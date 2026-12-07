@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * Per-video covers: the hook poster takes scene.cover (motif, fill, flip), and cover.mjs picks it from the video's
+ * Per-video covers: the hook poster takes scene.cover (style, fill, flip), and cover.mjs picks it from the video's
  * prompt, so videos stop sharing one cover while keeping the poster's style. These pin the spec checks, that different
  * prompts pick different covers and one prompt always the same, that --write touches only the hook's cover, and that
  * the rendered cover frame really changes with the fill.
@@ -47,22 +47,22 @@ const PROMPTS = [
 ];
 
 test("loadSpec takes a hook cover from its fixed sets and names the field it rejects", () => {
-  assert.doesNotThrow(() => spec.loadSpec(specWith({ motif: "orbit", fill: "ink", flip: true })));
-  for (const [bad, field] of /** @type {const} */ ([[{ motif: "blob" }, "cover.motif"], [{ fill: "red" }, "cover.fill"], [{ flip: "yes" }, "cover.flip"], [{ hue: 3 }, "cover.hue"], ["grid", "cover"]]))
+  assert.doesNotThrow(() => spec.loadSpec(specWith({ style: "orbit", fill: "ink", flip: true })));
+  for (const [bad, field] of /** @type {const} */ ([[{ style: "blob" }, "cover.style"], [{ motif: "grid" }, "cover.motif"], [{ fill: "red" }, "cover.fill"], [{ flip: "yes" }, "cover.flip"], [{ hue: 3 }, "cover.hue"], ["grid", "cover"]]))
     assert.throws(() => spec.loadSpec(specWith(bad)), (e) => String(e).includes(field), JSON.stringify(bad));
 });
 
-test("the poster carries the cover's motif, fill and side, and defaults to the rings", async () => {
+test("the poster carries the cover's style, fill and side, and defaults to the original poster", async () => {
   const html = async (/** @type {unknown} */ c) => readFileSync(await scenes.writeScenes(spec.loadSpec(specWith(c)), join(dir, `out${n}`), engine), "utf8");
-  assert.match(await html(undefined), /class="poster m-rings"/);
-  const grid = await html({ motif: "grid", fill: "ink", flip: true });
-  assert.match(grid, /class="poster m-grid f-ink flip"/);
+  assert.match(await html(undefined), /class="poster s-poster"/);
+  const grid = await html({ style: "blueprint", fill: "ink", flip: true });
+  assert.match(grid, /class="poster s-blueprint f-ink flip"/);
   assert.match(grid, /<i class="sq tilt"><\/i>/);
 });
 
-test("four prompts pick four motifs, and a prompt always picks the same cover", () => {
+test("four prompts pick four styles, and a prompt always picks the same cover", () => {
   const picked = PROMPTS.map((p) => cover(join(covers, "1-agent-skills.json"), "--prompt", p).cover);
-  assert.equal(new Set(picked.map((c) => c.motif)).size, 4);
+  assert.equal(new Set(picked.map((c) => c.style)).size, 4);
   assert.deepEqual(cover(join(covers, "2-our-cli.json"), "--prompt", PROMPTS[1] ?? "").cover, picked[1]);
 });
 
@@ -76,20 +76,24 @@ test("--write sets only the hook's cover and leaves the narration alone", () => 
   assert.doesNotThrow(() => spec.loadSpec(file));
 });
 
-test("--out renders the cover frame, and the ink fill really paints the poster in ink", async (t) => {
+test("--out renders the cover frame, and the style and fill really change it", async (t) => {
   try { await (await launchBrowser()).close(); } catch (e) { t.skip(`Chromium can't launch: ${String(e).split("\n")[0]}`); return; }
-  /** The colour at a spot left of the figure, below the tag. @param {string} file */
-  const at = async (file) => { const { data } = await sharp(file).extract({ left: 20, top: 700, width: 1, height: 1 }).raw().toBuffer({ resolveWithObject: true }); return `#${[...data.subarray(0, 3)].map((v) => v.toString(16).padStart(2, "0")).join("")}`; };
-  /** Renders the cover frame of a stack cover with this fill. @param {"accent" | "ink"} fill */
-  const render = (fill) => {
-    const r = spawnSync(process.execPath, [join(engine, "dist/cli.js"), "stills", specWith({ motif: "stack", fill }), "--at", "0"], { cwd: engine, encoding: "utf8" });
+  /** The colour at a spot of a frame. @param {string} file @param {number} left @param {number} top */
+  const at = async (file, left, top) => { const { data } = await sharp(file).extract({ left, top, width: 1, height: 1 }).raw().toBuffer({ resolveWithObject: true }); return `#${[...data.subarray(0, 3)].map((v) => v.toString(16).padStart(2, "0")).join("")}`; };
+  /** Renders the cover frame of this cover. @param {object} c */
+  const render = (c) => {
+    const r = spawnSync(process.execPath, [join(engine, "dist/cli.js"), "stills", specWith(c), "--at", "0"], { cwd: engine, encoding: "utf8" });
     assert.equal(r.status, 0, r.stderr);
-    const out = join(dir, `${fill}.png`);
+    const out = join(dir, `frame-${n}.png`);
     copyFileSync(r.stdout.split("\n").find((l) => l.endsWith(".png")) ?? "", out);
     return out;
   };
-  assert.equal(await at(render("ink")), base.brand.colors.ink);
-  assert.equal(await at(render("accent")), base.brand.colors.accent);
+  const { ink, accent, ground } = base.brand.colors;
+  // The poster fills the frame; split fills only the top half and leaves the ground below for ink text.
+  const poster = render({ style: "poster" }), split = render({ style: "split" }), splitInk = render({ style: "split", fill: "ink" });
+  assert.deepEqual([await at(poster, 20, 700), await at(poster, 20, 1500)], [accent, accent]);
+  assert.deepEqual([await at(split, 20, 700), await at(split, 20, 1500)], [accent, ground]);
+  assert.equal(await at(splitInk, 20, 700), ink);
   const png = join(dir, "cover.png");
   cover(join(covers, "2-our-cli.json"), "--prompt", PROMPTS[1] ?? "", "--out", png);
   const meta = await sharp(png).metadata();

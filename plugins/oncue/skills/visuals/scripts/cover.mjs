@@ -1,8 +1,8 @@
 // @ts-check
 /**
  * Picks a video's cover from the prompt the video was asked for, so no two videos share one. The cover is the hook
- * beat's poster, drawn by the engine in its own style; this script only chooses scene.cover: the figure around the
- * logo (motif), the poster's fill and its side (flip). The prompt's words pick the motif; a hash of the prompt picks
+ * beat's poster, drawn by the engine; this script only chooses scene.cover: the composition (style: poster, blueprint,
+ * burst, split or orbit), the fill and the side (flip). The prompt's words pick the style; a hash of the prompt picks
  * the fill and the side, so the same prompt always gets the same cover. Free and offline.
  *
  *   node cover.mjs <short.json> --prompt "<the video's prompt>" [--write] [--out cover.png]
@@ -32,24 +32,24 @@ const raw = JSON.parse(readFileSync(file, "utf8"));
 const hookAt = raw.lines.findIndex((/** @type {any} */ l) => l.scene.kind === "hook");
 if (hookAt < 0) die(`${file} has no hook beat; the cover is the hook's poster`, 2);
 
-/** The words that call for each motif. Order breaks ties. */
-const MOTIFS = {
-  grid: ["cli", "command", "terminal", "shell", "code", "api", "script", "build", "data", "table", "spreadsheet", "system", "structur", "deploy"],
-  stack: ["load", "demand", "layer", "context", "prompt", "stack", "works", "inside", "architecture", "file", "folder", "memory"],
+/** The words that call for each style. Order breaks ties. */
+const STYLES = {
+  blueprint: ["cli", "command", "terminal", "shell", "code", "api", "script", "build", "data", "table", "spreadsheet", "system", "structur", "deploy"],
+  split: ["load", "demand", "layer", "context", "prompt", "stack", "works", "inside", "architecture", "file", "folder", "memory"],
   orbit: ["team", "org", "share", "sharing", "collaborat", "govern", "version", "together", "network", "connect", "company", "everyone"],
-  rays: ["launch", "new", "announc", "release", "idea", "spark", "beginner", "non-technical", "simple", "everyday", "users", "anyone", "start"],
-  rings: ["remember", "once", "habit", "repeat", "loop", "cycle", "reuse", "routine", "again", "focus"],
+  burst: ["launch", "new", "announc", "release", "idea", "spark", "beginner", "non-technical", "simple", "everyday", "users", "anyone", "start"],
+  poster: ["remember", "once", "habit", "repeat", "loop", "cycle", "reuse", "routine", "again", "focus"],
 };
 /** FNV-1a, so the same prompt always picks the same cover. @param {string} s */
 const hash = (s) => { let h = 0x811c9dc5; for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 0x01000193) >>> 0; return h; };
 const seed = hash(prompt.trim().toLowerCase());
 const words = prompt.toLowerCase().split(/[^a-z0-9-]+/).filter(Boolean);
-const scores = Object.entries(MOTIFS).map(([k, ws]) => /** @type {const} */ ([k, words.filter((w) => ws.some((p) => w.startsWith(p))).length]));
+const scores = Object.entries(STYLES).map(([k, ws]) => /** @type {const} */ ([k, words.filter((w) => ws.some((p) => w.startsWith(p))).length]));
 const best = Math.max(...scores.map(([, n]) => n));
-const names = Object.keys(MOTIFS);
+const names = Object.keys(STYLES);
 // ponytail: keyword scoring, not understanding; a prompt naming none of these words falls back to its hash.
-const motif = best > 0 ? scores.find(([, n]) => n === best)?.[0] : names[seed % names.length];
-const cover = { motif, fill: (seed >>> 3) & 1 ? "ink" : "accent", flip: Boolean((seed >>> 7) & 1) };
+const style = best > 0 ? scores.find(([, n]) => n === best)?.[0] : names[seed % names.length];
+const cover = { style, fill: (seed >>> 3) & 1 ? "ink" : "accent", flip: Boolean((seed >>> 7) & 1) };
 
 if (write) {
   raw.lines[hookAt].scene.cover = cover;
