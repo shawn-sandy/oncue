@@ -95,7 +95,11 @@ export function look(spec: Spec): Look {
 /** Text may mark an accent span with {braces} and inline code with `backticks`. */
 export type Rich = string;
 
-export interface HookScene { kind: "hook"; headline: Rich; headlineCue?: Cue; sub?: Rich; subCue?: Cue }
+/** The hook poster's look, picked per video so no two videos share a cover: the figure around the logo, the poster's fill, and flip to mirror it. */
+export const COVER_MOTIFS = ["rings", "grid", "rays", "stack", "orbit"] as const;
+export type CoverMotif = (typeof COVER_MOTIFS)[number];
+export interface Cover { motif?: CoverMotif; fill?: "accent" | "ink"; flip?: boolean }
+export interface HookScene { kind: "hook"; headline: Rich; headlineCue?: Cue; sub?: Rich; subCue?: Cue; cover?: Cover }
 export interface ListScene { kind: "list"; kicker: string; title: Rich; items: { icon: string; title: string; desc?: Rich; cue?: Cue }[] }
 export interface CardScene {
   kind: "card"; kicker: string; title: Rich;
@@ -300,6 +304,16 @@ export function contrastWarnings(c: Colors): string[] {
 }
 
 /** Reads and checks short.json; every error names the field to fix. Pictures' contents are checked by checkPictures. */
+/** A hook's cover: every key optional, each from its fixed set. */
+function checkCover(c: unknown, at: string): void {
+  if (!c || typeof c !== "object" || Array.isArray(c)) fail(at, 'must be an object such as { "motif": "grid" }');
+  const { motif, fill, flip, ...rest } = c as Record<string, unknown>;
+  for (const k of Object.keys(rest)) fail(`${at}.${k}`, "is not a cover key; use motif, fill, flip");
+  if (motif !== undefined && !(COVER_MOTIFS as readonly unknown[]).includes(motif)) fail(`${at}.motif`, `must be one of ${COVER_MOTIFS.join(", ")}`);
+  if (fill !== undefined && fill !== "accent" && fill !== "ink") fail(`${at}.fill`, "must be accent or ink");
+  if (flip !== undefined && typeof flip !== "boolean") fail(`${at}.flip`, "must be true or false");
+}
+
 export function loadSpec(file: string): LoadedSpec {
   const spec = JSON.parse(readFileSync(file, "utf8")) as Spec;
   str(spec.title, "title");
@@ -320,6 +334,7 @@ export function loadSpec(file: string): LoadedSpec {
     str(l.vo, `lines[${i}].vo`);
     if (!l.scene || !KINDS.has(l.scene.kind)) fail(`lines[${i}].scene.kind`, `must be one of ${[...KINDS].join(", ")}`);
     if (l.scene.kind === "html") checkHtmlScene(l.scene, `lines[${i}].scene`);
+    if (l.scene.kind === "hook" && l.scene.cover !== undefined) checkCover(l.scene.cover, `lines[${i}].scene.cover`);
     if (l.scene.kind === "image") {
       const at = `lines[${i}].scene`;
       str(l.scene.src, `${at}.src`);

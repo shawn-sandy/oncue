@@ -40,7 +40,7 @@ Video additionally needs ffmpeg; voice-timed stills and final audio need ffprobe
 ## Order of work
 
 1. Run the [brief interview](references/interview.md) first, for every new video, and get the person's confirmation of the brief. Then start with a one-line plan, gather material and build the storyboard from that brief. For interactive design, apply [storyboard surface routing](../setup/SKILL.md#storyboard-surface-routing); choose from verified host capabilities and reuse the existing editor. Show it and ask the person to approve or change the beats. **Do not record audio before they approve**, unless they said to go ahead without stopping.
-   After approval, give the video its own cover, drawn from the prompt the person asked with: the cover lane of the [visuals](../visuals/SKILL.md) skill. It changes no `vo`, so it never needs a new recording.
+   After approval, give the video its own cover, picked from the prompt the person asked with (the cover section of the [visuals](../visuals/SKILL.md) skill). It changes no `vo`, so it never needs a new recording.
 2. Generate the voiceover. Tell them the voice you picked, give them both takes, and pick one for timing (ask which they prefer if they are present; otherwise take the first and say so).
 3. Build the deck if they want a presentation or an editable source; it is quick.
 4. Render the video when its required capabilities are ready; otherwise report which outputs are available. Open the review page with the [preview](../preview/SKILL.md) skill and show it to the person first, even when no warnings printed, then the full render in the background. The review never blocks a requested render: when no preview route works here, say so and render.

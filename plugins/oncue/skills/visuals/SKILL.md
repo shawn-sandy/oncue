@@ -68,7 +68,7 @@ A picture can be an `image` beat (sections 3 to 5), or one of two lanes that wri
 Pick a lane per beat:
 
 - **Diagram** for a `grid`, `list` or `steps` beat that explains something. One script draws a diagram from the beat's own items: a source, and one branch per item that strokes itself on that item's existing cue word. Free and offline. The last item is highlighted.
-- **Art** for a `hook` or `cta` beat that sets a mood. A picture fills the whole frame behind the beat's own headline and text, which keep their cue words. The hook of a new video takes its cover this way (below).
+- **Art** for a `hook` or `cta` beat that sets a mood. A picture fills the whole frame behind the beat's own headline and text, which keep their cue words.
 - Everything else (`card`, `chat`, `media`, `image`, `html`) gets neither lane; its fixed layout already shows its structure.
 
 From the engine folder (the scripts read the engine's `dist/` and `sharp`, so set it up first as in the explainer-video skill):
@@ -86,19 +86,17 @@ node ../skills/visuals/scripts/art-beat.mjs <folder>/short.json <beat> <image> -
 3. Read the results with `creative_get_generations`, let the person choose, and download the chosen `full_res_url` with Node `fetch` (inside a sandbox set `NODE_USE_ENV_PROXY=1`).
 4. Run `art-beat.mjs` on the downloaded file. Smooth, painterly art compresses well; fine grain does not.
 
-### The cover, from the video's prompt
+Then `check`, and run `stills --at <time>` at each cue time of a diagram beat to see its branches arrive, and at the end of an art beat to see the headline on the picture. Under `theme.transition` `3d` the diagram's rows tip in like built-in cards. An art beat covers any `theme.backdrop` on its own beat, on purpose: the picture is the mood there. In the deck, an `html` beat shows only its `points`, so both lanes write the beat's own text there.
 
-The first frame is the video's cover. Without a cover the engine draws the same poster layout for every video, only recoloured, so give every new video its own: draw it from the prompt the person used to ask for the video (the brief's topic, audience and angle, in their words). Free, offline, no credits:
+## The cover, from the video's prompt
+
+The first frame is the video's cover: the hook beat's poster, in the engine's own style (flat fill, logo on a disc, hairline and dashed figures, a dot or line texture). Without `cover` every video gets the same poster, so give every new video its own, picked from the prompt the person used to ask for the video (the brief's topic, audience and angle, in their words). Free, offline, no credits:
 
 ```bash
-node ../skills/visuals/scripts/cover.mjs <folder>/short.json --prompt "<the video's prompt>" --out <folder>/images/cover.png --art
-node ../skills/visuals/scripts/art-beat.mjs <folder>/short.json 1 <folder>/images/cover.png --write
-node ../skills/visuals/scripts/cover.mjs <folder>/short.json --prompt "<the video's prompt>" --out <folder>/cover.png
+node ../skills/visuals/scripts/cover.mjs <folder>/short.json --prompt "<the video's prompt>" --write --out <folder>/cover.png
 ```
 
-The prompt's words pick the motif (terminal, network, layers, bloom, waves or orbit), and a hash of the prompt picks the hue, the layout and where the shapes fall, so two prompts get two designs and the same prompt always gets the same cover. With `short.json` the size follows its `format` and the headline is the hook's own. The first two lines put the textless `--art` cover behind beat 1, where the hook keeps its headline and cue words; the third writes a finished cover with the headline, for a thumbnail upload. Without `--prompt` the script reads the prompt from the title and the hook's `vo`. It prints the design it chose as JSON; tell the person the motif and layout. To try another look, reword the prompt; the cover stays a drawing, so the Truth rules hold.
-
-Then `check`, and run `stills --at <time>` at each cue time of a diagram beat to see its branches arrive, and at the end of an art beat to see the headline on the picture. Under `theme.transition` `3d` the diagram's rows tip in like built-in cards. An art beat covers any `theme.backdrop` on its own beat, on purpose: the picture is the mood there. In the deck, an `html` beat shows only its `points`, so both lanes write the beat's own text there.
+The prompt's words pick the `motif`: `grid` for code and tools, `stack` for how something works inside, `orbit` for teams and sharing, `rays` for launches and newcomers, `rings` for habits and memory. A hash of the prompt picks the `fill` (`accent` or `ink`) and `flip`, so two prompts get two covers and the same prompt always gets the same one. `--write` sets `cover` on the hook in `short.json`, which the video then draws with its motion; `--out` renders the cover frame as a PNG for a thumbnail upload, without touching `build/`. Tell the person the motif, fill and side it chose. To change one, set that key in `cover` by hand (spec reference, `../storyboard/references/spec.md`); every choice stays in the poster's style, so never swap in generated art for the cover.
 
 ## 4. Picture rules
 
