@@ -93,7 +93,7 @@ exports.WIDE = {
     hook: "stack", list: "side", card: "side", chat: "side", steps: "side", grid: "top", media: "top", image: "side", html: "side", cta: "stack",
 };
 const CSS_BANNED = /@import|@keyframes|image-set|file:|\bsrc\s*\(|\b(?:animation|transition)(?:-[a-z]+)?\s*:|\b(?:https?:)?\/\/[\w-]+\.|expression\s*\(|url\(\s*(?!['"]?(?:data:|#))/i;
-const FX_NAMES = new Set(["up", "pop", "left", "right", "fade", "drawY", "drawX", "type", "draw", "write"]);
+const FX_NAMES = new Set(["up", "pop", "left", "right", "fade", "drawY", "drawX", "type", "draw", "write", "pulse"]);
 /** True when css's braces balance and never close early, ignoring any inside strings and comments; so it cannot leave its wrapper. */
 function cssBalanced(css) {
     const bare = css.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/"[^"\n]*"|'[^'\n]*'/g, '""');

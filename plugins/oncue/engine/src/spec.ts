@@ -186,7 +186,7 @@ export const WIDE: { [K in SceneKind]: K extends "hook" | "cta" ? "stack" | "sid
 
 const CSS_BANNED = /@import|@keyframes|image-set|file:|\bsrc\s*\(|\b(?:animation|transition)(?:-[a-z]+)?\s*:|\b(?:https?:)?\/\/[\w-]+\.|expression\s*\(|url\(\s*(?!['"]?(?:data:|#))/i;
 
-const FX_NAMES: ReadonlySet<string> = new Set(["up", "pop", "left", "right", "fade", "drawY", "drawX", "type", "draw", "write"]);
+const FX_NAMES: ReadonlySet<string> = new Set(["up", "pop", "left", "right", "fade", "drawY", "drawX", "type", "draw", "write", "pulse"]);
 
 /** True when css's braces balance and never close early, ignoring any inside strings and comments; so it cannot leave its wrapper. */
 function cssBalanced(css: string): boolean {

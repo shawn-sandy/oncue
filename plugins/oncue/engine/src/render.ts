@@ -7,11 +7,15 @@
  *   <section class="scene">                one per voiceover line, in order
  *   data-cue="name"                        timeline cue that triggers the element ("line" = first word)
  *   data-delay="0.2"                       seconds after the cue (default 0)
- *   data-fx="up|pop|left|right|fade|drawY|drawX|type|draw|write"
+ *   data-fx="up|pop|left|right|fade|drawY|drawX|type|draw|write|pulse"
  *                                          draw: strokes an SVG shape (or every shape inside an <svg>) end to end
  *                                          write: reveals a handwritten label left to right, like a pen
+ *                                          pulse: already shown; swells and settles back on its cue (emphasis, not an entrance)
  *   data-dur="0.5"                         entrance length in seconds
  *   data-spot                              glow for ~1.4s after entering, then settle
+ *   data-spin                              turns slowly with time (the hook poster's dashed ring)
+ *   data-pan                               slides its background sideways with time (the hook poster's stripes)
+ *   data-ripple="1.2"                      spreads out and fades every RIPPLE seconds, starting that many seconds in (unseen before)
  *   #stage[data-transition="blur"]         scenes hand over by pushing through the lens instead of lifting away
  *   #stage[data-transition="3d"]           scenes swing in on a hinge in depth; up, left, right and pop tip in from a 3D angle
  *   .content / .center / .free                     the box a scene's content must fit (the fit guard shrinks it otherwise)
@@ -20,7 +24,7 @@
 interface SceneTimingB { start: number; end: number; cues: Record<string, number> }
 interface TimelineB { lead: number; duration: number; scenes: SceneTimingB[] }
 
-type Fx = "up" | "pop" | "left" | "right" | "fade" | "drawY" | "drawX" | "type" | "draw" | "write";
+type Fx = "up" | "pop" | "left" | "right" | "fade" | "drawY" | "drawX" | "type" | "draw" | "write" | "pulse";
 
 interface Anim {
   el: HTMLElement;
@@ -52,13 +56,15 @@ const easeOut = (x: number): number => 1 - Math.pow(1 - x, 3);
 const easeInOut = (x: number): number => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 const backOut = (x: number): number => { const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
 
-const FX_SET: ReadonlySet<string> = new Set(["up", "pop", "left", "right", "fade", "drawY", "drawX", "type", "draw", "write"]);
+const FX_SET: ReadonlySet<string> = new Set(["up", "pop", "left", "right", "fade", "drawY", "drawX", "type", "draw", "write", "pulse"]);
 /** Shapes a draw element strokes: itself when it is one, else every one inside it. */
 const SHAPES = "path,line,polyline,polygon,circle,ellipse,rect";
 /** Peak blur in design px for theme.transition "blur", at the very end of the outgoing scene and start of the incoming one. */
 const BLUR = 16;
 /** theme.transition "3d": how far a scene swings on its hinge and how far it sits back in depth as it enters or leaves. */
 const SWING = 26, DEPTH = 240;
+/** Seconds between the hook poster's ripples. */
+const RIPPLE = 2.4;
 /** theme.transition "3d": the angle a card tips in from, and the perspective it is seen through. */
 const TIP = 55, LENS = 1000;
 
@@ -90,7 +96,8 @@ function setup(tl: TimelineB): (t: number) => void {
       const fx = fxName as Fx;
       return {
         el,
-        at: base + Number(el.dataset["delay"] ?? 0),
+        // Frame 0 is the cover a player shows before play: the first beat's uncued elements start already built.
+        at: i === 0 && cueName === "start" ? -Infinity : base + Number(el.dataset["delay"] ?? 0),
         fx,
         dur: Number(el.dataset["dur"] ?? (fx === "type" ? 0 : 0.55)),
         spot: el.hasAttribute("data-spot"),
@@ -102,6 +109,9 @@ function setup(tl: TimelineB): (t: number) => void {
 
   const blobs = Array.from(document.querySelectorAll<HTMLElement>(".oc-blob"));
   const floaters = Array.from(document.querySelectorAll<HTMLElement>("[data-float]"));
+  const spinners = Array.from(document.querySelectorAll<HTMLElement>("[data-spin]"));
+  const pans = Array.from(document.querySelectorAll<HTMLElement>("[data-pan]"));
+  const ripples = Array.from(document.querySelectorAll<HTMLElement>("[data-ripple]"), (el) => ({ el, from: Number(el.dataset["ripple"] ?? 0) }));
   const progress = document.getElementById("progress");
   // Spotlight colour comes from the brand: --hl-rgb is "r, g, b".
   const hl = getComputedStyle(document.documentElement).getPropertyValue("--hl-rgb").trim() || "217, 138, 98";
@@ -113,6 +123,14 @@ function setup(tl: TimelineB): (t: number) => void {
       b.style.transform = `translate(${Math.sin(t * 0.21 * k + k) * 90}px, ${Math.cos(t * 0.17 * k + 2 * k) * 120}px) scale(${1 + 0.08 * Math.sin(t * 0.3 + k)})`;
     });
     floaters.forEach((f, i) => { f.style.translate = `0 ${Math.sin(t * 1.4 + i) * 10}px`; });
+    spinners.forEach((s) => { s.style.rotate = `${(t * 9).toFixed(2)}deg`; });
+    // Every one of these is at rest at t = 0, so the first frame (the cover) is unchanged.
+    pans.forEach((p) => { p.style.backgroundPosition = `${(t * 28).toFixed(1)}px 0px`; });
+    ripples.forEach(({ el, from }) => {
+      const ph = t < from ? 0 : ((t - from) % RIPPLE) / RIPPLE;
+      el.style.opacity = (0.45 * (1 - ph) * clamp01(ph * 6)).toFixed(3);
+      el.style.transform = `scale(${(1 + 1.2 * easeOut(ph)).toFixed(4)})`;
+    });
     if (progress) progress.style.transform = `scaleX(${clamp01(t / tl.duration)})`;
 
     scenes.forEach((sc, i) => {
@@ -150,6 +168,8 @@ function setup(tl: TimelineB): (t: number) => void {
           case "left": { s.opacity = String(e); const f = `translateX(${(1 - e) * -120}px)`; s.transform = depthMode ? tip(a.fx, e, f) : f; break; }
           case "right": { s.opacity = String(e); const f = `translateX(${(1 - e) * 120}px)`; s.transform = depthMode ? tip(a.fx, e, f) : f; break; }
           case "pop": { const b = p >= 1 ? 1 : backOut(p); s.opacity = String(clamp01(p * 2)); const f = `scale(${0.55 + 0.45 * b})`; s.transform = depthMode ? tip(a.fx, e, f) : f; break; }
+          // A bump: 1 before the cue and once settled, up to 1.12 halfway through.
+          case "pulse": s.transform = `scale(${(1 + 0.12 * Math.sin(Math.PI * p)).toFixed(4)})`; break;
           case "drawY": s.transform = `scaleY(${easeInOut(p)})`; break;
           case "drawX": s.transform = `scaleX(${easeInOut(p)})`; break;
           case "draw": {

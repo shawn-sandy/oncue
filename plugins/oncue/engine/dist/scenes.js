@@ -33,15 +33,27 @@ function fx(kind, cue, extra = {}) {
 const content = (kicker, title, inner) => `<div class="content"><div class="head"><div class="kicker" ${fx("up", undefined, { delay: 0.1 })}>${esc(kicker)}</div>\n<h2 ${fx("up", undefined, { delay: 0.2 })}>${rich(title)}</h2></div><div class="body">${inner}</div></div>`;
 /** Where beat i's picture is copied, relative to the scenes page: numbered by beat, so names never collide or need escaping. */
 const imageFile = (i, src) => `images/beat-${i + 1}${(0, node_path_1.extname)(src).toLowerCase()}`;
-function body(scene, c, i) {
+function body(scene, c, i, brand) {
     const ico = (name, color = c.accent) => `<span class="svg">${(0, icons_1.iconSvg)(name, color)}</span>`;
     switch (scene.kind) {
         case "hook": {
-            // Build the headline word by word, keeping accent spans intact.
-            let i = 0;
-            const hw = (0, spec_1.runs)(scene.headline).flatMap((r) => r.text.split(/\s+/).filter(Boolean).map((w) => `<span class="w${r.accent ? " acc" : ""}" ${fx("up", "headline", { delay: Number((0.1 * i++).toFixed(2)) })}>${esc(w)}</span>`)).join(" ");
-            return `<div class="center hook"><div data-float><img class="logo-xl" src="logo.png" alt="" ${fx("pop", undefined, { delay: 0.05, dur: 0.7 })}></div>
-<h1 class="hookline">${hw}</h1>
+            // The headline is the cover: its words enter on the scene's start, so in the first beat they are built at frame 0.
+            // Accent words get a highlighter mark that sweeps in, word by word, on the headline cue.
+            let i = 0, m = 0;
+            const hw = (0, spec_1.runs)(scene.headline).flatMap((r) => r.text.split(/\s+/).filter(Boolean).map((w) => {
+                const mark = r.accent ? `<i class="mark" ${fx("drawX", "headline", { delay: Number((0.12 * m++).toFixed(2)), dur: 0.4 })}></i>` : "";
+                // .p swells on the headline cue, word after word; the cover at frame 0 has every word at rest.
+                const pulse = fx("pulse", "headline", { delay: Number((0.08 * i).toFixed(2)), dur: 0.5 });
+                return `<span class="w${r.accent ? " acc" : ""}" ${fx("up", undefined, { delay: Number((0.08 * i++).toFixed(2)) })}><span class="p" ${pulse}>${esc(w)}</span>${mark}</span>`;
+            })).join(" ");
+            // A poster behind the text: the accent fills the frame, with rings, a dot grid and stripes in tints of the ground.
+            // Ground-coloured type on the accent passes contrast wherever brand.colors.accent on ground does (loadSpec checks that pair).
+            return `<div class="poster"><div class="pz-stripes" data-pan></div><div class="pz-dots"></div>
+<div class="pz-rings"><i></i><i></i><i class="pz-dash" data-spin></i></div>
+<div class="pz-tag" ${fx("fade")}>${esc(brand)}</div>
+<div class="pz-logo" data-float><i class="pz-ripple" data-ripple="0"></i><i class="pz-ripple" data-ripple="1.2"></i>
+<div class="pz-pulse" ${fx("pulse", "headline", { dur: 0.6 })}><div class="pz-badge" ${fx("pop", undefined, { delay: 0.05, dur: 0.7 })}><img class="logo-xl" src="logo.png" alt=""></div></div></div></div>
+<div class="center hook"><h1 class="hookline">${hw}</h1>
 ${scene.sub ? `<div class="sub" ${fx("up", "sub")}>${rich(scene.sub)}</div>` : ""}</div>`;
         }
         case "list":
@@ -139,6 +151,10 @@ async function writeScenes(loaded, outDir, engineRoot) {
         ? (0, sharp_1.default)((0, node_path_1.resolve)(loaded.dir, l.scene.src)).autoOrient().resize(2160, 2160, { fit: "inside", withoutEnlargement: true }).toFile((0, node_path_1.join)(outDir, imageFile(i, l.scene.src)))
         : undefined));
     const stage = (0, spec_1.stageFor)(spec.format);
+    // Near-square frames (under 3:2 either way) get a compact hook poster: the tall layout needs about 1920 px of height,
+    // the wide one about 1920 px of width. In landscape its rules carry .wide so they outrank the wide ones.
+    const squat = stage.height < 1.5 * stage.width && stage.width < 1.5 * stage.height;
+    const sq = stage.wide ? ".wide & " : "";
     // Theme scales on the design px; look() fills unset keys from DEFAULTS.
     const L = (0, spec_1.look)(spec);
     const px = (v) => `${Math.round(v * 100) / 100}px`;
@@ -146,7 +162,7 @@ async function writeScenes(loaded, outDir, engineRoot) {
     const o = (v) => String(Math.round(v * L.background * 1000) / 1000);
     const brandRow = L.header === "none" ? "" : `<div class="brand"><img src="logo.png" alt="">${L.header === "brand" ? esc(spec.brand.name) : ""}</div>`;
     const blobs = L.background ? `<div class="oc-blob oc-blob-1"></div><div class="oc-blob oc-blob-2"></div><div class="oc-blob oc-blob-3"></div>` : "";
-    const sceneHtml = spec.lines.map((l, i) => `<!-- ${i + 1} · ${l.scene.kind} -->\n<section class="scene${l.scene.kind === "html" ? " is-html" : ""}${stage.wide ? ` is-${spec_1.WIDE[l.scene.kind]}` : ""}">${l.scene.kind === "hook" || l.scene.kind === "cta" || l.scene.kind === "html" ? "" : brandRow}\n${body(l.scene, c, i)}\n</section>`).join("\n\n");
+    const sceneHtml = spec.lines.map((l, i) => `<!-- ${i + 1} · ${l.scene.kind} -->\n<section class="scene${l.scene.kind === "html" ? " is-html" : ""}${stage.wide ? ` is-${spec_1.WIDE[l.scene.kind]}` : ""}">${l.scene.kind === "hook" || l.scene.kind === "cta" || l.scene.kind === "html" ? "" : brandRow}\n${body(l.scene, c, i, spec.brand.name)}\n</section>`).join("\n\n");
     // Each html beat's css is nested under its own wrapper, so one beat's rules never reach another.
     // The style kit (theme.htmlStyle) is nested under every html beat and comes first. A beat's own css is nested under
     // .free-N.free-N: one class more than the kit's .free, so it ties with the kit's .wide & rules and, written later,
@@ -184,8 +200,28 @@ section.scene:not(.is-html){
 .center{position:absolute;left:90px;right:90px;top:260px;bottom:340px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:${d(44)};text-align:center}
 .kicker{font-family:"Mono",monospace;font-size:${t(32)};letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
 h1,h2{margin:0;font-weight:${L.weight};letter-spacing:-.02em;line-height:1.08}
-h2{font-size:${t(80)}}.hookline{font-size:${t(104)}}.cta{font-size:${t(120)}}
+h2{font-size:${t(80)}}.hookline{font-size:${t(128)}}.cta{font-size:${t(120)}}
 .w{display:inline-block}
+/* The hook is the cover, laid out as a poster: the accent fills the frame and every graphic is a tint of the ground. */
+.poster{position:absolute;inset:0;overflow:hidden;background:var(--accent);color:var(--ground)}
+.pz-stripes{position:absolute;left:0;right:0;bottom:0;height:300px;opacity:.1;background:repeating-linear-gradient(-45deg,var(--ground) 0 18px,transparent 18px 45.255px) 0 0/64px 64px}
+.pz-dots{position:absolute;left:60px;top:230px;width:352px;height:352px;opacity:.28;background:radial-gradient(circle,var(--ground) 5px,transparent 6px) 0 0/44px 44px}
+.pz-rings{position:absolute;left:720px;top:620px}
+.pz-rings>i{position:absolute;border-radius:50%;border:3px solid var(--ground);opacity:.2;translate:-50% -50%}
+.pz-rings>i:nth-child(1){width:520px;height:520px}.pz-rings>i:nth-child(2){width:780px;height:780px;opacity:.12}
+.pz-rings>i.pz-dash{width:640px;height:640px;border:6px dashed var(--ground);opacity:.35}
+.pz-tag{position:absolute;left:90px;top:96px;padding:${d(12)} ${d(30)};border:3px solid var(--ground);border-radius:999px;font-family:"Mono",monospace;font-size:${t(32)};letter-spacing:.16em;text-transform:uppercase}
+.pz-logo{position:absolute;left:720px;top:620px;width:0;height:0}
+.pz-badge{position:absolute;width:380px;height:380px;left:-190px;top:-190px;border-radius:50%;background:var(--ground);display:flex;align-items:center;justify-content:center;box-shadow:0 30px 80px rgba(0,0,0,.25)}
+.pz-badge .logo-xl{width:230px;height:230px}
+.pz-pulse{position:absolute;left:0;top:0;width:0;height:0}
+.pz-ripple{position:absolute;width:380px;height:380px;left:-190px;top:-190px;border-radius:50%;border:4px solid var(--ground);opacity:0}
+.hookline .p{display:inline-block}
+.center.hook{top:900px;bottom:340px;align-items:flex-start;justify-content:flex-start;text-align:left;gap:${d(36)};color:var(--ground)}
+.hook .hookline{font-size:${t(128)};line-height:1;letter-spacing:-.04em}
+.hook .acc{color:var(--ground);position:relative;z-index:0}
+.mark{position:absolute;left:0;right:0;bottom:.02em;height:.42em;border-radius:.08em;background:var(--ground);opacity:.24;z-index:-1;transform-origin:left}
+.hook .sub{color:var(--ground);opacity:.9;padding-left:${d(30)};border-left:8px solid var(--ground)}.hook .sub .acc{color:var(--ground)}
 .acc{color:var(--accent)}.code{font-family:"Mono",monospace;color:var(--ink)}
 .logo-xl{width:360px;height:360px;display:block;object-fit:contain}.logo-lg{width:260px;height:260px;display:block;object-fit:contain}
 .sub{font-size:${t(46)};color:var(--muted)}.sub .acc{color:var(--hl);font-weight:700}
@@ -244,6 +280,18 @@ h2{font-size:${t(80)}}.hookline{font-size:${t(104)}}.cta{font-size:${t(120)}}
 /* hook and cta "stack" keeps the portrait column; "side" moves the logo left of a left-aligned text column. */
 .wide &.is-side .center{align-items:flex-start;text-align:left;padding-left:420px}
 .wide &.is-side .center>[data-float]{position:absolute;left:0;top:0;bottom:0;display:flex;align-items:center}
+/* The poster in landscape: rings and logo on the right, the text in a column on the left, whichever hook layout is set. */
+${squat ? "" : `.wide & .pz-rings,.wide & .pz-logo{left:1450px;top:560px}
+.wide & .pz-tag{top:64px;left:110px}
+.wide & .pz-dots{left:auto;right:40px;top:40px;width:264px;height:264px}
+.wide & .pz-badge .logo-xl{width:230px;height:230px}
+.wide & .pz-stripes{height:110px}
+.wide & .center.hook{left:110px;right:880px;top:170px;bottom:130px;padding-left:0;justify-content:center}`}
+/* A frame too short for the tall poster (a square one): logo and rings move to the top right, the text takes the column below the tag. */
+${squat ? `${sq}.pz-rings,${sq}.pz-logo{left:auto;right:170px;top:150px}${sq}.pz-rings{left:calc(100% - 170px)}
+${sq}.pz-badge,${sq}.pz-ripple{width:180px;height:180px;left:-90px;top:-90px}${sq}.pz-badge .logo-xl{width:110px;height:110px}
+${sq}.pz-dots{left:auto;right:40px;top:auto;bottom:310px;width:264px;height:132px}
+${sq}.center.hook{top:220px;bottom:340px;padding-left:0}` : ""}
 .wide &.is-side .logo-xl,.wide &.is-side .logo-lg{width:320px;height:320px}
 }
 </style></head>
