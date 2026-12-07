@@ -83,6 +83,34 @@ test("--write sets only the hook's cover and leaves the narration alone", () => 
   assert.doesNotThrow(() => spec.loadSpec(file));
 });
 
+test("inline code in the hook stays readable on an ink cover", async (t) => {
+  let browser;
+  try { browser = await launchBrowser(); } catch (e) { t.skip(`Chromium can't launch: ${String(e).split("\n")[0]}`); return; }
+  try {
+    const page = await browser.newPage();
+    /** The colour of the sub's inline code and the colour it sits on. @param {object} c */
+    const colours = async (c) => {
+      const file = specWith(c), s = JSON.parse(readFileSync(file, "utf8"));
+      s.lines[0].scene.sub = "Run `oncue` to start";
+      writeFileSync(file, JSON.stringify(s));
+      await page.goto(`file://${await scenes.writeScenes(spec.loadSpec(file), join(dir, `code${n}`), engine)}`);
+      return page.evaluate(() => {
+        const code = document.querySelector(".hook .sub .code"), sub = document.querySelector(".hook .sub"), poster = document.querySelector(".poster");
+        return code && sub && poster ? [getComputedStyle(code).color, getComputedStyle(poster).backgroundColor, getComputedStyle(sub).color] : [];
+      });
+    };
+    for (const style of ["poster", "blueprint", "burst", "orbit"]) {
+      const [code, bg] = await colours({ style, fill: "ink" });
+      assert.ok(code && code !== bg, `${style} on ink: code ${code} on ${bg}`);
+    }
+    // Split puts the text on the ground, off the ink block: the code takes the sub's own dark colour there, not the ground.
+    const [splitCode, , splitSub] = await colours({ style: "split", fill: "ink" });
+    assert.equal(splitCode, splitSub);
+    const g = /** @type {string} */ (base.brand.colors.ground);
+    assert.notEqual(splitCode, `rgb(${[1, 3, 5].map((i) => parseInt(g.slice(i, i + 2), 16)).join(", ")})`);
+  } finally { await browser.close(); }
+});
+
 test("--out renders the cover frame, and the style and fill really change it", async (t) => {
   try { await (await launchBrowser()).close(); } catch (e) { t.skip(`Chromium can't launch: ${String(e).split("\n")[0]}`); return; }
   /** The colour at a spot of a frame. @param {string} file @param {number} left @param {number} top */

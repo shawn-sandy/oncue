@@ -249,6 +249,7 @@ h2{font-size:${t(80)}}.hookline{font-size:${t(128)}}.cta{font-size:${t(120)}}
 .pz-rings>i.orb>b{position:absolute;left:50%;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:var(--fig)}
 .pz-rings>i.o2>b{top:auto;bottom:0;margin:0 0 -11px -11px;width:22px;height:22px}.pz-rings>i.o3>b{left:0;top:50%;margin:-18px 0 0 -18px;width:36px;height:36px}
 &:has(.f-ink) .mark{background:var(--accent);opacity:.75}
+&:has(.f-ink) .hook .code{color:inherit}
 .hookline .p{display:inline-block}
 .center.hook{top:900px;bottom:340px;align-items:flex-start;justify-content:flex-start;text-align:left;gap:${d(36)};color:var(--ground)}
 .hook .hookline{font-size:${t(128)};line-height:1;letter-spacing:-.04em}
