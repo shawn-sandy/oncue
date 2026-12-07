@@ -88,6 +88,26 @@ node <skill folder>/scripts/art-beat.mjs <folder>/short.json <beat> <image> --wr
 
 Then `check`, and run `stills --at <time>` at each cue time of a diagram beat to see its branches arrive, and at the end of an art beat to see the headline on the picture. Under `theme.transition` `3d` the diagram's rows tip in like built-in cards. An art beat covers any `theme.backdrop` on its own beat, on purpose: the picture is the mood there. In the deck, an `html` beat shows only its `points`, so both lanes write the beat's own text there.
 
+## The cover, from the video's prompt
+
+The first frame is the video's cover: the hook beat's poster. Without `cover` every video opens on the same poster, so give every new video its own, picked from the prompt the person used to ask for the video (the brief's topic, audience and angle, in their words). Free, offline, no credits:
+
+```bash
+node <skill folder>/scripts/cover.mjs <folder>/short.json --prompt "<the video's prompt>" --write --out <folder>/cover.png
+```
+
+Each `style` is its own composition, drawn by the engine in one clean vocabulary (flat colour, the logo on a disc or tile, hairline and dashed figures, a dot, line or grid texture):
+
+| `style` | Composition | Picked by prompts about |
+| --- | --- | --- |
+| `poster` | Logo and rings upper right, headline lower left, hatched band at the foot | habits, memory, repetition |
+| `blueprint` | Monospace headline on top over a hatched rule, small logo tile at the foot, grid texture | code, CLIs, tools, data |
+| `burst` | Everything centred: logo in rays, centred headline below | launches, newcomers, simple ideas |
+| `split` | Colour block on top with stacked tiles, ink headline on the ground below | how something works inside |
+| `orbit` | Oversized headline at the foot, orbits bleeding off a top corner | teams, sharing, connecting |
+
+A hash of the prompt picks the `fill` (`accent` or `ink`) and `flip`, so two prompts get two covers and the same prompt always gets the same one. `--write` sets `cover` on the hook in `short.json`, which the video then draws with its motion; `--out` renders the cover frame as a PNG for a thumbnail upload, without touching `build/`. Tell the person the style, fill and side it chose. To change one, set that key in `cover` by hand (spec reference, `../storyboard/references/spec.md`). Square frames keep the poster's compact layout and differ only by figure and fill. Never swap in generated art for the cover.
+
 ## 4. Picture rules
 
 - PNG or JPEG only (`.png`, `.jpg`, `.jpeg`). `check` rejects SVG, WebP and GIF, so convert first; it reads the file itself, so renaming `.webp` to `.png` fails too.

@@ -1,0 +1,61 @@
+{
+  "title": "How skills load",
+  "format": {
+    "width": 1080,
+    "height": 1920
+  },
+  "brand": {
+    "name": "Agent skills",
+    "logo": "logo.png",
+    "colors": {
+      "ground": "#fcfcfd",
+      "card": "#f1f3f5",
+      "chip": "#e6f2f6",
+      "rule": "#dde1e6",
+      "ink": "#101418",
+      "muted": "#5a6472",
+      "accent": "#0b6070",
+      "highlight": "#0b6070",
+      "you": "#0b6070",
+      "panel": "#e6f2f6",
+      "panelInk": "#101418",
+      "panelMuted": "#5a6472",
+      "panelRule": "#c9dfe6"
+    },
+    "fonts": {
+      "sans": "inter",
+      "mono": "jetbrains-mono"
+    },
+    "deckFonts": {
+      "head": "Arial",
+      "body": "Arial"
+    }
+  },
+  "theme": {
+    "radius": "soft",
+    "background": "flat",
+    "density": "regular",
+    "type": "regular",
+    "header": "brand",
+    "stroke": "hairline",
+    "weight": "semibold",
+    "transition": "3d",
+    "backdrop": "drift"
+  },
+  "lines": [
+    {
+      "vo": "Skills only load when your request needs them, which is why they beat one long prompt.",
+      "scene": {
+        "kind": "hook",
+        "headline": "Skills load {only when needed.}",
+        "headlineCue": {
+          "word": "skills"
+        },
+        "sub": "{For developers} · how skills work",
+        "subCue": {
+          "word": "beat"
+        }
+      }
+    }
+  ]
+}

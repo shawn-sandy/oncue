@@ -12,13 +12,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
+import { launchBrowser } from "./helpers/browser.mjs";
 
 const engine = fileURLToPath(new URL("..", import.meta.url));
 const dir = mkdtempSync(join(tmpdir(), "oncue-visuals-workspace-"));
 after(() => rmSync(dir, { recursive: true, force: true }));
 const scripts = join(dir, "plugin", "skills", "visuals", "scripts");
 mkdirSync(scripts, { recursive: true });
-for (const s of ["diagram.mjs", "art-beat.mjs"]) copyFileSync(join(engine, "..", "skills", "visuals", "scripts", s), join(scripts, s));
+for (const s of ["diagram.mjs", "art-beat.mjs", "cover.mjs"]) copyFileSync(join(engine, "..", "skills", "visuals", "scripts", s), join(scripts, s));
 const video = join(dir, "video");
 mkdirSync(video);
 for (const f of ["short.json", "logo.png"]) copyFileSync(join(engine, "examples", "sample", f), join(video, f));
@@ -40,8 +41,16 @@ test("art-beat.mjs runs from the workspace engine folder when the plugin's own e
   assert.equal(JSON.parse(r.stdout).kind, "html");
 });
 
+test("cover.mjs picks and renders a cover from the workspace engine folder when the plugin's own engine is unusable", async (t) => {
+  try { await (await launchBrowser()).close(); } catch (e) { t.skip(`Chromium can't launch: ${String(e).split("\n")[0]}`); return; }
+  const out = join(dir, "cover.png");
+  const r = run("cover.mjs", ["--prompt", "make an explainer short about our CLI", "--out", out], engine);
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(JSON.parse(r.stdout).cover.style, "blueprint");
+});
+
 test("outside an engine folder the scripts say to run them from one", () => {
-  for (const [script, args] of [["diagram.mjs", ["5"]], ["art-beat.mjs", ["1", art]]]) {
+  for (const [script, args] of [["diagram.mjs", ["5"]], ["art-beat.mjs", ["1", art]], ["cover.mjs", ["--prompt", "a CLI"]]]) {
     const r = run(/** @type {string} */ (script), /** @type {string[]} */ (args), dir);
     assert.notEqual(r.status, 0);
     assert.match(r.stderr, /engine folder/);
