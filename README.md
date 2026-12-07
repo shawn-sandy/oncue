@@ -237,6 +237,10 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
+### 2.15.2 (2026-12-07)
+
+- The person now sees the review page before approving the beats and again after the voiceover. The storyboard skill used to say only to make a contact sheet and "show it", so a run could look at the frames itself, ask for approval, and never open `build/stills/index.html`; the preview skill was reached only at render time. Storyboard, explainer-video and voiceover now open the page with the preview skill (published, served over HTTP or opened in the system browser) once stills render, republishing to the same URL after the voice-timed stills, and ask for approval only once it shows every frame or no route works.
+
 ### 2.15.1 (2026-12-06)
 
 - The `/oncue-settings` pane's Render stills and Check no longer dead-end on an installed plugin. Its own engine copy never has `node_modules` (setup never installs into the plugin cache), so every run failed with "cannot load sharp". When `oncue-engine/` in the working folder has its packages installed, the pane now shows a Use workspace engine button (hotkey `w`) beside that error. Pressing it runs the failed command again with the workspace engine and keeps that choice for later runs. If that folder later loses its packages, the choice is dropped and the plugin's own engine runs again, so the button can come back. The workspace engine still never runs unasked, and a set `enginePath` option still wins. A new hook test covers the press, the rerun and the next Check.
