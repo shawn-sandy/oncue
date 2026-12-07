@@ -66,6 +66,13 @@ test("four prompts pick four styles, and a prompt always picks the same cover", 
   assert.deepEqual(cover(join(covers, "2-our-cli.json"), "--prompt", PROMPTS[1] ?? "").cover, picked[1]);
 });
 
+test("keywords match whole words, so client is not cli and organize is not org", () => {
+  const pick = (/** @type {string} */ p) => cover(join(covers, "1-agent-skills.json"), "--prompt", p).cover.style;
+  assert.equal(pick("client onboarding and the context it needs"), "split");
+  assert.equal(pick("organize the context of every prompt"), "split");
+  assert.equal(pick("deploying with our CLI scripts"), "blueprint");
+});
+
 test("--write sets only the hook's cover and leaves the narration alone", () => {
   const file = specWith(undefined);
   const before = JSON.parse(readFileSync(file, "utf8"));

@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
+import { launchBrowser } from "./helpers/browser.mjs";
 
 const engine = fileURLToPath(new URL("..", import.meta.url));
 const dir = mkdtempSync(join(tmpdir(), "oncue-visuals-workspace-"));
@@ -40,7 +41,8 @@ test("art-beat.mjs runs from the workspace engine folder when the plugin's own e
   assert.equal(JSON.parse(r.stdout).kind, "html");
 });
 
-test("cover.mjs picks and renders a cover from the workspace engine folder when the plugin's own engine is unusable", () => {
+test("cover.mjs picks and renders a cover from the workspace engine folder when the plugin's own engine is unusable", async (t) => {
+  try { await (await launchBrowser()).close(); } catch (e) { t.skip(`Chromium can't launch: ${String(e).split("\n")[0]}`); return; }
   const out = join(dir, "cover.png");
   const r = run("cover.mjs", ["--prompt", "make an explainer short about our CLI", "--out", out], engine);
   assert.equal(r.status, 0, r.stderr);

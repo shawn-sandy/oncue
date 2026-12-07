@@ -381,7 +381,6 @@ export function contrastWarnings(c: Colors): string[] {
   });
 }
 
-/** Reads and checks short.json; every error names the field to fix. Pictures' contents are checked by checkPictures. */
 /** A hook's cover: every key optional, each from its fixed set. */
 function checkCover(c: unknown, at: string): void {
   if (!c || typeof c !== "object" || Array.isArray(c)) fail(at, 'must be an object such as { "style": "split" }');
@@ -392,6 +391,7 @@ function checkCover(c: unknown, at: string): void {
   if (flip !== undefined && typeof flip !== "boolean") fail(`${at}.flip`, "must be true or false");
 }
 
+/** Reads and checks short.json; every error names the field to fix. Pictures' contents are checked by checkPictures. */
 export function loadSpec(file: string): LoadedSpec {
   const spec = JSON.parse(readFileSync(file, "utf8")) as Spec;
   str(spec.title, "title");

@@ -322,7 +322,6 @@ function contrastWarnings(c) {
         return r < 4.5 ? [`brand.colors.${text} on brand.colors.${fill} is ${(Math.floor(r * 100) / 100).toFixed(2)}:1; text needs 4.5:1 or more.`] : [];
     });
 }
-/** Reads and checks short.json; every error names the field to fix. Pictures' contents are checked by checkPictures. */
 /** A hook's cover: every key optional, each from its fixed set. */
 function checkCover(c, at) {
     if (!c || typeof c !== "object" || Array.isArray(c))
@@ -337,6 +336,7 @@ function checkCover(c, at) {
     if (flip !== undefined && typeof flip !== "boolean")
         fail(`${at}.flip`, "must be true or false");
 }
+/** Reads and checks short.json; every error names the field to fix. Pictures' contents are checked by checkPictures. */
 function loadSpec(file) {
     const spec = JSON.parse((0, node_fs_1.readFileSync)(file, "utf8"));
     str(spec.title, "title");

@@ -34,44 +34,47 @@ const raw = JSON.parse(readFileSync(file, "utf8"));
 const hookAt = raw.lines.findIndex((/** @type {any} */ l) => l.scene.kind === "hook");
 if (hookAt < 0) die(`${file} has no hook beat; the cover is the hook's poster`, 2);
 
-/** The words that call for each style. Order breaks ties. */
+/** The words that call for each style, matched whole (a plural "s" allowed); a trailing * matches a stem. Order breaks ties. */
 const STYLES = {
-  blueprint: ["cli", "command", "terminal", "shell", "code", "api", "script", "build", "data", "table", "spreadsheet", "system", "structur", "deploy"],
+  blueprint: ["cli", "command", "terminal", "shell", "code", "api", "script*", "build*", "data", "table", "spreadsheet", "system", "structur*", "deploy*"],
   split: ["load", "demand", "layer", "context", "prompt", "stack", "works", "inside", "architecture", "file", "folder", "memory"],
-  orbit: ["team", "org", "share", "sharing", "collaborat", "govern", "version", "together", "network", "connect", "company", "everyone"],
-  burst: ["launch", "new", "announc", "release", "idea", "spark", "beginner", "non-technical", "simple", "everyday", "users", "anyone", "start"],
+  orbit: ["team", "org", "share", "sharing", "shared", "collaborat*", "govern*", "version*", "together", "network", "connect*", "company", "everyone"],
+  burst: ["launch*", "new", "announc*", "release", "idea", "spark", "beginner", "non-technical", "simple", "everyday", "users", "anyone", "start"],
   poster: ["remember", "once", "habit", "repeat", "loop", "cycle", "reuse", "routine", "again", "focus"],
 };
 /** FNV-1a, so the same prompt always picks the same cover. @param {string} s */
 const hash = (s) => { let h = 0x811c9dc5; for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 0x01000193) >>> 0; return h; };
 const seed = hash(prompt.trim().toLowerCase());
 const words = prompt.toLowerCase().split(/[^a-z0-9-]+/).filter(Boolean);
-const scores = Object.entries(STYLES).map(([k, ws]) => /** @type {const} */ ([k, words.filter((w) => ws.some((p) => w.startsWith(p))).length]));
+const scores = Object.entries(STYLES).map(([k, ws]) => /** @type {const} */ ([k, words.filter((w) => ws.some((p) => (p.endsWith("*") ? w.startsWith(p.slice(0, -1)) : w === p || w === `${p}s`))).length]));
 const best = Math.max(...scores.map(([, n]) => n));
 const names = Object.keys(STYLES);
 // ponytail: keyword scoring, not understanding; a prompt naming none of these words falls back to its hash.
 const style = best > 0 ? scores.find(([, n]) => n === best)?.[0] : names[seed % names.length];
 const cover = { style, fill: (seed >>> 3) & 1 ? "ink" : "accent", flip: Boolean((seed >>> 7) & 1) };
 
-if (write) {
-  raw.lines[hookAt].scene.cover = cover;
-  writeFileSync(file, JSON.stringify(raw, null, 2) + "\n");
-}
-
 if (out) {
   // A scratch spec holding only the hook (so image beats and style files need not travel), with the logo by absolute path.
   const scratch = mkdtempSync(join(tmpdir(), "oncue-cover-"));
+  let failed = "";
   try {
     const hook = { ...raw.lines[hookAt], scene: { ...raw.lines[hookAt].scene, cover } };
     const { htmlStyle: _drop, ...theme } = raw.theme ?? {};
     const spec = join(scratch, "short.json");
     writeFileSync(spec, JSON.stringify({ ...raw, theme, brand: { ...raw.brand, logo: resolve(dirname(file), raw.brand.logo) }, lines: [hook] }));
     const r = spawnSync(process.execPath, [engine("dist/cli.js"), "stills", spec, "--at", "0"], { cwd: root, encoding: "utf8" });
-    if (r.status !== 0) die(`rendering the cover failed:\n${r.stderr || r.stdout}`);
-    const frame = r.stdout.split("\n").find((l) => l.endsWith(".png"));
-    if (!frame) die(`the engine wrote no frame:\n${r.stdout}`);
-    copyFileSync(frame, out);
+    const frame = r.status === 0 ? r.stdout.split("\n").find((l) => l.endsWith(".png")) : undefined;
+    if (frame) copyFileSync(frame, out);
+    else failed = r.status !== 0 ? `rendering the cover failed:\n${r.stderr || r.stdout}` : `the engine wrote no frame:\n${r.stdout}`;
   } finally { rmSync(scratch, { recursive: true, force: true }); }
+  // After the finally: process.exit skips it, which would leave the scratch folder behind.
+  if (failed) die(failed);
+}
+
+// Written only after a render succeeds, so a failed --out leaves short.json as it was.
+if (write) {
+  raw.lines[hookAt].scene.cover = cover;
+  writeFileSync(file, JSON.stringify(raw, null, 2) + "\n");
 }
 
 console.log(JSON.stringify({ prompt, cover, ...(write ? { wrote: file } : {}), ...(out ? { out } : {}) }));
