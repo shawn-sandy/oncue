@@ -106,9 +106,10 @@ for (const entry of market.plugins ?? []) {
   // The release workflow takes the release notes from this heading, so a bump without it fails here, not after merge.
   check(`plugin ${entry.name}: changelog entry`, () => {
     const v = json(join(entry.source, ".claude-plugin/plugin.json")).version;
-    // Same rule as release.sh: the line starts with "### X.Y.Z " (a space, then the date).
-    const heading = new RegExp(`^### ${String(v).replace(/\./g, "\\.")} `, "m");
-    need(heading.test(readFileSync(join(root, "README.md"), "utf8")), `README.md has no "### ${v} (date)" changelog entry for plugin.json's version`);
+    // Same rule as release.sh's index($0, head) == 1: a line starts with "### X.Y.Z " (a space, then the date).
+    // A plain prefix test, not a regex, so no character of the version needs escaping.
+    const heading = `### ${v} `;
+    need(readFileSync(join(root, "README.md"), "utf8").split("\n").some((line) => line.startsWith(heading)), `README.md has no "### ${v} (date)" changelog entry for plugin.json's version`);
   });
 
   const skillsDir = join(dir, "skills");
