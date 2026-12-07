@@ -5,17 +5,16 @@
  * burst, split or orbit), the fill and the side (flip). The prompt's words pick the style; a hash of the prompt picks
  * the fill and the side, so the same prompt always gets the same cover. Free and offline.
  *
- *   node cover.mjs <short.json> --prompt "<the video's prompt>" [--write] [--out cover.png]
+ *   node <skills>/visuals/scripts/cover.mjs <short.json> --prompt "<the video's prompt>" [--write] [--out cover.png]   (run from oncue-engine/)
  *
  * Prints the chosen cover as JSON. --write sets it on the first hook beat in short.json. --out renders the cover
  * frame (t = 0) to a PNG with the engine, from a scratch copy, so build/ beside short.json is left alone.
  */
 import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 
 const die = (/** @type {string} */ msg, code = 1) => { console.error(`cover: ${msg}`); process.exit(code); };
 const args = process.argv.slice(2);
@@ -25,8 +24,11 @@ const file = args.find((a, i) => !a.startsWith("--") && args[i - 1] !== "--promp
 const prompt = opt("--prompt"), out = opt("--out"), write = args.includes("--write");
 if (!file || !prompt?.trim()) die('usage: node cover.mjs <short.json> --prompt "<prompt>" [--write] [--out cover.png]', 2);
 
-const engine = (/** @type {string} */ p) => fileURLToPath(new URL(`../../../engine/${p}`, import.meta.url));
-const require = createRequire(import.meta.url);
+// The engine is the folder this runs from (the workspace oncue-engine/): an installed plugin's own engine has no node_modules.
+const root = process.cwd();
+if (!existsSync(join(root, "dist", "spec.js")) || !existsSync(join(root, "node_modules", "sharp"))) die(`run this from the OnCue engine folder (oncue-engine/, with npm install done); ${root} is not one`, 2);
+const require = createRequire(join(root, "package.json"));
+const engine = (/** @type {string} */ p) => join(root, p);
 try { require(engine("dist/spec.js")).loadSpec(file); } catch (e) { die(String(/** @type {Error} */ (e).message ?? e)); }
 const raw = JSON.parse(readFileSync(file, "utf8"));
 const hookAt = raw.lines.findIndex((/** @type {any} */ l) => l.scene.kind === "hook");
@@ -64,7 +66,7 @@ if (out) {
     const { htmlStyle: _drop, ...theme } = raw.theme ?? {};
     const spec = join(scratch, "short.json");
     writeFileSync(spec, JSON.stringify({ ...raw, theme, brand: { ...raw.brand, logo: resolve(dirname(file), raw.brand.logo) }, lines: [hook] }));
-    const r = spawnSync(process.execPath, [engine("dist/cli.js"), "stills", spec, "--at", "0"], { cwd: engine(""), encoding: "utf8" });
+    const r = spawnSync(process.execPath, [engine("dist/cli.js"), "stills", spec, "--at", "0"], { cwd: root, encoding: "utf8" });
     if (r.status !== 0) die(`rendering the cover failed:\n${r.stderr || r.stdout}`);
     const frame = r.stdout.split("\n").find((l) => l.endsWith(".png"));
     if (!frame) die(`the engine wrote no frame:\n${r.stdout}`);
