@@ -243,7 +243,7 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 - Videos render faster. The engine drew one frame at a time on a single browser page. It now draws on several pages at once, half the CPU cores and at most 4, and hands the frames to ffmpeg in order. On an 8-core Mac the 81-second example rendered in 34s instead of 81s. `ONCUE_CAPTURE_PAGES` sets the number of pages, from 1 to 16; `1` keeps the old one-page capture, and any other value fails with a message. Stills still use one page.
 - A few frames can differ from a one-page render by a few brightness levels, because Chromium carries a trace of the frame drawn just before into the next one. In the example, the largest difference was 26 of 255 on 17 pixels of one frame.
-- If a scenes page times out while starting, the browser is now closed instead of left running.
+- If a scenes page times out while starting, the browser is now closed instead of left running. If a frame fails during a video render, ffmpeg is stopped and the browser closed before the error is reported; before, both kept running.
 - A new test, `test/parallel-capture.test.mjs`, checks that frames reach ffmpeg in order, that no page draws two frames at once, and that bad `ONCUE_CAPTURE_PAGES` values are refused.
 
 ### 2.16.0 (2026-12-07)

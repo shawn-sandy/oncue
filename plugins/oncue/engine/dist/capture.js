@@ -133,16 +133,28 @@ async function renderVideo(scenesHtml, tl, size, out, audio, fps = 30) {
         "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out,
     ], { stdio: ["pipe", "inherit", "inherit"] });
     const done = new Promise((res, rej) => ff.on("close", (code) => (code === 0 ? res() : rej(new Error(`ffmpeg exited ${code}`)))));
+    done.catch(() => { }); // awaited below on success; on a capture failure ffmpeg is killed and its exit code is moot
+    ff.stdin.on("error", () => { }); // a killed ffmpeg closes the pipe under any write still in flight
     const t0 = Date.now();
-    await captureInOrder(frames, count, (i, f) => shot(pages[i], f / fps, size, "jpeg"), async (buf, f) => {
-        if (!ff.stdin.write(buf))
-            await new Promise((r) => ff.stdin.once("drain", () => r()));
-        if (f % 300 === 0)
-            console.log(`frame ${f}/${frames} (${((Date.now() - t0) / 1000).toFixed(0)}s)`);
-    });
-    ff.stdin.end();
-    await done;
-    await close();
+    let captured = false;
+    try {
+        await captureInOrder(frames, count, (i, f) => shot(pages[i], f / fps, size, "jpeg"), async (buf, f) => {
+            if (!ff.stdin.write(buf))
+                await new Promise((r) => ff.stdin.once("drain", () => r()));
+            if (f % 300 === 0)
+                console.log(`frame ${f}/${frames} (${((Date.now() - t0) / 1000).toFixed(0)}s)`);
+        });
+        captured = true;
+        ff.stdin.end();
+        await done;
+    }
+    finally {
+        if (!captured) {
+            ff.stdin.destroy();
+            ff.kill("SIGKILL");
+        } // ffmpeg blocked reading stdin ignores a plain SIGTERM
+        await close();
+    }
     console.log(`wrote ${out}: ${frames} frames, ${tl.duration.toFixed(1)}s, ${count} page(s), in ${((Date.now() - t0) / 1000).toFixed(0)}s`);
     return fit;
 }

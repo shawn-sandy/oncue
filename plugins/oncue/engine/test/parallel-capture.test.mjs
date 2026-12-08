@@ -39,3 +39,35 @@ test("capturePages reads ONCUE_CAPTURE_PAGES and rejects bad values", () => {
   const fallback = capture.capturePages({});
   assert.ok(Number.isInteger(fallback) && fallback >= 1 && fallback <= 16, String(fallback));
 });
+
+// A capture that fails partway must end ffmpeg and close the browser, or a caller that catches the error never exits.
+test("renderVideo cleans up ffmpeg and the browser when a frame fails", async (t) => {
+  const { spawn, spawnSync } = await import("node:child_process");
+  const { mkdtempSync, readFileSync, rmSync, writeFileSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { fileURLToPath } = await import("node:url");
+  const { launchBrowser } = await import("./helpers/browser.mjs");
+  try { await (await launchBrowser()).close(); } catch (e) { t.skip(`Browser prerequisite: ${String(e).split("\n")[0]}`); return; }
+  if (spawnSync("ffmpeg", ["-version"]).status !== 0) { t.skip("ffmpeg is not installed"); return; }
+  const dir = mkdtempSync(join(tmpdir(), "oncue-capture-fail-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const html = join(dir, "scenes.html");
+  const result = join(dir, "result.txt");
+  writeFileSync(html, "<!doctype html><body><script>window.renderAt = (t) => { if (t > 0.2) throw new Error('boom at ' + t); }; window.ready = true;</script></body>");
+  const script = `const c = require(${JSON.stringify(fileURLToPath(new URL("../dist/capture.js", import.meta.url)))});
+const fs = require("node:fs");
+c.renderVideo(${JSON.stringify(html)}, { lead: 0, tail: 0, duration: 1, scenes: [], warnings: [] }, { width: 64, height: 64 }, ${JSON.stringify(join(dir, "out.mp4"))}, null)
+  .then(() => fs.writeFileSync(${JSON.stringify(result)}, "RESOLVED"), (e) => fs.writeFileSync(${JSON.stringify(result)}, "REJECTED " + e.message));`;
+  // Detached in its own process group, so a leaked ffmpeg or Chromium can be killed with it on timeout.
+  const child = spawn(process.execPath, ["-e", script], { stdio: "ignore", detached: process.platform !== "win32", env: { ...process.env, ONCUE_CAPTURE_PAGES: "2" } });
+  const exited = await new Promise((resolve) => {
+    const timer = setTimeout(() => {
+      try { process.platform === "win32" ? child.kill("SIGKILL") : process.kill(-(/** @type {number} */ (child.pid)), "SIGKILL"); } catch { /* already gone */ }
+      resolve(false);
+    }, 20000);
+    child.on("exit", () => { clearTimeout(timer); resolve(true); });
+  });
+  assert.equal(exited, true, "renderVideo left ffmpeg or the browser running, so the process never exited");
+  assert.match(readFileSync(result, "utf8"), /REJECTED .*boom/);
+});
