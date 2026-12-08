@@ -206,6 +206,8 @@ To try it on the bundled sample Short, run `npm install` in the engine folder, t
 
 To use an already installed Chromium, set `ONCUE_CHROMIUM_PATH` to its verified absolute executable path for the session. This applies to stills, video and the visuals skill’s diagram recipe. Playwright must still be installed, and the executable must be compatible with it. An unset or empty value keeps Playwright’s default; an invalid path fails instead of silently falling back. `PLAYWRIGHT_BROWSERS_PATH` selects a cache directory and is not an executable override.
 
+Video frames are drawn on several browser pages at once: half the CPU cores, at most 4. Set `ONCUE_CAPTURE_PAGES` to a whole number from 1 to 16 to change that; `1` draws one frame at a time, as before. A few frames can differ from a one-page render by a few levels of brightness, because Chromium carries a trace of the previous frame into the next one.
+
 To work on the engine, run `npm install` and then `npm run build` in its folder. Sources are strict TypeScript in `src/`; the compiled `dist/` is committed so the skills run without a build step.
 
 ## Development
@@ -237,9 +239,16 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.16.1 (2026-12-07)
+### 2.17.1 (2026-12-08)
 
 - `check` now parses an html beat's markup instead of matching it against patterns, and allows only listed elements and attributes (layout, text, tables and static SVG). An event handler is refused however it is separated from the tag, `srcset` is refused, and `src` and SVG `href` values may not hide a remote address behind character references or backslashes. The video page is written from the checked markup, so it holds exactly what `check` allowed. An exported SVG's `xmlns` and URLs written as text, which the old patterns refused, are now allowed.
+
+### 2.17.0 (2026-12-07)
+
+- Videos render faster. The engine drew one frame at a time on a single browser page. It now draws on several pages at once, half the CPU cores and at most 4, and hands the frames to ffmpeg in order. On an 8-core Mac the 81-second example rendered in 34s instead of 81s. `ONCUE_CAPTURE_PAGES` sets the number of pages, from 1 to 16; `1` keeps the old one-page capture, and any other value fails with a message. Stills still use one page.
+- A few frames can differ from a one-page render by a few brightness levels, because Chromium carries a trace of the frame drawn just before into the next one. In the example, the largest difference was 26 of 255 on 17 pixels of one frame.
+- If a scenes page times out while starting, the browser is now closed instead of left running. If a frame fails during a video render, ffmpeg is stopped and the browser closed before the error is reported; before, both kept running.
+- A new test, `test/parallel-capture.test.mjs`, checks that frames reach ffmpeg in order, that no page draws two frames at once, and that bad `ONCUE_CAPTURE_PAGES` values are refused.
 
 ### 2.16.0 (2026-12-07)
 
