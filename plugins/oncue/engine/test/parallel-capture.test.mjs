@@ -33,7 +33,7 @@ for (const pages of [1, 3, 4]) {
 test("capturePages reads ONCUE_CAPTURE_PAGES and rejects bad values", () => {
   assert.equal(capture.capturePages({ ONCUE_CAPTURE_PAGES: "3" }), 3);
   assert.equal(capture.capturePages({ ONCUE_CAPTURE_PAGES: "1" }), 1);
-  for (const bad of ["0", "-2", "2.5", "abc", "99"]) {
+  for (const bad of ["0", "-2", "2.5", "abc", "99", "0x3", "0b11", "1e1", " 3 ", "+3"]) {
     assert.throws(() => capture.capturePages({ ONCUE_CAPTURE_PAGES: bad }), /ONCUE_CAPTURE_PAGES/, bad);
   }
   const fallback = capture.capturePages({});

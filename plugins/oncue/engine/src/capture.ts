@@ -35,7 +35,7 @@ async function loadPlaywright(): Promise<typeof import("playwright")> {
 export function capturePages(env: NodeJS.ProcessEnv = process.env): number {
   const raw = env.ONCUE_CAPTURE_PAGES;
   if (raw === undefined || raw === "") return Math.max(1, Math.min(4, Math.floor(availableParallelism() / 2)));
-  const n = Number(raw);
+  const n = /^\d+$/.test(raw) ? Number(raw) : NaN; // digits only: Number() alone accepts "0x3", "1e1" and " 3 "
   if (!Number.isInteger(n) || n < 1 || n > 16) throw new Error(`ONCUE_CAPTURE_PAGES must be a whole number from 1 to 16, got "${raw}".`);
   return n;
 }
