@@ -156,9 +156,11 @@ Give the project a `CLAUDE.md` so later sessions find the engine, the specs and 
 
 The project root is the working folder, the folder that holds `oncue-engine/`. Create the file there.
 
-1. **Missing file:** write `CLAUDE.md` from the template below.
-2. **File exists, no `## OnCue` heading:** append the OnCue section only. Never rewrite or reorder what is there.
-3. **File exists with `## OnCue`:** leave it. Only fill in links the person gives you now, under the existing `### Design references` list.
+First ask the person, in one message, for links to the design system, brand guide, Figma files and voice guide, and say any can be skipped. Wait for the answer before writing anything. Then:
+
+1. **Missing file:** write `CLAUDE.md` from the template below, keeping a Design references line only for each link given. Never write a `<link>` placeholder or invent a URL; with no links, omit the `### Design references` heading.
+2. **File exists, no `## OnCue` heading:** append the OnCue section only, with the same rule for links. Never rewrite or reorder what is there.
+3. **File exists with `## OnCue`:** leave it, and keep every link already there, including for categories the person skips. Add only the links they give now. If the section has no `### Design references` list, add one at the end of the section only with their yes; otherwise report that the links were not saved.
 
 ```markdown
 # CLAUDE.md
@@ -167,7 +169,7 @@ The project root is the working folder, the folder that holds `oncue-engine/`. C
 
 Explainer videos are made with the OnCue plugin. Each video is a folder with a `short.json` spec beside its voiceover and `build/` output.
 
-- Engine: `oncue-engine/` (shared copy; run `npm run example:check` there to test it). Do not edit it.
+- Engine: `oncue-engine/` (shared copy; run `npm run example:check` there to test it). Do not edit its source or bundled files; setup and the skills install packages there (Playwright, `@fontsource/*`).
 - Skills: `/oncue:explainer-video` runs the whole flow; `/oncue:setup` rechecks the tools.
 - `short.json` is the source of truth. Do not change narration after the voiceover is recorded without asking.
 
@@ -179,7 +181,7 @@ Explainer videos are made with the OnCue plugin. Each video is a folder with a `
 - Voice and tone guide: <link>
 ```
 
-Then ask the person, in one message, for links to the design system, brand guide, Figma files and voice guide, and say any can be skipped. Write only the links they give. Drop the line for any they skip; never leave a `<link>` placeholder or invent a URL. Tell them where the file is so they can add links later.
+Tell the person where the file is so they can add links later.
 
 ## 8. Report
 

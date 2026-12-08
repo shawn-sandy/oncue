@@ -241,7 +241,7 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ### 2.18.0 (2026-12-08)
 
-- `/oncue:setup` now creates a `CLAUDE.md` in the project root, naming the engine folder, the `short.json` spec and the OnCue skills, and asks for links to your design system, brand guide, Figma files and voice guide. It writes only the links you give. An existing `CLAUDE.md` gets an `## OnCue` section appended and is never rewritten; one that already has the section is left alone.
+- `/oncue:setup` now creates a `CLAUDE.md` in the project root, naming the engine folder, the `short.json` spec and the OnCue skills, and asks for links to your design system, brand guide, Figma files and voice guide. It writes only the links you give. An existing `CLAUDE.md` gets an `## OnCue` section appended and is never rewritten; one that already has the section keeps every link it has, and only gains the links you give.
 
 ### 2.17.0 (2026-12-07)
 
