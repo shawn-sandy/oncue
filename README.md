@@ -239,6 +239,10 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
+### 2.18.0 (2026-12-08)
+
+- `/oncue:setup` now creates a `CLAUDE.md` in the project root, naming the engine folder, the `short.json` spec and the OnCue skills, and asks for links to your design system, brand guide, Figma files and voice guide. It writes only the links you give. An existing `CLAUDE.md` gets an `## OnCue` section appended and is never rewritten; one that already has the section is left alone.
+
 ### 2.17.0 (2026-12-07)
 
 - Videos render faster. The engine drew one frame at a time on a single browser page. It now draws on several pages at once, half the CPU cores and at most 4, and hands the frames to ffmpeg in order. On an 8-core Mac the 81-second example rendered in 34s instead of 81s. `ONCUE_CAPTURE_PAGES` sets the number of pages, from 1 to 16; `1` keeps the old one-page capture, and any other value fails with a message. Stills still use one page.
