@@ -55,12 +55,14 @@ test("renderVideo cleans up ffmpeg and the browser when a frame fails", async (t
   const html = join(dir, "scenes.html");
   const result = join(dir, "result.txt");
   writeFileSync(html, "<!doctype html><body><script>window.renderAt = (t) => { if (t > 0.2) throw new Error('boom at ' + t); }; window.ready = true;</script></body>");
-  const script = `const c = require(${JSON.stringify(fileURLToPath(new URL("../dist/capture.js", import.meta.url)))});
+  // A fixed script: the paths arrive as arguments, so no code is built from them.
+  const script = `const [engine, html, out, result] = process.argv.slice(1);
 const fs = require("node:fs");
-c.renderVideo(${JSON.stringify(html)}, { lead: 0, tail: 0, duration: 1, scenes: [], warnings: [] }, { width: 64, height: 64 }, ${JSON.stringify(join(dir, "out.mp4"))}, null)
-  .then(() => fs.writeFileSync(${JSON.stringify(result)}, "RESOLVED"), (e) => fs.writeFileSync(${JSON.stringify(result)}, "REJECTED " + e.message));`;
+require(engine).renderVideo(html, { lead: 0, tail: 0, duration: 1, scenes: [], warnings: [] }, { width: 64, height: 64 }, out, null)
+  .then(() => fs.writeFileSync(result, "RESOLVED"), (e) => fs.writeFileSync(result, "REJECTED " + e.message));`;
+  const args = [fileURLToPath(new URL("../dist/capture.js", import.meta.url)), html, join(dir, "out.mp4"), result];
   // Detached in its own process group, so a leaked ffmpeg or Chromium can be killed with it on timeout.
-  const child = spawn(process.execPath, ["-e", script], { stdio: "ignore", detached: process.platform !== "win32", env: { ...process.env, ONCUE_CAPTURE_PAGES: "2" } });
+  const child = spawn(process.execPath, ["-e", script, ...args], { stdio: "ignore", detached: process.platform !== "win32", env: { ...process.env, ONCUE_CAPTURE_PAGES: "2" } });
   const exited = await new Promise((resolve) => {
     const timer = setTimeout(() => {
       try { process.platform === "win32" ? child.kill("SIGKILL") : process.kill(-(/** @type {number} */ (child.pid)), "SIGKILL"); } catch { /* already gone */ }
