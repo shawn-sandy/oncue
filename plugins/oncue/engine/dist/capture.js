@@ -34,11 +34,14 @@ var __importStar = (this && this.__importStar) || (function () {
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.launchOptions = launchOptions;
+exports.capturePages = capturePages;
+exports.captureInOrder = captureInOrder;
 exports.renderVideo = renderVideo;
 exports.renderStills = renderStills;
 /** Steps the scenes page frame by frame in headless Chromium and encodes the frames with ffmpeg. */
 const node_child_process_1 = require("node:child_process");
 const node_fs_1 = require("node:fs");
+const node_os_1 = require("node:os");
 const node_path_1 = require("node:path");
 /**
  * Select a host-provided browser without changing Playwright's default when no override is set. webgl adds the two
@@ -57,24 +60,59 @@ async function loadPlaywright() {
         throw new Error("Playwright is not installed. Run npm install --save-dev playwright in the engine folder, then use ONCUE_CHROMIUM_PATH for an installed Chromium or run npx playwright install chromium.");
     }
 }
-async function open(scenesHtml, tl, size) {
+/**
+ * How many browser pages draw video frames at once. renderAt(t) is a pure function of time, so any page can draw any
+ * frame; Chromium's raster can still carry a trace of the frame drawn just before, at most a few brightness levels.
+ * ONCUE_CAPTURE_PAGES overrides the default of half the CPU cores, capped at 4.
+ */
+function capturePages(env = process.env) {
+    const raw = env.ONCUE_CAPTURE_PAGES;
+    if (raw === undefined || raw === "")
+        return Math.max(1, Math.min(4, Math.floor((0, node_os_1.availableParallelism)() / 2)));
+    const n = Number(raw);
+    if (!Number.isInteger(n) || n < 1 || n > 16)
+        throw new Error(`ONCUE_CAPTURE_PAGES must be a whole number from 1 to 16, got "${raw}".`);
+    return n;
+}
+/**
+ * Draw frames 0..frames-1 on `pages` pages and hand them to `write` in frame order. Each round gives every page one
+ * frame, so a page never draws two frames at once and at most `pages` frames wait in memory.
+ */
+// ponytail: each round waits for its slowest page; a per-page queue with an ordered writer is the upgrade if rounds stall.
+async function captureInOrder(frames, pages, shoot, write) {
+    for (let start = 0; start < frames; start += pages) {
+        const round = Array.from({ length: Math.min(pages, frames - start) }, (_, i) => shoot(i, start + i));
+        const bufs = await Promise.all(round);
+        for (const [i, buf] of bufs.entries())
+            await write(buf, start + i);
+    }
+}
+async function open(scenesHtml, tl, size, count = 1) {
     const { chromium } = await loadPlaywright();
     const browser = await chromium.launch(launchOptions(process.env, (0, node_fs_1.readFileSync)(scenesHtml, "utf8").includes('<script type="module" src="backdrop.mjs">')));
-    const page = await browser.newPage({ viewport: size, deviceScaleFactor: 1 });
-    const errors = [];
-    page.on("pageerror", (e) => errors.push(e.message));
-    await page.addInitScript(`window.TIMELINE = ${JSON.stringify(tl)};`);
-    await page.goto("file://" + scenesHtml);
-    await page.evaluate(() => document.fonts.ready);
-    await page.waitForFunction(() => { const w = window; return w.ready === true || w.bootError !== undefined; }, undefined, { timeout: 15000 })
-        .catch(() => { throw new Error(`Scenes page failed to start: ${errors.join("; ") || "timed out"}`); });
-    const bootError = await page.evaluate(() => window.bootError);
-    if (bootError) {
-        await browser.close();
-        throw new Error(`Scenes page failed to start: ${bootError}`);
+    const boot = async () => {
+        const page = await browser.newPage({ viewport: size, deviceScaleFactor: 1 });
+        const errors = [];
+        page.on("pageerror", (e) => errors.push(e.message));
+        await page.addInitScript(`window.TIMELINE = ${JSON.stringify(tl)};`);
+        await page.goto("file://" + scenesHtml);
+        await page.evaluate(() => document.fonts.ready);
+        await page.waitForFunction(() => { const w = window; return w.ready === true || w.bootError !== undefined; }, undefined, { timeout: 15000 })
+            .catch(() => { throw new Error(`Scenes page failed to start: ${errors.join("; ") || "timed out"}`); });
+        const bootError = await page.evaluate(() => window.bootError);
+        if (bootError)
+            throw new Error(`Scenes page failed to start: ${bootError}`);
+        return page;
+    };
+    try {
+        const pages = await Promise.all(Array.from({ length: count }, boot));
+        const fit = await pages[0].evaluate(() => window.FIT ?? []);
+        return { pages, fit, close: () => browser.close() };
     }
-    const fit = await page.evaluate(() => window.FIT ?? []);
-    return { page, fit, close: () => browser.close() };
+    catch (e) {
+        await browser.close();
+        throw e;
+    }
 }
 async function shot(page, t, size, type) {
     await page.evaluate((tt) => window.renderAt(tt), t);
@@ -82,7 +120,8 @@ async function shot(page, t, size, type) {
     return type === "jpeg" ? page.screenshot({ type: "jpeg", quality: 92, clip }) : page.screenshot({ type: "png", clip });
 }
 async function renderVideo(scenesHtml, tl, size, out, audio, fps = 30) {
-    const { page, fit, close } = await open(scenesHtml, tl, size);
+    const count = capturePages();
+    const { pages, fit, close } = await open(scenesHtml, tl, size, count);
     const frames = Math.ceil(tl.duration * fps);
     const audioArgs = audio ? ["-i", audio] : ["-f", "lavfi", "-t", tl.duration.toFixed(3), "-i", "anullsrc=r=44100:cl=mono"];
     const filter = audio ? `[0:v]format=yuv420p[v];[1:a]adelay=${Math.round(tl.lead * 1000)}:all=1,apad[a]` : "[0:v]format=yuv420p[v];[1:a]anull[a]";
@@ -95,21 +134,20 @@ async function renderVideo(scenesHtml, tl, size, out, audio, fps = 30) {
     ], { stdio: ["pipe", "inherit", "inherit"] });
     const done = new Promise((res, rej) => ff.on("close", (code) => (code === 0 ? res() : rej(new Error(`ffmpeg exited ${code}`)))));
     const t0 = Date.now();
-    for (let f = 0; f < frames; f++) {
-        const buf = await shot(page, f / fps, size, "jpeg");
+    await captureInOrder(frames, count, (i, f) => shot(pages[i], f / fps, size, "jpeg"), async (buf, f) => {
         if (!ff.stdin.write(buf))
             await new Promise((r) => ff.stdin.once("drain", () => r()));
         if (f % 300 === 0)
             console.log(`frame ${f}/${frames} (${((Date.now() - t0) / 1000).toFixed(0)}s)`);
-    }
+    });
     ff.stdin.end();
     await done;
     await close();
-    console.log(`wrote ${out}: ${frames} frames, ${tl.duration.toFixed(1)}s, in ${((Date.now() - t0) / 1000).toFixed(0)}s`);
+    console.log(`wrote ${out}: ${frames} frames, ${tl.duration.toFixed(1)}s, ${count} page(s), in ${((Date.now() - t0) / 1000).toFixed(0)}s`);
     return fit;
 }
 async function renderStills(scenesHtml, tl, size, dir, times) {
-    const { page, fit, close } = await open(scenesHtml, tl, size);
+    const { pages: [page], fit, close } = await open(scenesHtml, tl, size);
     const files = [];
     for (const t of times) {
         const f = (0, node_path_1.join)(dir, `frame-${t.toFixed(2)}s.png`);

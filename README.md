@@ -206,6 +206,8 @@ To try it on the bundled sample Short, run `npm install` in the engine folder, t
 
 To use an already installed Chromium, set `ONCUE_CHROMIUM_PATH` to its verified absolute executable path for the session. This applies to stills, video and the visuals skill’s diagram recipe. Playwright must still be installed, and the executable must be compatible with it. An unset or empty value keeps Playwright’s default; an invalid path fails instead of silently falling back. `PLAYWRIGHT_BROWSERS_PATH` selects a cache directory and is not an executable override.
 
+Video frames are drawn on several browser pages at once: half the CPU cores, at most 4. Set `ONCUE_CAPTURE_PAGES` to a whole number from 1 to 16 to change that; `1` draws one frame at a time, as before. A few frames can differ from a one-page render by a few levels of brightness, because Chromium carries a trace of the previous frame into the next one.
+
 To work on the engine, run `npm install` and then `npm run build` in its folder. Sources are strict TypeScript in `src/`; the compiled `dist/` is committed so the skills run without a build step.
 
 ## Development
@@ -236,6 +238,13 @@ The editor previews supported layouts approximately. It does not support arbitra
 In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` in the working folder, or else the most recently changed `short.json` up to four folders below it, skipping `node_modules`, `build`, `dist` and hidden folders). A pane opens beside the chat with the spec's format, all ten theme keys, and the brand name, logo, colours and fonts. A pick or an Enter writes that one field back to `short.json` and runs the engine's `check`; Render stills runs `stills`, with `words.json` and `voiceover.mp3` when both sit beside the spec. The beats are listed by kind only: narration, beat order and cue words are neither shown nor edited. Each edit replaces the file in one step, so nothing reads it half written. If the file changed since the pane read it, the edit is refused and the pane reloads. That check is not atomic: a change that lands between the check and the write is overwritten. The pane runs the plugin's own engine; set the `enginePath` option in `/config` to use another copy, such as a workspace engine from new-project. An installed plugin's engine has no packages of its own, so when a run fails for a missing package and `oncue-engine/` in the working folder has its packages installed, the pane offers a Use workspace engine button: pressing it runs the same command again with that engine, and later runs keep it.
 
 ## Changelog
+
+### 2.17.0 (2026-12-07)
+
+- Videos render faster. The engine drew one frame at a time on a single browser page. It now draws on several pages at once, half the CPU cores and at most 4, and hands the frames to ffmpeg in order. On an 8-core Mac the 81-second example rendered in 34s instead of 81s. `ONCUE_CAPTURE_PAGES` sets the number of pages, from 1 to 16; `1` keeps the old one-page capture, and any other value fails with a message. Stills still use one page.
+- A few frames can differ from a one-page render by a few brightness levels, because Chromium carries a trace of the frame drawn just before into the next one. In the example, the largest difference was 26 of 255 on 17 pixels of one frame.
+- If a scenes page times out while starting, the browser is now closed instead of left running.
+- A new test, `test/parallel-capture.test.mjs`, checks that frames reach ffmpeg in order, that no page draws two frames at once, and that bad `ONCUE_CAPTURE_PAGES` values are refused.
 
 ### 2.16.0 (2026-12-07)
 
