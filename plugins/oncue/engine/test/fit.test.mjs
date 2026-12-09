@@ -112,3 +112,57 @@ test("stills names a list with a long title and four items, and type large shrin
   }
   assert.ok((large.fit[1]?.scale ?? 1) < (plain.fit[1]?.scale ?? 0), `large ${large.fit[1]?.scale} vs regular ${plain.fit[1]?.scale}`);
 });
+
+// Dead space: an html beat whose content stops halfway down the safe area, with a full-frame background
+// that must not count as content, against one that runs a block down to the safe area's bottom edge.
+const head = '<div class="st-head"><p class="st-kicker">Records</p><h2 class="st-title">Where the morning stalled</h2></div>';
+const top = {
+  vo: "The wait was long.",
+  scene: {
+    kind: "html", kicker: "Records", title: "Where the morning stalled",
+    html: `<div class="bg"></div><div class="st-frame">${head}<div class="card">56 min waiting</div><div class="card">18 min in the chair</div></div>`,
+    css: ".bg{position:absolute;inset:0;background:linear-gradient(var(--chip),var(--ground))} .st-frame{background:none;padding-bottom:calc(var(--safe-b) + 150px)} .card{padding:40px;border:2px solid var(--rule)}",
+  },
+};
+const full = {
+  vo: "The wait was long.",
+  scene: {
+    kind: "html", kicker: "Records", title: "Where the morning stalled",
+    html: `<div class="st-frame">${head}<div class="col"></div></div>`,
+    css: ".st-frame{justify-content:flex-start} .col{flex:1;background:var(--accent)}",
+  },
+};
+// The same top-stacked content inside an invisible wrapper that stretches to the bottom: the wrapper paints
+// nothing, so it must not count as content.
+const wrapped = {
+  vo: "The wait was long.",
+  scene: {
+    kind: "html", kicker: "Records", title: "Where the morning stalled",
+    html: `<div class="wrap">${head}<div class="card">56 min waiting</div></div>`,
+    css: ".wrap{position:absolute;left:var(--safe-x);right:var(--safe-x);top:var(--safe-t);bottom:var(--safe-b)} .card{padding:40px;border:2px solid var(--rule)}",
+  },
+};
+test("an invisible wrapper stretching to the bottom does not count as content", (t) => {
+  if (skip) { t.skip(skip); return; }
+  const { fit, stderr } = stills("wrapped", { ...sample, theme: { htmlStyle: "basic" }, lines: [wrapped] });
+  const [a] = /** @type {{ fill?: number }[]} */ (fit);
+  assert.ok(typeof a?.fill === "number" && a.fill < 0.7, JSON.stringify(fit));
+  assert.match(stderr, /warning: scene 1 \(html\)/);
+});
+test("landscape html beats are not measured for fill", (t) => {
+  if (skip) { t.skip(skip); return; }
+  const { fit, stderr } = stills("wide-fill", { ...sample, format: { width: 1920, height: 1080 }, theme: { htmlStyle: "basic" }, lines: [top] });
+  assert.equal(/** @type {{ fill?: number }[]} */ (fit)[0]?.fill, undefined, JSON.stringify(fit));
+  assert.doesNotMatch(stderr, /safe area/);
+});
+
+test("an html beat that leaves the lower safe area empty gets a fill warning; one that fills it does not", (t) => {
+  if (skip) { t.skip(skip); return; }
+  const { fit, stderr } = stills("dead-space", { ...sample, theme: { htmlStyle: "basic" }, lines: [top, full] });
+  const [a, b] = /** @type {{ fill?: number }[]} */ (fit);
+  assert.ok(typeof a?.fill === "number" && typeof b?.fill === "number", JSON.stringify(fit));
+  assert.ok(a.fill < 0.7, `top-stacked beat fill is ${a.fill}`);
+  assert.ok(b.fill > 0.95, `full beat fill is ${b.fill}`);
+  assert.match(stderr, /warning: scene 1 \(html\)/);
+  assert.doesNotMatch(stderr, /warning: scene 2 /);
+});

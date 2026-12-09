@@ -137,6 +137,21 @@ Icons are Feather names from `react-icons/fi`: `FiLayers`, `FiBookmark`, `FiFile
 - Deck: the slide shows `kicker`, `title` and `points` (plain bullets); the designed layout exists only in the video.
 - Keep every element inside the frame, decorations included. The fit guard measures every element's box, even one clipped by `overflow:hidden`, so a blob placed half off the frame shrinks the whole beat. Draw such shapes as `radial-gradient` backgrounds on a full-frame element instead.
 
+### Fill the frame
+
+A vertical Short has a lot of height. An html beat whose cards stop halfway down leaves dead space under them for the whole time its narration plays, so every html beat runs from the top of the safe area to the bottom of it.
+
+- Give the beat one graphic that carries its idea, and let it take the height that is left: `flex: 1; min-height: 0` on it, with `justify-content: flex-start` on `st-frame`. Pick the graphic from what the line says:
+  - a comparison of amounts: one column split in proportion, or tall columns side by side (`flex: 56` against `flex: 18`, or a `height` in %), drawn with `drawY` on each amount's cue word
+  - a sequence or a handoff: cards joined by connector lines that grow (`flex: 1` lines, `drawY`) into large tiles for the last step
+  - a record or history: the entries on a timeline spine that draws down through the beat
+  - a count of people or things: that many icons in a row, popping in one after another
+  - two statements: two large panels with a big icon each, sharing the height
+  - a live view or a product screen: a mock of the screen itself, large
+- The safe-area variables already keep text clear of the Shorts captions and buttons. Never add to them (`calc(var(--safe-b) + 150px)`): the kit centres the content in what is left, so extra padding only pushes everything up.
+- Keep the lower part of a full-frame background `transparent` rather than `var(--ground)`, so a `theme.backdrop` shows through it.
+- `stills` and `video` measure how much of the safe area's height each portrait html beat spans and write it to `build/fit.json` as `fill`. Text, pictures and anything with a fill or border count; a wrapper that paints nothing does not, however far it stretches. Landscape beats are not measured, because the kits set their head beside their body there. Under 0.9 prints `warning: scene N (html) spans N% of its safe area's height`: redesign that beat as above and run `stills` again.
+
 ### Style kits
 
 A style kit styles a shared set of class names, so a beat written with them takes the look of `theme.htmlStyle` and keeps it in both layouts. Pick a kit per Short; a beat's own `css` still applies on top and wins over the kit.

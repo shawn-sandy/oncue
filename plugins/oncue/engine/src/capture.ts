@@ -8,8 +8,8 @@ import type { Timeline } from "./timeline";
 
 interface RenderWindow { renderAt: (t: number) => void; ready?: boolean; FIT?: Fit[]; bootError?: string }
 export interface Size { width: number; height: number }
-/** The fit guard's result per scene (render.ts): scale < 1 means the scene was shrunk to fit its frame. */
-export interface Fit { scene: number; scale: number; fits: boolean }
+/** The fit guard's result per scene (render.ts): scale < 1 means the scene was shrunk to fit its frame; fill (portrait html beats only) is the share of the safe area's height its content spans. */
+export interface Fit { scene: number; scale: number; fits: boolean; fill?: number }
 
 /**
  * Select a host-provided browser without changing Playwright's default when no override is set. webgl adds the two

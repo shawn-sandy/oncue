@@ -239,6 +239,13 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
+### 2.18.0 (2026-12-08)
+
+- Html beats no longer leave dead space under their content. `stills` and `video` now measure how much of the safe area's height each portrait html beat's content spans and write it to `build/fit.json` as `fill`. Below 0.9 they print `warning: scene N (html) spans N% of its safe area's height`. Text, pictures and anything with a fill or border count as content. Full-frame backgrounds and wrappers that paint nothing don't. Fixed scene kinds and landscape beats are not measured.
+- The threshold comes from the Serve513 explainer: its top-stacked beats measured 0.51 to 0.86, and the same beats redesigned to fill measured 0.94 to 1.
+- The storyboard spec reference has a new section, Fill the frame. It says to give each html beat one graphic that carries its line and takes the remaining height, lists graphics by kind of line, says never to add padding to `--safe-b`, and says to keep the lower background transparent so a backdrop shows through. The storyboard, preview and animate-short skills now redesign a flagged beat before showing the review page.
+- New tests in `test/fit.test.mjs` check that a top-stacked beat is flagged even over a full-frame background or inside an invisible wrapper that stretches to the bottom, that a beat filling its safe area is not, and that landscape beats are not measured.
+
 ### 2.17.0 (2026-12-07)
 
 - Videos render faster. The engine drew one frame at a time on a single browser page. It now draws on several pages at once, half the CPU cores and at most 4, and hands the frames to ffmpeg in order. On an 8-core Mac the 81-second example rendered in 34s instead of 81s. `ONCUE_CAPTURE_PAGES` sets the number of pages, from 1 to 16; `1` keeps the old one-page capture, and any other value fails with a message. Stills still use one page.
