@@ -149,8 +149,8 @@ A vertical Short has a lot of height. An html beat whose cards stop halfway down
   - two statements: two large panels with a big icon each, sharing the height
   - a live view or a product screen: a mock of the screen itself, large
 - The safe-area variables already keep text clear of the Shorts captions and buttons. Never add to them (`calc(var(--safe-b) + 150px)`): the kit centres the content in what is left, so extra padding only pushes everything up.
-- Keep the lower part of a full-frame background `transparent` rather than `var(--ground)`, so a `theme.backdrop` shows through it.
-- `stills` and `video` measure how much of the safe area's height each portrait html beat spans and write it to `build/fit.json` as `fill`. Text, pictures and anything with a fill or border count; a wrapper that paints nothing does not, however far it stretches. Landscape beats are not measured, because the kits set their head beside their body there. Under 0.9 prints `warning: scene N (html) spans N% of its safe area's height`: redesign that beat as above and run `stills` again.
+- Keep the lower part of a full-frame background `transparent` rather than `var(--ground)`, so a `theme.backdrop` shows through it. The kits paint `st-frame` with `var(--ground)` across the whole frame, so override that too, for example `.st-frame{background:linear-gradient(180deg,var(--chip),transparent 55%)}`.
+- `stills` and `video` measure how much of the safe area's height each portrait html beat spans and write it to `build/fit.json` as `fill`. Text, pictures and anything with a fill or border count; a wrapper that paints nothing does not, however far it stretches. Landscape beats are not measured, because the kits set their head beside their body there. Under 0.9 prints `warning: scene N (html) spans N% of its safe area's height`: redesign that beat as above and run `stills` again. A beat the fit guard shrank (the `shrunk to` warning) gets only that warning, because it is overfull, not empty.
 
 ### Style kits
 

@@ -165,6 +165,39 @@ test("a spine drawn with only a left border counts as content", (t) => {
   assert.ok(typeof a?.fill === "number" && a.fill > 0.95, JSON.stringify(fit));
   assert.doesNotMatch(stderr, /safe area/);
 });
+// A wrapper whose background is fully transparent in a modern colour syntax still paints nothing.
+const clear = { ...wrapped, scene: { ...wrapped.scene, css: wrapped.scene.css + " .wrap{background:oklch(0.5 0.1 200 / 0)}" } };
+test("a wrapper with a transparent oklch background does not count as content", (t) => {
+  if (skip) { t.skip(skip); return; }
+  const { fit } = stills("clear", { ...sample, theme: { htmlStyle: "basic" }, lines: [clear] });
+  const [a] = /** @type {{ fill?: number }[]} */ (fit);
+  assert.ok(typeof a?.fill === "number" && a.fill < 0.7, JSON.stringify(fit));
+});
+// An opaque colour whose last channel is 0 (rgb(255, 200, 0)) is painted, not transparent.
+const amber = { ...full, scene: { ...full.scene, css: ".st-frame{justify-content:flex-start} .col{flex:1;background:rgb(255,200,0)}" } };
+test("an opaque rgb block whose blue channel is 0 counts as content", (t) => {
+  if (skip) { t.skip(skip); return; }
+  const { fit } = stills("amber", { ...sample, theme: { htmlStyle: "basic" }, lines: [amber] });
+  const [a] = /** @type {{ fill?: number }[]} */ (fit);
+  assert.ok(typeof a?.fill === "number" && a.fill > 0.95, JSON.stringify(fit));
+});
+// A wrapper with a border that paints nothing (transparent) is still an invisible wrapper.
+const ghost = { ...wrapped, scene: { ...wrapped.scene, css: wrapped.scene.css + " .wrap{border:1px solid transparent}" } };
+test("a wrapper with a transparent border does not count as content", (t) => {
+  if (skip) { t.skip(skip); return; }
+  const { fit } = stills("ghost", { ...sample, theme: { htmlStyle: "basic" }, lines: [ghost] });
+  const [a] = /** @type {{ fill?: number }[]} */ (fit);
+  assert.ok(typeof a?.fill === "number" && a.fill < 0.7, JSON.stringify(fit));
+});
+// Safe-area insets written as calc() keep their tokens in the computed value; fill must resolve them.
+const calcSafe = { ...full, scene: { ...full.scene, css: "--safe-t:calc(48px + 48px);--safe-b:calc(180px + 180px);" + full.scene.css } };
+test("safe-area insets written as calc() are resolved before measuring", (t) => {
+  if (skip) { t.skip(skip); return; }
+  const { fit, stderr } = stills("calc-safe", { ...sample, theme: { htmlStyle: "basic" }, lines: [calcSafe] });
+  const [a] = /** @type {{ fill?: number }[]} */ (fit);
+  assert.ok(typeof a?.fill === "number" && a.fill > 0.95, JSON.stringify(fit));
+  assert.doesNotMatch(stderr, /safe area/);
+});
 test("landscape html beats are not measured for fill", (t) => {
   if (skip) { t.skip(skip); return; }
   const { fit, stderr } = stills("wide-fill", { ...sample, format: { width: 1920, height: 1080 }, theme: { htmlStyle: "basic" }, lines: [top] });

@@ -245,13 +245,18 @@ function extent(el: Element): DOMRect {
  * are taken, never an element's box through the Range.
  */
 function fillOf(box: HTMLElement, b: DOMRect, k: number): number {
-  const css = getComputedStyle(box);
-  const safe = (v: string): number => (parseFloat(css.getPropertyValue(v)) || 0) * k;
-  const top = b.top + safe("--safe-t"), bottom = b.bottom - safe("--safe-b");
+  // A probe resolves the insets as lengths, so calc() and other units work; a missing one gives 0.
+  const probe = document.createElement("div");
+  probe.style.cssText = "position:absolute;visibility:hidden;height:var(--safe-t,0px);width:var(--safe-b,0px)";
+  box.append(probe);
+  const top = b.top + probe.offsetHeight * k, bottom = b.bottom - probe.offsetWidth * k;
+  probe.remove();
+  const clear = (c: string): boolean => /^rgba\(.*, 0\)$|\/\s*0\)$|^transparent$/.test(c);
   const paints = (e: Element): boolean => {
     if (e instanceof HTMLImageElement || e instanceof SVGSVGElement || e instanceof HTMLCanvasElement) return true;
     const s = getComputedStyle(e);
-    return s.backgroundImage !== "none" || !/rgba\(.*, 0\)|transparent/.test(s.backgroundColor) || ["Top", "Right", "Bottom", "Left"].some((side) => parseFloat(s.getPropertyValue(`border-${side.toLowerCase()}-width`)) > 0);
+    return s.backgroundImage !== "none" || !clear(s.backgroundColor) ||
+      ["top", "right", "bottom", "left"].some((side) => parseFloat(s.getPropertyValue(`border-${side}-width`)) > 0 && !clear(s.getPropertyValue(`border-${side}-color`)));
   };
   const text: DOMRect[] = [];
   const walk = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
