@@ -239,9 +239,16 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.17.1 (2026-12-08)
+### 2.18.1 (2026-12-08)
 
 - `check` now parses an html beat's markup instead of matching it against patterns, and allows only listed elements and attributes (layout, text, tables and static SVG). An event handler is refused however it is separated from the tag, `srcset` is refused, and `src` and SVG `href` values may not hide a remote address behind character references or backslashes. The video page is written from the checked markup, so it holds exactly what `check` allowed. An exported SVG's `xmlns` and URLs written as text, which the old patterns refused, are now allowed.
+
+### 2.18.0 (2026-12-08)
+
+- Html beats no longer leave dead space under their content. `stills` and `video` now measure how much of the safe area's height each portrait html beat's content spans and write it to `build/fit.json` as `fill`. Below 0.9 they print `warning: scene N (html) spans N% of its safe area's height`. Text, pictures and anything with a visible fill or border count as content. Full-frame backgrounds and wrappers that paint nothing (no fill, transparent borders, a zero-alpha colour in any syntax) don't. The safe-area insets are resolved as lengths, so `calc()` and percentages work. Fixed scene kinds and landscape beats are not measured.
+- The threshold comes from the Serve513 explainer: its top-stacked beats measured 0.51 to 0.86, and the same beats redesigned to fill measured 0.94 to 1.
+- The storyboard spec reference has a new section, Fill the frame. It says to give each html beat one graphic that carries its line and takes the remaining height, lists graphics by kind of line, says never to add padding to `--safe-b`, and says to keep the lower background transparent so a backdrop shows through. The storyboard, preview and animate-short skills now redesign a flagged beat before showing the review page.
+- New tests in `test/fit.test.mjs` check that a top-stacked beat is flagged over a full-frame background or inside an invisible stretching wrapper (plain, with a transparent border, or with a transparent `oklch` background). They also check that a beat filling its safe area is not flagged, including one drawn with only a left border, an opaque `rgb(255, 200, 0)` block, `calc()` or percentage insets, or beat css that targets bare `div`s, and that landscape beats are not measured.
 
 ### 2.17.0 (2026-12-07)
 

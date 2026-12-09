@@ -30,6 +30,7 @@ Check the frames:
 
 - Text fits its card. In a portrait frame, nothing sits in the bottom ~350px (Shorts UI).
 - No `warning: scene N (...) shrunk to ...` lines. The engine shrinks a scene that overflows its frame, which happens most at sizes other than 9:16 and 16:9, and records every scene in `build/fit.json`. A shrunk scene still shows everything, smaller; cut its copy (fewer items, shorter titles) to show it full size. Read `build/fit.json` and each shrunk scene's copy before suggesting a fix. At a square or 4:5 size, the portrait layout's Shorts inset leaves less room, so a scene may shrink that would fit at 1080×1920 or 1920×1080; suggest one of those when the post allows it, and cut copy otherwise.
+- No `warning: scene N (html) spans N% of its safe area's height` lines. That beat stops partway down the frame and leaves dead space under it; give it a graphic that runs to the bottom of the safe area (storyboard spec reference, Fill the frame).
 - Each scene shows what its line is saying at that moment.
 - No warnings about cue words. A warning means an element is spaced evenly instead of landing on its word; fix the cue in `short.json`.
 

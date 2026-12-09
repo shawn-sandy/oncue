@@ -20,6 +20,7 @@
  *   #stage[data-transition="blur"]         scenes hand over by pushing through the lens instead of lifting away
  *   #stage[data-transition="3d"]           scenes swing in on a hinge in depth; up, left, right and pop tip in from a 3D angle
  *   .content / .center / .free                     the box a scene's content must fit (the fit guard shrinks it otherwise)
+ *   .free --safe-t / --safe-b               the safe area an html beat's fill is measured against
  */
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
 const easeOut = (x) => 1 - Math.pow(1 - x, 3);
@@ -235,6 +236,50 @@ function extent(el) {
     return new DOMRect(left, top, Math.max(...rects.map((r) => r.right)) - left, Math.max(...rects.map((r) => r.bottom)) - top);
 }
 /**
+ * How much of a portrait html beat's safe area its content spans top to bottom, 0 to 1, in whole hundredths.
+ * Counts text, pictures and every element that paints a fill or border, but not one covering nearly the whole
+ * box: that is the beat's background, and counting it would hide the empty space it sits behind. Layout
+ * wrappers that paint nothing don't count either, however far they stretch: only text nodes' own line boxes
+ * are taken, never an element's box through the Range.
+ */
+function fillOf(box, b, k) {
+    // A probe resolves each inset as a length, so calc() and other units work; a missing one gives 0. It reads them
+    // as widths because the kit lays them out as padding, and a percentage padding resolves against the box's width.
+    // Every box property is set !important so no beat or kit rule can restyle it.
+    const probe = document.createElement("div");
+    const inset = (v) => {
+        probe.style.cssText = ["position:absolute", "display:block", "visibility:hidden", "margin:0", "padding:0", "border:0",
+            "box-sizing:content-box", "min-width:0", "max-width:none", "height:0", `width:var(${v},0px)`].join(" !important;") + " !important";
+        return probe.offsetWidth * k;
+    };
+    box.append(probe);
+    const top = b.top + inset("--safe-t"), bottom = b.bottom - inset("--safe-b");
+    probe.remove();
+    const clear = (c) => /^rgba\(.*, 0\)$|\/\s*0\)$|^transparent$/.test(c);
+    const paints = (e) => {
+        if (e instanceof HTMLImageElement || e instanceof SVGSVGElement || e instanceof HTMLCanvasElement)
+            return true;
+        const s = getComputedStyle(e);
+        return s.backgroundImage !== "none" || !clear(s.backgroundColor) ||
+            ["top", "right", "bottom", "left"].some((side) => parseFloat(s.getPropertyValue(`border-${side}-width`)) > 0 && !clear(s.getPropertyValue(`border-${side}-color`)));
+    };
+    const text = [];
+    const walk = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+        if (!n.textContent?.trim())
+            continue;
+        range.selectNodeContents(n);
+        text.push(...Array.from(range.getClientRects()));
+    }
+    const rects = [...text, ...Array.from(box.querySelectorAll("*")).filter(paints).map((e) => e.getBoundingClientRect())]
+        .filter((r) => (r.width > 0 || r.height > 0) && !(r.width >= b.width * 0.9 && r.height >= b.height * 0.9));
+    if (!rects.length || bottom <= top)
+        return 0;
+    const from = Math.max(top, Math.min(...rects.map((r) => r.top))), to = Math.min(bottom, Math.max(...rects.map((r) => r.bottom)));
+    return Math.max(0, Math.floor(((to - from) / (bottom - top)) * 100) / 100);
+}
+/**
  * Fit guard: custom sizes reach layouts that were never drawn for them, so any scene whose content
  * overflows its .content/.center box (clipped to the frame) is scaled down around its own centre and
  * centred in the box. Runs once, before the first frame, so every frame stays a pure function of time.
@@ -245,18 +290,22 @@ function fit() {
         if (!box)
             return { scene: i + 1, scale: 1, fits: true };
         const b = box.getBoundingClientRect();
+        // Measured before any shrinking: a scene shrunk to fit is full, not empty.
+        // Portrait only: a landscape kit sets its head beside its body, so a short vertical span there is not dead space.
+        const portrait = !document.getElementById("stage")?.classList.contains("wide");
+        const fill = portrait && box.classList.contains("free") ? { fill: fillOf(box, b, b.height / box.offsetHeight) } : {};
         const l = Math.max(0, b.left), t = Math.max(0, b.top), r = Math.min(innerWidth, b.right), btm = Math.min(innerHeight, b.bottom);
         const inside = (c) => c.left >= l - 0.5 && c.top >= t - 0.5 && c.right <= r + 0.5 && c.bottom <= btm + 0.5;
         const c = extent(box);
         if (inside(c))
-            return { scene: i + 1, scale: 1, fits: true };
+            return { scene: i + 1, scale: 1, fits: true, ...fill };
         // Floor to 3 decimals so the reported scale is the applied one and never rounds up past the fit.
         const s = Math.floor(Math.min(1, (r - l) / c.width, (btm - t) / c.height) * 1000) / 1000;
         const k = b.width / box.offsetWidth; // viewport px per design px (the stage's scale)
         const cx = c.left + c.width / 2, cy = c.top + c.height / 2;
         box.style.transformOrigin = `${(cx - b.left) / k}px ${(cy - b.top) / k}px`;
         box.style.transform = `translate(${((l + r) / 2 - cx) / k}px, ${((t + btm) / 2 - cy) / k}px) scale(${s})`;
-        return { scene: i + 1, scale: s, fits: inside(extent(box)) };
+        return { scene: i + 1, scale: s, fits: inside(extent(box)), ...fill };
     });
 }
 (async function boot() {
