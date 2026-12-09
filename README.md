@@ -94,6 +94,7 @@ Say "go ahead without stopping" to skip the check-ins.
 oncue-engine/        the assistant's copy of the engine; every command runs from here
 my-short/
   short.json         the spec: beats, scenes, cue words, brand
+  story.md           the story behind the video: purpose, tone, status and the prose (story skill; the engine never reads it)
   research.md        sources, facts, topic ideas and visual ideas (research skill; the engine never reads it)
   logo.png
   images/            pictures for image beats (visuals skill): beat-03.png, ...
@@ -151,6 +152,7 @@ Each stage is its own skill, so you can stop after any of them or start from an 
 | [new-project](plugins/oncue/skills/new-project/SKILL.md) | "set up a video project for Gleaner", "start the next short in this project" | A media workspace, a project folder and a numbered folder per video, with every file of a video beside its `short.json`, one shared engine and builds and renders gitignored |
 | [explainer-video](plugins/oncue/skills/explainer-video/SKILL.md) | "make an explainer short about our CLI" | The whole pipeline, with check-ins at the beats and the voice |
 | [update](plugins/oncue/skills/update/SKILL.md) | "update 03", "update the pricing short", "update video 12 voice" | A voiced or rendered video found by its number or name, then re-rendered or given new beats or a new voice; narration edited after recording is named before rendering, and old outputs are kept in `previous/<date>/` |
+| [story](plugins/oncue/skills/story/SKILL.md) | "write a story about the storyboard editor", "write an energetic story that documents voiceover", "apply the feedback", "write a script for this story" | `story.md`: a 250 to 400 word story about one person in one moment, shaped by a purpose (inform, document, announce) and a tone (energetic, calm, playful), published as a page for team comments with a prompt to copy for scripting it later |
 | [research](plugins/oncue/skills/research/SKILL.md) | "suggest three Shorts about this tool", "fact-check the storyboard", "make beat 2 punchier" | `research.md` with ranked topics, sourced facts and visual ideas; narration rewrites shown before and after, applied only on your approval and never to recorded lines without naming the re-record cost |
 | [deck-to-video](plugins/oncue/skills/deck-to-video/SKILL.md) | "make a narrated video from my deck.pptx" | An MP4 of your own slides, narrated from the speaker notes, with the original file unchanged |
 | [storyboard-editor](plugins/oncue/skills/storyboard-editor/SKILL.md) | "let me edit my storyboard visually" | Browser editor for scene text, colors, theme, cue fields and beat ordering, with short.json import/export; optional hosted Sites workflow |
@@ -241,9 +243,18 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.19.1 (2026-12-09)
+### 2.20.1 (2026-12-09)
 
 - `check` now parses an html beat's markup instead of matching it against patterns, and allows only listed elements and attributes (layout, text, tables and static SVG). An event handler is refused however it is separated from the tag, `srcset` is refused, and `src` and SVG `href` values may not hide a remote address behind character references or backslashes. The video page is written from the checked markup, so it holds exactly what `check` allowed. An exported SVG's `xmlns` and URLs written as text, which the old patterns refused, are now allowed.
+
+### 2.20.0 (2026-12-09)
+
+- New story skill: say "write a story about X" and get a real short story before any script exists. It is told in the third person about one invented, named person in one moment, 250 to 400 words whatever the video's length, with everything the subject does sourced from `research.md` or the project's own docs. A story that could be read out as the video's narration is treated as a script and written again.
+- Two separate settings shape it. Purpose sets the arc: `inform` (the default), `document` or `announce`. Tone sets the voice: `calm` (the default), `energetic` or `playful`. Each is one file under `skills/story/references/`, so a new one is a new file.
+- The story is saved as `story.md` beside `short.json` and published as a page for team comments. Comments are proposals: the skill lists them with the change it suggests and applies only what the person agrees to in the conversation. Only the person approves a story.
+- Every shared story carries a script prompt with a copy button, a standalone prompt that starts the storyboard from the story in a new session.
+- The storyboard skill reads `story.md` as its source: it takes the idea and the arc, writes new narration and keeps the story's logline, turn and ask. The voiceover skill picks its voice and pace from the story's tone. The explainer-video stage table and the new-project layout and notes checklist list the story.
+- Skill eval `story-draft` in `plugins/oncue/evals/`, scoring 1.0 over 3 runs.
 
 ### 2.19.0 (2026-12-09)
 
