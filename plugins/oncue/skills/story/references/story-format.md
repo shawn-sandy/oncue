@@ -11,8 +11,8 @@ subject: <the feature, product or idea>
 purpose: inform        # a file name in references/purposes/
 tone: calm             # a file name in references/tones/
 format: s              # s (9:16 Short) or p (16:9 video), when known
-target_seconds: 60
-words: 148             # words in the Story section only
+target_seconds: 60     # the video's length, for the storyboard; it does not size the story
+words: 310             # words in the Story section only, 250 to 400
 status: draft          # draft | in-review | approved
 approved:              # date, once approved
 story_url:             # the published page, once shared
@@ -23,15 +23,18 @@ story_url:             # the published page, once shared
 ## Logline
 <The whole story in one sentence: who, what is in the way, what changes.>
 
-## Viewer
-<Who this is for and what they want, in one or two sentences.>
-
 ## Story
-<Prose. One paragraph per movement, in the order the purpose file gives.
-No headings, lists, beat numbers or timings inside this section.>
+<Prose, third person, 250 to 400 words. One named person in one moment,
+following the arc the purpose file gives. No headings, lists, labels,
+beat numbers or timings inside this section.>
+
+## Who it's for
+<The audience of the video, and why this person's moment is theirs too,
+in one or two sentences. The person in the story is invented; say so.>
 
 ## The ask
-<The one thing the viewer does next, with the exact link, command or name.>
+<The one thing the video asks its viewer to do, with the exact link,
+command or name. It is not part of the story.>
 
 ## Facts used
 - <fact as the story states it>. Source: <URL, or file path and section>
@@ -44,25 +47,16 @@ Leave out Open questions when there are none. Keep Facts used even when it is sh
 
 ## Counting
 
-`words` counts the Story section only. At about 150 words a minute:
-
-| Target | Story words |
-| --- | --- |
-| 45 seconds | about 110 |
-| 60 seconds | about 150 |
-| 80 seconds | about 200 |
-| 3 minutes | about 450 |
-
-A story more than a tenth over its target is too long for its video: cut a movement, not adjectives.
+`words` counts the Story section only. Under 250 there is rarely room for a person, a moment and a turn; over 400 a teammate stops reading. The video's length does not change this: a 45-second Short and a three-minute video both start from a story this size, and the storyboard decides how much of it the video shows.
 
 ## The published page
 
 One self-contained page a teammate can read in a minute and comment on:
 
-- A header with the title, then the purpose, tone, target length, word count and status as small labels. Show `approved` with its date.
+- A header with the title, then the purpose, tone, the video's target length, the word count and status as small labels. Show `approved` with its date.
 - The Logline, set apart, directly under the header.
-- The Story as the main column, in a comfortable reading measure, one paragraph per movement so a comment can attach to a paragraph.
+- The Story as the main column, set as a piece of reading: a comfortable measure, generous type, plain paragraphs. No labels beside or above the paragraphs.
 - The ask, set apart after the story.
-- Viewer, Facts used (with links) and Open questions below, quieter than the story. Mark each `[YOUR FACT]` so it cannot be missed.
+- Who it's for, Facts used (with links) and Open questions below, quieter than the story. Mark each `[YOUR FACT]` so it cannot be missed.
 
 Use the project's look when it has one (DESIGN.md, or the `brand` of an earlier Short). Keep the title of the page the same across republishes so the URL and its comments stay with the story.

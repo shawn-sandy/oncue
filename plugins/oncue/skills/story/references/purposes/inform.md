@@ -1,30 +1,29 @@
 # Purpose: inform
 
-The viewer leaves understanding one thing they did not before. Use it for ideas, problems and "why this matters" stories. This is the default.
+The reader finishes the story understanding one thing they did not before. Use it for ideas, problems and "why this matters" videos. This is the default.
 
-## Movements
+## Arc
 
-One paragraph each, in this order:
+1. **Open in the trouble.** The person is in the middle of the problem, doing it the usual way, and it is costing them something the reader can see.
+2. **Make it worse.** One more thing goes wrong because of the usual way. This is what makes the idea worth having.
+3. **The turn: they see it.** The person realises the one idea the video exists for. Write the realisation as something that happens to them in the scene, not as an explanation.
+4. **The idea at work.** They act on it, and the subject does what the facts say it does. Once.
+5. **End changed.** The same person, the same task, a different outcome.
 
-1. **Hook.** The viewer in a moment they recognise: the pain, or a question they have asked themselves.
-2. **Problem.** Why the obvious way fails. Make the cost concrete.
-3. **Insight.** The turn: the one idea that changes how they see it. This is the paragraph the story exists for.
-4. **Proof.** The idea at work, once, with a sourced fact or a real example.
-5. **Takeaway and ask.** What they now know, and the one thing to do with it.
+## Start with
 
-## Lead with
-
-The viewer's situation, not the subject. The product, if there is one, arrives at the insight or the proof, never in the hook.
+The person and their task, never the subject. The product, if there is one, arrives at the turn or after it.
 
 ## The ending
 
-Restate the insight in a line they could repeat to someone else, then the ask.
+A concrete result in the scene: the thing shipped, the time left, what they no longer have to do. The reader should be able to state the idea themselves without the story stating it.
 
 ## Watch for
 
-- Three insights. Keep the strongest and offer the others as their own stories.
-- A proof paragraph with no source. Mark it `[YOUR FACT]`.
+- An idea explained by the narrator instead of discovered by the person.
+- Three ideas. Keep the strongest and offer the others as their own stories.
+- The subject doing something no source says it does.
 
 ## In the storyboard
 
-Hook → `hook`-style opening beat; problem → one beat; insight → the longest beat, one clear visual; proof → a grid, steps or an image beat; takeaway and ask → the cta.
+The trouble → the opening beat; worse → one beat; the turn → the longest beat, one clear visual, with the idea stated plainly in `vo`; the idea at work → a grid, steps or image beat; the ending and the ask → the cta.

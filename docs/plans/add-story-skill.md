@@ -15,7 +15,7 @@ Drop `skills/story/` and `evals/story-draft/` into the plugin. The story skill w
 
 In "1. Gather the material", add as the first bullet:
 
-> - Read `story.md` beside `short.json` when it exists. An approved story is the source: one beat or two per paragraph, the hook paragraph as beat 1 and the ask as the last beat, keeping the story's wording in `vo` wherever it fits. Follow its purpose file's "In the storyboard" notes (`../story/references/purposes/<purpose>.md`). When its status is not `approved`, say so and ask once before scripting it. Do not edit `story.md` from here; story changes go through the story skill (`../story/SKILL.md`).
+> - Read `story.md` beside `short.json` when it exists. An approved story is the source of the idea, not of the words: pick the moments that carry it (where it starts, what is in the way, the turn, the subject at work, the ending) and write new narration for the ear. Do not paste the story's sentences into `vo`. Its Logline, its turn and The ask must survive into the beats, and its `target_seconds` and `format` set the video's length and shape. Follow its purpose file's "In the storyboard" notes (`../story/references/purposes/<purpose>.md`). When its status is not `approved`, say so and ask once before scripting it. Do not edit `story.md` from here; story changes go through the story skill (`../story/SKILL.md`).
 
 Add to the description's triggers: `"write a script for this story"`.
 

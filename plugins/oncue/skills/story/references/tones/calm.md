@@ -1,23 +1,23 @@
 # Tone: calm
 
-Clear, steady, unhurried. The viewer should feel they are in good hands. This is the default.
+Clear, steady, unhurried. The reader should feel they are in good hands. This is the default.
 
 ## Voice
 
-- Plain sentences of medium length, one idea each.
-- Say what is true and let it stand; no selling.
-- "You" for the viewer; "we" only where the person's brand speaks that way.
-- Leave room: a short sentence after a long one, a beat before the turn.
+- Past or present tense, held throughout. Plain sentences of medium length.
+- Notice things: what is on the desk, what the person does with their hands, what they decide.
+- Say what happens and let it stand; no selling.
+- Leave room: a short sentence after a long one, a pause before the turn.
 
 ## Avoid
 
-- Flat. Calm still has a turn; let it land by slowing down, not by raising the volume.
+- Flat. Calm still has a turn; let it land by slowing down.
 - Hedging ("kind of", "basically", "sort of").
-- Long sentences with clauses stacked up; they are hard to say and hard to hear.
+- Reflection in place of events. Something has to happen.
 
-## The same line, in this tone
+## The same moment, in this tone
 
-"Your deck is due Friday, and the voiceover isn't recorded yet. That's fine. You don't need a studio for this. One command will do it."
+"Dana had forty minutes, a finished deck and no voiceover. She opened the recorder and waited for the room to go quiet. Next door, someone started drilling."
 
 ## In the voiceover
 

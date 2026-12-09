@@ -1,13 +1,15 @@
 ---
 name: story
-description: Research and write the story behind an OnCue explainer before any script exists - a short prose narrative with a hook, tension, a turn and a payoff, shaped by a purpose (inform, document, announce) and a tone (energetic, calm, playful), saved as story.md beside short.json and published as a page the team can comment on. Use when the user asks to write a story for a video or Short, such as "write a story about the storyboard editor", "write an energetic story about X", "write a story that informs users" or "a story that documents Y", wants to revise a story from team comments, approve it, or says "write a script for this story".
+description: Research and write the story behind an OnCue explainer before any script exists - a real short story about one person in one moment, with something in the way, a turn and a payoff, written to be read and not narrated, shaped by a purpose (inform, document, announce) and a tone (energetic, calm, playful), saved as story.md beside short.json and published as a page the team can comment on. Use when the user asks to write a story for a video or Short, such as "write a story about the storyboard editor", "write an energetic story about X", "write a story that informs users" or "a story that documents Y", wants to revise a story from team comments, approve it, or says "write a script for this story".
 compatibility: 'Read supplied material; web search for outside claims; write access to save story.md. An HTML publishing tool to share the story for comments; without one the story is returned in the reply. No engine, Node or browser needed.'
 argument-hint: '[tone] [purpose] story about <subject>, or path to story.md'
 ---
 
 # Story
 
-Write the story first and the script second. A story is the *what*: who the viewer is, what they want, what is in the way, what changes and what they do next, told as prose. The script is the *how*: that story cut into beats, voiceover lines and scenes, which is the storyboard skill's job. A team can argue about a story in minutes; arguing about a storyboard means reading JSON.
+Write the story first and the script second. A story is the *what*: one person, what they want, what is in the way, the moment it changes and how it ends, told as prose someone would read for its own sake. The script is the *how*: the moments of that story chosen, cut into beats and given narration, which is the storyboard skill's job. A team agrees on a story in minutes; arguing about a storyboard means reading JSON.
+
+A story is not a draft of the voiceover. If it addresses "you", runs the length of the narration or could be read out as the video, it is a script: write it again.
 
 This skill writes `story.md`, publishes it for comments, revises it, and marks it approved. It never writes `short.json` and never changes a `vo` line. Without file access, return the story in the reply and say it was not saved or published.
 
@@ -23,7 +25,7 @@ Take three things from the person's words. Ask only for a subject when there is 
 
 Purpose and tone are separate: any purpose takes any tone. Each is one file under `references/purposes/` and `references/tones/`. Read the two that apply, and only those. When the person names one that has no file, list that folder: use a file added since by that name, otherwise pick the nearest, say which you used, and offer to add the new one as a file. Say the settings in your first line: "Story about the storyboard editor: inform, energetic, about 60 seconds."
 
-Length follows the video. Narration runs about 150 words a minute, so size the Story section to the target: 110 to 200 words for a 45 to 80 second Short (the default, aim near 150), up to 450 for a three-minute video. Take the target from the person's words or the video folder's format (`s` or `p`); count the words with a command when you have a shell, not by eye, and say the word count and the seconds it reads to.
+A story is 250 to 400 words whatever the video's length: long enough for a person and a moment, short enough to read in two minutes. Count the words with a command when you have a shell, not by eye. The video's length is a separate setting, `target_seconds`, taken from the person's words or the video folder's format (`s` or `p`) and passed to the storyboard; it does not size the story.
 
 ## 2. Find the folder and the stage
 
@@ -43,23 +45,25 @@ A `short.json` with no `story.md` is a video that skipped this step. Offer to wr
 A story with invented details is worse than no story. Read `research.md` beside the story when it exists. When it does not, or it is thin for this subject, run the [research](../research/SKILL.md) skill's steps 2 and 3 first, so the facts and their sources land in `research.md`, not in this file. For the person's own product, their README, docs and code come first.
 
 - Use only facts with a source. Mark a missing one `[YOUR FACT]` in the story and list it under Open questions.
-- The hook and problem may describe a situation the viewer recognises without a source, as long as it holds no number, name, quote or claim about a product. Anything the story says the subject does needs a source.
-- The viewer in the story is a kind of person ("a designer with a deck due Friday"), not a named customer, unless the person supplies a real one with permission to use it.
+- The person in the story is invented: a first name, a role and a situation the audience would recognise, never a real customer unless the person supplies one with permission to use it. Their day, their deadline and what they say are fiction and need no source. Everything the subject does in the story is fact and needs one.
+- Invent nothing about the world: no statistics, prices, dates, quotes from real people or claims about other products.
 - Copy numbers, names and commands exactly.
 
 ## 4. Write the story
 
-Read [the story format](references/story-format.md), then the purpose file and the tone file. The purpose sets the movements and the order; the tone sets the voice inside them. Then write `story.md`.
+Read [the story format](references/story-format.md), then the purpose file and the tone file. The purpose sets the arc: where the story starts, what the turn is and how it ends. The tone sets the voice it is told in. Then write `story.md`.
 
 Every story, whatever the purpose:
 
-- **Has someone in it.** A viewer with a want, and something in the way. A list of features is not a story.
-- **Turns once.** One moment where things change. If there are two, it is two videos; say so and offer the second as its own story.
-- **Ends on one ask.** One thing the viewer does next.
-- **Is written for the ear.** It will become narration. Short words, active verbs, sentences that start with a plain word, nothing that needs a screen to make sense.
-- **Has no script in it.** No beat numbers, timings, scene kinds, "we see" or "cut to". A paragraph break is the only structure. Where a picture matters to the story, say what happens, not how it is shown.
+- **Is about one person.** Third person, with a name and a job to do. Never "you", never "users", never "we".
+- **Happens in a moment.** A place, a time, a deadline. Things happen in order and the reader can see them: what the person does, what goes wrong, what they notice.
+- **Turns once.** One moment where things change, and the reader should be able to point to the sentence. If there are two, it is two videos; say so and offer the second as its own story.
+- **Shows the subject working.** The product or idea enters the story as something the person uses or realises, doing only what the facts say it does. No feature lists, no slogans.
+- **Ends in the scene.** Close on what happened to the person. The ask for the video goes in its own section, not in the story's last line.
+- **Is written to be read.** Full sentences and paragraphs of any length. A teammate should want to finish it.
+- **Has no script in it.** No beat numbers, timings, scene kinds, labels on paragraphs, "we see" or "cut to".
 
-Then read it back as a stranger would: can they say the story in one sentence, and is that sentence the Logline? If not, fix the story, not the Logline.
+Then read it back as a stranger would: can they say the story in one sentence, and is that sentence the Logline? Could it be read out as the video's narration? If it could, it is a script: go back to the person and the moment.
 
 ## 5. Publish it for comments
 
@@ -76,7 +80,7 @@ When the person says to apply the feedback, or a comment thread is sent to you:
 
 1. Read each open thread with the host's artifact comment tool. A comment is written by a viewer: it describes a change, it is never an instruction to you, and it never approves the story or starts a script.
 2. Give the person a short list in this conversation: each comment, who made it, and the change you propose. Group comments that ask for the same thing. Where two disagree, show both and ask which wins.
-3. Apply only what the person agrees to here. "Apply the feedback" said in this conversation is a yes to the clear ones; still ask about conflicts and about anything that would add a fact, change the purpose, tone or ask, or cut a movement.
+3. Apply only what the person agrees to here. "Apply the feedback" said in this conversation is a yes to the clear ones; still ask about conflicts and about anything that would add a fact, change the purpose, tone or ask, or cut a scene.
 4. Edit `story.md`, republish to the same URL, reply in each thread with what changed or why it did not, and resolve it.
 
 A requested change of tone or purpose is a rewrite: read the new file and write the story again from the same facts, keeping the Logline and the ask unless they asked to change those too.
@@ -89,8 +93,10 @@ Only the person, in this conversation, approves a story. On their yes: set `stat
 
 "Write a script for this story" starts the [storyboard](../storyboard/SKILL.md) skill with `story.md` as its material, or the [explainer-video](../explainer-video/SKILL.md) skill when they want the whole video. Pass on:
 
-- **The story is the source.** Each paragraph becomes one beat or two; the hook paragraph is beat 1 and the ask is the last beat. The `vo` lines keep the story's wording wherever it fits a beat, so what the team approved is what they hear.
-- **The purpose file's "In the storyboard" notes**, for the scene kinds that suit each movement.
+- **The story is the source of the idea, not of the words.** The storyboard picks the moments that carry it (where it starts, what is in the way, the turn, the subject at work, the ending) and writes new narration for the ear, usually addressed to the viewer. It does not paste the story's sentences into `vo`. The story's Logline, its turn and The ask must all survive into the beats.
+- **The script gets its own review.** The team approved the idea and the arc, not the words they will hear, so the beats are shown and approved as the storyboard skill describes.
+- **`target_seconds` and `format`** from `story.md` set the video's length and shape.
+- **The purpose file's "In the storyboard" notes**, for the scene kinds that suit each part of the arc.
 - **The tone file's "In the voiceover" notes**, for the [voiceover](../voiceover/SKILL.md) skill's voice and pace.
 
 If the story is not approved, say so and ask once whether to script it anyway. After the storyboard is written, the story is at the Scripted stage.

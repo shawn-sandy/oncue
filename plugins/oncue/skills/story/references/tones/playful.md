@@ -1,24 +1,23 @@
 # Tone: playful
 
-Light, warm, a little surprising. The viewer should smile once and still learn the thing.
+Light, warm, a little surprising. The reader should smile once and still get the point.
 
 ## Voice
 
-- Conversational, as if said to a friend across a desk.
-- One small surprise per movement at most: an unexpected comparison, an honest aside, a tiny exaggeration the viewer knows is one.
+- Told the way a friend would tell it across a desk.
+- One small surprise per scene at most: an unexpected comparison, an honest aside, a tiny exaggeration the reader knows is one.
 - Concrete, everyday details over clever wordplay.
-- Kind. The joke is on the situation, never on the viewer.
+- Kind. The joke is on the situation, never on the person.
 
 ## Avoid
 
-- Puns that only work in writing; this will be heard.
 - Jokes that need a culture, an age or an in-group to land.
-- Playing with the facts. The numbers, names and steps stay exact.
-- A joke in the ask. End clear.
+- Playing with the facts. What the subject does stays exact.
+- Winking at the reader about the product.
 
-## The same line, in this tone
+## The same moment, in this tone
 
-"Your deck is due Friday. Your voiceover exists only in your head, where it sounds great. No studio needed, and no blanket fort either. Just one command."
+"Dana had forty minutes, a finished deck, and a voiceover that so far existed only in her head, where it sounded wonderful. She opened the recorder. The neighbour, sensing an audience, picked up his drill."
 
 ## In the voiceover
 
