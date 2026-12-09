@@ -63,6 +63,7 @@ projects/<project>/
   assets/                  logos, fonts, screenshots shared by the project's videos
   videos/<video>/          everything for one video, side by side
     NOTES.md               checklist, chosen take and voice, review URL, published URL
+    story.md               the story behind the video (story skill)
     short.json             the spec (storyboard skill)
     research.md            sources and topic notes (research skill)
     images/                pictures for image beats (visuals skill)
@@ -130,6 +131,7 @@ Format: ${label}, ${size}. Brand reference: see the project README.
 ## Checklist
 
 - [ ] Brief confirmed
+- [ ] Story: \`story.md\` approved (optional). Story URL: ______
 - [ ] Storyboard: \`short.json\` approved
 - [ ] Research: \`research.md\`
 - [ ] Voiceover: \`voiceover.mp3\` and \`words.json\` (chosen take only)

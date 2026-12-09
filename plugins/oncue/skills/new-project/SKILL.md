@@ -18,7 +18,7 @@ Set up the folders before any storyboard, so every later stage writes to a known
   projects/<project>/
     README.md              about, links, brand reference, videos table
     assets/                logos, fonts, screenshots shared by the project
-    videos/<NNN-F-slug>/   one folder per video: NOTES.md, short.json, research.md, images/,
+    videos/<NNN-F-slug>/   one folder per video: NOTES.md, story.md, short.json, research.md, images/,
                            voiceover.mp3, words.json, deck.pptx, short.mp4, build/
 ```
 

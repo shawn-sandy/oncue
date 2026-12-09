@@ -4,7 +4,7 @@ modified: 2026-12-09
 type: feature
 created: 2026-12-09
 repo-name: oncue
-glance: OnCue writes scripts but has no step where a team agrees on the story first. The story skill writes a prose story with a purpose and a tone, publishes it for comments and hands the approved story to storyboard. The skill and one eval are drafted; the edits below wire it into the other skills.
+glance: OnCue writes scripts but has no step where a team agrees on the story first. The story skill writes a prose story with a purpose and a tone, publishes it for comments and hands the approved story to storyboard. The skill and one eval are drafted and the edits below are applied on feat/story-skill; the eval has not been run.
 ---
 
 # Wiring the story skill into OnCue

@@ -34,7 +34,7 @@ It fails until the person has approved `narration.md`; do not record before it s
 ## 2. Pick a voice and generate
 
 1. `creative_create_flow` first, and pass its `flow_id` to every call below so the speech, the reference audio and the transcripts share one flow.
-2. `creative_list_voices` with the person's description, or, without one, filters like `use_cases: ["social_media", "informative_educational"]` and `descriptives: ["upbeat", "confident"]`. Pick a clear voice whose description fits a product explainer; never invent a voice id. Say which you picked.
+2. `creative_list_voices` with the person's description, or, without one, filters like `use_cases: ["social_media", "informative_educational"]` and `descriptives: ["upbeat", "confident"]`. Pick a clear voice whose description fits a product explainer; never invent a voice id. Say which you picked. When `story.md` sits beside `short.json`, read its tone file's "In the voiceover" notes (the file named for that tone in `../story/references/tones/`) and pick the voice and pace to match, unless the person described a voice.
 3. `creative_generate_speech` once, with the **whole script as one prompt** (blank lines between beats) and `model_id: "eleven_v4"`. One continuous read keeps the voice and pace consistent across beats. Leave `generations_count` at its default of two takes. Never call it again to retry; that charges again.
 4. Poll `creative_get_flow_run_status` until `all_completed`. Each generation has `duration_secs` and a `content_url`.
 

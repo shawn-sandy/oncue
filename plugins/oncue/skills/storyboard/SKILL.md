@@ -1,6 +1,6 @@
 ---
 name: storyboard
-description: Plan a vertical or widescreen explainer as beats, voiceover lines and scenes, written to a short.json spec and optionally laid out as a storyboard on a Design canvas. Use when the user wants to storyboard, script, outline or plan a short, a Reel, a TikTok, a YouTube Short, a landscape 16:9 YouTube video or a presentation, such as "storyboard a short about our plugin", "plan a wide screen video" or "plan the beats before we build the video".
+description: Plan a vertical or widescreen explainer as beats, voiceover lines and scenes, written to a short.json spec and optionally laid out as a storyboard on a Design canvas. Use when the user wants to storyboard, script, outline or plan a short, a Reel, a TikTok, a YouTube Short, a landscape 16:9 YouTube video or a presentation, such as "storyboard a short about our plugin", "write a script for this story", "plan a wide screen video" or "plan the beats before we build the video".
 compatibility: 'Read supplied material and write access to save short.json. Text storyboards need no renderer. Node.js 22+ and the bundled engine for validation; Playwright and launchable Chromium for optional preview stills.'
 argument-hint: '[topic, product, or path to an existing short.json]'
 ---
@@ -11,6 +11,7 @@ Turn a topic into a locked set of beats: what the narrator says, what the viewer
 
 ## 1. Gather the material
 
+- Read `story.md` beside `short.json` when it exists. An approved story is the source of the idea, not of the words: pick the moments that carry it (where it starts, what is in the way, the turn, the subject at work, the ending) and write new narration for the ear. Do not paste the story's sentences into `vo`. Its Logline, its turn and The ask must survive into the beats, and its `target_seconds` and `format` set the video's length and shape. Follow its purpose file's "In the storyboard" notes (the file named for that purpose in `../story/references/purposes/`). When its status is not `approved`, say so and ask once before scripting it. Do not edit `story.md` from here; story changes go through the story skill (`../story/SKILL.md`).
 - What it is, who it is for, and the one thing a viewer should do at the end (install, follow, visit).
 - Real facts only: features, commands, names, links. Read the product's README, docs or code when they are available. Never invent numbers, quotes or results; mark a missing fact as `[YOUR FACT]` and say so.
 - Read `research.md` beside `short.json` when it exists. When the subject is not the person's own product, or the facts are thin, run the research skill (`../research/SKILL.md`) first for sourced facts and topic ideas.
