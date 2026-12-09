@@ -57,6 +57,25 @@ One self-contained page a teammate can read in a minute and comment on:
 - The Logline, set apart, directly under the header.
 - The Story as the main column, set as a piece of reading: a comfortable measure, generous type, plain paragraphs. No labels beside or above the paragraphs.
 - The ask, set apart after the story.
+- The script prompt after the ask, in its own block with a "Copy prompt" button, as below.
 - Who it's for, Facts used (with links) and Open questions below, quieter than the story. Mark each `[YOUR FACT]` so it cannot be missed.
 
 Use the project's look when it has one (DESIGN.md, or the `brand` of an earlier Short). Keep the title of the page the same across republishes so the URL and its comments stay with the story.
+
+## The script prompt
+
+People rarely script a story the moment it is approved. The page carries a prompt they can copy and paste into a new session, which has none of this conversation, so the prompt has to stand alone:
+
+```text
+Write a script for the OnCue story "<title>".
+
+Story page: <story_url>
+Story file: <path to story.md from the workspace root>, if it is there
+
+Use the OnCue storyboard skill with the story as its source. Keep the logline, the turn and the ask. Write new narration for the ear; do not paste the story's sentences. Make it a <target_seconds>-second <vertical Short (1080x1920) | widescreen video (1920x1080)>, tone <tone>, purpose <purpose>. Show me the beats before recording any audio.
+```
+
+- Fill every field from `story.md`. Leave out the Story file line when the story was never saved to a file.
+- Above the prompt, say in one line whether the story is approved. While it is in review, say so and that the script will ask before going ahead; do not hide the prompt.
+- The button copies the prompt's exact text with `navigator.clipboard.writeText` inside its click handler. When that is refused, select the prompt's text and say so, so it can be copied by hand. Say "Prompt copied." only when the copy succeeded.
+- Republish after any change to the title, the status, the tone, the purpose or the length, so the prompt never describes an older story.

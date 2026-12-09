@@ -72,6 +72,8 @@ Show the story in the reply, then share it so the team can comment:
 1. **Publish it (preferred).** When the session has a tool that publishes HTML pages, publish the story as one page, laid out by "The published page" in [the story format](references/story-format.md). Reuse the story URL in `story.md` (or in `NOTES.md`) instead of making a second page; record a new URL in `story.md`, and in `NOTES.md` when the folder has one.
 2. **Otherwise** give the story in the reply and the path to `story.md`, and say comments are unavailable this way.
 
+Every shared story carries its **script prompt**: a short prompt the person can copy and paste into a new session, days later, to start the script. Write it by "The script prompt" in [the story format](references/story-format.md), put it on the published page with a copy button, and give it in the reply when the page cannot be published.
+
 Set `status: in-review` once it is shared. Tell the person the settings, the word count, any `[YOUR FACT]` still open, and that the team can comment on the page.
 
 ## 6. Revise from comments
@@ -87,11 +89,11 @@ A requested change of tone or purpose is a rewrite: read the new file and write 
 
 ## 7. Approve
 
-Only the person, in this conversation, approves a story. On their yes: set `status: approved` and the date in `story.md`, republish so the page shows it, and note it in `NOTES.md`. A story with an open `[YOUR FACT]` can be approved, but say which facts are open; they become open facts in the storyboard.
+Only the person, in this conversation, approves a story. On their yes: set `status: approved` and the date in `story.md`, republish so the page shows it and its script prompt says the story is approved, and note it in `NOTES.md`. A story with an open `[YOUR FACT]` can be approved, but say which facts are open; they become open facts in the storyboard.
 
 ## 8. Hand off to the script
 
-"Write a script for this story" starts the [storyboard](../storyboard/SKILL.md) skill with `story.md` as its material, or the [explainer-video](../explainer-video/SKILL.md) skill when they want the whole video. Pass on:
+"Write a script for this story", or the script prompt pasted into a new session, starts the [storyboard](../storyboard/SKILL.md) skill with `story.md` as its material, or the [explainer-video](../explainer-video/SKILL.md) skill when they want the whole video. Pass on:
 
 - **The story is the source of the idea, not of the words.** The storyboard picks the moments that carry it (where it starts, what is in the way, the turn, the subject at work, the ending) and writes new narration for the ear, usually addressed to the viewer. It does not paste the story's sentences into `vo`. The story's Logline, its turn and The ask must all survive into the beats.
 - **The script gets its own review.** The team approved the idea and the arc, not the words they will hear, so the beats are shown and approved as the storyboard skill describes.
