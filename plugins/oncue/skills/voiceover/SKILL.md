@@ -11,7 +11,7 @@ Produce two files beside `short.json`: `voiceover.mp3` and `words.json` (every w
 
 ## Before you start
 
-- The beats should be locked (storyboard skill, `../storyboard/SKILL.md`). Changing a `vo` line after recording means recording again; `oncue check short.json --words words.json` confirms which beats differ from the recording.
+- The beats should be locked (storyboard skill, `../storyboard/SKILL.md`). Changing a `vo` line after recording means recording again; `node dist/cli.js check <folder>/short.json --words <folder>/words.json`, run from the engine copy, confirms which beats differ from the recording.
 - This needs the ElevenLabs connector. Discover the available tools and read their schemas before starting; use the `creative_*` flow below only when that tool set and its arguments are supported. If they are not in the session, search the connector registry for ElevenLabs and suggest connecting it; or ask for a supplied MP3 and matching `words.json`, then continue at step 4. An MP3 alone still needs a supported transcription tool; say when none is available. Never invent a tool or silently switch voice providers.
 - Generation spends the person's ElevenLabs credits. For reference, a 75-second read cost about 1,100 credits a take, and transcribing it about 600.
 

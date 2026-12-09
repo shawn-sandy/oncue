@@ -63,6 +63,13 @@ test("one near-identical word in a beat of eight or more words is a transcriptio
   assert.equal(check(spec).status, 0);
 });
 
+test("the eight-word threshold counts the words as written, not after a number is folded", () => {
+  /** @param {string} said @param {string} written */
+  const drift = (said, written) => timeline.narrationDiff({ lines: [{ vo: written }] }, timeline.estimateWords({ lines: [{ vo: said }] }).words);
+  assert.deepEqual(drift("We have twenty five plan to share today.", "We have twenty five plans to share today."), []);
+  assert.equal(drift("We have five plan to share today.", "We have five plans to share today.").length, 1);
+});
+
 test("one reworded, added, removed or renumbered word is drift even in a long beat", () => {
   assert.match(timeline.narrationDiff(reword(3, { plan: "recipe" }), recorded).join("\n"), /^beat 3 differs/);
   /** @param {string} said @param {string} written */

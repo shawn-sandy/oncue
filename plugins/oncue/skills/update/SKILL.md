@@ -25,7 +25,7 @@ Numbers repeat across projects, so expect to ask. Never pick one of several matc
 
 ## 2. Read the state
 
-List the folder and its `build/`, and find the stage with the stage table in [research](../research/SKILL.md) section 1: Idea, Storyboard, Voiced (any `voiceover*.mp3` or `words*.json`) or Rendered (`short.mp4` or `build/short.mp4`). Read `NOTES.md` for the voice and model, the chosen take and the review page URL. Say the video, its stage and its chosen take in your first line.
+List the folder and its `build/`, and find the stage with the stage table in [research](../research/SKILL.md) section 1: Idea, Storyboard, Voiced (any `voiceover*.mp3` or `words*.json`) or Rendered (`short.mp4` or `build/short.mp4`). Read `NOTES.md` for the voice and model, the chosen take and the review page URL. Say the video, its stage and its chosen take in your first line. When the folder holds only unchosen takes (`voiceover-take1.mp3`, `words-take1.json` and so on) and `NOTES.md` names no chosen one, ask which take to use before anything else, and use that take's audio and transcript for the narration check and the render.
 
 At Idea or Storyboard there is nothing recorded to update: say so and hand off to [explainer-video](../explainer-video/SKILL.md) to resume it. Folders made by [deck-to-video](../deck-to-video/SKILL.md) (they hold `source-manifest.json`) follow that skill instead; say so and hand off.
 

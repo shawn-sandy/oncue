@@ -190,7 +190,7 @@ function narrationDiff(spec, words) {
         a = b;
     }
     return spec.lines.flatMap((l, b) => {
-        const count = written.filter((w) => w.beat === b).length, last = b === spec.lines.length - 1;
+        const count = l.vo.split(/\s+/).filter(Boolean).length, last = b === spec.lines.length - 1;
         const out = [];
         if (hard[b] || soft[b] > (count >= 8 ? 1 : 0))
             out.push(`beat ${b + 1} differs: said "${text(heard[b])}" / written "${l.vo}"`);
