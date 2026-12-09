@@ -49,14 +49,22 @@ async function prepare(loaded, opt) {
         console.warn("warning:", w);
     return { html, tl, audio, build, size: { width: loaded.spec.format.width, height: loaded.spec.format.height } };
 }
-/** Writes build/fit.json for tests and tools, and one warning per scene the fit guard shrank, for people. */
+/**
+ * Below this share of the safe area's height, an html beat reads as a block with dead space under it.
+ * Set from Serve513 003: its top-stacked beats measured 0.51 to 0.86, the same beats redesigned to fill 0.94 to 1.
+ */
+const MIN_FILL = 0.9;
+/** Writes build/fit.json for tests and tools, and one warning per scene the fit guard shrank or an html beat left part empty, for people. */
 function reportFit(build, spec, fit) {
     (0, node_fs_1.writeFileSync)((0, node_path_1.join)(build, "fit.json"), JSON.stringify(fit, null, 2));
     const { width, height } = spec.format;
     for (const f of fit) {
+        const kind = spec.lines[f.scene - 1]?.scene.kind ?? "?";
+        if (f.fill !== undefined && f.fill < MIN_FILL && f.scale >= 1) {
+            console.warn(`warning: scene ${f.scene} (${kind}) spans ${Math.round(f.fill * 100)}% of its safe area's height, leaving dead space; give it a graphic that runs to the bottom of the safe area (see Fill the frame in the spec reference).`);
+        }
         if (f.scale >= 1 && f.fits)
             continue;
-        const kind = spec.lines[f.scene - 1]?.scene.kind ?? "?";
         console.warn(`warning: scene ${f.scene} (${kind}) ${f.fits ? `shrunk to ${f.scale}×` : `still overflows at ${f.scale}×`} to fit ${width}×${height}; cut its copy to show it full size.`);
     }
 }
