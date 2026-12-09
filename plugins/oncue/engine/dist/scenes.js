@@ -3,6 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.fontWarnings = fontWarnings;
 exports.writeScenes = writeScenes;
 /**
  * Writes the animated scenes page for a spec: <out>/scenes.html plus its fonts, logo, pictures and render.js.
@@ -113,17 +114,34 @@ function fontFile(pkg, weight, root) {
         throw new Error(`Font file missing: ${f}. Run: npm install @fontsource/${pkg} (in the engine folder).`);
     return f;
 }
+const SANS_WEIGHTS = [400, 600, 700, 800];
+const MONO_WEIGHTS = [400, 600];
+/** Brand font files the video page needs but the engine folder does not have, as `check` warnings. */
+function fontWarnings(fonts, engineRoot) {
+    const out = [];
+    for (const [role, pkg, weights] of [["sans", fonts.sans, SANS_WEIGHTS], ["mono", fonts.mono, MONO_WEIGHTS]]) {
+        const dir = (0, node_path_1.join)(engineRoot, "node_modules", "@fontsource", pkg, "files");
+        if (!(0, node_fs_1.existsSync)(dir))
+            out.push(`brand.fonts.${role} "${pkg}" is not installed: run npm install @fontsource/${pkg} in the engine folder, or pick an installed font.`);
+        else {
+            const gone = weights.filter((w) => !(0, node_fs_1.existsSync)((0, node_path_1.join)(dir, `${pkg}-latin-${w}-normal.woff2`)));
+            if (gone.length)
+                out.push(`brand.fonts.${role} "${pkg}" has no ${gone.join(" or ")} weight, which the video needs: pick a font that ships it (for example jetbrains-mono for mono).`);
+        }
+    }
+    return out;
+}
 async function writeScenes(loaded, outDir, engineRoot) {
     const { spec, logoPath } = loaded;
     const c = spec.brand.colors;
     BRAND_LABEL = spec.brand.name.toLowerCase();
     (0, node_fs_1.mkdirSync)((0, node_path_1.join)(outDir, "fonts"), { recursive: true });
     const faces = [];
-    for (const w of [400, 600, 700, 800]) {
+    for (const w of SANS_WEIGHTS) {
         (0, node_fs_1.copyFileSync)(fontFile(spec.brand.fonts.sans, w, engineRoot), (0, node_path_1.join)(outDir, "fonts", `sans-${w}.woff2`));
         faces.push(`@font-face{font-family:"Sans";src:url(fonts/sans-${w}.woff2) format("woff2");font-weight:${w}}`);
     }
-    for (const w of [400, 600]) {
+    for (const w of MONO_WEIGHTS) {
         (0, node_fs_1.copyFileSync)(fontFile(spec.brand.fonts.mono, w, engineRoot), (0, node_path_1.join)(outDir, "fonts", `mono-${w}.woff2`));
         faces.push(`@font-face{font-family:"Mono";src:url(fonts/mono-${w}.woff2) format("woff2");font-weight:${w}}`);
     }

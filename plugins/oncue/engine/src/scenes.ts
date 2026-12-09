@@ -121,17 +121,34 @@ function fontFile(pkg: string, weight: number, root: string): string {
   return f;
 }
 
+const SANS_WEIGHTS = [400, 600, 700, 800];
+const MONO_WEIGHTS = [400, 600];
+
+/** Brand font files the video page needs but the engine folder does not have, as `check` warnings. */
+export function fontWarnings(fonts: { sans: string; mono: string }, engineRoot: string): string[] {
+  const out: string[] = [];
+  for (const [role, pkg, weights] of [["sans", fonts.sans, SANS_WEIGHTS], ["mono", fonts.mono, MONO_WEIGHTS]] as const) {
+    const dir = join(engineRoot, "node_modules", "@fontsource", pkg, "files");
+    if (!existsSync(dir)) out.push(`brand.fonts.${role} "${pkg}" is not installed: run npm install @fontsource/${pkg} in the engine folder, or pick an installed font.`);
+    else {
+      const gone = weights.filter((w) => !existsSync(join(dir, `${pkg}-latin-${w}-normal.woff2`)));
+      if (gone.length) out.push(`brand.fonts.${role} "${pkg}" has no ${gone.join(" or ")} weight, which the video needs: pick a font that ships it (for example jetbrains-mono for mono).`);
+    }
+  }
+  return out;
+}
+
 export async function writeScenes(loaded: LoadedSpec, outDir: string, engineRoot: string): Promise<string> {
   const { spec, logoPath } = loaded;
   const c = spec.brand.colors;
   BRAND_LABEL = spec.brand.name.toLowerCase();
   mkdirSync(join(outDir, "fonts"), { recursive: true });
   const faces: string[] = [];
-  for (const w of [400, 600, 700, 800]) {
+  for (const w of SANS_WEIGHTS) {
     copyFileSync(fontFile(spec.brand.fonts.sans, w, engineRoot), join(outDir, "fonts", `sans-${w}.woff2`));
     faces.push(`@font-face{font-family:"Sans";src:url(fonts/sans-${w}.woff2) format("woff2");font-weight:${w}}`);
   }
-  for (const w of [400, 600]) {
+  for (const w of MONO_WEIGHTS) {
     copyFileSync(fontFile(spec.brand.fonts.mono, w, engineRoot), join(outDir, "fonts", `mono-${w}.woff2`));
     faces.push(`@font-face{font-family:"Mono";src:url(fonts/mono-${w}.woff2) format("woff2");font-weight:${w}}`);
   }

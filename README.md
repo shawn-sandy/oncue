@@ -243,10 +243,14 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.20.1 (2026-12-09)
+### 2.21.0 (2026-12-09)
 
 - Approving a story now carries straight on to the script: the story skill hands off to the storyboard in the same turn, unless the person said to approve only. The beats are still shown for approval before any audio is recorded.
 - The explainer-video skill reads an approved `story.md` as the source of its brief, so it no longer interviews again for what the story already settles.
+- `check` now warns when a brand font, or a weight the video needs, is missing from the engine folder, before stills fail on it. The warning names the `npm install @fontsource/...` fix.
+- The beat review page is opened for the person, in the browser pane or system browser, instead of only linked. The beats are locked and the voiceover credits asked about in one message.
+- Voiceover: one take unless the person wants to choose, the generation's word timestamps are used when present instead of paying to transcribe, and the download guidance covers the `elevenlabsusercontent.com` host and the host's fetch tool when `curl` is unavailable.
+- Story approval is recorded in `story.md` when the folder has no `NOTES.md`.
 
 ### 2.20.0 (2026-12-09)
 

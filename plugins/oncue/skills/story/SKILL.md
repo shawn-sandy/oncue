@@ -89,7 +89,7 @@ A requested change of tone or purpose is a rewrite: read the new file and write 
 
 ## 7. Approve
 
-Only the person, in this conversation, approves a story. On their yes: set `status: approved` and the date in `story.md`, republish so the page shows it and its script prompt says the story is approved, and note it in `NOTES.md`. A story with an open `[YOUR FACT]` can be approved, but say which facts are open; they become open facts in the storyboard.
+Only the person, in this conversation, approves a story. On their yes: set `status: approved` and the date in `story.md`, republish so the page shows it and its script prompt says the story is approved, and note it in `NOTES.md` when the folder has one, otherwise in `story.md` itself. A story with an open `[YOUR FACT]` can be approved, but say which facts are open; they become open facts in the storyboard.
 
 Then go straight on to step 8 in the same turn and write the script, unless the person said to approve only or to stop. The beats it produces are shown for approval before any audio is recorded.
 

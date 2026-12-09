@@ -35,10 +35,12 @@ It fails until the person has approved `narration.md`; do not record before it s
 
 1. `creative_create_flow` first, and pass its `flow_id` to every call below so the speech, the reference audio and the transcripts share one flow.
 2. `creative_list_voices` with the person's description, or, without one, filters like `use_cases: ["social_media", "informative_educational"]` and `descriptives: ["upbeat", "confident"]`. Pick a clear voice whose description fits a product explainer; never invent a voice id. Say which you picked. When `story.md` sits beside `short.json`, read its tone file's "In the voiceover" notes (the file named for that tone in `../story/references/tones/`) and pick the voice and pace to match. What the person asks for wins where they said it: a described voice replaces the tone's voice, and the tone's pace still applies unless they named a pace too.
-3. `creative_generate_speech` once, with the **whole script as one prompt** (blank lines between beats) and `model_id: "eleven_v4"`. One continuous read keeps the voice and pace consistent across beats. Leave `generations_count` at its default of two takes. Never call it again to retry; that charges again.
+3. `creative_generate_speech` once, with the **whole script as one prompt** (blank lines between beats) and `model_id: "eleven_v4"`. One continuous read keeps the voice and pace consistent across beats. Set `generations_count` to 1 unless the person asked to choose between takes, and say the credits it will spend before you call. Never call it again to retry; that charges again.
 4. Poll `creative_get_flow_run_status` until `all_completed`. Each generation has `duration_secs` and a `content_url`.
 
 ## 3. Transcribe each take
+
+When the generation result already carries a start and end for every word, use those as `words.json` instead of transcribing, and run the step 5 check to prove they match the script; a transcription then only costs credits. Transcribe when the result has no word timestamps, or the step 5 check cannot find a line.
 
 For each take: `creative_attach_reference_file` with the take's `content_url` and the `flow_id`, then `creative_transcribe_audio` with `model_id: "eleven_scribe_v1"` and `connect_from: [<that node_id>]`. Poll until done. Each transcript has `words` and a `words_download_url`.
 
@@ -53,9 +55,9 @@ curl -sS -o <folder>/voiceover.mp3 "<content_url of the chosen take>"
 curl -sS -o <folder>/words.json "<words_download_url of that take's transcript>"
 ```
 
-Signed URLs expire after about two hours. If the download is refused by the sandbox network (`storage.googleapis.com` blocked), say so and follow the current host's recovery instructions in the setup skill (`../setup/SKILL.md`), or ask the person to attach the MP3 and matching word timestamps. Do not try a different tool to bypass a refused download. When only the MP3 arrives and the required connector tools are available, attach it to the flow (`creative_attach_reference_file` for an attached file or link, `creative_upload_flow_reference` with `modality: "audio"` for a local file, then wire the returned node with `connect_from`) and transcribe it as in step 3; when the transcript text is in the tool result but the file can't be downloaded, write `words.json` yourself as `{ "words": [ { "text", "start", "end" } ] }` from the result.
+Signed URLs expire after about two hours. The audio host varies (`storage.googleapis.com`, `elevenlabsusercontent.com`): what matters is a refusal, not the host name. When `curl` is not available in this session, the host's own fetch tool is an allowed download tool: use it for the content URL and save the bytes beside `short.json`. If the download is refused by the sandbox network (the audio host blocked), say so and follow the current host's recovery instructions in the setup skill (`../setup/SKILL.md`), or ask the person to attach the MP3 and matching word timestamps. Do not try a different tool to bypass a refused download. When only the MP3 arrives and the required connector tools are available, attach it to the flow (`creative_attach_reference_file` for an attached file or link, `creative_upload_flow_reference` with `modality: "audio"` for a local file, then wire the returned node with `connect_from`) and transcribe it as in step 3; when the transcript text is in the tool result but the file can't be downloaded, write `words.json` yourself as `{ "words": [ { "text", "start", "end" } ] }` from the result.
 
-Keep both takes when the person hasn't chosen; name them `voiceover-take1.mp3` and `words-take1.json`, and so on.
+When two takes exist and the person hasn't chosen, keep both; name them `voiceover-take1.mp3` and `words-take1.json`, and so on.
 
 ## 5. Check the timing
 
