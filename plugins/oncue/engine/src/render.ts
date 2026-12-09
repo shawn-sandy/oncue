@@ -245,11 +245,17 @@ function extent(el: Element): DOMRect {
  * are taken, never an element's box through the Range.
  */
 function fillOf(box: HTMLElement, b: DOMRect, k: number): number {
-  // A probe resolves the insets as lengths, so calc() and other units work; a missing one gives 0.
+  // A probe resolves each inset as a length, so calc() and other units work; a missing one gives 0. It reads them
+  // as widths because the kit lays them out as padding, and a percentage padding resolves against the box's width.
+  // Every box property is set !important so no beat or kit rule can restyle it.
   const probe = document.createElement("div");
-  probe.style.cssText = "position:absolute;visibility:hidden;height:var(--safe-t,0px);width:var(--safe-b,0px)";
+  const inset = (v: string): number => {
+    probe.style.cssText = ["position:absolute", "display:block", "visibility:hidden", "margin:0", "padding:0", "border:0",
+      "box-sizing:content-box", "min-width:0", "max-width:none", "height:0", `width:var(${v},0px)`].join(" !important;") + " !important";
+    return probe.offsetWidth * k;
+  };
   box.append(probe);
-  const top = b.top + probe.offsetHeight * k, bottom = b.bottom - probe.offsetWidth * k;
+  const top = b.top + inset("--safe-t"), bottom = b.bottom - inset("--safe-b");
   probe.remove();
   const clear = (c: string): boolean => /^rgba\(.*, 0\)$|\/\s*0\)$|^transparent$/.test(c);
   const paints = (e: Element): boolean => {

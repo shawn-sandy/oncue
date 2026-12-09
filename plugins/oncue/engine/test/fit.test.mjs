@@ -198,6 +198,26 @@ test("safe-area insets written as calc() are resolved before measuring", (t) => 
   assert.ok(typeof a?.fill === "number" && a.fill > 0.95, JSON.stringify(fit));
   assert.doesNotMatch(stderr, /safe area/);
 });
+// The beat's own css must not restyle the probe that reads the insets: a rule hiding every other child div
+// of the box would zero them and measure against the whole frame.
+const probeProof = { ...full, scene: { ...full.scene, css: full.scene.css + " > div:not(.st-frame){display:none}" } };
+test("a beat's own css cannot restyle the safe-area probe", (t) => {
+  if (skip) { t.skip(skip); return; }
+  const { fit, stderr } = stills("probe-proof", { ...sample, theme: { htmlStyle: "basic" }, lines: [probeProof] });
+  const [a] = /** @type {{ fill?: number }[]} */ (fit);
+  assert.ok(typeof a?.fill === "number" && a.fill > 0.95, JSON.stringify(fit));
+  assert.doesNotMatch(stderr, /safe area/);
+});
+// The kit lays the insets out as padding, and a percentage padding resolves against the box's width, so a
+// percentage --safe-t equal to 96px (96/1080) must measure the same as 96px.
+const pctTop = { ...top, scene: { ...top.scene, css: "--safe-t:8.8889%;" + top.scene.css } };
+test("a percentage --safe-t is resolved the way the kit's padding resolves it", (t) => {
+  if (skip) { t.skip(skip); return; }
+  const px = stills("pct-px", { ...sample, theme: { htmlStyle: "basic" }, lines: [top] });
+  const pct = stills("pct", { ...sample, theme: { htmlStyle: "basic" }, lines: [pctTop] });
+  const [a] = /** @type {{ fill?: number }[]} */ (px.fit), [b] = /** @type {{ fill?: number }[]} */ (pct.fit);
+  assert.ok(typeof a?.fill === "number" && typeof b?.fill === "number" && Math.abs(a.fill - b.fill) <= 0.01, `${a?.fill} vs ${b?.fill}`);
+});
 test("landscape html beats are not measured for fill", (t) => {
   if (skip) { t.skip(skip); return; }
   const { fit, stderr } = stills("wide-fill", { ...sample, format: { width: 1920, height: 1080 }, theme: { htmlStyle: "basic" }, lines: [top] });
