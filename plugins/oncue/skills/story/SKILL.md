@@ -72,7 +72,7 @@ Show the story in the reply, then share it so the team can comment:
 1. **Publish it (preferred).** When the session has a tool that publishes HTML pages, publish the story as one page, laid out by "The published page" in [the story format](references/story-format.md). Reuse the story URL in `story.md` (or in `NOTES.md`) instead of making a second page; record a new URL in `story.md`, and in `NOTES.md` when the folder has one.
 2. **Otherwise** give the story in the reply and the path to `story.md`, and say comments are unavailable this way.
 
-Every shared story carries its **script prompt**: a short prompt the person can copy and paste into a new session, days later, to start the script. Write it by "The script prompt" in [the story format](references/story-format.md), put it on the published page with a copy button, and give it in the reply when the page cannot be published.
+Every shared story carries its **script prompt**: a short prompt the person can copy and paste into a new session, days later, to start the script. Write it by "The script prompt" in [the story format](references/story-format.md), put it on the published page with a copy button, and give it in the reply when the page cannot be published. With no page and no saved file, the prompt includes the story itself.
 
 Set `status: in-review` once it is shared. Tell the person the settings, the word count, any `[YOUR FACT]` still open, and that the team can comment on the page.
 
