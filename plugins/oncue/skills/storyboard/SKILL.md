@@ -52,7 +52,7 @@ Say plainly which details are placeholders (example titles, timestamps, numbers)
 
 ## 5. Lock the beats
 
-Ask the person to change, cut or reorder beats now: after the voiceover is recorded, a wording change means recording again (`node dist/cli.js check <folder>/short.json --words <folder>/words.json`, run from the engine copy, confirms which beats differ from the recording). When they approve, the spec is locked, and in the same message ask whether to record the voiceover, with the credits it will spend (the voiceover skill's reference costs). Do not open the page again between the lock and the recording unless something changed.
+Ask the person to change, cut or reorder beats now: after the voiceover is recorded, a wording change means recording again (`node dist/cli.js check <folder>/short.json --words <folder>/words.json`, run from the engine copy, confirms which beats differ from the recording). When they approve, the spec is locked, and in the same message ask whether to record the voiceover, with the credits it will spend (the voiceover skill's reference costs); when they said to go ahead without stopping, state the credit cost and continue instead of asking. Do not open the page again between the lock and the recording unless something changed.
 
 If the project has no DESIGN.md and the look came from neither an earlier Short nor a design system (a DESIGN.md, token files, the project's stylesheets or a Design System artifact), offer once the stills are approved (or the beats, where stills cannot render) to save it as a DESIGN.md at the project root, by "Saving the look as DESIGN.md" in [the theme guide](references/theme.md). Write it only on a yes. When told to go ahead without stopping, skip the offer and mention it at the end.
 
