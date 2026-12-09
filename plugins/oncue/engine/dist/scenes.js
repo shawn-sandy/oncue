@@ -116,17 +116,23 @@ function fontFile(pkg, weight, root) {
 }
 const SANS_WEIGHTS = [400, 600, 700, 800];
 const MONO_WEIGHTS = [400, 600];
-/** Brand font files the video page needs but the engine folder does not have, as `check` warnings. */
-function fontWarnings(fonts, engineRoot) {
+/**
+ * Font files the video page needs but the engine folder does not have, as `check` warnings. The handwriting face
+ * (caveat) is only needed, as in writeScenes, when `needsHand` is set because a beat is html.
+ */
+function fontWarnings(fonts, engineRoot, needsHand = false) {
     const out = [];
-    for (const [role, pkg, weights] of [["sans", fonts.sans, SANS_WEIGHTS], ["mono", fonts.mono, MONO_WEIGHTS]]) {
+    const wanted = [["brand.fonts.sans", fonts.sans, SANS_WEIGHTS], ["brand.fonts.mono", fonts.mono, MONO_WEIGHTS]];
+    if (needsHand)
+        wanted.push(["the handwriting font used by html beats", "caveat", [400]]);
+    for (const [label, pkg, weights] of wanted) {
         const dir = (0, node_path_1.join)(engineRoot, "node_modules", "@fontsource", pkg, "files");
         if (!(0, node_fs_1.existsSync)(dir))
-            out.push(`brand.fonts.${role} "${pkg}" is not installed: run npm install @fontsource/${pkg} in the engine folder, or pick an installed font.`);
+            out.push(`${label} "${pkg}" is not installed: run npm install @fontsource/${pkg} in the engine folder, or pick an installed font.`);
         else {
             const gone = weights.filter((w) => !(0, node_fs_1.existsSync)((0, node_path_1.join)(dir, `${pkg}-latin-${w}-normal.woff2`)));
             if (gone.length)
-                out.push(`brand.fonts.${role} "${pkg}" has no ${gone.join(" or ")} weight, which the video needs: pick a font that ships it (for example jetbrains-mono for mono).`);
+                out.push(`${label} "${pkg}" has no ${gone.join(" or ")} weight, which the video needs: pick a font that ships it (for example jetbrains-mono for mono).`);
         }
     }
     return out;

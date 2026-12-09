@@ -52,6 +52,6 @@ Video additionally needs ffmpeg; voice-timed stills and final audio need ffprobe
 
 ## Things that went wrong before
 
-- **Sandbox network.** Many sessions block downloads from ElevenLabs' file hosts (`storage.googleapis.com`, `elevenlabsusercontent.com`). If a download is refused, use the recovery instructions for this host in the setup skill (`../setup/SKILL.md`), or ask the person to attach the MP3 and matching word timestamps. Do not retry through other tools.
+- **Sandbox network.** Many sessions block downloads from ElevenLabs' file hosts (`storage.googleapis.com`, `elevenlabsusercontent.com`). If a download is refused, use the recovery instructions for this host in the setup skill (`../setup/SKILL.md`), or ask the person to attach the MP3 and matching word timestamps. Do not retry a refused download through another tool; a missing `curl` is not a refusal, and the voiceover skill's step 4 covers using the host's fetch tool then.
 - **Transcribe, don't guess.** Pauses between lines are no longer than pauses inside them, so splitting audio on silence puts cuts mid-sentence. Always time from a word-level transcript (the voiceover skill gets one).
 - **Long renders.** Speed depends on the machine: on an Apple M4 Max the 75-second example rendered at about 30 frames a second, in 76 seconds, and slower machines take longer. Run it in the background and keep the person posted at milestones.

@@ -6,7 +6,7 @@
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -337,4 +337,31 @@ test("check warns before stills when a brand font or weight is missing", () => {
   assert.equal(none.status, 0, none.stderr);
   assert.match(none.stderr, /warning:.*brand\.fonts\.sans "no-such-font" is not installed.*npm install @fontsource\/no-such-font/);
   assert.doesNotMatch(run(write(sample)).stderr, /brand\.fonts/);
+});
+
+/** An engine folder holding only the named @fontsource files, for fontWarnings. @param {Record<string, number[]>} pkgs */
+function fakeEngine(pkgs) {
+  const root = mkdtempSync(join(tmpdir(), "oncue-fonts-"));
+  after(() => rmSync(root, { recursive: true, force: true }));
+  for (const [pkg, weights] of Object.entries(pkgs)) {
+    const files = join(root, "node_modules", "@fontsource", pkg, "files");
+    mkdirSync(files, { recursive: true });
+    for (const w of weights) writeFileSync(join(files, `${pkg}-latin-${w}-normal.woff2`), "");
+  }
+  return root;
+}
+
+test("fontWarnings names an installed font that lacks a needed weight", () => {
+  const root = fakeEngine({ sans: [400, 600, 700, 800], mono: [400] });
+  const w = scenes.fontWarnings({ sans: "sans", mono: "mono" }, root);
+  assert.equal(w.length, 1);
+  assert.match(w[0], /brand\.fonts\.mono "mono" has no 600 weight/);
+  assert.deepEqual(scenes.fontWarnings({ sans: "sans", mono: "sans" }, root), []);
+});
+
+test("fontWarnings checks the hand font only when an html beat needs it", () => {
+  const root = fakeEngine({ sans: [400, 600, 700, 800], mono: [400, 600] });
+  const fonts = { sans: "sans", mono: "mono" };
+  assert.deepEqual(scenes.fontWarnings(fonts, root, false), []);
+  assert.match(scenes.fontWarnings(fonts, root, true).join("\n"), /caveat/);
 });

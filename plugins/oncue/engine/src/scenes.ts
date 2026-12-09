@@ -124,15 +124,20 @@ function fontFile(pkg: string, weight: number, root: string): string {
 const SANS_WEIGHTS = [400, 600, 700, 800];
 const MONO_WEIGHTS = [400, 600];
 
-/** Brand font files the video page needs but the engine folder does not have, as `check` warnings. */
-export function fontWarnings(fonts: { sans: string; mono: string }, engineRoot: string): string[] {
+/**
+ * Font files the video page needs but the engine folder does not have, as `check` warnings. The handwriting face
+ * (caveat) is only needed, as in writeScenes, when `needsHand` is set because a beat is html.
+ */
+export function fontWarnings(fonts: { sans: string; mono: string }, engineRoot: string, needsHand = false): string[] {
   const out: string[] = [];
-  for (const [role, pkg, weights] of [["sans", fonts.sans, SANS_WEIGHTS], ["mono", fonts.mono, MONO_WEIGHTS]] as const) {
+  const wanted: [string, string, number[]][] = [["brand.fonts.sans", fonts.sans, SANS_WEIGHTS], ["brand.fonts.mono", fonts.mono, MONO_WEIGHTS]];
+  if (needsHand) wanted.push(["the handwriting font used by html beats", "caveat", [400]]);
+  for (const [label, pkg, weights] of wanted) {
     const dir = join(engineRoot, "node_modules", "@fontsource", pkg, "files");
-    if (!existsSync(dir)) out.push(`brand.fonts.${role} "${pkg}" is not installed: run npm install @fontsource/${pkg} in the engine folder, or pick an installed font.`);
+    if (!existsSync(dir)) out.push(`${label} "${pkg}" is not installed: run npm install @fontsource/${pkg} in the engine folder, or pick an installed font.`);
     else {
       const gone = weights.filter((w) => !existsSync(join(dir, `${pkg}-latin-${w}-normal.woff2`)));
-      if (gone.length) out.push(`brand.fonts.${role} "${pkg}" has no ${gone.join(" or ")} weight, which the video needs: pick a font that ships it (for example jetbrains-mono for mono).`);
+      if (gone.length) out.push(`${label} "${pkg}" has no ${gone.join(" or ")} weight, which the video needs: pick a font that ships it (for example jetbrains-mono for mono).`);
     }
   }
   return out;

@@ -108,7 +108,7 @@ async function main(): Promise<void> {
       if ("words" in opt && !opt["words"]) throw new Error("--words needs a transcript file, such as --words words.json");
       const drift = opt["words"] ? narrationDiff(spec, readWords(resolve(opt["words"]))) : [];
       console.log(`\n${spec.lines.length} beats, about ${Math.round(est.seconds)}s of voiceover.${drift.length ? "" : " OK."}`);
-      for (const w of [...contrastWarnings(spec.brand.colors), ...fontWarnings(spec.brand.fonts, ENGINE), ...splitWarnings(spec)]) console.warn("warning:", w);
+      for (const w of [...contrastWarnings(spec.brand.colors), ...fontWarnings(spec.brand.fonts, ENGINE, spec.lines.some((l) => l.scene.kind === "html")),...splitWarnings(spec)]) console.warn("warning:", w);
       if (!wide && est.seconds > 170) console.warn("warning: YouTube Shorts allow up to 3 minutes; this is close to or over the limit.");
       for (const entry of drift) console.log(`narration: ${entry}`);
       if (drift.length) process.exitCode = 1;
