@@ -71,12 +71,13 @@ Write a script for the OnCue story "<title>".
 
 Story page: <story_url>
 Story file: <path to story.md from the workspace root>, if it is there
+Story status: <approved on <date> | still in review: ask me before scripting it>
 
 Use the OnCue storyboard skill with the story as its source. Keep the logline, the turn and the ask. Write new narration for the ear; do not paste the story's sentences. Make it a <target_seconds>-second <vertical Short (1080x1920) | widescreen video (1920x1080)>, tone <tone>, purpose <purpose>. Show me the beats before recording any audio.
 ```
 
 - Fill every field from `story.md`. Leave out the Story file line when the story was never saved to a file, and the Story page line when it was never published.
 - When there is neither a page nor a file, the prompt has to carry the story itself, or a new session has nothing to script. Add the Logline, the whole Story and The ask to the end of the prompt, under a line that says "The story:", exactly as approved.
-- Above the prompt, say in one line whether the story is approved. While it is in review, say so and that the script will ask before going ahead; do not hide the prompt.
+- The Story status line is part of the copied text, so a new session knows whether to ask before scripting. Above the prompt, also say in one line whether the story is approved; while it is in review, do not hide the prompt.
 - The button copies the prompt's exact text with `navigator.clipboard.writeText` inside its click handler. When that is refused, select the prompt's text and say so, so it can be copied by hand. Say "Prompt copied." only when the copy succeeded.
 - Republish after any change to the title, the status, the tone, the purpose or the length, so the prompt never describes an older story.

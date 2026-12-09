@@ -33,16 +33,16 @@ The story lives beside `short.json`, in the video's numbered folder (`projects/<
 
 | In the folder | Stage | You may |
 | --- | --- | --- |
-| No `story.md` | New | Write it. |
+| No `story.md`, or one that is empty or has no `status` | New | Write it. |
 | `story.md` with `status: draft` or `in-review` | In review | Revise it freely. |
 | `story.md` with `status: approved`, no `short.json` | Approved | Revise only when the person asks; set the status back to `in-review` and say so. |
-| `story.md` and `short.json` | Scripted | The storyboard was written from this story. Revise the story only when asked, and say the storyboard no longer matches it; changing the storyboard follows that skill's rules and the [research](../research/SKILL.md) stage table once audio exists. |
+| `story.md` and `short.json` | Scripted | The storyboard was written from this story. Revise the story only when asked; set its status back to `in-review`, clear `approved`, and say that the story needs approving again and that the storyboard no longer matches it; changing the storyboard follows that skill's rules and the [research](../research/SKILL.md) stage table once audio exists. |
 
 A `short.json` with no `story.md` is a video that skipped this step. Offer to write the story from its `vo` lines for the record; do not change the spec.
 
 ## 3. Gather the facts
 
-A story with invented details is worse than no story. Read `research.md` beside the story when it exists. When it does not, or it is thin for this subject, run the [research](../research/SKILL.md) skill's steps 2 and 3 first, so the facts and their sources land in `research.md`, not in this file. For the person's own product, their README, docs and code come first.
+A story with invented details is worse than no story. Read `research.md` beside the story when it exists. When it does not, or it is thin for this subject, run the [research](../research/SKILL.md) skill's steps 2 and 3 first, with the story's folder as its project folder, so the facts and their sources land in the `research.md` beside the story, not in the working folder and not in this file. For the person's own product, their README, docs and code come first.
 
 - Use only facts with a source. Mark a missing one `[YOUR FACT]` in the story and list it under Open questions.
 - The person in the story is invented: a first name, a role and a situation the audience would recognise, never a real customer unless the person supplies one with permission to use it. Their day, their deadline and what they say are fiction and need no source. Everything the subject does in the story is fact and needs one.

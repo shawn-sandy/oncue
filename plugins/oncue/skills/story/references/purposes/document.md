@@ -26,4 +26,4 @@ The finished thing, used. The story should leave a reader able to repeat the ste
 
 ## In the storyboard
 
-The job → the opening beat; first contact → one card; doing it → a steps beat, one cue per step, or an image beat per step when screenshots exist; the catch → its own beat; the result and the ask → the cta.
+The job → the opening beat; first contact → one card; doing it → a steps beat, one cue per step, or an image beat per step when screenshots exist (a steps beat holds two to four steps, so split five across two beats, in order); the catch → its own beat; the result and the ask → the cta.
