@@ -243,6 +243,11 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
+### 2.20.1 (2026-12-09)
+
+- Approving a story now carries straight on to the script: the story skill hands off to the storyboard in the same turn, unless the person said to approve only. The beats are still shown for approval before any audio is recorded.
+- The explainer-video skill reads an approved `story.md` as the source of its brief, so it no longer interviews again for what the story already settles.
+
 ### 2.20.0 (2026-12-09)
 
 - New story skill: say "write a story about X" and get a real short story before any script exists. It is told in the third person about one invented, named person in one moment, 250 to 400 words whatever the video's length, with everything the subject does sourced from `research.md` or the project's own docs. A story that could be read out as the video's narration is treated as a script and written again.

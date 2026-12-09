@@ -91,6 +91,8 @@ A requested change of tone or purpose is a rewrite: read the new file and write 
 
 Only the person, in this conversation, approves a story. On their yes: set `status: approved` and the date in `story.md`, republish so the page shows it and its script prompt says the story is approved, and note it in `NOTES.md`. A story with an open `[YOUR FACT]` can be approved, but say which facts are open; they become open facts in the storyboard.
 
+Then go straight on to step 8 in the same turn and write the script, unless the person said to approve only or to stop. The beats it produces are shown for approval before any audio is recorded.
+
 ## 8. Hand off to the script
 
 "Write a script for this story", or the script prompt pasted into a new session, starts the [storyboard](../storyboard/SKILL.md) skill with `story.md` as its material, or the [explainer-video](../explainer-video/SKILL.md) skill when they want the whole video. Pass on:
