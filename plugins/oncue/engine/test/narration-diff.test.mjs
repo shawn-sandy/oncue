@@ -181,6 +181,10 @@ test("numbers, percentages and prices the transcript spells out are not drift", 
   assert.deepEqual(drift("Made for nine sixteen in twenty twenty six.", "Made for 9:16 in 2026."), []);
   assert.deepEqual(drift("Count one two three and go.", "Count one two three and go."), []);
   assert.equal(drift("Count one two three and go.", "Count 6 and go.").length, 1);
+  assert.equal(drift("Plans cost $2.50 a month.", "Plans cost $250 a month.").length, 1);
+  assert.equal(drift("It is 2.5 times faster.", "It is 25 times faster.").length, 1);
+  assert.deepEqual(drift("It is two point five times faster.", "It is 2.5 times faster."), []);
+  assert.deepEqual(drift("Plans cost $2.50 a month.", "Plans cost $2.50 a month."), []);
 });
 
 test("check fails clearly when --words has no file or the transcript has no text", () => {

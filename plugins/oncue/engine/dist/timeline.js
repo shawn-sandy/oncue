@@ -48,7 +48,8 @@ const UNITS = "zero one two three four five six seven eight nine ten eleven twel
 const TENS = "twenty thirty forty fifty sixty seventy eighty ninety".split(" ");
 /**
  * Raw words as comparable tokens: `norm`, with "%" and "$" spoken out and a spelled-out number ("twenty-five",
- * "two thousand eight hundred") as its digits, because speech-to-text writes either. Words said one by one
+ * "two thousand eight hundred") as its digits, because speech-to-text writes either. A decimal point is kept as the
+ * word "point", so "2.50" never reads as "250". Words said one by one
  * ("one two three") stay apart, and a number never runs across punctuation.
  */
 function tokens(parts) {
@@ -62,7 +63,7 @@ function tokens(parts) {
         open = false;
     };
     parts.forEach((raw, at) => {
-        for (const piece of raw.replace(/%/g, " percent ").replace(/\$(\d[\d.,]*)/g, "$1 dollars ").replace(/[-–—]/g, " ").split(/\s+/)) {
+        for (const piece of raw.replace(/%/g, " percent ").replace(/\$(\d[\d.,]*)/g, "$1 dollars ").replace(/(\d)\.(?=\d)/g, "$1 point ").replace(/[-–—]/g, " ").split(/\s+/)) {
             const w = norm(piece), u = UNITS.indexOf(w), ten = (TENS.indexOf(w) + 2) * 10;
             if (!w)
                 continue;
