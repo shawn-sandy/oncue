@@ -1,0 +1,83 @@
+# Story format
+
+## story.md
+
+One file per video, beside `short.json`. The front matter is for the skills; the body is for people.
+
+```markdown
+---
+title: <working title, under 60 characters>
+subject: <the feature, product or idea>
+purpose: inform        # a file name in references/purposes/
+tone: calm             # a file name in references/tones/
+format: s              # s (9:16 Short) or p (16:9 video), when known
+target_seconds: 60     # the video's length, for the storyboard; it does not size the story
+words: 310             # words in the Story section only, 250 to 400
+status: draft          # draft | in-review | approved
+approved:              # date, once approved
+story_url:             # the published page, once shared
+---
+
+# <Title>
+
+## Logline
+<The whole story in one sentence: who, what is in the way, what changes.>
+
+## Story
+<Prose, third person, 250 to 400 words. One named person in one moment,
+following the arc the purpose file gives. No headings, lists, labels,
+beat numbers or timings inside this section.>
+
+## Who it's for
+<The audience of the video, and why this person's moment is theirs too,
+in one or two sentences. The person in the story is invented; say so.>
+
+## The ask
+<The one thing the video asks its viewer to do, with the exact link,
+command or name. It is not part of the story.>
+
+## Facts used
+- <fact as the story states it>. Source: <URL, or file path and section>
+
+## Open questions
+- [YOUR FACT] <what is missing>
+```
+
+Leave out Open questions when there are none. Keep Facts used even when it is short: reviewers check the story against it.
+
+## Counting
+
+`words` counts the Story section only. Under 250 there is rarely room for a person, a moment and a turn; over 400 a teammate stops reading. The video's length does not change this: a 45-second Short and a three-minute video both start from a story this size, and the storyboard decides how much of it the video shows.
+
+## The published page
+
+One self-contained page a teammate can read in a minute and comment on:
+
+- A header with the title, then the purpose, tone, the video's target length, the word count and status as small labels. Show `approved` with its date.
+- The Logline, set apart, directly under the header.
+- The Story as the main column, set as a piece of reading: a comfortable measure, generous type, plain paragraphs. No labels beside or above the paragraphs.
+- The ask, set apart after the story.
+- The script prompt after the ask, in its own block with a "Copy prompt" button, as below.
+- Who it's for, Facts used (with links) and Open questions below, quieter than the story. Mark each `[YOUR FACT]` so it cannot be missed.
+
+Use the project's look when it has one (DESIGN.md, or the `brand` of an earlier Short). Keep the title of the page the same across republishes so the URL and its comments stay with the story.
+
+## The script prompt
+
+People rarely script a story the moment it is approved. The page carries a prompt they can copy and paste into a new session, which has none of this conversation, so the prompt has to stand alone:
+
+```text
+Write a script for the OnCue story "<title>".
+
+Story page: <story_url>
+Story file: <path to story.md from the workspace root>, if it is there
+Story status: <approved on <date> | still in review: ask me before scripting it>
+
+Use the OnCue storyboard skill with the story as its source. Keep the logline, the turn and the ask. Write new narration for the ear; do not paste the story's sentences. Make it a <target_seconds>-second <vertical Short (1080x1920) | widescreen video (1920x1080)>, tone <tone>, purpose <purpose>. Show me the beats before recording any audio.
+```
+
+- Fill every field from `story.md`. Leave out the Story file line when the story was never saved to a file, and the Story page line when it was never published.
+- When there is neither a page nor a file, the prompt has to carry the story itself, or a new session has nothing to script. Add the Logline, the whole Story and The ask to the end of the prompt, under a line that says "The story:", exactly as approved.
+- The Story status line is part of the copied text, so a new session knows whether to ask before scripting. Above the prompt, also say in one line whether the story is approved; while it is in review, do not hide the prompt.
+- The button copies the prompt's exact text with `navigator.clipboard.writeText` inside its click handler. When that is refused, select the prompt's text and say so, so it can be copied by hand. Say "Prompt copied." only when the copy succeeded.
+- Republish after any change to the title, the status, the tone, the purpose or the length, so the prompt never describes an older story.
