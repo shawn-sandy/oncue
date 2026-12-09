@@ -149,6 +149,22 @@ test("an invisible wrapper stretching to the bottom does not count as content", 
   assert.ok(typeof a?.fill === "number" && a.fill < 0.7, JSON.stringify(fit));
   assert.match(stderr, /warning: scene 1 \(html\)/);
 });
+// A timeline spine drawn with only a left border reaches the bottom of the safe area: its stroke is content.
+const spine = {
+  vo: "The wait was long.",
+  scene: {
+    kind: "html", kicker: "Records", title: "Where the morning stalled",
+    html: `<div class="st-frame">${head}<div class="spine"></div></div>`,
+    css: ".st-frame{justify-content:flex-start} .spine{flex:1;border-left:6px solid var(--accent)}",
+  },
+};
+test("a spine drawn with only a left border counts as content", (t) => {
+  if (skip) { t.skip(skip); return; }
+  const { fit, stderr } = stills("spine", { ...sample, theme: { htmlStyle: "basic" }, lines: [spine] });
+  const [a] = /** @type {{ fill?: number }[]} */ (fit);
+  assert.ok(typeof a?.fill === "number" && a.fill > 0.95, JSON.stringify(fit));
+  assert.doesNotMatch(stderr, /safe area/);
+});
 test("landscape html beats are not measured for fill", (t) => {
   if (skip) { t.skip(skip); return; }
   const { fit, stderr } = stills("wide-fill", { ...sample, format: { width: 1920, height: 1080 }, theme: { htmlStyle: "basic" }, lines: [top] });

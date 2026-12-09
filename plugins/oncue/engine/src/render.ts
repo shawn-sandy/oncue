@@ -251,7 +251,7 @@ function fillOf(box: HTMLElement, b: DOMRect, k: number): number {
   const paints = (e: Element): boolean => {
     if (e instanceof HTMLImageElement || e instanceof SVGSVGElement || e instanceof HTMLCanvasElement) return true;
     const s = getComputedStyle(e);
-    return s.backgroundImage !== "none" || !/rgba\(.*, 0\)|transparent/.test(s.backgroundColor) || parseFloat(s.borderTopWidth) > 0 || parseFloat(s.borderBottomWidth) > 0;
+    return s.backgroundImage !== "none" || !/rgba\(.*, 0\)|transparent/.test(s.backgroundColor) || ["Top", "Right", "Bottom", "Left"].some((side) => parseFloat(s.getPropertyValue(`border-${side.toLowerCase()}-width`)) > 0);
   };
   const text: DOMRect[] = [];
   const walk = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
