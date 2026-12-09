@@ -19,7 +19,7 @@ The project folder is the one holding `short.json`; with none, the working folde
 | --- | --- | --- |
 | No `short.json` | Idea | Anything. Write `research.md`; there is no narration yet. |
 | `short.json` | Storyboard | `vo` lines, scenes and icons, each on the person's approval. |
-| Any `voiceover*.mp3` or `words*.json`, unchosen takes such as `voiceover-take1.mp3` or `words-take1.json` included | Voiced | On-screen text and icons only. Changing any `vo` means recording again: about 1,100 ElevenLabs credits a take, two takes by default, plus about 600 to transcribe. Say that, with the cost, and ask before changing any `vo`; change it only if the person accepts the re-record. |
+| Any `voiceover*.mp3` or `words*.json`, unchosen takes such as `voiceover-take1.mp3` or `words-take1.json` included | Voiced | On-screen text and icons only. Changing any `vo` means recording again: about 1,100 ElevenLabs credits a take, two takes by default, plus about 600 to transcribe. Say that, with the cost, and ask before changing any `vo`; change it only if the person accepts the re-record. `oncue check short.json --words words.json` confirms which beats differ from the recording. |
 | `short.mp4`, or `build/short.mp4` (where the engine writes it without `--out`) | Rendered | As Voiced, and any change means rendering the video again, which takes minutes and longer on slower machines. |
 
 An unchosen take locks `vo` too: the transcript is of that audio, so a changed line no longer matches it. When a request needs a locked change, still do the research, show the proposed line as a proposal, and ask.

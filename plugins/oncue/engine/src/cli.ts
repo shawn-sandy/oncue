@@ -2,7 +2,7 @@
 /**
  * oncue engine.
  *
- *   node dist/cli.js check    <short.json>                     validate; print the layout, beats, VO script, estimated length, low-contrast colour pairs and beats that would start too early
+ *   node dist/cli.js check    <short.json> [--words w.json]    validate; print the layout, beats, VO script, estimated length, low-contrast colour pairs and beats that would start too early; with --words, name each beat whose narration differs from that transcript and exit 1
  *   node dist/cli.js script   <short.json>                     print the voiceover script, one line per beat
  *   node dist/cli.js deck     <short.json> [--out deck.pptx]    native, editable PowerPoint, 9:16 or 16:9 (VO in speaker notes)
  *   node dist/cli.js stills   <short.json> [--words w.json --audio vo.mp3] [--at 1,5,9]   QA frames (default: one per scene, just before it fades out, plus build/stills/index.html showing them all; --at writes no page and removes an older one)
@@ -30,7 +30,7 @@ import { narrationReport, writeNarration } from "./narration";
 import { writeScenes } from "./scenes";
 import { importDeck, verifySource } from "./slides";
 import { checkPictures, contrastWarnings, loadSpec, stageFor, type LoadedSpec, type Spec } from "./spec";
-import { buildTimeline, estimateWords, readWords, splitWarnings, stillTimes, type Timeline } from "./timeline";
+import { buildTimeline, estimateWords, narrationDiff, readWords, splitWarnings, stillTimes, type Timeline } from "./timeline";
 
 const ENGINE = resolve(__dirname, "..");
 
@@ -98,6 +98,11 @@ async function main(): Promise<void> {
       console.log(`\n${spec.lines.length} beats, about ${Math.round(est.seconds)}s of voiceover. OK.`);
       for (const w of [...contrastWarnings(spec.brand.colors), ...splitWarnings(spec)]) console.warn("warning:", w);
       if (!wide && est.seconds > 170) console.warn("warning: YouTube Shorts allow up to 3 minutes; this is close to or over the limit.");
+      if (opt["words"]) {
+        const drift = narrationDiff(spec, readWords(resolve(opt["words"])));
+        for (const entry of drift) console.log(`narration: ${entry}`);
+        if (drift.length) process.exitCode = 1;
+      }
       return;
     }
     case "script":
@@ -172,6 +177,7 @@ function fadeSeconds(value: string | undefined): number | undefined {
 
 function readHelp(): string {
   return "usage: node dist/cli.js <check|script|deck|stills|video> <short.json> [--words words.json --audio vo.mp3] [--out file] [--at t1,t2]\n" +
+    "       node dist/cli.js check <short.json> --words words.json   also names each beat whose narration differs from the transcript, and exits 1\n" +
     "       node dist/cli.js import <deck.pptx|.odp|.pdf> [--out folder] [--pages folder] | narration <folder> [--approved] | assemble <folder> [--out file] [--fade seconds]";
 }
 

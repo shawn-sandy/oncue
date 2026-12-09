@@ -88,6 +88,13 @@ async function main() {
                 console.warn("warning:", w);
             if (!wide && est.seconds > 170)
                 console.warn("warning: YouTube Shorts allow up to 3 minutes; this is close to or over the limit.");
+            if (opt["words"]) {
+                const drift = (0, timeline_1.narrationDiff)(spec, (0, timeline_1.readWords)((0, node_path_1.resolve)(opt["words"])));
+                for (const entry of drift)
+                    console.log(`narration: ${entry}`);
+                if (drift.length)
+                    process.exitCode = 1;
+            }
             return;
         }
         case "script":
@@ -166,6 +173,7 @@ function fadeSeconds(value) {
 }
 function readHelp() {
     return "usage: node dist/cli.js <check|script|deck|stills|video> <short.json> [--words words.json --audio vo.mp3] [--out file] [--at t1,t2]\n" +
+        "       node dist/cli.js check <short.json> --words words.json   also names each beat whose narration differs from the transcript, and exits 1\n" +
         "       node dist/cli.js import <deck.pptx|.odp|.pdf> [--out folder] [--pages folder] | narration <folder> [--approved] | assemble <folder> [--out file] [--fade seconds]";
 }
 main().catch((e) => { console.error(e instanceof Error ? e.message : e); process.exit(1); });

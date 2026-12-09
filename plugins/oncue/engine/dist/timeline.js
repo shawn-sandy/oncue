@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.TAIL = exports.LEAD = void 0;
 exports.readWords = readWords;
 exports.estimateWords = estimateWords;
+exports.narrationDiff = narrationDiff;
 exports.stillTimes = stillTimes;
 exports.splitWarnings = splitWarnings;
 exports.buildTimeline = buildTimeline;
@@ -38,6 +39,93 @@ function estimateWords(spec) {
         }
     }
     return { words, seconds: t };
+}
+const NUMBERS = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty".split(" ");
+/** `norm`, with zero to twenty as digits, because speech-to-text writes either. */
+const normWord = (s) => {
+    const n = norm(s), i = NUMBERS.indexOf(n);
+    return i < 0 ? n : String(i);
+};
+/**
+ * Every beat whose narration no longer matches the recording, word by word, plus recorded words left over after the
+ * last beat. Aligns the whole script with the whole transcript by edit distance, so a removed or moved beat is
+ * found as well as a reworded one. Not drift: case, punctuation, "2" for "two", words joined or split differently
+ * ("on cue" for "OnCue"), and one changed word in a beat of eight or more words. A changed first word always is,
+ * because that is the word the timeline splits on.
+ */
+function narrationDiff(spec, words) {
+    const written = spec.lines.flatMap((l, beat) => l.vo.split(/\s+/).map(normWord).filter(Boolean).map((t) => ({ t, beat })));
+    const said = words.map((w, at) => ({ t: normWord(w.text), at })).filter((w) => w.t);
+    const n = written.length, m = said.length, row = m + 1;
+    const same = (i, j) => written[i].t === said[j].t;
+    // ponytail: a full edit-distance table, script words × transcript words; fine for minutes of speech, band it if hours.
+    const d = new Uint32Array((n + 1) * row);
+    for (let i = 0; i <= n; i++)
+        d[i * row] = i;
+    for (let j = 0; j <= m; j++)
+        d[j] = j;
+    for (let i = 1; i <= n; i++)
+        for (let j = 1; j <= m; j++)
+            d[i * row + j] = Math.min(d[(i - 1) * row + j - 1] + (same(i - 1, j - 1) ? 0 : 1), d[(i - 1) * row + j] + 1, d[i * row + j - 1] + 1);
+    // Walk back through the table: each step pairs a written word with a said one, or leaves one of them alone (-1).
+    const ops = [];
+    for (let i = n, j = m; i > 0 || j > 0;) {
+        const here = d[i * row + j];
+        // On a tie, leave the said word alone first, so extra recorded words stay whole after a beat, not split around a repeat.
+        if (j > 0 && here === d[i * row + j - 1] + 1)
+            ops.push({ w: -1, s: --j });
+        else if (i > 0 && j > 0 && here === d[(i - 1) * row + j - 1] + (same(i - 1, j - 1) ? 0 : 1))
+            ops.push({ w: --i, s: --j });
+        else
+            ops.push({ w: --i, s: -1 });
+    }
+    ops.reverse();
+    const ok = (o) => o.w >= 0 && o.s >= 0 && same(o.w, o.s);
+    const miss = spec.lines.map(() => 0);
+    /** Recorded words that sit between this beat's last word and the next beat's first: nobody's line. */
+    const after = spec.lines.map(() => 0);
+    const heard = spec.lines.map(() => ({ from: Infinity, to: -1 }));
+    let beat = 0, ended = false;
+    for (let a = 0; a < ops.length;) {
+        let b = a + 1;
+        if (!ok(ops[a]))
+            while (b < ops.length && !ok(ops[b]))
+                b++;
+        const run = ops.slice(a, b);
+        // A run of differing words that spells the same thing is only joined or split differently.
+        const fine = ok(run[0]) || run.map((o) => written[o.w]?.t ?? "").join("") === run.map((o) => said[o.s]?.t ?? "").join("");
+        for (const o of run) {
+            const first = o.w >= 0 && written[o.w - 1]?.beat !== written[o.w].beat;
+            if (o.w >= 0) {
+                beat = written[o.w].beat;
+                ended = written[o.w + 1]?.beat !== beat;
+            }
+            if (!fine && o.w < 0 && ended) {
+                after[beat]++;
+                continue;
+            }
+            if (o.s >= 0) {
+                const h = heard[beat], at = said[o.s].at;
+                h.from = Math.min(h.from, at);
+                h.to = Math.max(h.to, at);
+            }
+            if (!fine)
+                miss[beat] += first ? Infinity : 1;
+        }
+        a = b;
+    }
+    return spec.lines.flatMap((l, b) => {
+        const count = written.filter((w) => w.beat === b).length, last = b === spec.lines.length - 1;
+        const stray = after[b] === 1 ? 1 : 0; // one stray word is a slip of this beat, not a missing one
+        const out = [];
+        if (miss[b] + stray > (count >= 8 ? 1 : 0)) {
+            const h = heard[b];
+            out.push(`beat ${b + 1} differs: said "${words.slice(h.from, h.to + 1).map((w) => w.text).join(" ")}" / written "${l.vo}"`);
+        }
+        if (after[b] > 1)
+            out.push(`${after[b]} recorded words after ${last ? "the last beat (a beat removed?)" : `beat ${b + 1} (a beat removed or moved?)`}`);
+        return out;
+    });
 }
 /** render.ts starts fading a scene out this long before its end. */
 const EXIT = 0.12;
