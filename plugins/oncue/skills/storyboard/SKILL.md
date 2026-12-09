@@ -20,7 +20,7 @@ Turn a topic into a locked set of beats: what the narrator says, what the viewer
 
 ## 2. Shape the beats
 
-- 6–10 beats of 5–12 seconds each. Aim for 45–80 seconds; YouTube Shorts allow up to 3 minutes. When a story's `target_seconds` or the person asks for a longer video, add beats to reach it rather than stretching these.
+- 6–10 beats of 5–12 seconds each. Aim for 45–80 seconds; YouTube Shorts allow up to 3 minutes. When a story's `target_seconds` or the person asks for a longer video, add beats to reach it rather than stretching these; for a target under 30 seconds, use fewer beats.
 - Classic arc: hook (the pain or promise) → problem → what it is → how it works (1–3 beats) → where it fits → call to action.
 - One idea per beat, one sentence or two per `vo`. Write for the ear: short words, active verbs, things people type in quotes.
 - Pick the scene `kind` that shows the idea (spec reference, Scene kinds), and give each element a `cue`: the word in that beat's `vo` that names it.

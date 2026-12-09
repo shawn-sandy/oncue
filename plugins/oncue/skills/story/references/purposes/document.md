@@ -6,7 +6,7 @@ The reader finishes the story knowing how something is done. Use it for how-tos,
 
 1. **Open with the job.** The person, what they need to end up with, and why today.
 2. **First contact.** They find the thing that does the job. Say what it is in one plain sentence and where it lives.
-3. **Doing it.** What they do and what happens, in order, as actions in the scene. Three steps is right; five is the limit. Use the exact names, commands and things they type.
+3. **Doing it.** What they do and what happens, in order, as actions in the scene. Three steps is right; four is the limit, because a steps scene shows two to four and numbers each scene from 1. A job that needs more is two stories. Use the exact names, commands and things they type.
 4. **The turn: the catch.** The one place they go wrong, or the one choice that matters, and how they get past it.
 5. **End with the result.** What they now have in their hands, and what they do with it.
 
@@ -26,4 +26,4 @@ The finished thing, used. The story should leave a reader able to repeat the ste
 
 ## In the storyboard
 
-The job → the opening beat; first contact → one card; doing it → a steps beat, one cue per step, or an image beat per step when screenshots exist (a steps beat holds two to four steps, so split five across two beats, in order); the catch → its own beat; the result and the ask → the cta.
+The job → the opening beat; first contact → one card; doing it → a steps beat, one cue per step, or an image beat per step when screenshots exist; the catch → its own beat; the result and the ask → the cta.
