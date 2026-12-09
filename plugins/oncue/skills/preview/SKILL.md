@@ -21,7 +21,7 @@ node dist/cli.js stills <folder>/short.json --words <folder>/words.json --audio 
 
 Use the actual file names: when the project notes name a different recording or transcript, pass those paths instead. Without one, drop both flags: timing is estimated and the page says nothing about audio, so call it a silent preview. Never pass `--at` here: a run with `--at` writes no page and deletes the old one.
 
-The command prints `review page: <path>` as its last frame line. If it does not, the page was not written: report the error it printed and stop. Pass on any `warning:` lines (shrunk scenes, unheard cue words) with the preview.
+The command prints `review page: <path>` as its last frame line. If it does not, the page was not written: report the error it printed and stop. Pass on any `warning:` lines (shrunk scenes, unheard cue words) with the preview. A `spans N% of its safe area's height` warning is dead space under an html beat: redesign that beat (storyboard spec reference, Fill the frame) and run the command again before showing the page.
 
 ## 2. Show the page
 

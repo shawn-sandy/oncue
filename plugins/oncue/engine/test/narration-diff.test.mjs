@@ -57,10 +57,20 @@ test("two changed words in one beat name that beat only, with what was said and 
   assert.deepEqual(run.narration, [`narration: ${diff[0]}`]);
 });
 
-test("one changed word in a beat of eight or more words is within tolerance", () => {
-  const spec = reword(3, { plan: "recipe" });
+test("one near-identical word in a beat of eight or more words is a transcription slip, not drift", () => {
+  const spec = reword(3, { plan: "plans" });
   assert.deepEqual(timeline.narrationDiff(spec, recorded), []);
   assert.equal(check(spec).status, 0);
+});
+
+test("one reworded, added, removed or renumbered word is drift even in a long beat", () => {
+  assert.match(timeline.narrationDiff(reword(3, { plan: "recipe" }), recorded).join("\n"), /^beat 3 differs/);
+  /** @param {string} said @param {string} written */
+  const drift = (said, written) => timeline.narrationDiff({ lines: [{ vo: written }] }, timeline.estimateWords({ lines: [{ vo: said }] }).words);
+  assert.equal(drift("The export does change your original deck file at all.", "The export does not change your original deck file at all.").length, 1);
+  assert.equal(drift("The export does not change your original deck file at all.", "The export does change your original deck file at all.").length, 1);
+  assert.equal(drift("You get 40 renders a month on the free plan today.", "You get 30 renders a month on the free plan today.").length, 1);
+  assert.equal(drift("You get forty renders a month on the free plan today.", "You get 30 renders a month on the free plan today.").length, 1);
 });
 
 test("one changed word in a beat under eight words is drift", () => {
@@ -86,13 +96,18 @@ test("a changed first word is drift even in a long beat, and check reports it wi
 test("a removed last beat leaves recorded words after the last beat", () => {
   const spec = edited((vos) => vos.slice(0, -1));
   const diff = timeline.narrationDiff(spec, recorded);
-  assert.deepEqual(diff, ["16 recorded words after the last beat (a beat removed?)"]);
+  assert.equal(diff.length, 1, diff.join("\n"));
+  assert.match(diff[0], /after the last beat/);
+  assert.ok(diff[0].includes(sample.lines.at(-1).vo), diff[0]);
   assert.equal(check(spec).status, 1);
 });
 
 test("a removed middle beat is reported, where rendering would hide it", () => {
   const spec = edited((vos) => vos.filter((_, i) => i !== 3));
-  assert.deepEqual(timeline.narrationDiff(spec, recorded), ["23 recorded words after beat 3 (a beat removed or moved?)"]);
+  const diff = timeline.narrationDiff(spec, recorded);
+  assert.equal(diff.length, 1, diff.join("\n"));
+  assert.match(diff[0], /between beats 3 and 4/);
+  assert.ok(diff[0].includes(sample.lines[3].vo), diff[0]);
   assert.equal(check(spec).status, 1);
 });
 
@@ -113,7 +128,9 @@ test("an added beat is named, and an empty transcript names every beat", () => {
 test("two swapped beats are reported: the moved beat by number, and its recorded words where they were said", () => {
   const spec = edited((vos) => vos.map((vo, i) => (i === 1 ? vos[2] : i === 2 ? vos[1] : vo)));
   const diff = timeline.narrationDiff(spec, recorded);
-  assert.deepEqual(diff.map((d) => d.replace(/:.*/, "")), ["17 recorded words after beat 1 (a beat removed or moved?)", "beat 3 differs"]);
+  assert.equal(diff.length, 2, diff.join("\n"));
+  assert.match(diff[0], /between beats 1 and 2/);
+  assert.match(diff[1], /^beat 3 differs/);
   assert.equal(check(spec).status, 1);
 });
 
@@ -140,4 +157,46 @@ test("check without --words prints what check --words prints for an unedited vid
   assert.match(plain.stdout, /9 beats, about 79s of voiceover\. OK\.\n$/);
   assert.doesNotMatch(plain.stdout, /narration:/);
   assert.equal(withWords.stdout, plain.stdout);
+});
+
+test("words cut from the start or the end of a beat name both beats they sit between", () => {
+  const b1 = "This first beat is long enough to have more than eight words in it.";
+  const b3 = "And a third beat closes the whole thing out with plenty of words too.";
+  /** @param {string} said @param {string} written */
+  const drift = (said, written) => timeline.narrationDiff({ lines: [b1, written, b3].map((vo) => ({ vo })) }, timeline.estimateWords({ lines: [b1, said, b3].map((vo) => ({ vo })) }).words);
+  const first = drift("So OnCue renders every card on the word that names it.", "OnCue renders every card on the word that names it.");
+  assert.equal(first.length, 1, first.join("\n"));
+  assert.match(first[0], /between beats 1 and 2.*"So"/);
+  assert.match(drift("Here is the thing: OnCue renders every card.", "OnCue renders every card.").join("\n"), /between beats 1 and 2.*"Here is the thing:"/);
+  assert.match(drift("OnCue renders every card on the word that names it.", "OnCue renders every card on the word.").join("\n"), /between beats 2 and 3.*"that names it\."/);
+});
+
+test("numbers, percentages and prices the transcript spells out are not drift", () => {
+  /** @param {string} said @param {string} written */
+  const drift = (said, written) => timeline.narrationDiff({ lines: [{ vo: written }] }, timeline.estimateWords({ lines: [{ vo: said }] }).words);
+  assert.deepEqual(drift("It costs fifty percent less.", "It costs 50% less."), []);
+  assert.deepEqual(drift("Plans start at five dollars a month.", "Plans start at $5 a month."), []);
+  assert.deepEqual(drift("Render in twenty-five seconds flat.", "Render in 25 seconds flat."), []);
+  assert.deepEqual(drift("About two thousand eight hundred credits.", "About 2,800 credits."), []);
+  assert.deepEqual(drift("Made for nine sixteen in twenty twenty six.", "Made for 9:16 in 2026."), []);
+  assert.deepEqual(drift("Count one two three and go.", "Count one two three and go."), []);
+  assert.equal(drift("Count one two three and go.", "Count 6 and go.").length, 1);
+});
+
+test("check fails clearly when --words has no file or the transcript has no text", () => {
+  const none = spawnSync(process.execPath, [cli, "check", example, "--words"], { encoding: "utf8" });
+  assert.equal(none.status, 1);
+  assert.match(none.stderr, /--words/);
+  const bad = join(dir, "bad-words.json");
+  writeFileSync(bad, JSON.stringify(recorded.map((/** @type {{ text: string, start: number, end: number }} */ { text, ...w }) => ({ ...w, word: text }))));
+  const run = spawnSync(process.execPath, [cli, "check", example, "--words", bad], { encoding: "utf8" });
+  assert.equal(run.status, 1);
+  assert.match(run.stderr, /bad-words\.json.*text/);
+});
+
+test("check does not say OK when the narration differs", () => {
+  const run = check(reword(3, { plan: "recipe", whole: "entire" }));
+  assert.equal(run.status, 1);
+  assert.doesNotMatch(run.stdout, /OK\./);
+  assert.match(check(sample).stdout, /OK\./);
 });

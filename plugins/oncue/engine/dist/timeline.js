@@ -22,7 +22,11 @@ const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 function readWords(file) {
     const raw = JSON.parse((0, node_fs_1.readFileSync)(file, "utf8"));
     const list = Array.isArray(raw) ? raw : raw.words ?? [];
-    return list.filter((w) => (w.type ?? "word") === "word" && Number.isFinite(w.start));
+    const kept = list.filter((w) => (w.type ?? "word") === "word" && Number.isFinite(w.start));
+    const bad = kept.findIndex((w) => typeof w.text !== "string");
+    if (bad >= 0)
+        throw new Error(`${file}: transcript word ${bad + 1} has no "text"; each word needs text, start and end.`);
+    return kept;
 }
 /**
  * Estimated word timings from the script alone (about 15 characters a second with sentence pauses),
@@ -40,22 +44,87 @@ function estimateWords(spec) {
     }
     return { words, seconds: t };
 }
-const NUMBERS = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty".split(" ");
-/** `norm`, with zero to twenty as digits, because speech-to-text writes either. */
-const normWord = (s) => {
-    const n = norm(s), i = NUMBERS.indexOf(n);
-    return i < 0 ? n : String(i);
-};
+const UNITS = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(" ");
+const TENS = "twenty thirty forty fifty sixty seventy eighty ninety".split(" ");
 /**
- * Every beat whose narration no longer matches the recording, word by word, plus recorded words left over after the
- * last beat. Aligns the whole script with the whole transcript by edit distance, so a removed or moved beat is
- * found as well as a reworded one. Not drift: case, punctuation, "2" for "two", words joined or split differently
- * ("on cue" for "OnCue"), and one changed word in a beat of eight or more words. A changed first word always is,
- * because that is the word the timeline splits on.
+ * Raw words as comparable tokens: `norm`, with "%" and "$" spoken out and a spelled-out number ("twenty-five",
+ * "two thousand eight hundred") as its digits, because speech-to-text writes either. Words said one by one
+ * ("one two three") stay apart, and a number never runs across punctuation.
+ */
+function tokens(parts) {
+    const out = [];
+    let acc = null, big = 0, open = false, from = 0, to = 0;
+    const flush = () => {
+        if (open)
+            out.push({ t: String(big + (acc ?? 0)), from, to });
+        acc = null;
+        big = 0;
+        open = false;
+    };
+    parts.forEach((raw, at) => {
+        for (const piece of raw.replace(/%/g, " percent ").replace(/\$(\d[\d.,]*)/g, "$1 dollars ").replace(/[-–—]/g, " ").split(/\s+/)) {
+            const w = norm(piece), u = UNITS.indexOf(w), ten = (TENS.indexOf(w) + 2) * 10;
+            if (!w)
+                continue;
+            if (u >= 0) {
+                if (acc !== null && !(acc > 0 && (acc % 100 === 0 || (acc % 100 >= 20 && acc % 10 === 0 && u > 0 && u < 10))))
+                    flush();
+                acc = (acc ?? 0) + u;
+            }
+            else if (ten >= 20) {
+                if (acc !== null && !(acc > 0 && acc % 100 === 0))
+                    flush();
+                acc = (acc ?? 0) + ten;
+            }
+            else if (w === "hundred" && acc !== null && acc > 0 && acc < 10)
+                acc *= 100;
+            else if (w === "thousand" && acc !== null && acc > 0 && !big) {
+                big = acc * 1000;
+                acc = null;
+            }
+            else {
+                flush();
+                out.push({ t: w, from: at, to: at });
+                continue;
+            }
+            if (!open) {
+                open = true;
+                from = at;
+            }
+            to = at;
+        }
+        if (/[.?!,;:]["”']?$/.test(raw))
+            flush();
+    });
+    flush();
+    return out;
+}
+/**
+ * Two words a transcriber could confuse: no digits, four letters or more, at most two letters apart.
+ * ponytail: a spelling heuristic; "does" for "done" passes. Compare how the words sound if that bites.
+ */
+function near(a, b) {
+    if (/\d/.test(a + b) || a.length < 4 || b.length < 4)
+        return false;
+    let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) {
+        const cur = [i];
+        for (let j = 1; j <= b.length; j++)
+            cur[j] = Math.min(prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1), prev[j] + 1, cur[j - 1] + 1);
+        prev = cur;
+    }
+    return prev[b.length] <= 2;
+}
+/**
+ * Every beat whose narration no longer matches the recording, word by word, plus recorded words that sit between
+ * two beats and belong to neither. Aligns the whole script with the whole transcript by edit distance, so a removed
+ * or moved beat is found as well as a reworded one. Not drift: case, punctuation, numbers, percentages and prices
+ * spelled out or in digits, words joined or split differently ("on cue" for "OnCue"), and one near-identical word
+ * (see `near`) in a beat of eight or more words. A reworded, added or removed word always is.
  */
 function narrationDiff(spec, words) {
-    const written = spec.lines.flatMap((l, beat) => l.vo.split(/\s+/).map(normWord).filter(Boolean).map((t) => ({ t, beat })));
-    const said = words.map((w, at) => ({ t: normWord(w.text), at })).filter((w) => w.t);
+    const written = spec.lines.flatMap((l, beat) => tokens(l.vo.split(/\s+/)).map(({ t }) => ({ t, beat })));
+    const said = tokens(words.map((w) => w.text));
     const n = written.length, m = said.length, row = m + 1;
     const same = (i, j) => written[i].t === said[j].t;
     // ponytail: a full edit-distance table, script words × transcript words; fine for minutes of speech, band it if hours.
@@ -81,10 +150,13 @@ function narrationDiff(spec, words) {
     }
     ops.reverse();
     const ok = (o) => o.w >= 0 && o.s >= 0 && same(o.w, o.s);
-    const miss = spec.lines.map(() => 0);
-    /** Recorded words that sit between this beat's last word and the next beat's first: nobody's line. */
-    const after = spec.lines.map(() => 0);
-    const heard = spec.lines.map(() => ({ from: Infinity, to: -1 }));
+    const range = () => ({ from: Infinity, to: -1 });
+    const grow = (r, s) => { r.from = Math.min(r.from, s.from); r.to = Math.max(r.to, s.to); };
+    const text = (r) => words.slice(r.from, r.to + 1).map((w) => w.text).join(" ");
+    /** Per beat: words that differ for certain, words that may be a transcription slip, what was heard for it, */
+    const hard = spec.lines.map(() => 0), soft = spec.lines.map(() => 0), heard = spec.lines.map(range);
+    /** and the recorded words between its last word and the next beat's first, which the alignment gives to neither. */
+    const gap = spec.lines.map(range);
     let beat = 0, ended = false;
     for (let a = 0; a < ops.length;) {
         let b = a + 1;
@@ -101,29 +173,30 @@ function narrationDiff(spec, words) {
                 ended = written[o.w + 1]?.beat !== beat;
             }
             if (!fine && o.w < 0 && ended) {
-                after[beat]++;
+                grow(gap[beat], said[o.s]);
                 continue;
             }
-            if (o.s >= 0) {
-                const h = heard[beat], at = said[o.s].at;
-                h.from = Math.min(h.from, at);
-                h.to = Math.max(h.to, at);
-            }
-            if (!fine)
-                miss[beat] += first ? Infinity : 1;
+            if (o.s >= 0)
+                grow(heard[beat], said[o.s]);
+            if (fine)
+                continue;
+            // Only a swapped word can be a slip; the first word never is, because that is the word the timeline splits on.
+            if (!first && o.w >= 0 && o.s >= 0 && near(written[o.w].t, said[o.s].t))
+                soft[beat]++;
+            else
+                hard[beat]++;
         }
         a = b;
     }
     return spec.lines.flatMap((l, b) => {
         const count = written.filter((w) => w.beat === b).length, last = b === spec.lines.length - 1;
-        const stray = after[b] === 1 ? 1 : 0; // one stray word is a slip of this beat, not a missing one
         const out = [];
-        if (miss[b] + stray > (count >= 8 ? 1 : 0)) {
-            const h = heard[b];
-            out.push(`beat ${b + 1} differs: said "${words.slice(h.from, h.to + 1).map((w) => w.text).join(" ")}" / written "${l.vo}"`);
-        }
-        if (after[b] > 1)
-            out.push(`${after[b]} recorded words after ${last ? "the last beat (a beat removed?)" : `beat ${b + 1} (a beat removed or moved?)`}`);
+        if (hard[b] || soft[b] > (count >= 8 ? 1 : 0))
+            out.push(`beat ${b + 1} differs: said "${text(heard[b])}" / written "${l.vo}"`);
+        if (gap[b].to >= 0)
+            out.push(last
+                ? `recorded but in no beat, after the last beat: "${text(gap[b])}" (cut from its end, or a beat removed?)`
+                : `recorded but in no beat, between beats ${b + 1} and ${b + 2}: "${text(gap[b])}" (cut from one of them, or a beat removed or moved?)`);
         return out;
     });
 }

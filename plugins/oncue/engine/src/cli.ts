@@ -15,7 +15,7 @@
  *   node dist/cli.js assemble  <folder> [--out deck.mp4] [--fade seconds]              the MP4 from the pages and the recordings, or a silent preview without them
  *
  * The size comes from short.json's format: wider than tall renders the landscape layout, anything else the portrait one.
- * stills and video write build/fit.json and warn about any scene shrunk to fit its frame.
+ * stills and video write build/fit.json and warn about any scene shrunk to fit its frame, and any html beat that leaves dead space.
  * Without --words/--audio, timings are estimated from the script and the video is silent: a preview.
  * Outputs go to build/ next to short.json unless --out is given.
  */
@@ -65,13 +65,22 @@ async function prepare(loaded: LoadedSpec, opt: Record<string, string>): Promise
   return { html, tl, audio, build, size: { width: loaded.spec.format.width, height: loaded.spec.format.height } };
 }
 
-/** Writes build/fit.json for tests and tools, and one warning per scene the fit guard shrank, for people. */
+/**
+ * Below this share of the safe area's height, an html beat reads as a block with dead space under it.
+ * Set from Serve513 003: its top-stacked beats measured 0.51 to 0.86, the same beats redesigned to fill 0.94 to 1.
+ */
+const MIN_FILL = 0.9;
+
+/** Writes build/fit.json for tests and tools, and one warning per scene the fit guard shrank or an html beat left part empty, for people. */
 function reportFit(build: string, spec: Spec, fit: Fit[]): void {
   writeFileSync(join(build, "fit.json"), JSON.stringify(fit, null, 2));
   const { width, height } = spec.format;
   for (const f of fit) {
-    if (f.scale >= 1 && f.fits) continue;
     const kind = spec.lines[f.scene - 1]?.scene.kind ?? "?";
+    if (f.fill !== undefined && f.fill < MIN_FILL && f.scale >= 1) {
+      console.warn(`warning: scene ${f.scene} (${kind}) spans ${Math.round(f.fill * 100)}% of its safe area's height, leaving dead space; give it a graphic that runs to the bottom of the safe area (see Fill the frame in the spec reference).`);
+    }
+    if (f.scale >= 1 && f.fits) continue;
     console.warn(`warning: scene ${f.scene} (${kind}) ${f.fits ? `shrunk to ${f.scale}×` : `still overflows at ${f.scale}×`} to fit ${width}×${height}; cut its copy to show it full size.`);
   }
 }
@@ -95,14 +104,14 @@ async function main(): Promise<void> {
       const { wide } = stageFor(spec.format);
       console.log(`format ${spec.format.width}×${spec.format.height}: ${wide ? "landscape" : "portrait"} layout\n`);
       spec.lines.forEach((l, i) => console.log(`${String(i + 1).padStart(2)} ${l.scene.kind.padEnd(5)}  ${l.vo}`));
-      console.log(`\n${spec.lines.length} beats, about ${Math.round(est.seconds)}s of voiceover. OK.`);
+      // An empty value means the path was left off; skipping the check then would pass an edited video.
+      if ("words" in opt && !opt["words"]) throw new Error("--words needs a transcript file, such as --words words.json");
+      const drift = opt["words"] ? narrationDiff(spec, readWords(resolve(opt["words"]))) : [];
+      console.log(`\n${spec.lines.length} beats, about ${Math.round(est.seconds)}s of voiceover.${drift.length ? "" : " OK."}`);
       for (const w of [...contrastWarnings(spec.brand.colors), ...splitWarnings(spec)]) console.warn("warning:", w);
       if (!wide && est.seconds > 170) console.warn("warning: YouTube Shorts allow up to 3 minutes; this is close to or over the limit.");
-      if (opt["words"]) {
-        const drift = narrationDiff(spec, readWords(resolve(opt["words"])));
-        for (const entry of drift) console.log(`narration: ${entry}`);
-        if (drift.length) process.exitCode = 1;
-      }
+      for (const entry of drift) console.log(`narration: ${entry}`);
+      if (drift.length) process.exitCode = 1;
       return;
     }
     case "script":

@@ -241,13 +241,21 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.18.0 (2026-12-08)
+### 2.19.0 (2026-12-09)
 
 - New update skill: say "update 03" or "update the pricing short" to change a video that is already voiced or rendered. It finds the folder by number or name across every project and asks which one when several match. A bare "update" asks what to redo (re-render, beats, voice, or beats and voice) and states the cost; a word in the request (`re-render`, `beats`, `voice`) skips the question. Old outputs move to `previous/<date>/` just before they would be overwritten.
-- `check` takes `--words words.json` and compares every word of the narration with that transcript. It prints `narration: beat N differs: said "…" / written "…"` for each beat edited after recording, and `narration: N recorded words after beat N` for recorded words no beat claims (a beat removed or moved), then exits 1. Before, only a changed first word or an added beat was caught, at `stills` or `video`; any other edit rendered with the screen and the voice saying different things. It needs no `--audio`.
-- Not reported as a difference: case, punctuation, numbers from zero to twenty written as digits, words joined or split differently ("on cue" for "OnCue"), and one changed word in a beat of eight or more words. A changed first word is always reported.
+- `check` takes `--words words.json` and compares every word of the narration with that transcript. It prints `narration: beat N differs: said "…" / written "…"` for each beat edited after recording, and `narration: recorded but in no beat, between beats N and M: "…"` (or `after the last beat`) for recorded words the script no longer has there: words cut from the start or end of a beat, or a beat removed or moved. Then it exits 1, and the summary line leaves out "OK.". Before, only a changed first word or an added beat was caught, at `stills` or `video`; any other edit rendered with the screen and the voice saying different things. It needs no `--audio`, and `--words` with no file is an error.
+- Not reported as a difference: case, punctuation, numbers, percentages and dollar prices spelled out or in digits ("fifty percent" for "50%"), words joined or split differently ("on cue" for "OnCue"), and one near-identical word (four letters or more, at most two letters apart, such as "plans" for "plan") in a beat of eight or more words. A reworded, added or removed word is always reported, in a beat of any length.
+- A transcript word with no `text` now stops `check`, `stills` and `video` with a message naming the file, where it ended in a raw `TypeError` before.
 - `check` without `--words` prints what it printed before, and `stills` and `video` timing is unchanged.
 - The explainer-video, research, voiceover and storyboard skills point at the update skill and `check --words`.
+
+### 2.18.0 (2026-12-08)
+
+- Html beats no longer leave dead space under their content. `stills` and `video` now measure how much of the safe area's height each portrait html beat's content spans and write it to `build/fit.json` as `fill`. Below 0.9 they print `warning: scene N (html) spans N% of its safe area's height`. Text, pictures and anything with a visible fill or border count as content. Full-frame backgrounds and wrappers that paint nothing (no fill, transparent borders, a zero-alpha colour in any syntax) don't. The safe-area insets are resolved as lengths, so `calc()` and percentages work. Fixed scene kinds and landscape beats are not measured.
+- The threshold comes from the Serve513 explainer: its top-stacked beats measured 0.51 to 0.86, and the same beats redesigned to fill measured 0.94 to 1.
+- The storyboard spec reference has a new section, Fill the frame. It says to give each html beat one graphic that carries its line and takes the remaining height, lists graphics by kind of line, says never to add padding to `--safe-b`, and says to keep the lower background transparent so a backdrop shows through. The storyboard, preview and animate-short skills now redesign a flagged beat before showing the review page.
+- New tests in `test/fit.test.mjs` check that a top-stacked beat is flagged over a full-frame background or inside an invisible stretching wrapper (plain, with a transparent border, or with a transparent `oklch` background). They also check that a beat filling its safe area is not flagged, including one drawn with only a left border, an opaque `rgb(255, 200, 0)` block, `calc()` or percentage insets, or beat css that targets bare `div`s, and that landscape beats are not measured.
 
 ### 2.17.0 (2026-12-07)
 
