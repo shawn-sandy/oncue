@@ -250,7 +250,7 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 - The story is saved as `story.md` beside `short.json` and published as a page for team comments. Comments are proposals: the skill lists them with the change it suggests and applies only what the person agrees to in the conversation. Only the person approves a story.
 - Every shared story carries a script prompt with a copy button, a standalone prompt that starts the storyboard from the story in a new session.
 - The storyboard skill reads `story.md` as its source: it takes the idea and the arc, writes new narration and keeps the story's logline, turn and ask. The voiceover skill picks its voice and pace from the story's tone. The explainer-video stage table and the new-project layout and notes checklist list the story.
-- Skill eval `story-draft` in `plugins/oncue/evals/`; it has not been run yet.
+- Skill eval `story-draft` in `plugins/oncue/evals/`, scoring 1.0 over 3 runs.
 
 ### 2.19.0 (2026-12-09)
 
