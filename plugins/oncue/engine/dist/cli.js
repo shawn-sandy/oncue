@@ -91,11 +91,19 @@ async function main() {
             const { wide } = (0, spec_1.stageFor)(spec.format);
             console.log(`format ${spec.format.width}×${spec.format.height}: ${wide ? "landscape" : "portrait"} layout\n`);
             spec.lines.forEach((l, i) => console.log(`${String(i + 1).padStart(2)} ${l.scene.kind.padEnd(5)}  ${l.vo}`));
-            console.log(`\n${spec.lines.length} beats, about ${Math.round(est.seconds)}s of voiceover. OK.`);
+            // An empty value means the path was left off; skipping the check then would pass an edited video.
+            if ("words" in opt && !opt["words"])
+                throw new Error("--words needs a transcript file, such as --words words.json");
+            const drift = opt["words"] ? (0, timeline_1.narrationDiff)(spec, (0, timeline_1.readWords)((0, node_path_1.resolve)(opt["words"]))) : [];
+            console.log(`\n${spec.lines.length} beats, about ${Math.round(est.seconds)}s of voiceover.${drift.length ? "" : " OK."}`);
             for (const w of [...(0, spec_1.contrastWarnings)(spec.brand.colors), ...(0, timeline_1.splitWarnings)(spec)])
                 console.warn("warning:", w);
             if (!wide && est.seconds > 170)
                 console.warn("warning: YouTube Shorts allow up to 3 minutes; this is close to or over the limit.");
+            for (const entry of drift)
+                console.log(`narration: ${entry}`);
+            if (drift.length)
+                process.exitCode = 1;
             return;
         }
         case "script":
@@ -174,6 +182,7 @@ function fadeSeconds(value) {
 }
 function readHelp() {
     return "usage: node dist/cli.js <check|script|deck|stills|video> <short.json> [--words words.json --audio vo.mp3] [--out file] [--at t1,t2]\n" +
+        "       node dist/cli.js check <short.json> --words words.json   also names each beat whose narration differs from the transcript, and exits 1\n" +
         "       node dist/cli.js import <deck.pptx|.odp|.pdf> [--out folder] [--pages folder] | narration <folder> [--approved] | assemble <folder> [--out file] [--fade seconds]";
 }
 main().catch((e) => { console.error(e instanceof Error ? e.message : e); process.exit(1); });

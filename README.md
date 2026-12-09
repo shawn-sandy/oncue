@@ -150,6 +150,7 @@ Each stage is its own skill, so you can stop after any of them or start from an 
 | [setup](plugins/oncue/skills/setup/SKILL.md) | "set up OnCue", "update OnCue" | The plugin version and how to update or share it; Node, ffmpeg, Playwright and ElevenLabs checked, the engine installed, and which outputs are ready |
 | [new-project](plugins/oncue/skills/new-project/SKILL.md) | "set up a video project for Gleaner", "start the next short in this project" | A media workspace, a project folder and a numbered folder per video, with every file of a video beside its `short.json`, one shared engine and builds and renders gitignored |
 | [explainer-video](plugins/oncue/skills/explainer-video/SKILL.md) | "make an explainer short about our CLI" | The whole pipeline, with check-ins at the beats and the voice |
+| [update](plugins/oncue/skills/update/SKILL.md) | "update 03", "update the pricing short", "update video 12 voice" | A voiced or rendered video found by its number or name, then re-rendered or given new beats or a new voice; narration edited after recording is named before rendering, and old outputs are kept in `previous/<date>/` |
 | [research](plugins/oncue/skills/research/SKILL.md) | "suggest three Shorts about this tool", "fact-check the storyboard", "make beat 2 punchier" | `research.md` with ranked topics, sourced facts and visual ideas; narration rewrites shown before and after, applied only on your approval and never to recorded lines without naming the re-record cost |
 | [deck-to-video](plugins/oncue/skills/deck-to-video/SKILL.md) | "make a narrated video from my deck.pptx" | An MP4 of your own slides, narrated from the speaker notes, with the original file unchanged |
 | [storyboard-editor](plugins/oncue/skills/storyboard-editor/SKILL.md) | "let me edit my storyboard visually" | Browser editor for scene text, colors, theme, cue fields and beat ordering, with short.json import/export; optional hosted Sites workflow |
@@ -194,6 +195,7 @@ The typed engine lives in [plugins/oncue/engine](plugins/oncue/engine). The skil
 
 ```bash
 node dist/cli.js check  short.json                       # validate; print the layout, beats and estimated length
+node dist/cli.js check  short.json --words words.json   # also name each beat whose narration differs from the recording; exits 1 if any
 node dist/cli.js script short.json                       # the voiceover script
 node dist/cli.js deck   short.json --out deck.pptx
 node dist/cli.js stills short.json --words words.json --audio voiceover.mp3
@@ -239,9 +241,18 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.18.1 (2026-12-08)
+### 2.19.1 (2026-12-09)
 
 - `check` now parses an html beat's markup instead of matching it against patterns, and allows only listed elements and attributes (layout, text, tables and static SVG). An event handler is refused however it is separated from the tag, `srcset` is refused, and `src` and SVG `href` values may not hide a remote address behind character references or backslashes. The video page is written from the checked markup, so it holds exactly what `check` allowed. An exported SVG's `xmlns` and URLs written as text, which the old patterns refused, are now allowed.
+
+### 2.19.0 (2026-12-09)
+
+- New update skill: say "update 03" or "update the pricing short" to change a video that is already voiced or rendered. It finds the folder by number or name across every project and asks which one when several match. A bare "update" asks what to redo (re-render, beats, voice, or beats and voice) and states the cost; a word in the request (`re-render`, `beats`, `voice`) skips the question. Old outputs move to `previous/<date>/` just before they would be overwritten.
+- `check` takes `--words words.json` and compares every word of the narration with that transcript. It prints `narration: beat N differs: said "…" / written "…"` for each beat edited after recording, and `narration: recorded but in no beat, between beats N and M: "…"` (or `after the last beat`) for recorded words the script no longer has there: words cut from the start or end of a beat, or a beat removed or moved. Then it exits 1, and the summary line leaves out "OK.". Before, only a changed first word or an added beat was caught, at `stills` or `video`; any other edit rendered with the screen and the voice saying different things. It needs no `--audio`, and `--words` with no file is an error.
+- Not reported as a difference: case, punctuation, numbers, percentages and dollar prices spelled out or in digits ("fifty percent" for "50%", "two point five" for "2.5"), words joined or split differently ("on cue" for "OnCue"), and one near-identical word (four letters or more, at most two letters apart, such as "plans" for "plan") in a beat of eight or more words. A reworded, added or removed word is always reported, in a beat of any length.
+- A transcript word with no `text` now stops `check`, `stills` and `video` with a message naming the file, where it ended in a raw `TypeError` before.
+- `check` without `--words` prints what it printed before, and `stills` and `video` timing is unchanged.
+- The explainer-video, research, voiceover and storyboard skills point at the update skill and `check --words`.
 
 ### 2.18.0 (2026-12-08)
 

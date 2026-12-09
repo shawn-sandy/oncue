@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OnCue: one-word video update</title>
+<meta name="claude:search" content="A proposal for an OnCue plugin feature that lets a user say update plus a video's number or name to refresh an existing explainer video. It shows a flow diagram of the update route, a comparison of four approaches, locked decisions, workstreams, risks and a phased roadmap. Laid out like a printed scientific plate with a large route figure and calm text sections.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm engineering proposal, conclusion first, every decision kept.
+   IDEA: a scientific plate: one large labelled figure of the update route, notes beside it.
+   PICTURE: the route from "update 03" through find, state, menu, the three optional branches, check, archive, render.
+   COLOUR and TYPE: white ground, ink #10131a, carmine for the voice/cost path, prussian for the free path; Literata.
+   LAYOUT: title band, the figure full width, then sections under headings that state their point. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e8eaf0);--mute:light-dark(#545b6b,#a2a9b8);--line:light-dark(#d9dce3,#2a303b);--red:light-dark(#c1121f,#ff6b74);--blue:light-dark(#0b4f8a,#6fb3f0);--card:light-dark(#f6f7f9,#161a22)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Literata,Georgia,serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.6vw,50px);line-height:1.05;font-weight:600;margin:0 0 14px;text-wrap:balance}
+h2{font-size:26px;line-height:1.15;font-weight:600;margin:0 0 12px;text-wrap:balance}
+h3{font-size:18px;margin:22px 0 6px}
+p,li{max-width:70ch}
+.lede{font-size:19px;color:var(--mute);margin:0}
+.fig{position:relative;min-height:420px;margin-top:28px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:14px;color:var(--mute);margin-top:10px}
+.legend b{display:inline-block;width:22px;height:3px;vertical-align:middle;margin-right:6px}
+.find{font-size:19px;border-left:3px solid var(--red);padding-left:16px;margin:0}
+nav.scroll{display:flex;gap:18px;white-space:nowrap;font-size:14px;padding:10px max(5vw,16px);border-bottom:1px solid var(--line)}
+nav a{color:var(--blue);text-decoration:none}nav a:hover{text-decoration:underline}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;background:var(--bg);z-index:2}}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere;font-size:.92em}html{scroll-padding-top:72px}
+pre{background:var(--card);padding:14px;font-size:13.5px;line-height:1.5}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:10px 0 4px}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{font-weight:600}
+td.n{text-align:right;white-space:nowrap}
+.chosen{background:var(--card)}
+ol.dec li{margin-bottom:8px}
+.note{font-size:14px;color:var(--mute)}
+.cols{display:grid;gap:28px;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.flow{stroke-dasharray:6 6;animation:run 1.4s linear infinite}@keyframes run{to{stroke-dashoffset:-12}}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+
+<header class="band"><div class="wrap">
+<h1>Say "update 03" and OnCue refreshes that video, redoing the voice or beats only if you ask</h1>
+<p class="lede">A proposal for OnCue 2.18.0: a new <code>oncue:update</code> skill and one engine check. This is for review, not an execution plan. Decided 2026-12-08.</p>
+<div class="fig" id="fig"><svg id="s" role="img" aria-label="Update route: find the video, read its state, ask what to update, then redo beats, voice, or neither, check the narration, archive old files, render."></svg></div>
+<div class="legend"><span><b style="background:var(--blue)"></b>free: minutes, no credits</span><span><b style="background:var(--red)"></b>costs ElevenLabs credits (about 2,800 for two takes)</span></div>
+</div></header>
+
+<nav class="scroll" aria-label="Sections"><a href="#finding">Finding</a><a href="#today">Today</a><a href="#compare">Approaches</a><a href="#decisions">Decisions</a><a href="#work">Workstreams</a><a href="#risks">Risks</a><a href="#open">Open questions</a><a href="#roadmap">Roadmap</a><a href="#examples">Examples</a></nav>
+
+<section class="band" id="finding"><div class="wrap">
+<h2>Every step already exists; what's missing is a name lookup and a drift check</h2>
+<p class="find">The stage skills and the stage table already cover every part of an update. Nothing ties them to a video's name, and the engine can't tell when narration has drifted from its recording. So "update" is a small router skill plus one full transcript check, not a new pipeline.</p>
+</div></section>
+
+<section class="band" id="today"><div class="wrap">
+<h2>Today most narration edits after recording go out of sync with no warning</h2>
+<p>OnCue has no update flow. Videos live in <code>projects/&lt;project&gt;/videos/NNN-F-slug/</code>, but no skill turns "video 3" or a slug into a folder. Only the research skill works out a folder's stage (<code>skills/research/SKILL.md:14-25</code>). The engine's <code>check</code> never reads the recording, and <code>stills</code>/<code>video</code> compare narration with audio only by each beat's first word (<code>engine/src/timeline.ts:59-73</code>).</p>
+<table class="stack"><thead><tr><th>Change to a <code>vo</code> line after recording</th><th>What happens today</th></tr></thead><tbody>
+<tr><td>A beat's first word changed, or a beat added</td><td>Error at stills/video: "Line N not found"</td></tr>
+<tr><td>Any other word changed</td><td><strong>No warning.</strong> The screen and deck notes show the new text while the audio still says the old line</td></tr>
+<tr><td>A cue word changed</td><td>Warning; the element is spaced evenly instead</td></tr>
+<tr><td>Beats removed or reordered</td><td>No error. Leftover words become part of the last beat; a reorder can split in the wrong place</td></tr>
+</tbody></table>
+<p class="note">Re-recording costs about 1,100 credits a take, two takes by default, plus about 600 to transcribe (<code>skills/voiceover/SKILL.md:16</code>).</p>
+</div></section>
+
+<section class="band" id="compare"><div class="wrap">
+<h2>A new skill wins because only a skill can call ElevenLabs and run approval gates</h2>
+<div class="scroll"><table><thead><tr><th>Dimension</th><th class="chosen">New update skill (chosen)</th><th>Mode in explainer-video</th><th>Engine command</th><th>Keep current</th></tr></thead><tbody>
+<tr><td>Starts from "update 03"</td><td class="chosen">Yes, its own trigger</td><td>Weak; competes with "make an explainer"</td><td>Shell only</td><td>No</td></tr>
+<tr><td>Voice update</td><td class="chosen">Hands off to voiceover</td><td>Hands off to voiceover</td><td>Not possible</td><td>Manual</td></tr>
+<tr><td>Beats update with approval</td><td class="chosen">Hands off to storyboard and preview</td><td>Hands off, but the new-video interview gets in the way</td><td>Not possible</td><td>Manual</td></tr>
+<tr><td>Catches narration drift</td><td class="chosen"><code>check --words</code></td><td>Same</td><td>Same</td><td>No</td></tr>
+<tr><td>New surface</td><td class="chosen">1 skill and 1 flag</td><td>1 section and 1 flag</td><td>1 command and 1 flag</td><td>None</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band" id="decisions"><div class="wrap">
+<h2>Nine decisions are locked</h2>
+<ol class="dec">
+<li><strong>Approach: a new <code>oncue:update</code> skill.</strong> Chosen over a mode in explainer-video, an engine command, and keeping the current approach.</li>
+<li><strong>Point at a video by name or number.</strong> A path still works as a fallback.</li>
+<li><strong>Voice and beats are each optional.</strong></li>
+<li><strong>No new <code>short.json</code> field.</strong> State comes from the files and <code>NOTES.md</code>.</li>
+<li><strong>Version 2.18.0.</strong></li>
+<li><strong>A bare "update 03" asks one menu question:</strong> re-render only, redo beats, redo voice, or both. Words in the request ("update 03 voice") skip the menu.</li>
+<li><strong>Search the whole workspace.</strong> One match goes ahead; several are listed to pick from; none lists recent videos.</li>
+<li><strong>Catch drift with a full transcript check:</strong> <code>oncue check short.json --words words.json</code> compares every word. No stored fingerprint, and it works on old videos.</li>
+<li><strong>Keep old outputs</strong> in <code>previous/&lt;YYYY-MM-DD&gt;/</code> before anything is overwritten. Paid takes are never lost.</li>
+</ol>
+</div></section>
+
+<section class="band" id="work"><div class="wrap">
+<h2>Three workstreams: the skill, the engine check, and docs</h2>
+<div class="cols">
+<div><h3>A. skills/update/SKILL.md</h3><ol>
+<li>Find the folder: pad numbers to three digits, match slugs by substring, across every <code>projects/*/videos/</code>.</li>
+<li>Read the state with the research stage table plus <code>NOTES.md</code> (chosen take, voice, review URL). Below Voiced, hand off to explainer-video.</li>
+<li>Ask the menu, showing each choice's cost, unless the request named one.</li>
+<li>Beats: storyboard, silent stills, review-page approval. Then <code>check --words</code>: if beats differ and voice wasn't picked, name them, give the cost, ask to re-record or undo.</li>
+<li>Voice: voiceover skill, two takes, same voice as before unless asked.</li>
+<li>Archive just before each overwrite; render stills, deck (if one existed) and video.</li>
+<li>Record the take, credits and a dated <code>## Updates</code> line in NOTES.md; set the README status.</li>
+</ol></div>
+<div><h3>B. Engine check --words</h3><ul>
+<li><code>cli.ts</code>: <code>check</code> takes an optional <code>--words</code>.</li>
+<li><code>timeline.ts</code>: new <code>narrationDiff(spec, words)</code> that aligns every line and reports each beat that differs, plus extra trailing words.</li>
+<li>Exits non-zero when any beat differs.</li>
+<li>Tests: exact match, middle word, first word, beat removed, reorder, "2" vs "two".</li>
+</ul>
+<h3>C. Docs and version</h3><ul>
+<li>explainer-video stage table row; research, voiceover and storyboard point to <code>check --words</code>.</li>
+<li>README skill list, usage and a 2.18.0 changelog entry; bump <code>plugin.json</code>.</li>
+</ul></div>
+</div>
+<pre>$ node dist/cli.js check short.json --words words.json
+format 1080x1920, 7 beats, ~52s
+narration: beat 3 differs: said "saves an hour a day" / written "saves two hours a day"
+narration: 4 recorded words after the last beat (a beat removed?)</pre>
+</div></section>
+
+<section class="band" id="risks"><div class="wrap">
+<h2>The main risks are number collisions and false alarms from transcription</h2>
+<ul>
+<li><strong>Number collisions.</strong> "003" exists in every project with three videos. List matches as project, folder and label so the pick takes one tap.</li>
+<li><strong>False drift.</strong> Transcripts write "2" for "two" or split "OnCue". Normalize numbers, case and punctuation, allow a small tolerance, and word the message as "transcript differs".</li>
+<li><strong>Credits.</strong> Voice is never the default; the check-then-ask step stops a beats edit from becoming a re-record unnoticed.</li>
+<li><strong>Deck-to-video folders</strong> follow another pipeline; out of scope for now.</li>
+<li><strong>Overlap with explainer-video.</strong> It finishes videos not yet rendered; update changes ones that have been voiced or rendered.</li>
+</ul>
+</div></section>
+
+<section class="band" id="open"><div class="wrap">
+<h2>Two questions are still yours to decide</h2>
+<ul>
+<li>Should update handle deck-to-video videos (re-narrate one slide), or hand them to deck-to-video?</li>
+<li>Should a finished update republish the review page to its claude.ai URL automatically, or only when asked?</li>
+</ul>
+</div></section>
+
+<section class="band" id="roadmap"><div class="wrap">
+<h2>Four phases, engine first</h2>
+<table class="stack"><thead><tr><th>Phase</th><th>Work</th><th>Size</th><th>Depends on</th></tr></thead><tbody>
+<tr><td>1</td><td>narrationDiff and check --words, tests, dist rebuild</td><td>S</td><td>-</td></tr>
+<tr><td>2</td><td>skills/update/SKILL.md</td><td>M</td><td>1</td></tr>
+<tr><td>3</td><td>Routing and docs edits, README, version 2.18.0</td><td>S</td><td>2</td></tr>
+<tr><td>4</td><td>End to end on the sample: re-render, beats with a vo edit, voice with supplied audio</td><td>S</td><td>3</td></tr>
+</tbody></table>
+</div></section>
+
+<section class="band" id="examples"><div class="wrap">
+<h2>What each request does</h2>
+<table class="stack"><thead><tr><th>User says</th><th>Menu?</th><th>Runs</th><th>Credits</th></tr></thead><tbody>
+<tr><td><code>update 03</code></td><td>Yes</td><td>The picked choice</td><td>Only if voice</td></tr>
+<tr><td><code>update 03 re-render</code></td><td>No</td><td>archive, stills, deck, video</td><td class="n">0</td></tr>
+<tr><td><code>update the pricing short beats</code></td><td>No</td><td>storyboard, approval, check, ask if it differs, archive, render</td><td>0, or a re-record if accepted</td></tr>
+<tr><td><code>update 12 voice</code></td><td>No</td><td>archive takes, voiceover, stills, deck, video</td><td class="n">~2,800</td></tr>
+<tr><td><code>update 03 beats and voice</code></td><td>No</td><td>storyboard, approval, voiceover, archive, render</td><td class="n">~2,800</td></tr>
+</tbody></table>
+<p class="note">Next step: <code>/plan-agent:implementation-plan Add the oncue:update skill and check --words --from-prompt docs/prompts/proposal-simplify-video-update.md</code></p>
+</div></section>
+
+<script>{
+const s=document.getElementById('s');
+const N=[["update 03","in"],["Find folder","b"],["Read state","b"],["Ask menu","b"],["Beats","b"],["Voice","r"],["Check --words","b"],["Archive old","b"],["Render","b"]];
+const draw=()=>{const W=s.clientWidth,H=s.clientHeight,narrow=W<620;
+const col=k=>k==="r"?"var(--red)":k==="in"?"var(--ink)":"var(--blue)";
+let pos;
+if(!narrow){const y=H*.5,dx=W/9;pos=N.map((n,i)=>[dx*(i+.5),y]);pos[4]=[dx*4.5,H*.22];pos[5]=[dx*5.5,H*.22];pos[6]=[dx*5.5,H*.5];pos[7]=[dx*6.6,H*.5];pos[8]=[dx*7.9,H*.5];pos[3]=[dx*3.4,H*.5];}
+else{const x=W*.5,dy=H/9;pos=N.map((n,i)=>[x,dy*(i+.5)]);pos[4]=[W*.27,dy*4.5];pos[5]=[W*.73,dy*4.5];pos[6]=[x,dy*5.9];pos[7]=[x,dy*7.1];pos[8]=[x,dy*8.3];}
+const E=[[0,1,"b"],[1,2,"b"],[2,3,"b"],[3,4,"b"],[3,6,"b"],[4,5,"r"],[4,6,"b"],[3,5,"r"],[5,6,"r"],[6,7,"b"],[7,8,"b"]];
+const bw=narrow?Math.min(150,W*.4):Math.min(112,W/9-10),bh=narrow?30:40;
+let o=E.map(([a,b,k])=>`<line class="flow" x1="${pos[a][0]}" y1="${pos[a][1]}" x2="${pos[b][0]}" y2="${pos[b][1]}" stroke="${col(k)}" stroke-width="2.2"/>`).join('');
+o+=N.map(([t,k],i)=>{const[x,y]=pos[i];return `<g><rect x="${x-bw/2}" y="${y-bh/2}" width="${bw}" height="${bh}" rx="6" fill="var(--bg)" stroke="${col(k)}" stroke-width="${k==="in"?2.5:1.6}"/><text x="${x}" y="${y+5}" text-anchor="middle" font-size="${narrow?13:13.5}" fill="var(--ink)" font-family="Literata,Georgia,serif" font-weight="${k==="in"?600:400}">${t}</text></g>`}).join('');
+if(!narrow){o+=`<text x="${W/9*3.4}" y="${H*.5+44}" text-anchor="middle" font-size="13" fill="var(--mute)">or "re-render" straight to check</text>`;}
+s.innerHTML=o};
+const ro=new ResizeObserver(draw);ro.observe(s);
+}</script>
+</body></html>
