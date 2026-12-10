@@ -28,7 +28,7 @@ Purpose, tone and shape are separate: any combination works. Purposes, tones and
 
 ### The interview
 
-When the request leaves the purpose, tone or shape open, ask before writing. Read just enough of the subject first (its README or the request's link) to rank shapes for it. Then ask only about what is missing, at most four questions, as multiple choice with the question tool when the session has one, otherwise in one short plain-text message. Every question takes an answer in the person's own words.
+First look for an existing `story.md` in the video's folder (step 2). When the person is revising, approving or applying comments to a story that exists, the purpose, tone and shape recorded in it count as answers: skip the interview and go to the stage table, unless the request changes a setting. For a new story, or an existing one with a setting missing from both the request and the file, ask before writing, about only what is missing. Read just enough of the subject first (its README or the request's link) to rank shapes for it. Then ask only about what is missing, at most four questions, as multiple choice with the question tool when the session has one, otherwise in one short plain-text message. Every question takes an answer in the person's own words.
 
 1. **Shape:** your three best shapes for this subject, each with a one-line reason tied to it, plus "you pick". List them by fit, not in library order.
 2. **Tone:** energetic, calm or playful.
@@ -78,7 +78,7 @@ Read [the story format](references/story-format.md), then the shape file (or the
 
 Every story, whatever the shape:
 
-- **Is about a person.** Third person, with a name and something to do. One person by default; a shape may bring in a second (an observer, a mentor, a second path, the reader of a letter). Never "you", never "users", never "we" as the story's own narration.
+- **Is about a person.** Third person, with a name and something to do. One person by default; a shape may bring in a second (an observer, a mentor, a second path, the reader of a letter). Never "you", never "users", never "we" as the story's own narration. The letter shape is the one exception: its body is the letter itself, written in the writer's first person to another character, who may be called "you". It never addresses the video's audience.
 - **Happens in a place and a time.** Things happen and the reader can see them: what the person does, what goes wrong or right, what they notice. A deadline belongs to the shapes that need one, not to every story.
 - **Has one central change.** One moment the story turns on, and the reader should be able to point to the sentence: a fix, a reveal, a realisation, a letter's last line, a small thing going right. If there are two, it is two videos; say so and offer the second as its own story.
 - **Shows the subject working.** The product or idea enters the story as something the person uses or realises, doing only what the facts say it does. No feature lists, no slogans.

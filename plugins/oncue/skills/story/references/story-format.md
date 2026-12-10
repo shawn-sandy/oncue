@@ -27,10 +27,12 @@ story_url:             # the published page, once shared
 <The whole story in one sentence: who, what they are after, what changes.>
 
 ## Story
-<Prose, third person, 250 to 400 words. A named person (or the two a
+<Prose, third person (first person only for the letter shape), 250 to 400 words. A named person (or the two a
 shape calls for) in a place and a time, built the way the shape file
 gives. No headings, lists, labels, beat numbers or timings inside this
-section; a letter shape may keep a greeting and a sign-off.>
+section. For the letter shape, the Story is the letter itself: the
+writer's first person, addressed to another character by name, with a
+greeting and a sign-off, never to the video's audience.>
 
 ## Who it's for
 <The audience of the video, and why this person's moment is theirs too,

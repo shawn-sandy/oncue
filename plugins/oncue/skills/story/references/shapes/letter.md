@@ -1,6 +1,6 @@
 # Shape: letter or message
 
-The story is told through a note, email or chat thread from one person to another.
+The story is told through a note, email or chat thread from one person to another. This is the one shape not told in the third person: the Story is the letter, in the writer's own first person, addressed to another character by name.
 
 ## Fits when
 
