@@ -13,6 +13,7 @@ Fast, confident, forward. The reader should feel the clock.
 
 - Exclamation marks and hype words ("amazing", "game-changing", "revolutionary"). Energy comes from pace and stakes, not volume.
 - Making the subject do more than the facts carry. Energetic is not exaggerated.
+- Reaching for a deadline. Any shape can be energetic; the clock is one shape, not the tone.
 - Breathlessness all the way through. Slow down once, at the central change.
 
 ## A moment in this tone

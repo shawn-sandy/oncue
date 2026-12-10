@@ -27,7 +27,7 @@ The moment after the deadline: what they did with the time left.
 
 ## Avoid
 
-- Using it by default. Pick it only when speed is the point.
+- Using it by default, or because the tone is energetic. Pick it only when saving time is the subject's main point.
 - Panic all the way through. Slow down once, at the turn.
 - Times the subject saves without a source.
 

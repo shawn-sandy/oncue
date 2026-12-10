@@ -250,7 +250,9 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 - Stories in the same project avoid repeating the last shape and kind of opening.
 - Purpose files now set the goal and the ending, and suggest shapes; the arc lives in the shape. A deadline, one turn and an opening struggle are no longer required of every story. Each tone file has its own example moment.
 - `story.md` gains `shape`, `shape_notes` and `shape_reason`; the review page and script prompt show the shape. The storyboard skill follows the shape file's storyboard notes; stories without a `shape` script as before.
-- Skill evals: `story-draft` now asks Claude to pick the shape and checks `shape` and `shape_reason`; new `story-shape-named` checks a requested mystery.
+- Tone does not pick the shape: an energetic story gets its energy from pace, not a deadline, so race against the clock is picked only when saving time is the point.
+- The story skill's description leads with its triggers, so a bare "write a story about X" loads it.
+- Skill evals: `story-draft` now asks Claude to pick the shape and checks `shape` and `shape_reason`; new `story-shape-named` checks a requested mystery; new `story-interview` checks that a subject-only request asks about shape, tone and goal and writes no `story.md` first. All three score 1.0 over 3 runs.
 
 ### 2.20.0 (2026-12-09)
 
