@@ -40,7 +40,7 @@ It fails until the person has approved `narration.md`; do not record before it s
 
 ## 3. Transcribe each take
 
-When the generation result already carries a start and end for every word, write them yourself as `words.json` (`{ "words": [ { "text", "start", "end" } ] }`) instead of transcribing, skip the `words.json` download in step 4 (there is no transcript URL on this path), and run the step 5 check to prove they match the script; a transcription then only costs credits. Transcribe when the result has no word timestamps, or the step 5 check cannot find a line.
+When the generation result already carries a start and end for every word, write them yourself as `words.json` (`{ "words": [ { "text", "start", "end" } ] }`; for a deck, the `words-NN.json` name that `recording-plan.json` lists for that recording) instead of transcribing, skip the `words.json` download in step 4 (there is no transcript URL on this path), and run the step 5 check to prove they match the script; a transcription then only costs credits. Transcribe when the result has no word timestamps, or the step 5 check cannot find a line.
 
 Otherwise, for each take: `creative_attach_reference_file` with the take's `content_url` and the `flow_id`, then `creative_transcribe_audio` with `model_id: "eleven_scribe_v1"` and `connect_from: [<that node_id>]`. Poll until done. Each transcript has `words` and a `words_download_url`.
 
