@@ -15,9 +15,9 @@ Light, warm, a little surprising. The reader should smile once and still get the
 - Playing with the facts. What the subject does stays exact.
 - Winking at the reader about the product.
 
-## The same moment, in this tone
+## A moment in this tone
 
-"Dana had forty minutes, a finished deck, and a voiceover that so far existed only in her head, where it sounded wonderful. She opened the recorder. The neighbour, sensing an audience, picked up his drill."
+"Bea's plan for the newsletter was simple: write it on Monday. It was now Thursday, and the plan had become a sticky note with a small, judgmental cat drawn on it."
 
 ## In the voiceover
 
