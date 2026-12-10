@@ -7,7 +7,7 @@ Clear, steady, unhurried. The reader should feel they are in good hands. This is
 - Past or present tense, held throughout. Plain sentences of medium length.
 - Notice things: what is on the desk, what the person does with their hands, what they decide.
 - Say what happens and let it stand; no selling.
-- Leave room: a short sentence after a long one, a pause before the turn.
+- Leave room: a short sentence after a long one, a pause before the central change.
 
 ## Avoid
 
@@ -15,10 +15,10 @@ Clear, steady, unhurried. The reader should feel they are in good hands. This is
 - Hedging ("kind of", "basically", "sort of").
 - Reflection in place of events. Something has to happen.
 
-## The same moment, in this tone
+## A moment in this tone
 
-"Dana had forty minutes, a finished deck and no voiceover. She opened the recorder and waited for the room to go quiet. Next door, someone started drilling."
+"Ruth checked the shelf labels one more time, then sat down with the spreadsheet. The café would open in an hour. She had time, and she meant to use all of it."
 
 ## In the voiceover
 
-A warm, even voice; natural pace; a clear pause before the turn and before the ask.
+A warm, even voice; natural pace; a clear pause before the central change and before the ask.

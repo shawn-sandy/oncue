@@ -243,7 +243,7 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.21.0 (2026-12-09)
+### 2.23.0 (2026-12-10)
 
 - Approving a story now carries straight on to the script: the story skill hands off to the storyboard in the same turn, unless the person said to approve only. The beats are still shown for approval before any audio is recorded.
 - The explainer-video skill reads an approved `story.md` as the source of its brief, so it no longer interviews again for what the story already settles.
@@ -251,6 +251,27 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 - The beat review page is opened for the person, in the browser pane or system browser, instead of only linked, and the approval message says where it opened. The beats are locked and the voiceover credits asked about in one message.
 - Voiceover: one take unless the person wants to choose, the generation's word timestamps are used when present instead of paying to transcribe, and the download guidance covers the `elevenlabsusercontent.com` host and the host's fetch tool when `curl` is unavailable.
 - Story approval is recorded in `story.md` when the folder has no `NOTES.md`.
+
+### 2.22.0 (2026-12-10)
+
+- Illustrated mode, only when asked: say "make an illustrated short" and the story is told mostly in full-frame pictures that the camera moves across, between a presentation and a film. Presentation beats stay the default, and a video can mix the two (for example, picture beats for the story, then real `steps` and the `cta`).
+- New `picture` scene kind: one PNG or JPEG fills the frame, cropped to it, and `camera` moves across it from the beat's start or from a cue word to its end: `move` is `in`, `out`, `left`, `right`, `up`, `down` or `still`, `amount` is `subtle` (6%), `medium` (12%, the default) or `strong` (20%). An optional `kicker`, `title` and `caption` sit low on the picture over a dark scrim, above the Shorts captions in portrait, each on its cue. The camera is a pure function of time, so stills and video stay deterministic. The video keeps pictures up to 2880 px for the zoom; the deck covers each slide with the picture cropped to the slide's shape, never stretched, with the words on a dark band.
+- The storyboard skill plans illustrated videos as a shot list, `shots.md` (picture, camera move and cue word, on-screen words per beat), and never plans a screen's contents into a picture. The visuals skill turns the shots into `picture` beats: it asks each time whether to generate art, use the person's photos or mix them, sets a credit budget per video and stops before passing it, and keeps one style prompt for every picture.
+- Picture beats hold still apart from their camera: the slow drift other beats get while held is off for them, so `still` stays still and a cued move waits for its word.
+- Illustrated videos never render placeholders: the storyboard and explainer-video skills require every shot in `shots.md` to be placed before the deck or video. Photo shots are copied in with no connector or budget; only generated shots use the budget, style prompt and one flow. Shots quote their beat's opening words, and a picture is placed only after that quote still matches.
+- The storyboard editor opens specs with `picture` beats.
+- Engine tests for the picture kind (validation, cue slots, scenes page, deck, and the camera in the browser); skill evals `storyboard-default` (a plain request stays presentation) and `storyboard-illustrated` (a shot list with a camera move per picture shot).
+
+### 2.21.0 (2026-12-10)
+
+- Story shapes: a story's structure now fits the request instead of following one arc per purpose. A new `shape` setting picks from twelve files under `skills/story/references/shapes/`: problem and fix, before and after, mystery, told backwards, outsider's view, race against the clock, quiet win, letter or message, two paths, day in the life, mentor and learner, and first time through. Any style the person describes ("tell it as a weather report") is built from their words and recorded as `shape: custom` with `shape_notes`; it is saved as a new shape file only when the person says so.
+- A short interview runs when the request leaves the shape, tone or purpose open: up to four multiple-choice questions, with the three best shapes for the subject and a reason for each. "Just write it", or a run with nobody to answer, skips it; the skill then picks the shape, says why in its first line, and names one or two others that would also fit.
+- Stories in the same project avoid repeating the last shape and kind of opening.
+- Purpose files now set the goal and the ending, and suggest shapes; the arc lives in the shape. A deadline, one turn and an opening struggle are no longer required of every story. Each tone file has its own example moment.
+- `story.md` gains `shape`, `shape_notes` and `shape_reason`; the review page and script prompt show the shape. The storyboard skill follows the shape file's storyboard notes; stories without a `shape` script as before.
+- Tone does not pick the shape: an energetic story gets its energy from pace, not a deadline, so race against the clock is picked only when saving time is the point.
+- The story skill's description leads with its triggers, so a bare "write a story about X" loads it.
+- Skill evals: `story-draft` now asks Claude to pick the shape and checks `shape` and `shape_reason`; new `story-shape-named` checks a requested mystery; new `story-interview` checks that a subject-only request asks about shape, tone and goal and writes no `story.md` first. All three score 1.0 over 3 runs.
 
 ### 2.20.0 (2026-12-09)
 

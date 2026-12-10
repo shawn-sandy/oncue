@@ -2,17 +2,13 @@
 
 The reader finishes the story knowing something is new and why it matters to someone like them. Use it for launches, releases and updates.
 
-## Arc
+## The goal
 
-1. **Open in the before.** The person doing the thing the old way: the workaround, the wait, the gap. Keep it short and specific.
-2. **The turn: it's here.** They meet the new thing, named exactly, with its version or date when sourced. How they find out is part of the scene: an update, a message from a teammate, a line in the release notes.
-3. **First use.** They try it on the task from the opening. One concrete moment, not a tour.
-4. **What it changes.** What they can do now that they could not this morning.
-5. **End looking forward.** What they do next with the time or the ability they got back.
+One new thing, named exactly, with its version or date when sourced, and what it lets someone do now that they could not before. How the person finds out is part of the scene: an update, a message from a teammate, a line in the release notes.
 
-## Start with
+## Shapes that often suit it
 
-The person's old way, not the company or the release.
+Before and after, letter or message, quiet win, day in the life. Any shape works when the new thing is named and used once.
 
 ## The ending
 
@@ -26,4 +22,4 @@ The person already using it as if it had always been there.
 
 ## In the storyboard
 
-The before → one quick beat; it's here → the opening or second beat, with the name on screen; first use → the longest beat; what it changes → an image or steps beat; the ask → the cta with the exact command or link for getting it.
+The new thing → an early beat with the name on screen; first use → the longest beat; what it changes → an image or steps beat; the ask → the cta with the exact command or link for getting it. The shape file says how the rest maps to beats.
