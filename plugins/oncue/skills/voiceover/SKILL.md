@@ -40,7 +40,7 @@ It fails until the person has approved `narration.md`; do not record before it s
 
 ## 3. Transcribe each take
 
-For a deck, always transcribe as below: the deck skill checks its timing at assembly, and step 5 does not apply. For a `short.json` project, when the generation result already carries a start and end for every word, write them yourself as `words.json` (`{ "words": [ { "text", "start", "end" } ] }`) instead of transcribing, skip the `words.json` download in step 4 (there is no transcript URL on this path), and run the step 5 check to prove they match the script; a transcription then only costs credits. Transcribe when the result has no word timestamps, or the step 5 check cannot find a line.
+For a deck, always transcribe as below: the deck skill checks its timing at assembly, and step 5 does not apply. For a `short.json` project, when the generation result already carries a start and end for every word, write them yourself as `words.json` (`{ "words": [ { "text", "start", "end" } ] }`) instead of transcribing, and skip the `words.json` download in step 4 (there is no transcript URL on this path). Save the audio in step 4 first, then the step 5 check proves the words match the script; a transcription then only costs credits. Transcribe when the result has no word timestamps, or the step 5 check cannot find a line.
 
 Otherwise, for each take: `creative_attach_reference_file` with the take's `content_url` and the `flow_id`, then `creative_transcribe_audio` with `model_id: "eleven_scribe_v1"` and `connect_from: [<that node_id>]`. Poll until done. Each transcript has `words` and a `words_download_url`.
 
@@ -57,7 +57,7 @@ curl -sS -o <folder>/words.json "<words_download_url of that take's transcript>"
 
 Signed URLs expire after about two hours. The audio host varies (`storage.googleapis.com`, `elevenlabsusercontent.com`): what matters is a refusal, not the host name. When `curl` is not available in this session, the host's own fetch tool is an allowed download tool: use it for the content URL and save the bytes beside `short.json`. If the download is refused by the sandbox network (the audio host blocked), say so and follow the current host's recovery instructions in the setup skill (`../setup/SKILL.md`), or ask the person to attach the MP3 and matching word timestamps. Do not try a different tool to bypass a refused download. When only the MP3 arrives and the required connector tools are available, attach it to the flow (`creative_attach_reference_file` for an attached file or link, `creative_upload_flow_reference` with `modality: "audio"` for a local file, then wire the returned node with `connect_from`) and transcribe it as in step 3; when the transcript text is in the tool result but the file can't be downloaded, write `words.json` yourself as `{ "words": [ { "text", "start", "end" } ] }` from the result.
 
-When two takes exist and the person hasn't chosen, keep both; name them `voiceover-take1.mp3` and `words-take1.json`, and so on.
+When more than one take exists and the person hasn't chosen, keep every take; name them `voiceover-take1.mp3` and `words-take1.json`, and so on.
 
 ## 5. Check the timing
 
