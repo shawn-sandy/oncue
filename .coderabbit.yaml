@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# Keep CodeRabbit to findings worth fixing, and review each pull request once.
+language: en-US
+reviews:
+  # Only high-impact critical and major findings; no nitpicks.
+  profile: quiet
+  auto_review:
+    enabled: true
+    drafts: false
+    # Review when the pull request opens, not again on every push.
+    # Comment "@coderabbitai review" to ask for another pass.
+    auto_incremental_review: false
+    auto_pause_after_reviewed_commits: 1
+  # Shorter output.
+  high_level_summary: false
+  changed_files_summary: false
+  related_issues: false
+  sequence_diagrams: false
+  poem: false
+  collapse_walkthrough: true
+  # Skip generated, copied and recorded files.
+  path_filters:
+    - "!plugins/oncue/engine/dist/**"
+    - "!**/package-lock.json"
+    - "!plugins/oncue/evals/*/fixtures/**"
+    - "!plugins/oncue/evals/results/**"
+  path_instructions:
+    - path: "**/*"
+      instructions: |
+        Comment only on issues that would block merging: bugs, broken behaviour, security, data loss, or a contradiction that makes a skill act wrongly.
+        Do not comment on wording, style, formatting, naming or consistency unless it changes what the code or skill does.
+        Mention a repeated pattern once. Do not suggest optional refactors.
+  tools:
+    markdownlint:
+      enabled: false
+    languagetool:
+      enabled: false
+chat:
+  auto_reply: false
