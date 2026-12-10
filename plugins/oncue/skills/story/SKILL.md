@@ -59,6 +59,8 @@ The story lives beside `short.json`, in the video's numbered folder (`projects/<
 | `story.md` with `status: approved`, no `short.json` | Approved | Revise only when the person asks; set the status back to `in-review` and say so. |
 | `story.md` with a `status`, and `short.json` | Scripted | The storyboard was written from this story. Revise the story only when asked; set its status back to `in-review`, clear `approved`, and say that the story needs approving again and that the storyboard no longer matches it; changing the storyboard follows that skill's rules and the [research](../research/SKILL.md) stage table once audio exists. |
 
+A `story.md` with no `shape` was written before shapes existed. Read it as `problem-and-fix` for `purpose: inform`, `first-time-through` for `document` and `before-and-after` for `announce`, and add that `shape` the next time you revise it.
+
 A `short.json` with no `story.md` is a video that skipped this step. Offer to write the story from its `vo` lines for the record; do not change the spec.
 
 ## 3. Gather the facts
