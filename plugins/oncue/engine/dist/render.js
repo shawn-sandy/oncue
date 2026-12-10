@@ -124,21 +124,23 @@ function setup(tl) {
             const vis = Math.min(fadeIn, fadeOut);
             sc.style.opacity = String(vis);
             sc.style.visibility = vis <= 0.001 || t < start - 0.01 ? "hidden" : "visible";
-            // Push in on entry, drift slowly while held, lift away on exit.
+            // Push in on entry, drift slowly while held, lift away on exit. A picture beat holds still: its camera
+            // (data-cam) is the only motion while it is held, so a "still" picture stays still and a cued move waits.
+            const drift = sc.classList.contains("is-picture") ? 0 : 0.018;
             const hold = clamp01((t - start) / Math.max(1, end - start));
             if (blurMode) {
                 // Push-through: the outgoing scene grows past the camera and blurs; the incoming one starts small and soft.
                 const out = 1 - fadeOut, inn = 1 - fadeIn, b = BLUR * Math.max(out, inn);
                 sc.style.filter = b > 0.05 ? `blur(${b.toFixed(2)}px)` : "none";
-                sc.style.transform = `scale(${1 + 0.018 * hold - 0.08 * inn + 0.18 * out})`;
+                sc.style.transform = `scale(${1 + drift * hold - 0.08 * inn + 0.18 * out})`;
             }
             else if (depthMode) {
                 // Hinge: the incoming scene swings in from the right and back in depth; the outgoing one swings away left.
                 const out = 1 - fadeOut, inn = 1 - fadeIn;
-                sc.style.transform = `perspective(1800px) translateZ(${(-DEPTH * Math.max(out, inn)).toFixed(1)}px) rotateY(${(SWING * (inn - out)).toFixed(2)}deg) scale(${1 + 0.018 * hold})`;
+                sc.style.transform = `perspective(1800px) translateZ(${(-DEPTH * Math.max(out, inn)).toFixed(1)}px) rotateY(${(SWING * (inn - out)).toFixed(2)}deg) scale(${1 + drift * hold})`;
             }
             else {
-                const scale = 1.05 - 0.05 * fadeIn + 0.018 * hold - 0.02 * (1 - fadeOut);
+                const scale = 1.05 - 0.05 * fadeIn + drift * hold - 0.02 * (1 - fadeOut);
                 sc.style.transform = `translateY(${(1 - fadeIn) * 50 - (1 - fadeOut) * 60}px) scale(${scale})`;
             }
             if (sc.style.visibility === "hidden")

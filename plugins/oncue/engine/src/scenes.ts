@@ -188,7 +188,7 @@ export async function writeScenes(loaded: LoadedSpec, outDir: string, engineRoot
   const brandRow = L.header === "none" ? "" : `<div class="brand"><img src="logo.png" alt="">${L.header === "brand" ? esc(spec.brand.name) : ""}</div>`;
   const blobs = L.background ? `<div class="oc-blob oc-blob-1"></div><div class="oc-blob oc-blob-2"></div><div class="oc-blob oc-blob-3"></div>` : "";
   const sceneHtml = spec.lines.map((l, i) =>
-    `<!-- ${i + 1} · ${l.scene.kind} -->\n<section class="scene${l.scene.kind === "html" ? " is-html" : ""}${stage.wide ? ` is-${WIDE[l.scene.kind]}` : ""}">${l.scene.kind === "hook" || l.scene.kind === "cta" || l.scene.kind === "html" || l.scene.kind === "picture" ? "" : brandRow}\n${body(l.scene, c, i, spec.brand.name)}\n</section>`).join("\n\n");
+    `<!-- ${i + 1} · ${l.scene.kind} -->\n<section class="scene${l.scene.kind === "html" ? " is-html" : l.scene.kind === "picture" ? " is-picture" : ""}${stage.wide ? ` is-${WIDE[l.scene.kind]}` : ""}">${l.scene.kind === "hook" || l.scene.kind === "cta" || l.scene.kind === "html" || l.scene.kind === "picture" ? "" : brandRow}\n${body(l.scene, c, i, spec.brand.name)}\n</section>`).join("\n\n");
 
   // Each html beat's css is nested under its own wrapper, so one beat's rules never reach another.
   // The style kit (theme.htmlStyle) is nested under every html beat and comes first. A beat's own css is nested under

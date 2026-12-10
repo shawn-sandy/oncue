@@ -92,12 +92,18 @@ Then `check`, and run `stills --at <time>` at each cue time of a diagram beat to
 
 In illustrated mode (storyboard skill, Illustrated mode; only when the person asked for an illustrated video), each shot in `shots.md` becomes a `picture` beat: one picture fills the frame and the camera moves across it (spec reference, Scene kinds). The Truth rules above still apply: the people and places in a story may be invented and drawn, but never a product's interface, a real person or a logo. A real screen in a shot is shown as the person's own screenshot, as an `image` beat or a photo they supply.
 
-1. **Ask where the pictures come from, every time.** Generated art, the person's own photos, or a mix (photos for real places and products, art for the invented people and moments). Do not assume.
-2. **Set a budget before generating anything.** Ask for a credit budget for this video and record it in `shots.md`. Before each generation, estimate its cost (`creative_generate_image` with `estimate_only` on the ElevenLabs connector) and keep a running total there. Stop and ask before any call that would pass the budget, retries included; never pass it on your own.
-3. **One look for every picture.** Write one style prompt for the whole video from the person's words and `brand.colors`, the same framing for the frame's shape (9:16 or 16:9), and keep it for every shot. Forbid text, logos and interfaces in it. Generate every shot on one flow so the pictures match; when one person appears in several shots, describe them the same way in each prompt, and say that faces and clothes can still drift between pictures so the person should look at them side by side.
-4. **Pick and place.** Read the results with `creative_get_generations`, let the person choose, download the chosen `full_res_url` (Node `fetch`; inside a sandbox set `NODE_USE_ENV_PROXY=1`) into `images/` beside `short.json`, and set the beat to `picture` with `src`, `alt` (what the picture shows), the shot's `camera`, and its `title` and `caption` if any. Pictures at least 1920 px on the long side keep the camera's zoom sharp.
+1. **Ask where the pictures come from, every time.** Generated art, the person's own photos, or a mix (photos for real places and products, art for the invented people and moments). Do not assume. Record each shot's source in `shots.md`.
+2. **Match each shot to its beat before placing anything.** `shots.md` keys shots by beat number and quotes each beat's opening words. Beats can move after the list is written, so before placing a picture, check that the shot's quoted words still open that beat's `vo`. When they do not, stop and ask which beat the shot belongs to.
+3. **Photo shots: copy them in.** Copy each photo the person supplies into `images/` beside `short.json` as PNG or JPEG. No connector, budget or generation is involved.
+4. **Generated shots only: budget, one look, one flow.**
+    - Ask for a credit budget for this video and record it in `shots.md`. Before each generation, estimate its cost (`creative_generate_image` with `estimate_only` on the ElevenLabs connector) and keep a running total there. Stop and ask before any call that would pass the budget, retries included; never pass it on your own.
+    - Write one style prompt for the whole video from the person's words and `brand.colors`, the same framing for the frame's shape (9:16 or 16:9), and keep it for every generated shot. Forbid text, logos and interfaces in it. When one person appears in several shots, describe them the same way in each prompt, and say that faces and clothes can still drift between pictures so the person should look at them side by side.
+    - Generate every shot on one flow so the pictures match. Read the results with `creative_get_generations`, let the person choose, and download the chosen `full_res_url` (Node `fetch`; inside a sandbox set `NODE_USE_ENV_PROXY=1`) into `images/`.
+5. **Place.** Set each beat to `picture` with `src`, `alt` (what the picture shows), the shot's `camera`, and its `title` and `caption` if any. Pictures at least 1920 px on the long side keep the camera's zoom sharp.
 
-Then `check`, and `stills --at` the start and end of each picture beat to see the camera move. Report the credits spent against the budget.
+Then `check`. To see each camera move, `stills --at` a time just after each picture beat starts (about 0.05 s in, once it is visible) and one at its end. `stills --at` removes the review page, so finish with a plain `stills` run to rebuild it, and republish it if it was published. Report the credits spent against the budget.
+
+An illustrated video is not finished while any shot in `shots.md` is still a placeholder beat: the deck and the video wait for every picture.
 
 ## The cover, from the video's prompt
 

@@ -133,7 +133,7 @@ const TIMELINE = { lead: 0, duration: 12, scenes: lines.map((_, i) => ({
   start: i * 3, end: i * 3 + 3, cues: { line: i * 3 + 0.1, headline: 0.1, sub: 1, camera: i === 2 ? 7 : i * 3 + 0.5, title: i * 3 + 1, caption: i * 3 + 2 },
 })) };
 
-/** Opens a picture spec's scenes page and returns a probe: renders t, returns the beat's img transform. */
+/** Opens a picture spec's scenes page and returns a probe: renders t, returns the beat's img transform (or its section's). */
 async function probe() {
   if (!browser) throw new Error("no browser");
   const file = await scenes.writeScenes(load({ lines }), join(dir, `browser-${n++}`), engine);
@@ -141,11 +141,12 @@ async function probe() {
   await p.addInitScript(`window.TIMELINE = ${JSON.stringify(TIMELINE)};`);
   await p.goto(`file://${file}`);
   await p.waitForFunction(() => /** @type {any} */ (window).ready === true || /** @type {any} */ (window).bootError);
-  return (/** @type {number} */ t, /** @type {number} */ beat) => p.evaluate(([tt, b]) => {
+  return (/** @type {number} */ t, /** @type {number} */ beat, section = false) => p.evaluate(([tt, b, sec]) => {
     /** @type {any} */ (window).renderAt(tt);
-    const img = /** @type {HTMLElement} */ (document.querySelectorAll("#stage > section.scene")[b]?.querySelector(".pic img"));
-    return new DOMMatrix(getComputedStyle(img).transform === "none" ? undefined : getComputedStyle(img).transform).toJSON();
-  }, /** @type {[number, number]} */ ([t, beat]));
+    const sc = /** @type {HTMLElement} */ (document.querySelectorAll("#stage > section.scene")[b]);
+    const el = /** @type {HTMLElement} */ (sec ? sc : sc.querySelector(".pic img"));
+    return new DOMMatrix(getComputedStyle(el).transform === "none" ? undefined : getComputedStyle(el).transform).toJSON();
+  }, /** @type {[number, number, boolean]} */ ([t, beat, section]));
 }
 
 test("in: the picture zooms from 1 at the beat's start to 1.12 at its end, the same at the same t", async (t) => {
@@ -169,4 +170,16 @@ test("left with a cue: still until its word, then pans without uncovering an edg
   // The overflow either side is (1.2 - 1) / 2 of the frame width; the pan stays inside it.
   const room = ((1.2 - 1) / 2) * 1080;
   for (const m of [start, end]) assert.ok(Math.abs(m.e) <= room + 0.5, `offset ${m.e} beyond ${room}`);
+});
+
+test("still: once it has entered, neither the picture nor its scene moves while it is held", async (t) => {
+  if (unavailable) return t.skip(unavailable);
+  const at = await probe();
+  // Beat 4 runs 9 to 12 s and its entrance is over by 9.4 s.
+  const img = [await at(9.6, 3), await at(11.5, 3)], scene = [await at(9.6, 3, true), await at(11.5, 3, true)];
+  for (const m of img) assert.equal(m.a, 1, "the picture holds still");
+  assert.deepEqual([scene[0].a, scene[0].f], [scene[1].a, scene[1].f], "no drift on the picture's scene");
+  // Other kinds keep their slow drift while held.
+  const hook = [await at(0.6, 0, true), await at(2.5, 0, true)];
+  assert.ok(hook[1].a > hook[0].a, "a hook still drifts");
 });
