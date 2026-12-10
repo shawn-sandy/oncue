@@ -16,6 +16,9 @@
  *   data-spin="-0.6"                       turns slowly with time, the value scaling speed and direction (1 when empty)
  *   data-pan                               slides its background sideways with time (the hook poster's stripes)
  *   data-ripple="1.2"                      spreads out and fades every RIPPLE seconds, starting that many seconds in (unseen before)
+ *   data-cam="in|out|left|right|up|down"   a picture beat's camera: zooms or pans the img across the scene, eased, from
+ *     data-cam-amt="0.12"                    the scene's start (or its data-cam-cue cue) to its end; amt is the zoom added
+ *     data-cam-cue="camera"
  *   #stage[data-transition="blur"]         scenes hand over by pushing through the lens instead of lifting away
  *   #stage[data-transition="3d"]           scenes swing in on a hinge in depth; up, left, right and pop tip in from a 3D angle
  *   .content / .center / .free                     the box a scene's content must fit (the fit guard shrinks it otherwise)
@@ -111,6 +114,12 @@ function setup(tl: TimelineB): (t: number) => void {
     });
   });
 
+  // Picture beats' cameras: each knows its scene, so its move is a function of time alone.
+  const cams = scenes.flatMap((sc, i) => Array.from(sc.querySelectorAll<HTMLElement>("[data-cam]"), (el) => {
+    const timing = tl.scenes[i]!, cue = el.dataset["camCue"];
+    const from = cue ? (timing.cues[cue] ?? timing.start) : timing.start;
+    return { el, scene: i, from, move: el.dataset["cam"] ?? "in", amt: Number(el.dataset["camAmt"] ?? 0.12) };
+  }));
   const blobs = Array.from(document.querySelectorAll<HTMLElement>(".oc-blob"));
   const floaters = Array.from(document.querySelectorAll<HTMLElement>("[data-float]"));
   const spinners = Array.from(document.querySelectorAll<HTMLElement>("[data-spin]"));
@@ -136,6 +145,12 @@ function setup(tl: TimelineB): (t: number) => void {
       el.style.transform = `scale(${(1 + 1.2 * easeOut(ph)).toFixed(4)})`;
     });
     if (progress) progress.style.transform = `scaleX(${clamp01(t / tl.duration)})`;
+    for (const c of cams) {
+      // Runs to the scene's end plus its hand-over, so the picture is still moving as it fades out.
+      const end = tl.scenes[c.scene]!.end + 0.3;
+      const p = easeInOut(clamp01((t - c.from) / Math.max(0.5, end - c.from)));
+      c.el.style.transform = camera(c.move, c.amt, p);
+    }
 
     scenes.forEach((sc, i) => {
       const { start, end } = tl.scenes[i]!;
@@ -207,6 +222,20 @@ function setup(tl: TimelineB): (t: number) => void {
     });
     (window as Win).drawBackdrop?.(t);
   };
+}
+
+/**
+ * A picture's camera at progress p (0 to 1): a zoom from 1 to 1 + amt (in) or back (out), or a pan or tilt across
+ * the overflow a constant 1 + amt zoom leaves, so the picture's edges never come into view.
+ */
+function camera(move: string, amt: number, p: number): string {
+  if (move === "in") return `scale(${(1 + amt * p).toFixed(5)})`;
+  if (move === "out") return `scale(${(1 + amt * (1 - p)).toFixed(5)})`;
+  const s = 1 + amt, room = (amt / (2 * s)) * 100 * 0.95; // percent of the img's own size, inside its overflow
+  const d = ((2 * p - 1) * room).toFixed(4);
+  // The camera moves; the picture goes the other way: panning left brings the picture's left side into view.
+  const shift = move === "left" ? `translateX(${d}%)` : move === "right" ? `translateX(${-Number(d)}%)` : move === "up" ? `translateY(${d}%)` : `translateY(${-Number(d)}%)`;
+  return `scale(${s}) ${shift}`;
 }
 
 /** A draw element's shapes, each set to pathLength 1 and dashed once so the dash offset alone reveals the stroke. */

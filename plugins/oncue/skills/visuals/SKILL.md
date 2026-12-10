@@ -1,6 +1,6 @@
 ---
 name: visuals
-description: Put real pictures in an OnCue explainer, a vertical Short or a 16:9 YouTube video. Place the person's screenshots and photos, draw diagrams, charts and timelines as PNG, use an image-generation tool when the session has one, or find openly licensed images with credits, each written into short.json as an image beat with alt text and a cue word. Use when the user wants to add images, pictures, photos or screenshots to a Short, recommend or create visuals for beats, make a diagram, or swap icons. Pictures change only the scene, so they are safe after the voiceover is recorded.
+description: Put real pictures in an OnCue explainer, a vertical Short or a 16:9 YouTube video. Place the person's screenshots and photos, draw diagrams, charts and timelines as PNG, use an image-generation tool when the session has one, or find openly licensed images with credits, each written into short.json as an image beat with alt text and a cue word, or, for an illustrated video, full-frame picture beats the camera moves across. Use when the user wants to add images, pictures, photos or screenshots to a Short, make the pictures for an illustrated short, recommend or create visuals for beats, make a diagram, or swap icons. Pictures change only the scene, so they are safe after the voiceover is recorded.
 compatibility: 'Supplied or licensed images and writable project files. Node.js 22+ and the bundled engine for image validation; Playwright Chromium for diagram PNGs and preview stills. Image generation is optional; ffprobe for voice-timed stills.'
 argument-hint: '[path to short.json] [beat numbers]'
 ---
@@ -87,6 +87,17 @@ node <skill folder>/scripts/art-beat.mjs <folder>/short.json <beat> <image> --wr
 4. Run `art-beat.mjs` on the downloaded file. Smooth, painterly art compresses well; fine grain does not.
 
 Then `check`, and run `stills --at <time>` at each cue time of a diagram beat to see its branches arrive, and at the end of an art beat to see the headline on the picture. Under `theme.transition` `3d` the diagram's rows tip in like built-in cards. An art beat covers any `theme.backdrop` on its own beat, on purpose: the picture is the mood there. In the deck, an `html` beat shows only its `points`, so both lanes write the beat's own text there.
+
+## Illustrated beats
+
+In illustrated mode (storyboard skill, Illustrated mode; only when the person asked for an illustrated video), each shot in `shots.md` becomes a `picture` beat: one picture fills the frame and the camera moves across it (spec reference, Scene kinds). The Truth rules above still apply: the people and places in a story may be invented and drawn, but never a product's interface, a real person or a logo. A real screen in a shot is shown as the person's own screenshot, as an `image` beat or a photo they supply.
+
+1. **Ask where the pictures come from, every time.** Generated art, the person's own photos, or a mix (photos for real places and products, art for the invented people and moments). Do not assume.
+2. **Set a budget before generating anything.** Ask for a credit budget for this video and record it in `shots.md`. Before each generation, estimate its cost (`creative_generate_image` with `estimate_only` on the ElevenLabs connector) and keep a running total there. Stop and ask before any call that would pass the budget, retries included; never pass it on your own.
+3. **One look for every picture.** Write one style prompt for the whole video from the person's words and `brand.colors`, the same framing for the frame's shape (9:16 or 16:9), and keep it for every shot. Forbid text, logos and interfaces in it. Generate every shot on one flow so the pictures match; when one person appears in several shots, describe them the same way in each prompt, and say that faces and clothes can still drift between pictures so the person should look at them side by side.
+4. **Pick and place.** Read the results with `creative_get_generations`, let the person choose, download the chosen `full_res_url` (Node `fetch`; inside a sandbox set `NODE_USE_ENV_PROXY=1`) into `images/` beside `short.json`, and set the beat to `picture` with `src`, `alt` (what the picture shows), the shot's `camera`, and its `title` and `caption` if any. Pictures at least 1920 px on the long side keep the camera's zoom sharp.
+
+Then `check`, and `stills --at` the start and end of each picture beat to see the camera move. Report the credits spent against the budget.
 
 ## The cover, from the video's prompt
 

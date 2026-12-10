@@ -19,6 +19,11 @@ interface Box { x: number; y: number; w: number; h: number }
 const M = 0.5;
 const hex = (c: string): string => c.replace("#", "");
 /** pptxgenjs writes font names into typeface="…" unescaped, so a name with & < > or " would break the XML. */
+/** A brand colour lifted toward white (35% colour, 65% white), as the video does for accents on a picture's dark band. */
+const lighten = (c: string): string => {
+  const n = parseInt(c.slice(1), 16), mix = (v: number): number => Math.round(v * 0.35 + 255 * 0.65);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => mix(v).toString(16).padStart(2, "0")).join("").toUpperCase();
+};
 const xmlAttr = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /** Slide size in inches, by the spec's orientation only; custom aspects apply to the video. */
@@ -237,6 +242,28 @@ export async function writeDeck(loaded: LoadedSpec, outFile: string): Promise<st
         if (scene.caption) text(s, rt(scene.caption, { color: hex(c.muted) }), { x: M, y: top + fh + 0.1, w: CW, h: ch - 0.1, fontSize: 15, valign: "middle" });
         return;
       }
+      case "picture": {
+        // The picture covers the whole slide, cropped to the slide's shape around its centre as the video frames it,
+        // so it is never stretched. The title and caption sit low on a dark band, accents lifted toward white to read.
+        const file = resolve(loaded.dir, scene.src);
+        const meta = await sharp(file).metadata();
+        const png = meta.format === "png";
+        const longest = 2400, [cw, ch] = W >= H ? [longest, Math.round((longest * H) / W)] : [Math.round((longest * W) / H), longest];
+        const cropped = sharp(file).autoOrient().resize(cw, ch, { fit: "cover", position: "centre" });
+        const bytes = await (png ? cropped.png() : cropped.jpeg({ quality: 92 })).toBuffer();
+        s.addImage({ data: `image/${png ? "png" : "jpeg"};base64,${bytes.toString("base64")}`, x: 0, y: 0, w: W, h: H, altText: scene.alt });
+        if (!scene.title && !scene.caption) return;
+        // Portrait keeps the words above the Shorts captions and buttons, as the video does.
+        const foot = wide ? M : 1.4, bandH = wide ? 1.9 : 2.6, by = H - foot - bandH;
+        s.addShape(pres.ShapeType.rect, { x: 0, y: by - 0.35, w: W, h: H - by + 0.35, fill: { color: "000000", transparency: 40 }, line: { color: "000000", width: 0, transparency: 100 }, objectName: "scrim" });
+        const lift = lighten(c.highlight), tw = W - M * 2;
+        const onDark = (r: Rich, base: Record<string, unknown>): TextRun[] => rt(r, base).map((x) => x.options?.["color"] === hex(c.accent) ? { ...x, options: { ...x.options, color: lift } } : x);
+        let y = by;
+        if (scene.kicker && scene.title) { text(s, scene.kicker.toUpperCase(), { x: M, y, w: tw, h: 0.35, fontSize: 13, bold: true, color: lift, charSpacing: 2, fontFace: mono }); y += 0.42; }
+        if (scene.title) { const h = wide ? 0.8 : 1.15; text(s, onDark(scene.title, { color: "FFFFFF" }), { x: M, y, w: tw, h, fontSize: wide ? 28 : 30, bold: true, fontFace: head, valign: "top" }); y += h + 0.05; }
+        if (scene.caption) text(s, onDark(scene.caption, { color: "FFFFFF" }), { x: M, y, w: tw, h: Math.max(0.5, by + bandH - y), fontSize: 16, valign: "top" });
+        return;
+      }
       case "html": {
         // The designed layout lives in the video; the slide carries the header and the beat's points as plain bullets.
         const pts = scene.points ?? [];
@@ -268,7 +295,7 @@ export async function writeDeck(loaded: LoadedSpec, outFile: string): Promise<st
     const sc = line.scene;
     const arr = WIDE[sc.kind];
     const { head: hb, titleSize, body } = contentBoxes(W, H, wide, arr);
-    if (sc.kind !== "hook" && sc.kind !== "cta") header(s, sc.kicker, sc.title, hb, titleSize);
+    if (sc.kind !== "hook" && sc.kind !== "cta" && sc.kind !== "picture") header(s, sc.kicker, sc.title, hb, titleSize);
     await slideFor(s, sc, body, arr);
     s.addNotes(line.vo);
   }
