@@ -243,9 +243,20 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.21.0 (2026-12-09)
+### 2.22.0 (2026-12-10)
 
 - `/oncue:setup` now creates a `CLAUDE.md` in the project root, naming the engine folder, the `short.json` spec and the OnCue skills, and asks for links to your design system, brand guide, Figma files and voice guide. It writes only the links you give. An existing `CLAUDE.md` gets an `## OnCue` section appended and is never rewritten; one that already has the section keeps every link it has, and only gains the links you give.
+
+### 2.21.0 (2026-12-10)
+
+- Story shapes: a story's structure now fits the request instead of following one arc per purpose. A new `shape` setting picks from twelve files under `skills/story/references/shapes/`: problem and fix, before and after, mystery, told backwards, outsider's view, race against the clock, quiet win, letter or message, two paths, day in the life, mentor and learner, and first time through. Any style the person describes ("tell it as a weather report") is built from their words and recorded as `shape: custom` with `shape_notes`; it is saved as a new shape file only when the person says so.
+- A short interview runs when the request leaves the shape, tone or purpose open: up to four multiple-choice questions, with the three best shapes for the subject and a reason for each. "Just write it", or a run with nobody to answer, skips it; the skill then picks the shape, says why in its first line, and names one or two others that would also fit.
+- Stories in the same project avoid repeating the last shape and kind of opening.
+- Purpose files now set the goal and the ending, and suggest shapes; the arc lives in the shape. A deadline, one turn and an opening struggle are no longer required of every story. Each tone file has its own example moment.
+- `story.md` gains `shape`, `shape_notes` and `shape_reason`; the review page and script prompt show the shape. The storyboard skill follows the shape file's storyboard notes; stories without a `shape` script as before.
+- Tone does not pick the shape: an energetic story gets its energy from pace, not a deadline, so race against the clock is picked only when saving time is the point.
+- The story skill's description leads with its triggers, so a bare "write a story about X" loads it.
+- Skill evals: `story-draft` now asks Claude to pick the shape and checks `shape` and `shape_reason`; new `story-shape-named` checks a requested mystery; new `story-interview` checks that a subject-only request asks about shape, tone and goal and writes no `story.md` first. All three score 1.0 over 3 runs.
 
 ### 2.20.0 (2026-12-09)
 
