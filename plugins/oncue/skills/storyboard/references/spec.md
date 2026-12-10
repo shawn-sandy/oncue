@@ -104,9 +104,9 @@ Any element with a `cue` enters on that word of its own line:
 
 ## Scene kinds
 
-Content kinds share `kicker` (small mono label) and `title` (rich, 1–2 lines; keep under about 45 characters).
+Content kinds share `kicker` (small mono label) and `title` (rich, 1–2 lines; keep under about 45 characters); in `picture` both are optional.
 
-In the landscape layout, `list`, `card`, `chat`, `steps` and `image` put the kicker and title in a column beside the body, `grid` and `media` put them above a body laid out across the width, and `hook` and `cta` stay centred.
+In the landscape layout, `list`, `card`, `chat`, `steps` and `image` put the kicker and title in a column beside the body, `grid` and `media` put them above a body laid out across the width, and `hook` and `cta` stay centred. `picture` fills the frame in both layouts, its words at the foot.
 
 | kind | Fields | Good for |
 | --- | --- | --- |
@@ -118,6 +118,7 @@ In the landscape layout, `list`, `card`, `chat`, `steps` and `image` put the kic
 | `grid` | `tiles[]`: `icon`, `label`, `cue?` (2–6; two columns, three in landscape) | Integrations, destinations, options. |
 | `media` | `mediaCue?`, `moments[]`: `time`, `label`, `cue?` (2–4) | Video or audio features. |
 | `image` | `src`, `alt`, `imageCue?`, `caption?`, `captionCue?` | A real picture: a screenshot, photo or drawn diagram. `src` is a PNG or JPEG (`.png`, `.jpg`, `.jpeg`; SVG and WebP are rejected, so turn a diagram into a PNG first), relative to `short.json`; `check` fails naming the field when the file is missing or isn't really a PNG or JPEG, such as a renamed WebP or a truncated download. `alt` is required: it says what the picture shows and becomes the deck's alt text. `caption` is one line of about 40 characters. The picture fills the space the title leaves (under it in the portrait layout, beside it in the landscape one), letterboxed on the `card` colour and never cropped, and pops in on its cue. It keeps at least a third of the frame's short side, so in a square or 4:5 frame a scene with a long title shrinks to fit, with a warning; the video uses a copy at most 2160 px on the long side, the deck a full-size copy, both without the picture's metadata. Pictures come from the visuals skill. |
+| `picture` | `src`, `alt`, `camera?` (`move?`, `amount?`, `cue?`), `kicker?`, `title?`, `titleCue?`, `caption?`, `captionCue?` | An illustrated beat (illustrated mode only): one picture fills the whole frame, cropped to it, and the camera moves across it. `camera.move` is `in` (push in, the default), `out` (pull out), `left` or `right` (pan, bringing that side of the picture into view), `up` or `down` (tilt), or `still`; `camera.amount` is `subtle` (6%), `medium` (12%, the default) or `strong` (20%); the move runs from the beat's start, or from `camera.cue`'s word, to its end, eased. `src` and `alt` follow the `image` rules. `title` and `caption` are optional words set low on the picture over a dark scrim (above the Shorts captions in portrait), in white with accents lifted toward white; leave both out for a picture with no words. `kicker` shows only with a `title`. The video keeps a copy at most 2880 px on the long side, enough for a 1.2× zoom; the deck covers the slide with the picture cropped to its shape, the title and caption on a dark band. Pictures come from the visuals skill. |
 | `html` | `kicker`, `title`, `html`, `css?`, `cues?`, `points?` | A beat the fixed kinds cannot express: a freely designed layout. See [Custom html beats](#custom-html-beats). |
 | `cta` | `headline`, `sub?`, `subCue?`, `pill?` (`icon`, `text`, `cue?`), `follow?`, `followCue?` | Last beat: where to get it, follow prompt. |
 

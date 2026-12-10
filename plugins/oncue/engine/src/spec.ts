@@ -112,6 +112,20 @@ export interface GridScene { kind: "grid"; kicker: string; title: Rich; tiles: {
 export interface MediaScene { kind: "media"; kicker: string; title: Rich; mediaCue?: Cue; moments: { time: string; label: string; cue?: Cue }[] }
 /** A picture (PNG or JPEG, path relative to short.json) framed under the title (beside it in the landscape layout), letterboxed on the card colour. */
 export interface ImageScene { kind: "image"; kicker: string; title: Rich; src: string; alt: string; imageCue?: Cue; caption?: Rich; captionCue?: Cue }
+/** How the camera moves across a picture beat: push in, pull out, pan left or right, tilt up or down, or hold still. */
+export const CAMERA_MOVES = ["in", "out", "left", "right", "up", "down", "still"] as const;
+export type CameraMove = (typeof CAMERA_MOVES)[number];
+/** How far the camera travels: subtle (6% zoom), medium (12%, the default) or strong (20%). */
+export const CAMERA_AMOUNTS = { subtle: 0.06, medium: 0.12, strong: 0.2 } as const;
+export type CameraAmount = keyof typeof CAMERA_AMOUNTS;
+/** The camera on a picture beat: the move runs from the beat's start (or from cue's word) to its end. */
+export interface Camera { move?: CameraMove; amount?: CameraAmount; cue?: Cue }
+/**
+ * An illustrated beat: one picture (PNG or JPEG, path relative to short.json) fills the frame edge to edge and the
+ * camera moves across it. An optional title and caption sit low on the picture over a dark scrim, each on its cue.
+ * kicker and title also head the deck slide.
+ */
+export interface PictureScene { kind: "picture"; src: string; alt: string; camera?: Camera; kicker?: string; title?: Rich; titleCue?: Cue; caption?: Rich; captionCue?: Cue }
 export interface CtaScene { kind: "cta"; headline: Rich; sub?: Rich; subCue?: Cue; pill?: { icon: string; text: string; cue?: Cue }; follow?: Rich; followCue?: Cue }
 
 /**
@@ -121,7 +135,7 @@ export interface CtaScene { kind: "cta"; headline: Rich; sub?: Rich; subCue?: Cu
  */
 export interface HtmlScene { kind: "html"; kicker: string; title: Rich; html: string; css?: string; cues?: Record<string, Cue>; points?: string[] }
 
-export type Scene = HookScene | ListScene | CardScene | ChatScene | StepsScene | GridScene | MediaScene | ImageScene | HtmlScene | CtaScene;
+export type Scene = HookScene | ListScene | CardScene | ChatScene | StepsScene | GridScene | MediaScene | ImageScene | PictureScene | HtmlScene | CtaScene;
 export type SceneKind = Scene["kind"];
 
 export interface Line {
@@ -150,7 +164,7 @@ export interface Spec {
 /** htmlCss is the html beats' style kit, read and checked by loadSpec; absent when the spec has no html beat and sets no htmlStyle. */
 export interface LoadedSpec { spec: Spec; dir: string; logoPath: string; htmlCss?: string }
 
-const KINDS: ReadonlySet<string> = new Set<SceneKind>(["hook", "list", "card", "chat", "steps", "grid", "media", "image", "html", "cta"]);
+const KINDS: ReadonlySet<string> = new Set<SceneKind>(["hook", "list", "card", "chat", "steps", "grid", "media", "image", "picture", "html", "cta"]);
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
 function fail(path: string, msg: string): never { throw new Error(`short.json ${path}: ${msg}`); }
@@ -185,7 +199,7 @@ export function stageFor(format: Format): Stage {
  */
 export type Arrangement = "side" | "top" | "stack";
 export const WIDE: { [K in SceneKind]: K extends "hook" | "cta" ? "stack" | "side" : "side" | "top" } = {
-  hook: "stack", list: "side", card: "side", chat: "side", steps: "side", grid: "top", media: "top", image: "side", html: "side", cta: "stack",
+  hook: "stack", list: "side", card: "side", chat: "side", steps: "side", grid: "top", media: "top", image: "side", picture: "top", html: "side", cta: "stack",
 };
 
 const CSS_BANNED = /@import|@keyframes|image-set|file:|\bsrc\s*\(|\b(?:animation|transition)(?:-[a-z]+)?\s*:|\b(?:https?:)?\/\/[\w-]+\.|expression\s*\(|url\(\s*(?!['"]?(?:data:|#))/i;
@@ -286,6 +300,7 @@ const NEEDS: Partial<Record<SceneKind, Needs>> = {
   media: { text: ["kicker", "title"], list: { at: "moments", text: ["time", "label"] } },
   cta: { text: ["headline"], opt: ["sub", "follow"], part: ["pill", ["icon", "text"]] },
   image: { text: ["kicker", "title"], opt: ["caption"] },
+  picture: { text: [], opt: ["kicker", "title", "caption"] },
 };
 /** A plain object, not null or an array. */
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
@@ -322,6 +337,15 @@ function checkScene(sc: Record<string, unknown>, kind: SceneKind, path: string):
     }
   }
   checkCues(sc, path);
+}
+
+/** A picture beat's camera: absent, or an object whose move and amount are known names (its cue is checked with the rest). */
+function checkCamera(c: unknown, path: string): void {
+  if (c == null) return;
+  if (!isObj(c)) fail(path, 'must be an object such as { "move": "in" }');
+  for (const k of Object.keys(c)) if (k !== "move" && k !== "amount" && k !== "cue") fail(`${path}.${k}`, "is not a camera setting; use move, amount and cue");
+  if (c.move !== undefined && !(CAMERA_MOVES as readonly unknown[]).includes(c.move)) fail(`${path}.move`, `must be one of ${CAMERA_MOVES.join(", ")}`);
+  if (c.amount !== undefined && !Object.keys(CAMERA_AMOUNTS).includes(String(c.amount))) fail(`${path}.amount`, `must be one of ${Object.keys(CAMERA_AMOUNTS).join(", ")}`);
 }
 
 /** Optional text: absent or null, or a string (an empty one renders as nothing). */
@@ -421,7 +445,8 @@ export function loadSpec(file: string): LoadedSpec {
     if (!l.scene || !KINDS.has(l.scene.kind)) fail(`lines[${i}].scene.kind`, `must be one of ${[...KINDS].join(", ")}`);
     if (l.scene.kind === "html") checkHtmlScene(l.scene, `lines[${i}].scene`);
     if (l.scene.kind === "hook" && l.scene.cover !== undefined) checkCover(l.scene.cover, `lines[${i}].scene.cover`);
-    if (l.scene.kind === "image") {
+    if (l.scene.kind === "picture") checkCamera(l.scene.camera, `lines[${i}].scene.camera`);
+    if (l.scene.kind === "image" || l.scene.kind === "picture") {
       const at = `lines[${i}].scene`;
       str(l.scene.src, `${at}.src`);
       // Chromium and PowerPoint both render these; SVG and WebP behave inconsistently in PowerPoint.
@@ -443,7 +468,7 @@ export function loadSpec(file: string): LoadedSpec {
  */
 export async function checkPictures({ spec, dir }: LoadedSpec): Promise<void> {
   for (const [i, l] of spec.lines.entries()) {
-    if (l.scene.kind !== "image") continue;
+    if (l.scene.kind !== "image" && l.scene.kind !== "picture") continue;
     const file = resolve(dir, l.scene.src), at = `lines[${i}].scene.src`;
     const unreadable = (e: unknown): never => fail(at, `cannot be read as a picture (${e instanceof Error ? e.message.split("\n")[0] : e}); export it again as a PNG or JPEG, smaller if it is very large: ${file}`);
     const { format } = await sharp(file).metadata().catch(unreadable);

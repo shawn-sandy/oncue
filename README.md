@@ -243,9 +243,19 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.21.1 (2026-12-10)
+### 2.22.1 (2026-12-10)
 
 - `check` now parses an html beat's markup instead of matching it against patterns, and allows only listed elements and attributes (layout, text, tables and static SVG). An event handler is refused however it is separated from the tag, `srcset` is refused, and `src` and SVG `href` values may not hide a remote address behind character references or backslashes. The video page is written from the checked markup, so it holds exactly what `check` allowed. An exported SVG's `xmlns` and URLs written as text, which the old patterns refused, are now allowed.
+
+### 2.22.0 (2026-12-10)
+
+- Illustrated mode, only when asked: say "make an illustrated short" and the story is told mostly in full-frame pictures that the camera moves across, between a presentation and a film. Presentation beats stay the default, and a video can mix the two (for example, picture beats for the story, then real `steps` and the `cta`).
+- New `picture` scene kind: one PNG or JPEG fills the frame, cropped to it, and `camera` moves across it from the beat's start or from a cue word to its end: `move` is `in`, `out`, `left`, `right`, `up`, `down` or `still`, `amount` is `subtle` (6%), `medium` (12%, the default) or `strong` (20%). An optional `kicker`, `title` and `caption` sit low on the picture over a dark scrim, above the Shorts captions in portrait, each on its cue. The camera is a pure function of time, so stills and video stay deterministic. The video keeps pictures up to 2880 px for the zoom; the deck covers each slide with the picture cropped to the slide's shape, never stretched, with the words on a dark band.
+- The storyboard skill plans illustrated videos as a shot list, `shots.md` (picture, camera move and cue word, on-screen words per beat), and never plans a screen's contents into a picture. The visuals skill turns the shots into `picture` beats: it asks each time whether to generate art, use the person's photos or mix them, sets a credit budget per video and stops before passing it, and keeps one style prompt for every picture.
+- Picture beats hold still apart from their camera: the slow drift other beats get while held is off for them, so `still` stays still and a cued move waits for its word.
+- Illustrated videos never render placeholders: the storyboard and explainer-video skills require every shot in `shots.md` to be placed before the deck or video. Photo shots are copied in with no connector or budget; only generated shots use the budget, style prompt and one flow. Shots quote their beat's opening words, and a picture is placed only after that quote still matches.
+- The storyboard editor opens specs with `picture` beats.
+- Engine tests for the picture kind (validation, cue slots, scenes page, deck, and the camera in the browser); skill evals `storyboard-default` (a plain request stays presentation) and `storyboard-illustrated` (a shot list with a camera move per picture shot).
 
 ### 2.21.0 (2026-12-10)
 

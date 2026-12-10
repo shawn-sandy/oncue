@@ -8,7 +8,7 @@ import { extname, join, resolve } from "node:path";
 import sharp from "sharp";
 import { iconSvg } from "./icons";
 import type { Colors, CoverStyle, LoadedSpec, Rich, Scene } from "./spec";
-import { htmlBeatTokens, look, runs, stageFor, WIDE } from "./spec";
+import { CAMERA_AMOUNTS, htmlBeatTokens, look, runs, stageFor, WIDE } from "./spec";
 import { serializeFragment } from "./html-fragment";
 
 const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -102,6 +102,17 @@ ${scene.result ? `<div class="result" ${fx("up", "result", { spot: true })}><spa
     case "image":
       return content(scene.kicker, scene.title, `<div class="photo" ${fx("pop", "image", { spot: true })}><img src="${imageFile(i, scene.src)}" alt=""></div>
 ${scene.caption ? `<div class="caption" ${fx("up", "caption")}>${rich(scene.caption)}</div>` : ""}`);
+    case "picture": {
+      // Full bleed: the picture covers the frame and the camera moves across it (render.ts, data-cam). The title and
+      // caption sit low over a dark scrim, so white type reads on any picture whatever the brand colours.
+      const cam = scene.camera ?? {}, move = cam.move ?? "in";
+      const camAttrs = move === "still" ? "" : ` data-cam="${move}" data-cam-amt="${CAMERA_AMOUNTS[cam.amount ?? "medium"]}"${cam.cue ? ' data-cam-cue="camera"' : ""}`;
+      const words = scene.title || scene.caption;
+      return `<div class="pic"><img src="${imageFile(i, scene.src)}" alt=""${camAttrs}></div>
+${words ? `<div class="pic-scrim"></div><div class="pic-text">${scene.kicker && scene.title ? `<div class="kicker" ${fx("up", scene.titleCue ? "title" : undefined, { delay: scene.titleCue ? 0 : 0.2 })}>${esc(scene.kicker)}</div>` : ""}
+${scene.title ? `<h2 ${fx("up", scene.titleCue ? "title" : undefined, { delay: scene.titleCue ? 0.1 : 0.3 })}>${rich(scene.title)}</h2>` : ""}
+${scene.caption ? `<div class="caption" ${fx("up", "caption")}>${rich(scene.caption)}</div>` : ""}</div>` : ""}`;
+    }
     case "html":
       // The model's own markup, full-bleed. {{icon:FiName}} becomes an inline icon in the current text colour.
       // Written from the checked tokens, not the raw string, so the page holds exactly what check allowed.
@@ -161,8 +172,9 @@ export async function writeScenes(loaded: LoadedSpec, outDir: string, engineRoot
   // Pictures are copied upright and at most 2160 px on the long side, never enlarged, so a large phone photo
   // doesn't slow every captured frame. The deck writes its own full-size copy.
   mkdirSync(join(outDir, "images"), { recursive: true });
-  await Promise.all(spec.lines.map((l, i) => l.scene.kind === "image"
-    ? sharp(resolve(loaded.dir, l.scene.src)).autoOrient().resize(2160, 2160, { fit: "inside", withoutEnlargement: true }).toFile(join(outDir, imageFile(i, l.scene.src)))
+  // A picture beat fills the frame and the camera zooms up to 1.2×, so it keeps up to 2880 px.
+  await Promise.all(spec.lines.map((l, i) => l.scene.kind === "image" || l.scene.kind === "picture"
+    ? sharp(resolve(loaded.dir, l.scene.src)).autoOrient().resize(l.scene.kind === "picture" ? 2880 : 2160, l.scene.kind === "picture" ? 2880 : 2160, { fit: "inside", withoutEnlargement: true }).toFile(join(outDir, imageFile(i, l.scene.src)))
     : undefined));
 
   const stage = stageFor(spec.format);
@@ -178,7 +190,7 @@ export async function writeScenes(loaded: LoadedSpec, outDir: string, engineRoot
   const brandRow = L.header === "none" ? "" : `<div class="brand"><img src="logo.png" alt="">${L.header === "brand" ? esc(spec.brand.name) : ""}</div>`;
   const blobs = L.background ? `<div class="oc-blob oc-blob-1"></div><div class="oc-blob oc-blob-2"></div><div class="oc-blob oc-blob-3"></div>` : "";
   const sceneHtml = spec.lines.map((l, i) =>
-    `<!-- ${i + 1} · ${l.scene.kind} -->\n<section class="scene${l.scene.kind === "html" ? " is-html" : ""}${stage.wide ? ` is-${WIDE[l.scene.kind]}` : ""}">${l.scene.kind === "hook" || l.scene.kind === "cta" || l.scene.kind === "html" ? "" : brandRow}\n${body(l.scene, c, i, spec.brand.name)}\n</section>`).join("\n\n");
+    `<!-- ${i + 1} · ${l.scene.kind} -->\n<section class="scene${l.scene.kind === "html" ? " is-html" : l.scene.kind === "picture" ? " is-picture" : ""}${stage.wide ? ` is-${WIDE[l.scene.kind]}` : ""}">${l.scene.kind === "hook" || l.scene.kind === "cta" || l.scene.kind === "html" || l.scene.kind === "picture" ? "" : brandRow}\n${body(l.scene, c, i, spec.brand.name)}\n</section>`).join("\n\n");
 
   // Each html beat's css is nested under its own wrapper, so one beat's rules never reach another.
   // The style kit (theme.htmlStyle) is nested under every html beat and comes first. A beat's own css is nested under
@@ -297,6 +309,17 @@ h2{font-size:${t(80)}}.hookline{font-size:${t(128)}}.cta{font-size:${t(120)}}
 .photo{position:relative;flex:1;min-height:360px;background:var(--card);border:${L.stroke.border}px solid var(--rule);border-radius:${r(36)};overflow:hidden}
 .photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .caption{font-size:${t(36)};color:var(--muted);line-height:1.3}
+/* picture: the picture covers the frame; the camera moves the img (render.ts). The words sit at the foot of the
+   frame, above the Shorts captions and buttons in portrait. They are not a .content box: the fit guard would
+   centre them, and a picture beat's words are a short title and caption. */
+.pic{position:absolute;inset:0;overflow:hidden;background:#000}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform-origin:50% 50%}
+.pic-scrim{position:absolute;left:0;right:0;bottom:0;height:62%;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.55) 45%,rgba(0,0,0,.78))}
+.pic-text{position:absolute;left:90px;right:90px;bottom:380px;display:flex;flex-direction:column;gap:${d(22)};color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.45)}
+.wide & .pic-text{left:110px;right:110px;bottom:90px;max-width:1300px}
+.wide & .pic-scrim{height:50%}
+/* Brand colours are picked for the ground, not for a dark scrim: accents here are lifted toward white so they read. */
+.pic-text .kicker,.pic-text .acc{color:color-mix(in srgb,var(--hl) 35%,#fff)}.pic-text .caption{color:rgba(255,255,255,.9);font-size:${t(40)}}.pic-text .code{color:#fff}
 .pill{display:flex;align-items:center;gap:${d(24)};padding:${d(34)} ${d(52)};border-radius:999px;background:var(--accent);color:var(--ground)}.pill>span:last-child{font-family:"Mono",monospace;font-size:${t(44)};font-weight:600}
 /* Landscape: a 1080 px tall canvas with no Shorts safe zone (YouTube overlays only captions and the progress bar). */
 .wide & .brand{top:64px}

@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.plain = exports.WIDE = exports.COVER_STYLES = exports.HTML_STYLES = exports.TRANSITIONS = exports.BACKDROPS = exports.HEADERS = exports.DEFAULTS = exports.SCALES = void 0;
+exports.plain = exports.WIDE = exports.CAMERA_AMOUNTS = exports.CAMERA_MOVES = exports.COVER_STYLES = exports.HTML_STYLES = exports.TRANSITIONS = exports.BACKDROPS = exports.HEADERS = exports.DEFAULTS = exports.SCALES = void 0;
 exports.look = look;
 exports.checkFormat = checkFormat;
 exports.stageFor = stageFor;
@@ -63,7 +63,11 @@ function look(spec) {
 }
 /** The hook poster's look, picked per video so no two videos share a cover: its composition (style), its fill, and flip to mirror it. */
 exports.COVER_STYLES = ["poster", "blueprint", "burst", "split", "orbit"];
-const KINDS = new Set(["hook", "list", "card", "chat", "steps", "grid", "media", "image", "html", "cta"]);
+/** How the camera moves across a picture beat: push in, pull out, pan left or right, tilt up or down, or hold still. */
+exports.CAMERA_MOVES = ["in", "out", "left", "right", "up", "down", "still"];
+/** How far the camera travels: subtle (6% zoom), medium (12%, the default) or strong (20%). */
+exports.CAMERA_AMOUNTS = { subtle: 0.06, medium: 0.12, strong: 0.2 };
+const KINDS = new Set(["hook", "list", "card", "chat", "steps", "grid", "media", "image", "picture", "html", "cta"]);
 const HEX = /^#[0-9a-fA-F]{6}$/;
 function fail(path, msg) { throw new Error(`short.json ${path}: ${msg}`); }
 function str(v, path) { if (typeof v !== "string" || !v.trim())
@@ -92,7 +96,7 @@ function stageFor(format) {
     return { wide, width: format.width / scale, height: format.height / scale, scale };
 }
 exports.WIDE = {
-    hook: "stack", list: "side", card: "side", chat: "side", steps: "side", grid: "top", media: "top", image: "side", html: "side", cta: "stack",
+    hook: "stack", list: "side", card: "side", chat: "side", steps: "side", grid: "top", media: "top", image: "side", picture: "top", html: "side", cta: "stack",
 };
 const CSS_BANNED = /@import|@keyframes|image-set|file:|\bsrc\s*\(|\b(?:animation|transition)(?:-[a-z]+)?\s*:|\b(?:https?:)?\/\/[\w-]+\.|expression\s*\(|url\(\s*(?!['"]?(?:data:|#))/i;
 const FX_NAMES = new Set(["up", "pop", "left", "right", "fade", "drawY", "drawX", "type", "draw", "write", "pulse"]);
@@ -200,6 +204,7 @@ const NEEDS = {
     media: { text: ["kicker", "title"], list: { at: "moments", text: ["time", "label"] } },
     cta: { text: ["headline"], opt: ["sub", "follow"], part: ["pill", ["icon", "text"]] },
     image: { text: ["kicker", "title"], opt: ["caption"] },
+    picture: { text: [], opt: ["kicker", "title", "caption"] },
 };
 /** A plain object, not null or an array. */
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
@@ -245,6 +250,20 @@ function checkScene(sc, kind, path) {
         }
     }
     checkCues(sc, path);
+}
+/** A picture beat's camera: absent, or an object whose move and amount are known names (its cue is checked with the rest). */
+function checkCamera(c, path) {
+    if (c == null)
+        return;
+    if (!isObj(c))
+        fail(path, 'must be an object such as { "move": "in" }');
+    for (const k of Object.keys(c))
+        if (k !== "move" && k !== "amount" && k !== "cue")
+            fail(`${path}.${k}`, "is not a camera setting; use move, amount and cue");
+    if (c.move !== undefined && !exports.CAMERA_MOVES.includes(c.move))
+        fail(`${path}.move`, `must be one of ${exports.CAMERA_MOVES.join(", ")}`);
+    if (c.amount !== undefined && !Object.keys(exports.CAMERA_AMOUNTS).includes(String(c.amount)))
+        fail(`${path}.amount`, `must be one of ${Object.keys(exports.CAMERA_AMOUNTS).join(", ")}`);
 }
 /** Optional text: absent or null, or a string (an empty one renders as nothing). */
 function optStr(v, path) { if (v != null && typeof v !== "string")
@@ -376,7 +395,9 @@ function loadSpec(file) {
             checkHtmlScene(l.scene, `lines[${i}].scene`);
         if (l.scene.kind === "hook" && l.scene.cover !== undefined)
             checkCover(l.scene.cover, `lines[${i}].scene.cover`);
-        if (l.scene.kind === "image") {
+        if (l.scene.kind === "picture")
+            checkCamera(l.scene.camera, `lines[${i}].scene.camera`);
+        if (l.scene.kind === "image" || l.scene.kind === "picture") {
             const at = `lines[${i}].scene`;
             str(l.scene.src, `${at}.src`);
             // Chromium and PowerPoint both render these; SVG and WebP behave inconsistently in PowerPoint.
@@ -399,7 +420,7 @@ function loadSpec(file) {
  */
 async function checkPictures({ spec, dir }) {
     for (const [i, l] of spec.lines.entries()) {
-        if (l.scene.kind !== "image")
+        if (l.scene.kind !== "image" && l.scene.kind !== "picture")
             continue;
         const file = (0, node_path_1.resolve)(dir, l.scene.src), at = `lines[${i}].scene.src`;
         const unreadable = (e) => fail(at, `cannot be read as a picture (${e instanceof Error ? e.message.split("\n")[0] : e}); export it again as a PNG or JPEG, smaller if it is very large: ${file}`);
