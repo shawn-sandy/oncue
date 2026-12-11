@@ -37,6 +37,7 @@ Risks and mitigations:
 - Illustrate owns `shots.md`: its format is documented once, in `skills/illustrate/references/shot-list.md`.
 - Illustrate works on an existing `short.json` and never writes narration. When the person asks for an illustrated short and no storyboard exists, Storyboard writes the beats as usual and hands off to Illustrate in its last step; Storyboard keeps one hand-off line, not the mode. Confirmed with Shawn 2026-12-10: Storyboard owns narration and structure, Illustrate owns the shot list and pictures.
 - Picture sourcing (budget, one style prompt, one flow, photo copy-in, placing) moves from Visuals to Illustrate. Visuals keeps `image` beats, the diagram and art lanes, the cover and the Truth rules.
+- The `illustrate-trigger` eval grades which skill loaded, from the transcript, as well as the files it wrote: good-looking files could hide that Storyboard or Visuals ran instead. Confirmed with Shawn 2026-12-10.
 - Release as 2.23.0, a minor bump for a new skill.
 
 ## Files
@@ -118,10 +119,6 @@ In a scratch copy of an existing presentation Short (for example the Gleaner Sho
   ```text
   Let the OnCue illustrate skill convert a chosen set of beats to picture beats in an otherwise presentation video, without treating the whole video as illustrated.
   ```
-
-## Unresolved Questions
-
-- Should the trigger eval check which skill loaded from the transcript, or only grade the files it wrote?
 
 ## Resources
 
