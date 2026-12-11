@@ -45,7 +45,10 @@ For each picture beat, plan the shot and write it to `shots.md` ([format](refere
 
 ## 4. Revise shots
 
-When `shots.md` already exists, change only what the person names: one shot ("reshoot beat 4 as a pull-out"), a range ("beats 3 to 5, warmer light") or the whole look ("restyle the pictures"). Match every shot to its beat first ([Matching a shot to its beat](references/shot-list.md#matching-a-shot-to-its-beat)). Leave every other row and beat as it is. A changed shot whose picture was placed goes back to `planned` until its new picture is placed, and the old file stays in `images/` until the new one replaces it.
+When `shots.md` already exists, change only what the person names: one shot ("reshoot beat 4 as a pull-out"), a range ("beats 3 to 5, warmer light") or the whole look ("restyle the pictures"). Match every shot to its beat first ([Matching a shot to its beat](references/shot-list.md#matching-a-shot-to-its-beat)). Leave every other row and beat as it is.
+
+- **Camera or words only** ("as a pull-out", "start the move on 'hours'", "drop the caption"): keep the placed picture. Change only the beat's `camera`, `title` or `caption` and that row of `shots.md`; the row stays `placed`. No new picture, photo or credits are needed. Then run `check` and the stills in section 6.
+- **What the picture shows** ("a different room", "warmer light", "restyle the pictures"): the shot goes back to `planned` and is sourced again (section 5). The old file stays in `images/` until the new one replaces it.
 
 ## 5. Source the pictures
 
