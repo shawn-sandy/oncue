@@ -1,4 +1,4 @@
 schema_version: "1.1"
-name: storyboard-illustrated
+name: illustrate-voiced-lock
 context:
   scaffold_script: fixture.sh

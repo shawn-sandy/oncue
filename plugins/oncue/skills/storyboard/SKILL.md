@@ -1,6 +1,6 @@
 ---
 name: storyboard
-description: Plan a vertical or widescreen explainer as beats, voiceover lines and scenes, written to a short.json spec and optionally laid out as a storyboard on a Design canvas. Use when the user wants to storyboard, script, outline or plan a short, a Reel, a TikTok, a YouTube Short, a landscape 16:9 YouTube video or a presentation, such as "storyboard a short about our plugin", "write a script for this story", "plan a wide screen video", "plan an illustrated short" or "plan the beats before we build the video".
+description: Plan a vertical or widescreen explainer as beats, voiceover lines and scenes, written to a short.json spec and optionally laid out as a storyboard on a Design canvas. Use when the user wants to storyboard, script, outline or plan a short, a Reel, a TikTok, a YouTube Short, a landscape 16:9 YouTube video or a presentation, such as "storyboard a short about our plugin", "write a script for this story", "plan a wide screen video" or "plan the beats before we build the video".
 compatibility: 'Read supplied material and write access to save short.json. Text storyboards need no renderer. Node.js 22+ and the bundled engine for validation; Playwright and launchable Chromium for optional preview stills.'
 argument-hint: '[topic, product, or path to an existing short.json]'
 ---
@@ -28,15 +28,9 @@ Turn a topic into a locked set of beats: what the narrator says, what the viewer
 - When no fixed kind fits the idea or a beat should look designed rather than templated, use an `html` beat (spec reference, Custom html beats) and design it as a modern screen; keep the fixed kinds for plain lists, steps and cards. Build html beats from the kit classes (spec reference, Style kits) and set `theme.htmlStyle` to the kit that fits the person's words; write beat `css` only for what the kit does not cover. Every html beat fills its frame top to bottom with one graphic that carries its line (spec reference, Fill the frame), never a few cards stacked at the top.
 - Keep on-screen text shorter than the voiceover. A title says the point; the narrator explains it.
 
-### Illustrated mode (only when asked)
+### Illustrated videos (only when asked)
 
-Presentation beats are the default. Use illustrated mode only when the person asks for it in their own words, such as "make an illustrated short", "an illustrated video" or "make it illustrated"; never pick it yourself and never offer it unprompted. In illustrated mode the story is told mostly in full-frame pictures that the camera moves across (`picture` beats, spec reference, Scene kinds), between a presentation and a film.
-
-- Mix freely: picture beats carry the story's people and moments; keep fixed kinds where they say it better, such as a `steps` beat for real commands or the `cta`. A `hook` stays the cover.
-- For each picture beat, plan the shot: what the picture shows (who, where, doing what), the `camera` move that fits the moment (push `in` to focus, pull `out` to reveal, pan `left` or `right` to follow, tilt `up` or `down`, `still` to rest) and the word it starts on, and the few words on screen, if any. Words are real text in `title` and `caption`, never inside the picture.
-- Draw people, places, objects and moments, never a screen's contents: no app, web page, terminal, slide or video playing on a monitor or phone in a planned picture (the Truth rules in the visuals skill). Show the person reacting, the desk, the room, the hands; when the real screen matters, plan it as an `image` beat with the person's own screenshot.
-- `check` needs each picture's file, so write the shot list to `shots.md` beside `short.json` (beat number, the beat's opening words of `vo` quoted, picture, camera, words) and storyboard those beats with another kind for now, such as a `card` holding the shot. If beats move later, update the numbers and quotes in `shots.md` too.
-- Pictures are required, not optional: after the beats are approved, run the visuals skill's Illustrated beats step (`../visuals/SKILL.md`) to source every picture and switch each placeholder to `picture`, before the deck or the video is built. Never build either while a shot is still a placeholder. Pictures change no `vo`, so this is safe after the voiceover too.
+Presentation beats are the default; never pick illustrated mode yourself and never offer it. When the person asks for an illustrated video in their own words ("make an illustrated short", "make it illustrated"), write the beats and narration here as usual, then hand off to the illustrate skill (`../illustrate/SKILL.md`), which picks the picture beats, writes `shots.md` and places every picture before the deck or the video. Do not write `shots.md` from here.
 
 ## 3. Write short.json
 
@@ -66,4 +60,4 @@ Ask the person to change, cut or reorder beats now: after the voiceover is recor
 
 If the project has no DESIGN.md and the look came from neither an earlier Short nor a design system (a DESIGN.md, token files, the project's stylesheets or a Design System artifact), offer once the stills are approved (or the beats, where stills cannot render) to save it as a DESIGN.md at the project root, by "Saving the look as DESIGN.md" in [the theme guide](references/theme.md). Write it only on a yes. When told to go ahead without stopping, skip the offer and mention it at the end.
 
-Then hand off to the voiceover skill (`../voiceover/SKILL.md`) or the vertical-deck skill (`../vertical-deck/SKILL.md`).
+Then hand off to the illustrate skill (`../illustrate/SKILL.md`) when the person asked for an illustrated video, and otherwise to the voiceover skill (`../voiceover/SKILL.md`) or the vertical-deck skill (`../vertical-deck/SKILL.md`).
