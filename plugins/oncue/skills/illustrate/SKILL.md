@@ -18,6 +18,7 @@ Without writable files, return the planned beat changes and `shots.md` in the re
 ## 1. Read the project
 
 - `short.json` must exist. With no storyboard yet, stop here and load the storyboard skill first (the Skill tool with `oncue:storyboard`, or read `../storyboard/SKILL.md` and follow it in full), passing on the person's request: it writes the beats and narration, then hands back here. Do not write `short.json`, beats or `vo` from this skill, even for a quick plan.
+- Without file access, Storyboard returns its draft `short.json` in the reply instead of a file. Work from that draft as the storyboard: do not send the work back to Storyboard, and return the planned beat changes and `shots.md` in the reply, with every `vo` copied from the draft unchanged.
 - Read `story.md` when it exists: its people, places and turn are what the pictures show.
 - Read `shots.md` when it exists. Then this is a revision (section 4), not a new plan.
 - Work out the stage the way the research skill's stage table does (`../research/SKILL.md`, section 1): any `voiceover*.mp3` or `words*.json` means Voiced, and `short.mp4` or `build/short.mp4` means Rendered. At either stage, say that the narration stays exactly as recorded.
