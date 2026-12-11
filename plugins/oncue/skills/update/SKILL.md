@@ -46,7 +46,7 @@ Never choose voice by default, and never spend credits on a guess.
 
 ## 4. Run the chosen parts in pipeline order
 
-1. **Beats.** Hand off to [storyboard](../storyboard/SKILL.md), or [storyboard-editor](../storyboard-editor/SKILL.md) when the person wants the editor. Render silent stills and open the review page by step 2 of [preview](../preview/SKILL.md), republishing to the review URL in `NOTES.md` when there is one, and get the person's approval before going on. This is the existing beat gate.
+1. **Beats.** Hand off to [storyboard](../storyboard/SKILL.md), or [storyboard-editor](../storyboard-editor/SKILL.md) when the person wants the editor. For the pictures of an illustrated video ("redo the pictures", "reshoot beat 4"), hand off to [illustrate](../illustrate/SKILL.md) instead: it changes no `vo`, so the narration check passes unchanged. Render silent stills and open the review page by step 2 of [preview](../preview/SKILL.md), republishing to the review URL in `NOTES.md` when there is one, and get the person's approval before going on. This is the existing beat gate.
 2. **Narration check.** Before every render, whatever was chosen, and after any beats change, compare the narration with the recording:
 
    ```bash

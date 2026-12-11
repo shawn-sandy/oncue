@@ -1,5 +1,5 @@
 ---
-status: todo
+status: in-progress
 type: feature
 created: 2026-12-10
 modified: 2026-12-10
@@ -61,26 +61,26 @@ Risks and mitigations:
 
 ### Lane: illustrate (owns: plugins/oncue/skills/illustrate/**, plugins/oncue/evals/illustrate-trigger/**, plugins/oncue/evals/illustrate-voiced-lock/**, plugins/oncue/evals/illustrate-shots/**, plugins/oncue/evals/storyboard-illustrated/**)
 
-1. Write `skills/illustrate/references/shot-list.md`: the `shots.md` columns (beat number, the beat's opening words of `vo` quoted, what the picture shows, source: generated or photo, camera move and cue word, on-screen words), the budget and running-total lines, and the rule that a shot whose quoted words no longer open its beat stops and asks. Lift the wording from the two current skills rather than rewriting it. Why: Illustrate owning `shots.md` needs one written format both the planning and placing steps read. Verify: every column the current storyboard and visuals sections name appears in the reference, and nothing else defines `shots.md`.
-2. Write `skills/illustrate/SKILL.md` with frontmatter (description carrying the triggers "illustrate this short", "make an illustrated short", "make it illustrated", "reshoot beat N", "restyle the pictures", "make the pictures for an illustrated short") and these sections: 1. Read the project (`short.json`, `story.md`, `shots.md`, voiced-lock test); 2. Pick the beats (people and moments become `picture` beats; hook stays the cover; `steps` and `cta` stay fixed kinds); 3. Plan the shots (moved from Storyboard's Illustrated mode, linking Visuals section 2 for the Truth rules); 4. Revise shots (one shot, a range or the whole look, touching only those rows and beats); 5. Source the pictures and 6. Place and check (moved from Visuals' Illustrated beats, budget and `stills --at` included). State the only-when-asked rule at the top, unchanged. Why: this is the outcome itself: one skill that goes from beats to placed pictures. Verify: `npm run validate` passes (frontmatter, local links), and the file has no step that edits `vo` on a voiced project.
-3. Move `evals/storyboard-illustrated/` to `evals/illustrate-shots/` (same fixture, prompt and grader; update `name:` in `case.yaml`). Why: the existing shot-list check now belongs to Illustrate. Verify: `ls plugins/oncue/evals` shows `illustrate-shots` and no `storyboard-illustrated`.
-4. Add `evals/illustrate-trigger/` (fixture: a presentation `short.json` with 6 beats and no voiceover; prompt: "illustrate this short"; graders: `shots.md` has at least three picture shots with camera moves, and the transcript shows `oncue:illustrate` was the skill loaded) and `evals/illustrate-voiced-lock/` (fixture: the same project plus `voiceover-take1.mp3`; grader: every `vo` string in `short.json` is byte-identical to the fixture). Why: these are the Done-when check and the recorded-narration risk, made repeatable. Verify: `claude plugin eval plugins/oncue --scaffold --allow-tools Write Edit --trust-plugin` scores 1.0 on all three `illustrate-*` cases over 3 runs.
+1. [x] Write `skills/illustrate/references/shot-list.md`: the `shots.md` columns (beat number, the beat's opening words of `vo` quoted, what the picture shows, source: generated or photo, camera move and cue word, on-screen words), the budget and running-total lines, and the rule that a shot whose quoted words no longer open its beat stops and asks. Lift the wording from the two current skills rather than rewriting it. Why: Illustrate owning `shots.md` needs one written format both the planning and placing steps read. Verify: every column the current storyboard and visuals sections name appears in the reference, and nothing else defines `shots.md`.
+2. [x] Write `skills/illustrate/SKILL.md` with frontmatter (description carrying the triggers "illustrate this short", "make an illustrated short", "make it illustrated", "reshoot beat N", "restyle the pictures", "make the pictures for an illustrated short") and these sections: 1. Read the project (`short.json`, `story.md`, `shots.md`, voiced-lock test); 2. Pick the beats (people and moments become `picture` beats; hook stays the cover; `steps` and `cta` stay fixed kinds); 3. Plan the shots (moved from Storyboard's Illustrated mode, linking Visuals section 2 for the Truth rules); 4. Revise shots (one shot, a range or the whole look, touching only those rows and beats); 5. Source the pictures and 6. Place and check (moved from Visuals' Illustrated beats, budget and `stills --at` included). State the only-when-asked rule at the top, unchanged. Why: this is the outcome itself: one skill that goes from beats to placed pictures. Verify: `npm run validate` passes (frontmatter, local links), and the file has no step that edits `vo` on a voiced project.
+3. [x] Move `evals/storyboard-illustrated/` to `evals/illustrate-shots/` (same fixture, prompt and grader; update `name:` in `case.yaml`). Why: the existing shot-list check now belongs to Illustrate. Verify: `ls plugins/oncue/evals` shows `illustrate-shots` and no `storyboard-illustrated`.
+4. [x] Add `evals/illustrate-trigger/` (fixture: a presentation `short.json` with 6 beats and no voiceover; prompt: "illustrate this short"; graders: `shots.md` has at least three picture shots with camera moves, and the transcript shows `oncue:illustrate` was the skill loaded) and `evals/illustrate-voiced-lock/` (fixture: the same project plus `voiceover-take1.mp3`; grader: every `vo` string in `short.json` is byte-identical to the fixture). Why: these are the Done-when check and the recorded-narration risk, made repeatable. Verify: `claude plugin eval plugins/oncue --scaffold --allow-tools Write Edit --trust-plugin` scores 1.0 on all three `illustrate-*` cases over 3 runs.
 
 ### Lane: storyboard (owns: plugins/oncue/skills/storyboard/SKILL.md; after: illustrate)
 
-5. Replace "Illustrated mode (only when asked)" in `skills/storyboard/SKILL.md` with two lines: write the beats as usual, then when the person asked for an illustrated video, hand off to Illustrate (`../illustrate/SKILL.md`) before the deck or the video. Remove "plan an illustrated short" from the description. Why: Storyboard stops being a second owner of `shots.md`. Verify: `grep -n "shots.md" plugins/oncue/skills/storyboard/SKILL.md` returns at most the hand-off line, and the `storyboard-default` eval still scores 1.0.
+5. [x] Replace "Illustrated mode (only when asked)" in `skills/storyboard/SKILL.md` with two lines: write the beats as usual, then when the person asked for an illustrated video, hand off to Illustrate (`../illustrate/SKILL.md`) before the deck or the video. Remove "plan an illustrated short" from the description. Why: Storyboard stops being a second owner of `shots.md`. Verify: `grep -n "shots.md" plugins/oncue/skills/storyboard/SKILL.md` returns at most the hand-off line, and the `storyboard-default` eval still scores 1.0.
 
 ### Lane: visuals (owns: plugins/oncue/skills/visuals/SKILL.md; after: illustrate)
 
-6. Remove the "Illustrated beats" section from `skills/visuals/SKILL.md` and put a one-line pointer to Illustrate in its place; trim "make the pictures for an illustrated short" and "full-frame picture beats" from the description. Keep section 2, Truth rules, as the single source Illustrate links to. Why: picture sourcing for illustrated videos has one owner, and Visuals gets shorter. Verify: `npm run validate` passes (Illustrate's link to the Truth rules still resolves), and `visuals-no-fake-ui` still scores 1.0.
+6. [x] Remove the "Illustrated beats" section from `skills/visuals/SKILL.md` and put a one-line pointer to Illustrate in its place; trim "make the pictures for an illustrated short" and "full-frame picture beats" from the description. Keep section 2, Truth rules, as the single source Illustrate links to. Why: picture sourcing for illustrated videos has one owner, and Visuals gets shorter. Verify: `npm run validate` passes (Illustrate's link to the Truth rules still resolves), and `visuals-no-fake-ui` still scores 1.0.
 
 ### Lane: routing (owns: plugins/oncue/skills/explainer-video/**, plugins/oncue/skills/update/SKILL.md; after: illustrate)
 
-7. In `skills/explainer-video/SKILL.md`, add an Illustrate row to the stage table after Storyboard ("optional, only when asked; required for an illustrated video"), drop "required for an illustrated video" from the Visuals row, and point step 47 at Illustrate. Update the Style row of `references/interview.md` the same way. In `skills/update/SKILL.md`, route "redo the pictures" and "reshoot beat N" to Illustrate. Why: the end-to-end skill and the update skill reach Illustrate instead of the old split. Verify: `grep -rn "Illustrated beats" plugins/oncue/skills` returns nothing.
+7. [x] In `skills/explainer-video/SKILL.md`, add an Illustrate row to the stage table after Storyboard ("optional, only when asked; required for an illustrated video"), drop "required for an illustrated video" from the Visuals row, and point step 47 at Illustrate. Update the Style row of `references/interview.md` the same way. In `skills/update/SKILL.md`, route "redo the pictures" and "reshoot beat N" to Illustrate. Why: the end-to-end skill and the update skill reach Illustrate instead of the old split. Verify: `grep -rn "Illustrated beats" plugins/oncue/skills` returns nothing.
 
 ### Lane: lead (after: illustrate, storyboard, visuals, routing)
 
-8. Bump `plugins/oncue/.claude-plugin/plugin.json` to 2.23.0 and add the `illustrated` keyword; add the Illustrate row to the README skills table and a `### 2.23.0` changelog entry; change "16 skills" to "17 skills" in `CLAUDE.md`. Why: a new skill changes what the plugin does, so it gets a release. Verify: `npm run validate` passes and the release workflow's dry run on the PR names 2.23.0.
+8. [x] Bump `plugins/oncue/.claude-plugin/plugin.json` to 2.23.0 and add the `illustrated` keyword; add the Illustrate row to the README skills table and a `### 2.23.0` changelog entry; change "16 skills" to "17 skills" in `CLAUDE.md`. Why: a new skill changes what the plugin does, so it gets a release. Verify: `npm run validate` passes and the release workflow's dry run on the PR names 2.23.0.
 
 ## Tests
 
@@ -91,16 +91,24 @@ Tier 2 — This plan doesn't change application code
 
 ## Acceptance Criteria
 
-- [ ] "illustrate this short" on a presentation `short.json` loads `oncue:illustrate`, not storyboard or visuals.
-- [ ] That run writes a `shots.md` with at least three picture shots, each with a camera move, and changes no `vo` line.
-- [ ] On a project with a recorded take, Illustrate plans and places shots with every `vo` line byte-identical.
-- [ ] A plain "storyboard a short" request still produces presentation beats with no `shots.md` (`storyboard-default` passes).
-- [ ] `shots.md` is defined in exactly one place, Illustrate's `references/shot-list.md`; Storyboard and Visuals only link to Illustrate.
-- [ ] `npm run validate` passes and the plugin reports 2.23.0.
+- [x] "illustrate this short" on a presentation `short.json` loads `oncue:illustrate`, not storyboard or visuals.
+- [x] That run writes a `shots.md` with at least three picture shots, each with a camera move, and changes no `vo` line.
+- [x] On a project with a recorded take, Illustrate plans and places shots with every `vo` line byte-identical.
+- [x] A plain "storyboard a short" request still produces presentation beats with no `shots.md` (`storyboard-default` passes).
+- [x] `shots.md` is defined in exactly one place, Illustrate's `references/shot-list.md`; Storyboard and Visuals only link to Illustrate.
+- [x] `npm run validate` passes and the plugin reports 2.23.0.
 
 ## Verification
 
 In a scratch copy of an existing presentation Short (for example the Gleaner Short), run `claude --plugin-dir plugins/oncue` and say "illustrate this short". Confirm Illustrate loads, asks where the pictures come from, writes `shots.md`, and leaves every `vo` line alone. Then say "reshoot beat 4 as a pull-out" and confirm only that row and beat change. Place one photo shot (no credits needed), run `check` and `stills --at` just after that beat starts and at its end, and look at the camera move. Finally run "storyboard a 45-second short about this tool" in a fresh folder and confirm it stays presentation with no `shots.md`.
+
+## Completion Report
+
+- Static checks — `npm run validate` passes, including `PASS skill illustrate`.
+- Evals at 3 runs each — illustrate-shots, illustrate-trigger, illustrate-voiced-lock, storyboard-default and visuals-no-fake-ui all score 1.0.
+- Hand-off fix — illustrate-shots first scored 0.8 because Illustrate wrote short.json itself; section 1 now loads the storyboard skill and forbids writing beats or vo, and the trace shows illustrate, storyboard, short.json, shots.md in that order.
+- Trigger check — the eval runner's tool_used grader reads which skill loaded, so the planned check works.
+- Manual walk not run — placing a real photo and checking the camera move in stills needs the engine and Chromium with a sample photo; status stays in-progress until it is done.
 
 ## Next Steps
 
