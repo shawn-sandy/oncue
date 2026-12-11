@@ -157,6 +157,7 @@ Each stage is its own skill, so you can stop after any of them or start from an 
 | [deck-to-video](plugins/oncue/skills/deck-to-video/SKILL.md) | "make a narrated video from my deck.pptx" | An MP4 of your own slides, narrated from the speaker notes, with the original file unchanged |
 | [storyboard-editor](plugins/oncue/skills/storyboard-editor/SKILL.md) | "let me edit my storyboard visually" | Browser editor for scene text, colors, theme, cue fields and beat ordering, with short.json import/export; optional hosted Sites workflow |
 | [storyboard](plugins/oncue/skills/storyboard/SKILL.md) | "storyboard a 60-second Short for this plugin" | `short.json`, a beat list, preview stills or a Design canvas |
+| [illustrate](plugins/oncue/skills/illustrate/SKILL.md) | "illustrate this short", "make an illustrated short", "reshoot beat 4" | `shots.md` and full-frame `picture` beats the camera moves across, from generated art within a credit budget or your photos; only when asked, and never changes the narration |
 | [visuals](plugins/oncue/skills/visuals/SKILL.md) | "add a diagram of how it works to beat 3", "use my screenshot in beat 4" | `image` beats from your screenshots, drawn diagrams, a generation tool or licensed pictures, with alt text, a cue word and credits; safe after the voiceover |
 | [effects](plugins/oncue/skills/effects/SKILL.md) | "blur between scenes", "add a space backdrop", "make the arrow in beat 4 draw itself" | The edit in `short.json` (theme transitions, backdrop and glow, or `data-fx` motion and cue timing in html beats), checked; no narration changes, so safe after the voiceover |
 | [threejs](plugins/oncue/skills/threejs/SKILL.md) | "3D card entrances", "a subtle 3D background" | 3D effects on the cards themselves: `theme.transition` `3d` swings each scene in on a hinge and tips its cards up into place on their cue words, and `theme.backdrop` `drift` adds a quiet field of slowly turning points; no illustrations and no narration changes |
@@ -243,9 +244,17 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.23.0 (2026-12-10)
+### 2.24.0 (2026-12-10)
 
 - `/oncue:setup` now creates a `CLAUDE.md` in the project root, naming the engine folder, the `short.json` spec and the OnCue skills, and asks for links to your design system, brand guide, Figma files and voice guide. It writes only the links you give. An existing `CLAUDE.md` gets an `## OnCue` section appended and is never rewritten; one that already has the section keeps every link it has, and only gains the links you give.
+
+### 2.23.0 (2026-12-10)
+
+- New illustrate skill: illustrated videos now have one skill that owns the shot list, `shots.md`, from the first plan to the last placed picture. Say "illustrate this short" on an existing storyboard, or "make an illustrated short" for a new one: it picks which beats become pictures (the hook, real commands and the `cta` stay as they are), plans each shot with its camera move and cue word, asks where the pictures come from, sources them within a credit budget or from your photos, and places them as `picture` beats. It changes a beat's scene, never its narration, so it is safe after the voiceover.
+- Revise shots without redoing the rest: "reshoot beat 4 as a pull-out", "beats 3 to 5, warmer light" or "restyle the pictures" change only those rows and beats.
+- The `shots.md` format is written down once, in `skills/illustrate/references/shot-list.md`, with a Status column (`planned`, `placed`, `kept as`) and the rule for matching a shot to its beat after beats move.
+- The storyboard skill writes the beats and narration for an illustrated video and hands off to illustrate; it no longer writes `shots.md`. The visuals skill keeps `image` beats, the diagram and art lanes, the cover and the Truth rules, which illustrate applies to every shot. Explainer-video and update route illustrated work to illustrate.
+- Skill evals: `storyboard-illustrated` becomes `illustrate-shots` and also checks the hand-off; new `illustrate-trigger` ("illustrate this short" loads illustrate, writes a shot list and changes no `vo`) and `illustrate-voiced-lock` (with a take recorded, every `vo` line is unchanged).
 
 ### 2.22.0 (2026-12-10)
 

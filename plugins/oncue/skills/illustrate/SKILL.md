@@ -1,0 +1,78 @@
+---
+name: illustrate
+description: Turn an OnCue storyboard into an illustrated video, a vertical Short or a 16:9 YouTube video told mostly in full-frame pictures the camera moves across. Picks the beats that become pictures, writes and revises the shot list in shots.md, sources each picture (generated art within a credit budget, the person's photos, or a mix) and places it as a picture beat, without changing the narration. Use when the user says "illustrate this short", "make an illustrated short", "make it illustrated", "make the pictures for an illustrated short", "reshoot beat 4", "change the camera on beat 6" or "restyle the pictures".
+compatibility: 'Read and write access to the project folder. Node.js 22+ and the bundled engine for check and stills; Playwright Chromium for stills. Generated pictures need an image-generation tool such as the ElevenLabs creative tools; photos need none.'
+argument-hint: '[path to short.json] [beat numbers]'
+---
+
+# Illustrate
+
+Tell a video mostly in full-frame pictures that the camera moves across (`picture` beats, spec reference `../storyboard/references/spec.md`, Scene kinds), between a presentation and a film. This skill owns the shot list, `shots.md` ([its format](references/shot-list.md)), from the first plan to the last placed picture.
+
+**Only when asked.** Presentation beats are the default. Illustrate only when the person asks for it in their own words, such as "illustrate this short", "make an illustrated short" or "make it illustrated". Never pick illustrated mode yourself and never offer it unprompted.
+
+**Never change the narration.** This skill changes a beat's `scene`, never its `vo`. Pictures are safe at every stage, after the voiceover and after a render too, because nothing is recorded again. When an idea needs different words, say so and leave the wording to the storyboard skill (`../storyboard/SKILL.md`) or the research skill (`../research/SKILL.md`).
+
+Without writable files, return the planned beat changes and `shots.md` in the reply. Without the engine or a browser, keep the plan and the placed files, and report `check` and stills as not run. Never claim an unverified picture is placed.
+
+## 1. Read the project
+
+- `short.json` must exist. With no storyboard yet, stop here and load the storyboard skill first (the Skill tool with `oncue:storyboard`, or read `../storyboard/SKILL.md` and follow it in full), passing on the person's request: it writes the beats and narration, then hands back here. Do not write `short.json`, beats or `vo` from this skill, even for a quick plan.
+- Without file access, Storyboard returns its draft `short.json` in the reply instead of a file. Work from that draft as the storyboard: do not send the work back to Storyboard, and return the planned beat changes and `shots.md` in the reply, with every `vo` copied from the draft unchanged.
+- Read `story.md` when it exists: its people, places and turn are what the pictures show.
+- Read `shots.md` when it exists. Then this is a revision (section 4), not a new plan.
+- Work out the stage the way the research skill's stage table does (`../research/SKILL.md`, section 1): any `voiceover*.mp3` or `words*.json` means Voiced, and `short.mp4` or `build/short.mp4` means Rendered. At either stage, say that the narration stays exactly as recorded.
+
+## 2. Pick the beats
+
+Mix freely. Picture beats carry the story's people and moments; keep fixed kinds where they say it better:
+
+- The `hook` stays the cover.
+- A `steps` beat holding real commands, a `grid` of real options and the `cta` stay as they are.
+- A beat whose point is a real screen stays an `image` beat with the person's own screenshot (visuals skill, `../visuals/SKILL.md`).
+- Everything else that shows a person, a place or a moment is a candidate. Aim for at least half the beats as pictures.
+
+Say which beats you picked and why, in one line each, and let the person change the list.
+
+## 3. Plan the shots
+
+For each picture beat, plan the shot and write it to `shots.md` ([format](references/shot-list.md)):
+
+- **What it shows**: who, where, doing what. Draw people, places, objects and moments, never a screen's contents: no app, web page, terminal, slide or video playing on a monitor or phone. Show the person reacting, the desk, the room, the hands. The Truth rules (`../visuals/SKILL.md`, section 2) apply to every shot: no product interface, no real person, no logo.
+- **The camera**: push `in` to focus, pull `out` to reveal, pan `left` or `right` to follow, tilt `up` or `down`, `still` to rest, and the word in that beat's `vo` it starts on.
+- **The words**: a short `title` and `caption`, if any. Words are real text in the beat, never inside the picture.
+
+`check` needs each picture's file, so until a picture exists, keep its beat a placeholder of another kind, such as a `card` holding the shot's description, and mark the row `planned`. Show the shot list and ask for changes before sourcing anything.
+
+## 4. Revise shots
+
+When `shots.md` already exists, change only what the person names: one shot ("reshoot beat 4 as a pull-out"), a range ("beats 3 to 5, warmer light") or the whole look ("restyle the pictures"). Match every shot to its beat first ([Matching a shot to its beat](references/shot-list.md#matching-a-shot-to-its-beat)). Leave every other row and beat as it is.
+
+- **Camera or words only** ("as a pull-out", "start the move on 'hours'", "drop the caption"): keep the placed picture. Change only the beat's `camera`, `title` or `caption` and that row of `shots.md`; the row stays `placed`. No new picture, photo or credits are needed. Then run `check` and the stills in section 6.
+- **What the picture shows** ("a different room", "warmer light", "restyle the pictures"): the shot goes back to `planned` and is sourced again (section 5). The old file stays in `images/` until the new one replaces it.
+
+## 5. Source the pictures
+
+1. **Ask where the pictures come from, every time.** Generated art, the person's own photos, or a mix (photos for real places and products, art for the invented people and moments). Do not assume. Record each shot's source in `shots.md`.
+2. **Match each shot to its beat before placing anything** ([Matching a shot to its beat](references/shot-list.md#matching-a-shot-to-its-beat)).
+3. **Photo shots: copy them in.** Copy each photo the person supplies into `images/` beside `short.json` as PNG or JPEG. No connector, budget or generation is involved.
+4. **Generated shots only: budget, one look, one flow.**
+    - Ask for a credit budget for this video and record it in `shots.md`. Before each generation, estimate its cost (`creative_generate_image` with `estimate_only` on the ElevenLabs connector) and keep a running total there. Stop and ask before any call that would pass the budget, retries included; never pass it on your own.
+    - Write one style prompt for the whole video from the person's words and `brand.colors`, the same framing for the frame's shape (9:16 or 16:9), and keep it for every generated shot. Forbid text, logos and interfaces in it. When one person appears in several shots, describe them the same way in each prompt, and say that faces and clothes can still drift between pictures so the person should look at them side by side.
+    - Generate every shot on one flow so the pictures match. Read the results with `creative_get_generations`, let the person choose, and download the chosen `full_res_url` (Node `fetch`; inside a sandbox set `NODE_USE_ENV_PROXY=1`) into `images/`.
+
+## 6. Place and check
+
+Name each file `images/beat-<NN>.<ext>` by its beat number. Set each beat to `picture` with `src`, `alt` (what the picture shows, in one sentence), the shot's `camera`, and its `title` and `caption` if any, leaving its `vo` exactly as it is. Pictures at least 1920 px on the long side keep the camera's zoom sharp. Mark the row `placed: <src>`.
+
+Then, from the engine folder (set up as in the explainer-video skill, `../explainer-video/SKILL.md`):
+
+```bash
+node dist/cli.js check <folder>/short.json
+```
+
+To see each camera move, `stills --at` a time just after each picture beat starts (about 0.05 s in, once it is visible) and one at its end. `stills --at` removes the review page, so finish with a plain `stills` run to rebuild it, and open it by step 2 of the preview skill (`../preview/SKILL.md`), republishing it when it was published. Pass `--words` and `--audio` for the chosen take when the video is voiced.
+
+## 7. Deliver
+
+Say which beats became pictures, where each picture came from, and the credits spent against the budget. An illustrated video is not finished while any row of `shots.md` says `planned`: the deck and the video wait for every picture, so name the missing shots rather than build with placeholders. Then offer the next step: the voiceover (`../voiceover/SKILL.md`) when there is none, or the deck (`../vertical-deck/SKILL.md`) and the video (`../animate-short/SKILL.md`). Pictures need no new recording.
