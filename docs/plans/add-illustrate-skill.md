@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: completed
 type: feature
 created: 2026-12-10
 modified: 2026-12-10
@@ -108,7 +108,8 @@ In a scratch copy of an existing presentation Short (for example the Gleaner Sho
 - Evals at 3 runs each — illustrate-shots, illustrate-trigger, illustrate-voiced-lock, storyboard-default and visuals-no-fake-ui all score 1.0.
 - Hand-off fix — illustrate-shots first scored 0.8 because Illustrate wrote short.json itself; section 1 now loads the storyboard skill and forbids writing beats or vo, and the trace shows illustrate, storyboard, short.json, shots.md in that order.
 - Trigger check — the eval runner's tool_used grader reads which skill loaded, so the planned check works.
-- Manual walk not run — placing a real photo and checking the camera move in stills needs the engine and Chromium with a sample photo; status stays in-progress until it is done.
+- Manual walk — done on 2026-12-10 with four drawn pictures placed as photo shots in a copy of the OnCue explainer: check passes, stills at the start and end of each picture beat show push in, pull out, tilt up and pan right, and the silent 81-second MP4 renders with every title on its word. Not yet tried with a real camera photo.
+- Stale pointer — the picture row in the storyboard spec reference named the visuals skill as the source of pictures; it now names illustrate.
 
 ## Next Steps
 
