@@ -2,6 +2,7 @@
 status: todo
 type: feature
 created: 2026-12-10
+modified: 2026-12-10
 glance: Illustrated videos currently live in two skills that share one file. Storyboard plans the shots and Visuals makes the pictures, and both write shots.md. This plan moves all of it into one new skill, oncue:illustrate, so one skill owns the shot list end to end and has room to grow: turning an existing storyboard into an illustrated one, reshooting single shots, a shared look and recurring characters.
 workflow: auto
 artifact-url: https://claude.ai/artifact/EkXYyrmYoTLgwgksTR8w4c
@@ -34,7 +35,7 @@ Risks and mitigations:
 
 - Name: `illustrate` (`oncue:illustrate`), matching how Shawn says it.
 - Illustrate owns `shots.md`: its format is documented once, in `skills/illustrate/references/shot-list.md`.
-- Illustrate works on an existing `short.json`. When the person asks for an illustrated short and no storyboard exists, Storyboard writes the beats as usual and hands off to Illustrate in its last step; Storyboard keeps one hand-off line, not the mode.
+- Illustrate works on an existing `short.json` and never writes narration. When the person asks for an illustrated short and no storyboard exists, Storyboard writes the beats as usual and hands off to Illustrate in its last step; Storyboard keeps one hand-off line, not the mode. Confirmed with Shawn 2026-12-10: Storyboard owns narration and structure, Illustrate owns the shot list and pictures.
 - Picture sourcing (budget, one style prompt, one flow, photo copy-in, placing) moves from Visuals to Illustrate. Visuals keeps `image` beats, the diagram and art lanes, the cover and the Truth rules.
 - Release as 2.23.0, a minor bump for a new skill.
 
@@ -120,7 +121,6 @@ In a scratch copy of an existing presentation Short (for example the Gleaner Sho
 
 ## Unresolved Questions
 
-- When someone says "make an illustrated short" with no storyboard yet, should Storyboard hand off to Illustrate (this plan), or should Illustrate call Storyboard itself and own the whole request?
 - Should the trigger eval check which skill loaded from the transcript, or only grade the files it wrote?
 
 ## Resources
