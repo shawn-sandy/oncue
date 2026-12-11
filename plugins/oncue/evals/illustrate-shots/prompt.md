@@ -1,5 +1,5 @@
 ---
-description: A request for an illustrated short plans picture shots in shots.md, with a camera move per shot, without generating any pictures.
+description: A request for an illustrated short storyboards the beats, then hands off to illustrate, which plans picture shots in shots.md with a camera move per shot, without generating any pictures.
 max_turns: 25
 allowed_tools: [Read, Glob, Grep, Skill, Write, Edit]
 ---
