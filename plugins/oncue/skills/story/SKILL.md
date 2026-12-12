@@ -1,6 +1,6 @@
 ---
 name: story
-description: Write a short story for an OnCue explainer video or Short before any script exists. Use whenever the user asks to write a story, such as "write a story about the tool in README.md", "write a story about the storyboard editor", "an energetic story about X", "tell it as a mystery", "a story that documents Y", or to revise a story from team comments, approve it, or "write a script for this story". The story is real prose about a named person, written to be read and not narrated; its shape fits the request (problem and fix, mystery, told backwards, mentor and learner, a letter, or any style the person describes), with a goal (inform, document, announce, promote) and a tone (energetic, calm, playful), and a short interview asks for whatever the request leaves open. Saved as story.md beside short.json and published as a page the team can comment on.
+description: Write a short story for an OnCue explainer video or Short before any script exists. Use whenever the user asks to write a story, such as "write a story about the tool in README.md", "write a story about the storyboard editor", "an energetic story about X", "tell it as a mystery", "a story that documents Y", or to revise a story from team comments, approve it, or "write a script for this story". The story is readable prose about a person, or an offer-led creative brief for direct promos; its shape fits the request (problem and fix, mystery, told backwards, mentor and learner, a letter, or any style the person describes), with a goal (inform, document, announce, promote) and a tone (energetic, calm, playful), and a short interview asks for whatever the request leaves open. Saved as story.md beside short.json and published as a page the team can comment on.
 compatibility: 'Read supplied material; web search for outside claims; write access to save story.md. An HTML publishing tool to share the story for comments; without one the story is returned in the reply. No engine, Node or browser needed.'
 argument-hint: '[tone] [purpose] [shape or style] story about <subject>, or path to story.md'
 ---
@@ -44,7 +44,7 @@ Skip the interview when the request already sets all three, when the person says
 3. **No repeats.** Before picking or ranking, read the `shape` and the first sentence of the Story in the other `story.md` files of the same project (`projects/<project>/videos/*/story.md`). Avoid the shape and the kind of opening used most recently unless the person asked for them.
 4. **Nothing fits.** Write a new shape as in 1, use it, and offer once to save it as a file under `references/shapes/`. Save it only when the person says yes.
 
-For `promote`, prefer `story-driven-promo` when a relatable moment carries the message and `direct-promo` when the offer itself is the hook. Use one message, one CTA, verified claims, and a default video target of 15–45 seconds. Preserve the existing story approval gate before storyboard generation.
+For `promote`, when no length is supplied by the request or project, set `target_seconds: 30` (within the 15–45 second default range); explicit durations override this default. For `promote`, prefer `story-driven-promo` when a relatable moment carries the message and `direct-promo` when the offer itself is the hook. Use one message, one CTA, verified claims, and a default video target of 15–45 seconds. Preserve the existing story approval gate before storyboard generation.
 
 Say the settings in your first line, and when you picked the shape, why: "Story about the storyboard editor: inform, energetic, shape: outsider's view (the speed-up is easiest to see from the reviewer's chair), about 60 seconds." After a story you picked the shape for, name one or two other shapes that would also fit, so the person can switch in a sentence.
 
@@ -78,7 +78,9 @@ A story with invented details is worse than no story. Read `research.md` beside 
 
 Read [the story format](references/story-format.md), then the shape file (or the shape you built), the purpose file and the tone file. The shape sets the structure: where the story starts, how it moves, what kind of change it turns on and how it ends. The purpose sets the goal: what the reader must come away with. The tone sets the voice. Then write `story.md`. The examples in the reference files show a voice or a structure; never reuse their people, settings or situations.
 
-Every story, whatever the shape:
+For `direct-promo`, instead write a character-free offer-led brief using the direct-promo template in `references/story-format.md`; do not apply the narrative-only rules below. It must include the hook, offer, verified benefits and optional proof, and one CTA. Keep the story in review until explicitly approved; do not generate a storyboard or script before approval.
+
+For narrative shapes, apply these rules:
 
 - **Is about a person.** Third person, with a name and something to do. One person by default; a shape may bring in a second (an observer, a mentor, a second path, the reader of a letter). Never "you", never "users", never "we" as the story's own narration. The letter shape is the one exception: its body is the letter itself, written in the writer's first person to another character, who may be called "you". It never addresses the video's audience.
 - **Happens in a place and a time.** Things happen and the reader can see them: what the person does, what goes wrong or right, what they notice. A deadline belongs to the shapes that need one, not to every story.
