@@ -88,3 +88,11 @@ test('promo handoff preserves the offer and requires actual story approval', () 
   assert.match(format, /offer, sourced benefits and optional verified proof for direct-promo/);
   assert.match(driven, /call to action in The ask, outside the narrative Story/);
 });
+
+test('story discovery uses valid plain-scalar YAML and honors saved approval', () => {
+  const description = skill.split('\n').find(line => line.startsWith('description: '));
+  assert.ok(description);
+  assert.doesNotMatch(description.slice('description: '.length), /: /);
+  assert.match(skill, /honor persisted `status: approved` for the current revision/);
+  assert.match(skill, /If the current revision is not approved, stop/);
+});
