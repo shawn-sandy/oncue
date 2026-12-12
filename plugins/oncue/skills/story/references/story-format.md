@@ -2,20 +2,22 @@
 
 ## story.md
 
+Use the narrative template below for all shapes except `direct-promo`. For `direct-promo`, use the separate character-free template after it. Explicit video durations override the 30-second Promote default.
+
 One file per video, beside `short.json`. The front matter is for the skills; the body is for people.
 
 ```markdown
 ---
 title: <working title, under 60 characters>
 subject: <the feature, product or idea>
-purpose: inform        # a file name in references/purposes/
+purpose: inform        # inform | document | announce | promote; file in references/purposes/
 tone: calm             # a file name in references/tones/
 shape: problem-and-fix # a file name in references/shapes/, two joined by " + " for a blend, or "custom"
 shape_notes:           # for a custom shape only: its arc, opening and ending in one or two lines
 shape_reason:          # why this shape, when it was picked rather than asked for
 format: s              # s (9:16 Short) or p (16:9 video), when known
-target_seconds: 60     # the video's length, for the storyboard; it does not size the story
-words: 310             # words in the Story section only, 250 to 400
+target_seconds: 60     # narrative example; for promote use 30 when unspecified (15–45 typical)
+words: 310             # Story words; 250–400 for narrative shapes, shorter direct-promo brief allowed
 status: draft          # draft | in-review | approved
 approved:              # date, once approved
 story_url:             # the published page, once shared
@@ -27,7 +29,7 @@ story_url:             # the published page, once shared
 <The whole story in one sentence: who, what they are after, what changes.>
 
 ## Story
-<Prose, third person (first person only for the letter shape), 250 to 400 words. A named person (or the two a
+<For direct-promo, a concise offer-led creative brief with hook, offer, verified benefits/proof, and one CTA; no named person required. For other shapes: prose, third person (first person only for the letter shape), 250 to 400 words. A named person (or the two a
 shape calls for) in a place and a time, built the way the shape file
 gives. No headings, lists, labels, beat numbers or timings inside this
 section. For the letter shape, the Story is the letter itself: the
@@ -36,7 +38,7 @@ greeting and a sign-off, never to the video's audience.>
 
 ## Who it's for
 <The audience of the video, and why this person's moment is theirs too,
-in one or two sentences. The person in the story is invented; say so.>
+in one or two sentences. When a fictional person is used, say so. Direct promo needs no character.>
 
 ## The ask
 <The one thing the video asks its viewer to do, with the exact link,
@@ -49,11 +51,54 @@ command or name. It is not part of the story.>
 - [YOUR FACT] <what is missing>
 ```
 
+### Direct promo story.md template
+
+Use this instead of the narrative template when `shape: direct-promo`. The Story is a short creative brief, not narration, and requires no character, fictional scene, or 250-word minimum.
+
+```markdown
+---
+title: <working title>
+subject: <offer or opportunity>
+purpose: promote       # example; preserve an explicitly requested purpose
+tone: calm             # example; use the requested tone
+shape: direct-promo
+shape_reason: <why offer-first fits, when selected>
+format: s              # example; use the requested/project format
+target_seconds: 30     # default only; explicit/project duration wins
+words: <word count of Story section>
+status: draft
+approved:
+story_url:
+---
+
+# <Title>
+
+## Logline
+<One sentence stating the sourced offer; add an audience benefit only when supplied facts establish it. Do not infer ease, speed, convenience, risk or the registration workflow from a URL or a price.>
+
+## Story
+<Readable brief describing the opening hook, the offer, sourced benefits, optional verified proof, and the intended action. No invented character or testimonial. Do not write final voiceover or storyboard beats.>
+
+## Who it's for
+<The target audience and why the offer is relevant; no fictional person required.>
+
+## The ask
+<One concrete CTA with an accurate destination.>
+
+## Facts used
+- <Claim and its source>
+
+## Open questions
+- [YOUR FACT] <missing proof, link, or claim>
+```
+
+Keep the story in review until explicit approval; do not script or storyboard an unapproved promo.
+
 Leave out Open questions when there are none. Keep Facts used even when it is short: reviewers check the story against it.
 
 ## Counting
 
-`words` counts the Story section only. Under 250 there is rarely room for a person, a moment and a change; over 400 a teammate stops reading. The video's length does not change this: a 45-second Short and a three-minute video both start from a story this size, and the storyboard decides how much of it the video shows.
+`words` counts the Story section only. Direct-promo is exempt from the 250-word minimum and may use a concise creative brief. Other shapes: under 250 there is rarely room for a person, a moment and a change; over 400 a teammate stops reading. The video's length does not change this: a 45-second Short and a three-minute video both start from a story this size, and the storyboard decides how much of it the video shows.
 
 ## The published page
 
@@ -79,9 +124,10 @@ Story page: <story_url>
 Story file: <path to story.md from the workspace root>, if it is there
 Story status: <approved on <date> | still in review: ask me before scripting it>
 
-Use the OnCue storyboard skill with the story as its source. Keep the logline, the central change and the ask, and tell it in the story's shape (<shape>). Write new narration for the ear; do not paste the story's sentences. Make it a <target_seconds>-second <vertical Short (1080x1920) | widescreen video (1920x1080)>, tone <tone>, purpose <purpose>. Show me the beats before recording any audio.
+Use the OnCue storyboard skill with the story as its source. Keep the logline, <the central change for narrative shapes | the offer, sourced benefits and optional verified proof for direct-promo>, and the single ask, and follow the story's shape (<shape>). Write new narration for the ear; do not paste the story's sentences. Make it a <target_seconds>-second <vertical Short (1080x1920) | widescreen video (1920x1080)>, tone <tone>, purpose <purpose>. Show me the beats before recording any audio.
 ```
 
+- For promotional stories (purpose promote or either promo shape), the status line must say "still in review: approve this story before scripting" until explicit approval; never suggest bypassing approval.
 - Fill every field from `story.md`. For a custom shape, put its `shape_notes` in place of the file name. Leave out the Story file line when the story was never saved to a file, and the Story page line when it was never published.
 - When there is neither a page nor a file, the prompt has to carry the story itself, or a new session has nothing to script. Add the Logline, the whole Story and The ask to the end of the prompt, under a line that says "The story:", exactly as approved.
 - The Story status line is part of the copied text, so a new session knows whether to ask before scripting. Above the prompt, also say in one line whether the story is approved; while it is in review, do not hide the prompt.
