@@ -8,14 +8,14 @@ One file per video, beside `short.json`. The front matter is for the skills; the
 ---
 title: <working title, under 60 characters>
 subject: <the feature, product or idea>
-purpose: inform        # a file name in references/purposes/
+purpose: inform        # inform | document | announce | promote; file in references/purposes/
 tone: calm             # a file name in references/tones/
 shape: problem-and-fix # a file name in references/shapes/, two joined by " + " for a blend, or "custom"
 shape_notes:           # for a custom shape only: its arc, opening and ending in one or two lines
 shape_reason:          # why this shape, when it was picked rather than asked for
 format: s              # s (9:16 Short) or p (16:9 video), when known
-target_seconds: 60     # the video's length, for the storyboard; it does not size the story
-words: 310             # words in the Story section only, 250 to 400
+target_seconds: 60     # default 15–45 for promote; storyboard length, not story size
+words: 310             # Story words; 250–400 for narrative shapes, shorter direct-promo brief allowed
 status: draft          # draft | in-review | approved
 approved:              # date, once approved
 story_url:             # the published page, once shared
@@ -27,7 +27,7 @@ story_url:             # the published page, once shared
 <The whole story in one sentence: who, what they are after, what changes.>
 
 ## Story
-<Prose, third person (first person only for the letter shape), 250 to 400 words. A named person (or the two a
+<For direct-promo, a concise offer-led creative brief with hook, offer, verified benefits/proof, and one CTA; no named person required. For other shapes: prose, third person (first person only for the letter shape), 250 to 400 words. A named person (or the two a
 shape calls for) in a place and a time, built the way the shape file
 gives. No headings, lists, labels, beat numbers or timings inside this
 section. For the letter shape, the Story is the letter itself: the
@@ -36,7 +36,7 @@ greeting and a sign-off, never to the video's audience.>
 
 ## Who it's for
 <The audience of the video, and why this person's moment is theirs too,
-in one or two sentences. The person in the story is invented; say so.>
+in one or two sentences. When a fictional person is used, say so. Direct promo needs no character.>
 
 ## The ask
 <The one thing the video asks its viewer to do, with the exact link,
@@ -53,7 +53,7 @@ Leave out Open questions when there are none. Keep Facts used even when it is sh
 
 ## Counting
 
-`words` counts the Story section only. Under 250 there is rarely room for a person, a moment and a change; over 400 a teammate stops reading. The video's length does not change this: a 45-second Short and a three-minute video both start from a story this size, and the storyboard decides how much of it the video shows.
+`words` counts the Story section only. Direct-promo is exempt from the 250-word minimum and may use a concise creative brief. Other shapes: under 250 there is rarely room for a person, a moment and a change; over 400 a teammate stops reading. The video's length does not change this: a 45-second Short and a three-minute video both start from a story this size, and the storyboard decides how much of it the video shows.
 
 ## The published page
 
