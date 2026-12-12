@@ -8,7 +8,8 @@ import { extname, join, resolve } from "node:path";
 import sharp from "sharp";
 import { iconSvg } from "./icons";
 import type { Colors, CoverStyle, LoadedSpec, Rich, Scene } from "./spec";
-import { CAMERA_AMOUNTS, look, runs, stageFor, WIDE } from "./spec";
+import { CAMERA_AMOUNTS, htmlBeatTokens, look, runs, stageFor, WIDE } from "./spec";
+import { serializeFragment } from "./html-fragment";
 
 const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -114,7 +115,8 @@ ${scene.caption ? `<div class="caption" ${fx("up", "caption")}>${rich(scene.capt
     }
     case "html":
       // The model's own markup, full-bleed. {{icon:FiName}} becomes an inline icon in the current text colour.
-      return `<div class="free free-${i + 1}">${scene.html.replace(/\{\{icon:(\w+)\}\}/g, (_, n: string) => `<span class="oc-icon">${iconSvg(n, "currentColor")}</span>`)}</div>`;
+      // Written from the checked tokens, not the raw string, so the page holds exactly what check allowed.
+      return `<div class="free free-${i + 1}">${serializeFragment(htmlBeatTokens(scene.html, `lines[${i}].scene`), (t) => t.replace(/\{\{icon:(\w+)\}\}/g, (_, n: string) => `<span class="oc-icon">${iconSvg(n, "currentColor")}</span>`))}</div>`;
     case "cta":
       return `<div class="center"><div data-float><img class="logo-lg" src="logo.png" alt="" ${fx("pop", undefined, { delay: 0.05, dur: 0.7 })}></div>
 <h1 class="cta" ${fx("up", undefined, { delay: 0.25 })}>${rich(scene.headline)}</h1>

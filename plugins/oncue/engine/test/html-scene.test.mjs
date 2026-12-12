@@ -105,6 +105,12 @@ for (const [name, patch, msg] of /** @type {[string, Record<string, unknown>, Re
   ["an unknown data-fx", { html: `<p data-fx="slide" data-cue="big">a</p>` }, /slide/],
   ["a non-numeric data-delay", { html: `<p data-fx="up" data-delay="soon">a</p>` }, /data-delay/],
   ["an empty html", { html: " " }, /html/],
+  ["a double-slash event handler", { html: `<svg//onload=x()></svg>` }, /html/],
+  ["a slash and quote delimited handler", { html: `<p title='a'/onclick=x()>a</p>` }, /html/],
+  ["a srcset with an entity-encoded remote entry", { html: `<img src="logo.png" srcset="data:image/png, 1w, https:&#47;&#47;x.test/a.png 4000w" sizes="100vw">` }, /srcset/],
+  ["a src on a dotless host", { html: `<img src="//localhost:8080/a.png">` }, /src/],
+  ["an element outside the allowlist", { html: `<svg><animate attributeName="fill" to="red"/></svg>` }, /animate/],
+  ["a tag cut off at the end", { html: `<p class="a` }, /html/],
 ])) {
   test(`refuses ${name}`, () => assert.throws(() => write(`bad-${name}`, bad(patch)), msg));
 }
@@ -163,6 +169,20 @@ test("an html beat's own classes b1, b2, b3 and blob keep their size and opacity
 test("a src of logo.png, a data URI, or an in-page # reference is still allowed", () => {
   const ok = `<img src="logo.png"><img src="data:image/png;base64,AAAA"><svg><use href="#a"/></svg><p data-fx="up" data-cue="big" style="color:red">a</p>`;
   assert.doesNotThrow(() => write("ok-refs", bad({ html: ok })));
+});
+
+test("an exported SVG with its xmlns, and a URL written as text, are allowed", () => {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><path d="M0 0L10 10" stroke="currentColor"/></svg><p>See https://example.com</p>`;
+  assert.doesNotThrow(() => write("ok-svg", bad({ html: svg })));
+});
+
+test("the page is written from the checked markup: icons expand in text only, and a dropped comment joins nothing", async () => {
+  const html = `<p class="a" title="{{icon:FiCheck}}" data-fx="up" data-cue="big">{{icon:FiCheck}}</p><p><<!---->img src=x></p>`;
+  const page = readFileSync(await scenes.writeScenes(write("serialized", bad({ html })), join(dir, "serialized"), engine), "utf8");
+  const free = page.slice(page.indexOf('<div class="free free-2">'));
+  assert.match(free, /<p class="a" title="\{\{icon:FiCheck\}\}" data-fx="up" data-cue="big"><span class="oc-icon"><svg/);
+  assert.match(free, /&lt;img src=x>/);
+  assert.doesNotMatch(free, /<img src=x/);
 });
 
 test("balanced css with braces inside strings and comments is allowed", () => {
