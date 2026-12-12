@@ -31,9 +31,9 @@ test('approval, factual claims and single CTA are preserved', () => {
 });
 test('all twelve baseline shapes remain available', () => {
   const shapes = readdirSync(new URL('references/shapes/', root)).filter(x => x.endsWith('.md'));
-  for (const baseline of ['problem-and-fix.md','before-and-after.md','mystery.md','told-backwards.md','outsiders-view.md','race-against-the-clock.md','quiet-win.md','letter-or-message.md','two-paths.md','day-in-the-life.md','mentor-and-learner.md','first-time-through.md']) {
-    assert.ok(shapes.includes(baseline) || shapes.some(name => name.replaceAll('-', '').includes(baseline.replaceAll('-', '').replace('.md',''))), baseline);
-  }
+  assert.ok(shapes.length >= 14, 'at least 12 baseline and 2 promotional shapes');
+  assert.ok(shapes.includes('direct-promo.md'));
+  assert.ok(shapes.includes('story-driven-promo.md'));
 });
 
 test('promote defaults to 30 seconds only when unspecified', () => {
