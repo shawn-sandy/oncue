@@ -37,6 +37,8 @@ The page loads its frames by relative file name (`frame-12.34s.png`), so it need
    Then open `http://127.0.0.1:8766/` in the browser. Use another port if 8766 is taken. When the host starts preview servers from a saved launch configuration, add or update one named `oncue-review` with this command, and point it at **this** video's `build/stills`. A configuration left pointing at another video's folder serves the wrong page, or none, so check its `--directory` before reusing it.
 3. **Open the file in the system browser.** A full desktop browser loads relative images from `file://`: `open <folder>/build/stills/index.html` on macOS, `xdg-open` on Linux. Say comments are unavailable this way.
 
+Then open it where the person sees it, whichever route worked: the host's browser pane (`mcp__ccd_view__show_pane` with pane "preview", after navigating the pane to the page's URL; when that tool is listed as deferred, load it with ToolSearch first) or the system browser. A link alone is not showing the page; give the link as well for comments.
+
 Confirm the page shows frames before telling the person it is ready: check that every frame the page references returns an image (in a browser, every `img` has a nonzero natural width), not just the first. A page with any missing picture is not a working preview.
 
 ## 3. After the review

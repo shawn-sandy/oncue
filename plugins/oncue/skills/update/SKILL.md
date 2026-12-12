@@ -39,8 +39,8 @@ When the request already says `re-render`, `beats`, `voice`, or beats and voice,
 | --- | --- | --- |
 | Re-render only | Narration check, archive, stills, deck, video | Minutes of rendering, no credits |
 | Beats | Storyboard changes, review page approval, narration check, then render | No credits, unless a `vo` change needs a new recording and the person accepts it |
-| Voice | Voiceover (two takes, pick one), then render | About 2,800 ElevenLabs credits: about 1,100 a take for two takes, plus transcription |
-| Beats and voice | Beats, then voice, then render | About 2,800 credits |
+| Voice | Voiceover (one take, two only if the person wants to choose), then render | About 1,100 ElevenLabs credits a take, plus about 600 to transcribe a take that has no word timestamps |
+| Beats and voice | Beats, then voice, then render | About 1,100 credits a take, plus transcription when needed |
 
 Never choose voice by default, and never spend credits on a guess.
 
@@ -54,7 +54,7 @@ Never choose voice by default, and never spend credits on a guess.
    ```
 
    Use the transcript `NOTES.md` names when it is not `words.json`. Each `narration: beat N differs: said "…" / written "…"` line names a beat whose `vo` no longer matches what was recorded; `narration: recorded but in no beat, between beats N and M: "…"` (or `after the last beat`) quotes recorded words the script no longer has there: words cut from the end of beat N or the start of beat M, or a beat removed or moved. It exits 1 when any `narration:` line printed and 0 when every beat matches. Small transcription differences are allowed: numbers, percentages and prices spelled out or in digits, "OnCue" heard as "on cue", and one near-identical word ("plans" for "plan") in a beat of eight or more words. When it exits 1 and voice was not chosen, name those beats (both beats for a `between beats` line), say the transcript differs and what recording again costs, and ask: record again, or undo those `vo` edits. Never render a video whose narration no longer matches its audio. When they choose to undo, restore those lines and run the check again until it exits 0.
-3. **Voice.** Hand off to [voiceover](../voiceover/SKILL.md): two takes, pick one, as for a new video. Reuse the voice and model in `NOTES.md` unless the person asks for a new one. Archive (section 5) before saving the new takes.
+3. **Voice.** Hand off to [voiceover](../voiceover/SKILL.md): one take unless the person wants to choose, as for a new video. Reuse the voice and model in `NOTES.md` unless the person asks for a new one. Archive (section 5) before saving the new takes.
 
 ## 5. Archive before overwriting
 
