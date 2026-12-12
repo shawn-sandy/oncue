@@ -59,12 +59,12 @@ Use this instead of the narrative template when `shape: direct-promo`. The Story
 ---
 title: <working title>
 subject: <offer or opportunity>
-purpose: promote
-tone: calm
+purpose: promote       # example; preserve an explicitly requested purpose
+tone: calm             # example; use the requested tone
 shape: direct-promo
 shape_reason: <why offer-first fits, when selected>
-format: s
-target_seconds: 30
+format: s              # example; use the requested/project format
+target_seconds: 30     # default only; explicit/project duration wins
 words: <word count of Story section>
 status: draft
 approved:
@@ -124,9 +124,10 @@ Story page: <story_url>
 Story file: <path to story.md from the workspace root>, if it is there
 Story status: <approved on <date> | still in review: ask me before scripting it>
 
-Use the OnCue storyboard skill with the story as its source. Keep the logline, the central change and the ask, and tell it in the story's shape (<shape>). Write new narration for the ear; do not paste the story's sentences. Make it a <target_seconds>-second <vertical Short (1080x1920) | widescreen video (1920x1080)>, tone <tone>, purpose <purpose>. Show me the beats before recording any audio.
+Use the OnCue storyboard skill with the story as its source. Keep the logline, <the central change for narrative shapes | the offer, sourced benefits and optional verified proof for direct-promo>, and the single ask, and follow the story's shape (<shape>). Write new narration for the ear; do not paste the story's sentences. Make it a <target_seconds>-second <vertical Short (1080x1920) | widescreen video (1920x1080)>, tone <tone>, purpose <purpose>. Show me the beats before recording any audio.
 ```
 
+- For promotional stories (purpose promote or either promo shape), the status line must say "still in review: approve this story before scripting" until explicit approval; never suggest bypassing approval.
 - Fill every field from `story.md`. For a custom shape, put its `shape_notes` in place of the file name. Leave out the Story file line when the story was never saved to a file, and the Story page line when it was never published.
 - When there is neither a page nor a file, the prompt has to carry the story itself, or a new session has nothing to script. Add the Logline, the whole Story and The ask to the end of the prompt, under a line that says "The story:", exactly as approved.
 - The Story status line is part of the copied text, so a new session knows whether to ask before scripting. Above the prompt, also say in one line whether the story is approved; while it is in review, do not hide the prompt.

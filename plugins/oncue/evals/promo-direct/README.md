@@ -11,3 +11,9 @@ Expected: story.md uses purpose promote and shape direct-promo; target_seconds 3
 ## Execution
 
 Run with the OnCue story skill loaded in an isolated disposable workspace. Inspect the generated story.md and file list; evaluate semantic output, not just presence of instruction strings. Record pass/fail and actual evidence. Do not create a storyboard for unapproved stories.
+
+The executable case is `prompt.md` plus `graders/*.md`; it needs no scaffold. Run from the repository root:
+
+```bash
+claude plugin eval plugins/oncue --case promo-direct --runs 1 --ablation none --allow-tools Write Edit --no-scaffold --no-publish --trust-plugin
+```

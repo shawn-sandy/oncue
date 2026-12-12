@@ -10,7 +10,7 @@ A relatable human moment helps explain why the offer matters.
 2. Need or opportunity.
 3. Discovery of the offer.
 4. Meaningful, sourced outcome.
-5. One clear call to action.
+5. One clear call to action in The ask, outside the narrative Story.
 
 ## Opens with
 
@@ -18,7 +18,7 @@ A recognizable situation, not a sales slogan.
 
 ## Ends with
 
-A concrete next step tied to the outcome.
+An in-scene outcome supported by the facts, or a clearly marked [YOUR FACT] where evidence is missing. Put the concrete next step in The ask, not the Story’s last line.
 
 ## Avoid
 
