@@ -2,6 +2,7 @@
   "name": "oncue-marketplace",
   "private": true,
   "scripts": {
+    "eval:story": "claude plugin eval plugins/oncue --tag story-regression --ablation none --allow-tools Write Edit --scaffold --no-publish --trust-plugin",
     "validate": "node scripts/validate.mjs && node --test scripts/test/*.test.mjs",
     "engine:typecheck": "cd plugins/oncue/engine && npm ci && npm i --no-save --save-dev playwright && npx tsc -p . --noEmit",
     "engine:test": "cd plugins/oncue/engine && npm test"
