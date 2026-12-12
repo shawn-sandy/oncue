@@ -58,7 +58,7 @@ The story lives beside `short.json`, in the video's numbered folder (`projects/<
 | --- | --- | --- |
 | No `story.md`, or one that is empty or has no `status` | New | Write it. |
 | `story.md` with `status: draft` or `in-review` | In review | Revise it freely. |
-| `story.md` with `status: approved`, no `short.json` | Approved | Revise only when the person asks; set the status back to `in-review` and say so. |
+| `story.md` with `status: approved`, no `short.json` | Approved | Revise only when the person asks; set the status back to `in-review`, clear `approved`, and say the revised story needs approval again. |
 | `story.md` with a `status`, and `short.json` | Scripted | The storyboard was written from this story. Revise the story only when asked; set its status back to `in-review`, clear `approved`, and say that the story needs approving again and that the storyboard no longer matches it; changing the storyboard follows that skill's rules and the [research](../research/SKILL.md) stage table once audio exists. |
 
 A `story.md` with no `shape` was written before shapes existed. Read it as `problem-and-fix` for `purpose: inform`, `first-time-through` for `document` and `before-and-after` for `announce`, and add that `shape` the next time you revise it.
@@ -70,7 +70,7 @@ A `short.json` with no `story.md` is a video that skipped this step. Offer to wr
 A story with invented details is worse than no story. Read `research.md` beside the story when it exists. When it does not, or it is thin for this subject, run the [research](../research/SKILL.md) skill's steps 2 and 3 first, with the story's folder as its project folder, so the facts and their sources land in the `research.md` beside the story, not in the working folder and not in this file. For the person's own product, their README, docs and code come first.
 
 - Use only facts with a source. Mark a missing one `[YOUR FACT]` in the story and list it under Open questions.
-- For direct-promo, do not invent a person or testimonial. For narrative shapes, the person in the story is invented: a first name, a role and a situation the audience would recognise, never a real customer unless the person supplies one with permission to use it. Their day, their deadline and what they say are fiction and need no source. For promote, fictional dialogue must never stand in for a customer testimonial or evidence of an outcome. Everything the subject does in the story is fact and needs one. Free registration does not establish that the service, participation, or other fees are free; do not expand a supplied claim.
+- For direct-promo, do not invent a person or testimonial. For narrative shapes, the person in the story is invented: a first name, a role and a situation the audience would recognise, never a real customer unless the person supplies one with permission to use it. Their day, their deadline and what they say are fiction and need no source. For promote, fictional dialogue must never stand in for a customer testimonial or evidence of an outcome. Everything the subject does in the story is fact and needs one. Free registration does not establish that the service, participation, or other fees are free; do not expand a supplied claim. A signup URL establishes a destination, not the registration workflow: do not invent a form, page count, number of steps, availability, or confirmation behavior. Describe only the supplied action and destination unless those details are sourced. This includes implied claims of ease, speed, convenience or low risk, such as "one visit", "quick" or "simple".
 - Invent nothing about the world: no statistics, prices, dates, quotes from real people or claims about other products.
 - Copy numbers, names and commands exactly.
 
@@ -90,7 +90,9 @@ For narrative shapes, apply these rules:
 - **Is written to be read.** Full sentences and paragraphs of any length. A teammate should want to finish it.
 - **Has no script in it.** No beat numbers, timings, scene kinds, labels on paragraphs, "we see" or "cut to".
 
-Then read it back as a stranger would: can they say the story in one sentence, and is that sentence the Logline? Could it be read out as the video's narration? If it could, it is a script: go back to the person and the moment. Does it open the way the shape opens, and not the way the project's last story opened?
+Before sharing, audit every factual assertion in the Logline, Story, Who it's for and The ask against Facts used. Remove or mark unsupported details in any section; a cautious Story does not excuse an invented claim in the Logline.
+
+Then read it back as a stranger would: can they say the story in one sentence, and is that sentence the Logline? Could it be read out as the video's narration? If it could, it is a script: for narrative shapes go back to the person and the moment; for direct-promo describe the offer-led creative direction instead of writing spoken copy. Does it open the way the shape opens, and not the way the project's last story opened?
 
 ## 5. Publish it for comments
 

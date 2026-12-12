@@ -74,7 +74,7 @@ story_url:
 # <Title>
 
 ## Logline
-<One-sentence offer and audience benefit, with no invented result.>
+<One sentence stating the sourced offer; add an audience benefit only when supplied facts establish it. Do not infer ease, speed, convenience, risk or the registration workflow from a URL or a price.>
 
 ## Story
 <Readable brief describing the opening hook, the offer, sourced benefits, optional verified proof, and the intended action. No invented character or testimonial. Do not write final voiceover or storyboard beats.>

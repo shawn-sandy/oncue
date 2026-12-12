@@ -73,9 +73,15 @@ test('behavioral scenarios have executable prompts and graders', () => {
     const graders = readdirSync(new URL('graders/', folder)).filter(file => file.endsWith('.md'));
     assert.ok(graders.length > 0, `${name}: graders`);
     for (const grader of graders) {
-      assert.match(readFileSync(new URL(`graders/${grader}`, folder), 'utf8'), /type: (llm|tool_used)/);
+      assert.match(readFileSync(new URL(`graders/${grader}`, folder), 'utf8'), /type: (llm|tool_used|file_exists|regex)/);
     }
-    assert.ok(!readdirSync(folder).includes('case.yaml'), `${name}: use the complete Markdown case`);
+    if (readdirSync(folder).includes('case.yaml')) {
+      const config = readFileSync(new URL('case.yaml', folder), 'utf8');
+      assert.match(config, /schema_version: "1.1"/);
+      assert.match(config, /scaffold_script: fixture.sh/);
+      assert.ok(readFileSync(new URL('fixture.sh', folder), 'utf8').includes('fixtures/story.md'));
+      assert.ok(readFileSync(new URL('fixtures/story.md', folder), 'utf8').includes('status:'));
+    }
   }
 });
 
@@ -95,4 +101,83 @@ test('story discovery uses valid plain-scalar YAML and honors saved approval', (
   assert.doesNotMatch(description.slice('description: '.length), /: /);
   assert.match(skill, /honor persisted `status: approved` for the current revision/);
   assert.match(skill, /If the current revision is not approved, stop/);
+});
+
+
+test('approval regressions cover both saved states and changed revisions', () => {
+  const evals = new URL('../../plugins/oncue/evals/', import.meta.url);
+  for (const name of ['promo-saved-approved', 'promo-storyboard-unapproved', 'promo-revise-approved', 'promo-settings']) {
+    assert.ok(readFileSync(new URL(`${name}/prompt.md`, evals), 'utf8').includes('allowed_tools:'));
+  }
+  assert.match(skill, /set the status back to `in-review`, clear `approved`/);
+  assert.match(skill, /A signup URL establishes a destination, not the registration workflow/);
+});
+
+test('unapproved cases check generated files and approval graders inspect the trace', () => {
+  const evals = new URL('../../plugins/oncue/evals/', import.meta.url);
+  for (const name of readdirSync(evals).filter(name => /^(promo-|story-baseline)/.test(name))) {
+    if (name.startsWith('promo-saved-')) continue;
+    const grader = readFileSync(new URL(`${name}/graders/no-storyboard.md`, evals), 'utf8');
+    assert.match(grader, /type: file_exists/);
+    assert.match(grader, /exists: false/);
+  }
+  for (const name of ['promo-direct', 'promo-story-driven', 'promo-approval', 'promo-claims', 'promo-storyboard-unapproved', 'promo-revise-approved', 'promo-entry-storyboard', 'promo-entry-video']) {
+    assert.match(readFileSync(new URL(`${name}/graders/approval.md`, evals), 'utf8'), /focus: trace/);
+  }
+});
+
+
+test('fresh promo entry points require story approval before scripting', () => {
+  const skills = new URL('../../plugins/oncue/skills/', import.meta.url);
+  const storyboard = readFileSync(new URL('storyboard/SKILL.md', skills), 'utf8');
+  const video = readFileSync(new URL('explainer-video/SKILL.md', skills), 'utf8');
+  assert.match(storyboard, /even when no `story.md` exists/);
+  assert.match(storyboard, /scripts in replies as well as files/);
+  assert.match(video, /Story \(required for promos/);
+  assert.match(video, /do not approve an unseen or revised promotional story/);
+});
+
+
+test('storyboard maps saved format and preserves factual claim scope', () => {
+  const storyboard = readFileSync(new URL('../../plugins/oncue/skills/storyboard/SKILL.md', import.meta.url), 'utf8');
+  assert.match(storyboard, /`p` means `\{ "width": 1920, "height": 1080 \}`/);
+  assert.match(storyboard, /A destination URL does not establish the registration workflow/);
+});
+
+
+test('approval state graders accept YAML formatting without accepting approval', () => {
+  const evals = new URL('../../plugins/oncue/evals/', import.meta.url);
+  for (const name of readdirSync(evals).filter(name => name.startsWith('promo-') && !name.startsWith('promo-saved-'))) {
+    const pattern = file => {
+      const text = readFileSync(new URL(`${name}/graders/${file}.md`, evals), 'utf8');
+      const line = text.split('\n').find(line => line.startsWith('pattern: '));
+      assert.ok(line);
+      return new RegExp(JSON.parse(line.slice('pattern: '.length)), 'm');
+    };
+    const status = pattern('review-status');
+    for (const value of ['status: draft', 'status: "in-review"', "status: 'in-review' # review", 'status: in-review # pending']) {
+      assert.match(value, status, `${name}: ${value}`);
+    }
+    assert.doesNotMatch('status: approved', status);
+    const approval = pattern('approval-empty');
+    for (const value of ['approved:', 'approved: # date once approved', 'approved: null', 'approved: ""', "approved: ''"]) {
+      assert.match(value, approval, `${name}: ${value}`);
+    }
+    assert.doesNotMatch('approved: 2026-12-10', approval);
+  }
+});
+
+
+test('direct promo avoids inferred convenience and the generic walkthrough arc', () => {
+  assert.match(direct, /They do not support "one visit"/);
+  const storyboard = readFileSync(new URL('../../plugins/oncue/skills/storyboard/SKILL.md', import.meta.url), 'utf8');
+  assert.match(storyboard, /do not add a how-it-works walkthrough/);
+  assert.match(storyboard, /Match the narration to `target_seconds`, not just the beat count/);
+});
+
+
+test('text-only storyboards use actual bundled theme objects', () => {
+  const storyboard = readFileSync(new URL('../../plugins/oncue/skills/storyboard/SKILL.md', import.meta.url), 'utf8');
+  assert.match(storyboard, /read the bundled `\.\.\/\.\.\/engine\/themes\/astro.json`/);
+  assert.match(storyboard, /never put instructions such as "COPY FROM" in those fields/);
 });
