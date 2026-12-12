@@ -244,6 +244,10 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
+### 2.25.0 (2026-12-11)
+
+- `/oncue:setup` now creates a `CLAUDE.md` in the project root, naming the engine folder, the `short.json` spec and the OnCue skills, and asks for links to your design system, brand guide, Figma files and voice guide. It writes only the links you give. An existing `CLAUDE.md` gets an `## OnCue` section appended and is never rewritten; one that already has the section keeps every link it has, and only gains the links you give.
+
 ### 2.24.0 (2026-12-11)
 
 - Add Promote with story-driven and character-free direct promotional shapes. Promo videos default to 30 seconds; requested settings take precedence.
