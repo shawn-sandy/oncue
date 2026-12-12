@@ -152,7 +152,7 @@ Each stage is its own skill, so you can stop after any of them or start from an 
 | [new-project](plugins/oncue/skills/new-project/SKILL.md) | "set up a video project for Gleaner", "start the next short in this project" | A media workspace, a project folder and a numbered folder per video, with every file of a video beside its `short.json`, one shared engine and builds and renders gitignored |
 | [explainer-video](plugins/oncue/skills/explainer-video/SKILL.md) | "make an explainer short about our CLI" | The whole pipeline, with check-ins at the beats and the voice |
 | [update](plugins/oncue/skills/update/SKILL.md) | "update 03", "update the pricing short", "update video 12 voice" | A voiced or rendered video found by its number or name, then re-rendered or given new beats or a new voice; narration edited after recording is named before rendering, and old outputs are kept in `previous/<date>/` |
-| [story](plugins/oncue/skills/story/SKILL.md) | "write a story about the storyboard editor", "write an energetic story that documents voiceover", "apply the feedback", "write a script for this story" | `story.md`: a 250 to 400 word story about one person in one moment, shaped by a purpose (inform, document, announce) and a tone (energetic, calm, playful), published as a page for team comments with a prompt to copy for scripting it later |
+| [story](plugins/oncue/skills/story/SKILL.md) | "write a story about the storyboard editor", "write an energetic story that documents voiceover", "apply the feedback", "write a script for this story" | `story.md`: a 250 to 400 word narrative or a concise character-free direct promo brief, shaped by a purpose (inform, document, announce, promote) and a tone (energetic, calm, playful), published as a page for team comments with a prompt to copy for scripting it later |
 | [research](plugins/oncue/skills/research/SKILL.md) | "suggest three Shorts about this tool", "fact-check the storyboard", "make beat 2 punchier" | `research.md` with ranked topics, sourced facts and visual ideas; narration rewrites shown before and after, applied only on your approval and never to recorded lines without naming the re-record cost |
 | [deck-to-video](plugins/oncue/skills/deck-to-video/SKILL.md) | "make a narrated video from my deck.pptx" | An MP4 of your own slides, narrated from the speaker notes, with the original file unchanged |
 | [storyboard-editor](plugins/oncue/skills/storyboard-editor/SKILL.md) | "let me edit my storyboard visually" | Browser editor for scene text, colors, theme, cue fields and beat ordering, with short.json import/export; optional hosted Sites workflow |
@@ -244,7 +244,7 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.24.0 (2026-12-10)
+### 2.25.0 (2026-12-11)
 
 - Approving a story now carries straight on to the script: the story skill hands off to the storyboard in the same turn, unless the person said to approve only. The beats are still shown for approval before any audio is recorded.
 - The explainer-video skill reads an approved `story.md` as the source of its brief, so it no longer interviews again for what the story already settles.
@@ -252,6 +252,12 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 - The beat review page is opened for the person, in the browser pane or system browser, instead of only linked, and the approval message says where it opened. The beats are locked and the voiceover credits asked about in one message.
 - Voiceover: one take unless the person wants to choose, the generation's word timestamps are used when present instead of paying to transcribe, and the download guidance covers the `elevenlabsusercontent.com` host and the host's fetch tool when `curl` is unavailable.
 - Story approval is recorded in `story.md` when the folder has no `NOTES.md`.
+
+### 2.24.0 (2026-12-11)
+
+- Add Promote with story-driven and character-free direct promotional shapes. Promo videos default to 30 seconds; requested settings take precedence.
+- Require approval of the actual promotional story before scripting. Keep one CTA, sourced claims and explicit placeholders for missing proof, with an offer-led handoff for direct promos.
+- Make the promotional behavioral evaluations runnable and cover all twelve original story shapes. Rendering and FFmpeg crossfade behavior are unchanged.
 
 ### 2.23.0 (2026-12-10)
 

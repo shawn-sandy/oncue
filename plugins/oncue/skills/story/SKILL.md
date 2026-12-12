@@ -1,15 +1,15 @@
 ---
 name: story
-description: Write a short story for an OnCue explainer video or Short before any script exists. Use whenever the user asks to write a story, such as "write a story about the tool in README.md", "write a story about the storyboard editor", "an energetic story about X", "tell it as a mystery", "a story that documents Y", or to revise a story from team comments, approve it, or "write a script for this story". The story is real prose about a named person, written to be read and not narrated; its shape fits the request (problem and fix, mystery, told backwards, mentor and learner, a letter, or any style the person describes), with a goal (inform, document, announce) and a tone (energetic, calm, playful), and a short interview asks for whatever the request leaves open. Saved as story.md beside short.json and published as a page the team can comment on.
+description: Write, revise or approve an OnCue story before scripting a video. Use for "write a story", "tell it as a mystery", "a letter about this feature", "apply the feedback", or "write a script for this story". Also use for "promote a service", "write a promo", "advertise this offer", and "write a direct promo". Create a story or creative brief for approval before promotional copy. Stories use a requested or selected shape, purpose (inform, document, announce, promote) and tone (energetic, calm, playful). Narrative shapes follow a fictional person's moment; direct promos use a character-free offer-led brief. Ask a short interview for missing settings, save story.md and share it for review. Promotional stories require explicit approval of the actual story before scripting.
 compatibility: 'Read supplied material; web search for outside claims; write access to save story.md. An HTML publishing tool to share the story for comments; without one the story is returned in the reply. No engine, Node or browser needed.'
 argument-hint: '[tone] [purpose] [shape or style] story about <subject>, or path to story.md'
 ---
 
 # Story
 
-Write the story first and the script second. A story is the *what*: a person, what they want, what changes and how it ends, told as prose someone would read for its own sake, in the shape that fits this subject and this request. The script is the *how*: the moments of that story chosen, cut into beats and given narration, which is the storyboard skill's job. A team agrees on a story in minutes; arguing about a storyboard means reading JSON.
+Write the story first and the script second. A story is the *what*: a person and their change, or for a direct promo an offer and its value, told as prose someone would read for its own sake, in the shape that fits this subject and this request. The script is the *how*: the moments of that story chosen, cut into beats and given narration, which is the storyboard skill's job. A team agrees on a story in minutes; arguing about a storyboard means reading JSON.
 
-A story is not a draft of the voiceover. If it addresses "you", runs the length of the narration or could be read out as the video, it is a script: write it again.
+A direct promo does not require a named person or fictional narrative; it still needs an approved story/creative brief before scripting. A story is not a draft of the voiceover. If it addresses "you", runs the length of the narration or could be read out as the video, it is a script: write it again.
 
 This skill writes `story.md`, publishes it for comments, revises it, and marks it approved. It never writes `short.json` and never changes a `vo` line. Without file access, return the story in the reply and say it was not saved or published.
 
@@ -20,7 +20,7 @@ Take four settings from the person's words. Ask for a subject when there is none
 | Setting | From their words | When missing |
 | --- | --- | --- |
 | Subject | "about the OnCue voiceover feature", a product, a file, a URL | ask |
-| Purpose | the story's goal, what the reader should come away with: "inform", "explain" → `inform`; "document", "how to", "walk through", "teach" → `document`; "announce", "launch", "what's new", "release" → `announce` | interview; fallback `inform` |
+| Purpose | the story's goal, what the reader should come away with: "inform", "explain" → `inform`; "document", "how to", "walk through", "teach" → `document`; "announce", "launch", "what's new", "release" → `announce`; "promote", "promo", "advertise", "offer", "sign up" → `promote` | interview; fallback `inform` |
 | Tone | how it *sounds*: "energetic", "upbeat", "punchy" → `energetic`; "calm", "clear", "plain" → `calm`; "playful", "fun", "light" → `playful` | interview; fallback `calm` |
 | Shape | how it is *built*: "as a mystery", "start at the end", "a letter from a customer", "like a nature documentary", "a day in the life" | interview; fallback: pick one (below) |
 
@@ -32,7 +32,7 @@ First look for an existing `story.md` in the video's folder (step 2). When the p
 
 1. **Shape:** your three best shapes for this subject, each with a one-line reason tied to it, plus "you pick". List them by fit, not in library order.
 2. **Tone:** energetic, calm or playful.
-3. **Goal:** inform, document or announce, each with a few words on what the reader leaves with.
+3. **Goal:** inform, document, announce or promote, each with a few words on what the reader leaves with.
 4. **Audience:** only when the request and the subject leave it unclear.
 
 Skip the interview when the request already sets all three, when the person says "just write it" or "you choose", or when nobody can answer (a scheduled or unattended run). Then use the fallbacks and pick the shape as below. Otherwise ask and wait: write no `story.md` until the person answers.
@@ -44,9 +44,11 @@ Skip the interview when the request already sets all three, when the person says
 3. **No repeats.** Before picking or ranking, read the `shape` and the first sentence of the Story in the other `story.md` files of the same project (`projects/<project>/videos/*/story.md`). Avoid the shape and the kind of opening used most recently unless the person asked for them.
 4. **Nothing fits.** Write a new shape as in 1, use it, and offer once to save it as a file under `references/shapes/`. Save it only when the person says yes.
 
+For `promote`, use the person’s explicit purpose, tone, format and duration when supplied; a template must not override them. When no length is supplied by the request or project, set `target_seconds: 30` (within the 15–45 second default range); explicit durations override this default. For `promote`, prefer `story-driven-promo` when a relatable moment carries the message and `direct-promo` when the offer itself is the hook. Use one message, one CTA, verified claims, and a default video target of 15–45 seconds. Preserve the existing story approval gate before storyboard generation.
+
 Say the settings in your first line, and when you picked the shape, why: "Story about the storyboard editor: inform, energetic, shape: outsider's view (the speed-up is easiest to see from the reviewer's chair), about 60 seconds." After a story you picked the shape for, name one or two other shapes that would also fit, so the person can switch in a sentence.
 
-A story is 250 to 400 words whatever the video's length: long enough for a person and a moment, short enough to read in two minutes. Count the words with a command when you have a shell, not by eye. The video's length is a separate setting, `target_seconds`, taken from the person's words or the video folder's format (`s` or `p`) and passed to the storyboard; it does not size the story.
+A direct promo may use a concise offer-led creative brief rather than a character-led 250–400 word narrative. Other stories are 250 to 400 words whatever the video's length: long enough for a person and a moment, short enough to read in two minutes. Count the words with a command when you have a shell, not by eye. The video's length is a separate setting, `target_seconds`, taken from the person's words or the video folder's format (`s` or `p`) and passed to the storyboard; it does not size the story.
 
 ## 2. Find the folder and the stage
 
@@ -56,7 +58,7 @@ The story lives beside `short.json`, in the video's numbered folder (`projects/<
 | --- | --- | --- |
 | No `story.md`, or one that is empty or has no `status` | New | Write it. |
 | `story.md` with `status: draft` or `in-review` | In review | Revise it freely. |
-| `story.md` with `status: approved`, no `short.json` | Approved | Revise only when the person asks; set the status back to `in-review` and say so. |
+| `story.md` with `status: approved`, no `short.json` | Approved | Revise only when the person asks; set the status back to `in-review`, clear `approved`, and say the revised story needs approval again. |
 | `story.md` with a `status`, and `short.json` | Scripted | The storyboard was written from this story. Revise the story only when asked; set its status back to `in-review`, clear `approved`, and say that the story needs approving again and that the storyboard no longer matches it; changing the storyboard follows that skill's rules and the [research](../research/SKILL.md) stage table once audio exists. |
 
 A `story.md` with no `shape` was written before shapes existed. Read it as `problem-and-fix` for `purpose: inform`, `first-time-through` for `document` and `before-and-after` for `announce`, and add that `shape` the next time you revise it.
@@ -68,7 +70,7 @@ A `short.json` with no `story.md` is a video that skipped this step. Offer to wr
 A story with invented details is worse than no story. Read `research.md` beside the story when it exists. When it does not, or it is thin for this subject, run the [research](../research/SKILL.md) skill's steps 2 and 3 first, with the story's folder as its project folder, so the facts and their sources land in the `research.md` beside the story, not in the working folder and not in this file. For the person's own product, their README, docs and code come first.
 
 - Use only facts with a source. Mark a missing one `[YOUR FACT]` in the story and list it under Open questions.
-- The person in the story is invented: a first name, a role and a situation the audience would recognise, never a real customer unless the person supplies one with permission to use it. Their day, their deadline and what they say are fiction and need no source. Everything the subject does in the story is fact and needs one.
+- For direct-promo, do not invent a person or testimonial. For narrative shapes, the person in the story is invented: a first name, a role and a situation the audience would recognise, never a real customer unless the person supplies one with permission to use it. Their day, their deadline and what they say are fiction and need no source. For promote, fictional dialogue must never stand in for a customer testimonial or evidence of an outcome. Everything the subject does in the story is fact and needs one. Free registration does not establish that the service, participation, or other fees are free; do not expand a supplied claim. A signup URL establishes a destination, not the registration workflow: do not invent a form, page count, number of steps, availability, or confirmation behavior. Describe only the supplied action and destination unless those details are sourced. This includes implied claims of ease, speed, convenience or low risk, such as "one visit", "quick" or "simple".
 - Invent nothing about the world: no statistics, prices, dates, quotes from real people or claims about other products.
 - Copy numbers, names and commands exactly.
 
@@ -76,7 +78,9 @@ A story with invented details is worse than no story. Read `research.md` beside 
 
 Read [the story format](references/story-format.md), then the shape file (or the shape you built), the purpose file and the tone file. The shape sets the structure: where the story starts, how it moves, what kind of change it turns on and how it ends. The purpose sets the goal: what the reader must come away with. The tone sets the voice. Then write `story.md`. The examples in the reference files show a voice or a structure; never reuse their people, settings or situations.
 
-Every story, whatever the shape:
+For `direct-promo`, instead write a character-free offer-led brief using the direct-promo template in `references/story-format.md`; do not apply the narrative-only rules below. It must include the hook, offer, verified benefits and optional proof, and one CTA. Keep the story in review until explicitly approved; do not generate a storyboard or script before approval.
+
+For narrative shapes, apply these rules:
 
 - **Is about a person.** Third person, with a name and something to do. One person by default; a shape may bring in a second (an observer, a mentor, a second path, the reader of a letter). Never "you", never "users", never "we" as the story's own narration. The letter shape is the one exception: its body is the letter itself, written in the writer's first person to another character, who may be called "you". It never addresses the video's audience.
 - **Happens in a place and a time.** Things happen and the reader can see them: what the person does, what goes wrong or right, what they notice. A deadline belongs to the shapes that need one, not to every story.
@@ -86,7 +90,9 @@ Every story, whatever the shape:
 - **Is written to be read.** Full sentences and paragraphs of any length. A teammate should want to finish it.
 - **Has no script in it.** No beat numbers, timings, scene kinds, labels on paragraphs, "we see" or "cut to".
 
-Then read it back as a stranger would: can they say the story in one sentence, and is that sentence the Logline? Could it be read out as the video's narration? If it could, it is a script: go back to the person and the moment. Does it open the way the shape opens, and not the way the project's last story opened?
+Before sharing, audit every factual assertion in the Logline, Story, Who it's for and The ask against Facts used. Remove or mark unsupported details in any section; a cautious Story does not excuse an invented claim in the Logline.
+
+Then read it back as a stranger would: can they say the story in one sentence, and is that sentence the Logline? Could it be read out as the video's narration? If it could, it is a script: for narrative shapes go back to the person and the moment; for direct-promo describe the offer-led creative direction instead of writing spoken copy. Does it open the way the shape opens, and not the way the project's last story opened?
 
 ## 5. Publish it for comments
 
@@ -120,12 +126,12 @@ Then go straight on to step 8 in the same turn and write the script, unless the 
 
 "Write a script for this story", or the script prompt pasted into a new session, starts the [storyboard](../storyboard/SKILL.md) skill with `story.md` as its material, or the [explainer-video](../explainer-video/SKILL.md) skill when they want the whole video. Pass on:
 
-- **The story is the source of the idea, not of the words.** The storyboard picks the moments that carry it (where it starts, the central change, the subject at work, the ending), in the order the shape tells them, and writes new narration for the ear, usually addressed to the viewer. It does not paste the story's sentences into `vo`. The story's Logline, its central change and The ask must all survive into the beats.
+- **The story is the source of the idea, not of the words.** For narrative shapes, the storyboard picks the moments that carry it (where it starts, the central change, the subject at work, the ending), in the order the shape tells them. For direct-promo, preserve the offer, sourced benefits, optional verified proof and the one CTA; do not invent a character or narrative change. It writes new narration for the ear, usually addressed to the viewer, without pasting the story's sentences into `vo`. The story's Logline and The ask must survive into the beats, along with its narrative change or direct offer.
 - **The script gets its own review.** The team approved the idea and the arc, not the words they will hear, so the beats are shown and approved as the storyboard skill describes.
 - **`target_seconds` and `format`** from `story.md` set the video's length and frame size.
 - **The shape file's "In the storyboard" notes** (or the story's `shape_notes` for a built shape), for the scene kinds that suit each part of the arc, and the purpose file's notes for what the ending must leave the viewer with.
 - **The tone file's "In the voiceover" notes**, for the [voiceover](../voiceover/SKILL.md) skill's voice and pace.
 
-If the story is not approved, say so and ask once whether to script it anyway. After the storyboard is written, the story is at the Scripted stage.
+For a promotional story (purpose promote or either promo shape), honor persisted `status: approved` for the current revision, including in a new conversation. Do not reset an unchanged approved story. If the current revision is not approved, stop and ask the person to explicitly approve the actual story in this conversation; keep status in-review and do not offer to bypass it. A request to write and immediately script an unseen story is not approval. For other stories, if the story is not approved, say so and ask once whether to script it anyway. After the storyboard is written, the story is at the Scripted stage.
 
 End with what you wrote or changed, the settings (with the shape and why), the status, the open `[YOUR FACT]` items, and one next step.
