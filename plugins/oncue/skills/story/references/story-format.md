@@ -2,6 +2,8 @@
 
 ## story.md
 
+Use the narrative template below for all shapes except `direct-promo`. For `direct-promo`, use the separate character-free template after it. Explicit video durations override the 30-second Promote default.
+
 One file per video, beside `short.json`. The front matter is for the skills; the body is for people.
 
 ```markdown
@@ -14,7 +16,7 @@ shape: problem-and-fix # a file name in references/shapes/, two joined by " + " 
 shape_notes:           # for a custom shape only: its arc, opening and ending in one or two lines
 shape_reason:          # why this shape, when it was picked rather than asked for
 format: s              # s (9:16 Short) or p (16:9 video), when known
-target_seconds: 60     # default 15–45 for promote; storyboard length, not story size
+target_seconds: 60     # narrative example; for promote use 30 when unspecified (15–45 typical)
 words: 310             # Story words; 250–400 for narrative shapes, shorter direct-promo brief allowed
 status: draft          # draft | in-review | approved
 approved:              # date, once approved
@@ -48,6 +50,49 @@ command or name. It is not part of the story.>
 ## Open questions
 - [YOUR FACT] <what is missing>
 ```
+
+### Direct promo story.md template
+
+Use this instead of the narrative template when `shape: direct-promo`. The Story is a short creative brief, not narration, and requires no character, fictional scene, or 250-word minimum.
+
+```markdown
+---
+title: <working title>
+subject: <offer or opportunity>
+purpose: promote
+tone: calm
+shape: direct-promo
+shape_reason: <why offer-first fits, when selected>
+format: s
+target_seconds: 30
+words: <word count of Story section>
+status: draft
+approved:
+story_url:
+---
+
+# <Title>
+
+## Logline
+<One-sentence offer and audience benefit, with no invented result.>
+
+## Story
+<Readable brief describing the opening hook, the offer, sourced benefits, optional verified proof, and the intended action. No invented character or testimonial. Do not write final voiceover or storyboard beats.>
+
+## Who it's for
+<The target audience and why the offer is relevant; no fictional person required.>
+
+## The ask
+<One concrete CTA with an accurate destination.>
+
+## Facts used
+- <Claim and its source>
+
+## Open questions
+- [YOUR FACT] <missing proof, link, or claim>
+```
+
+Keep the story in review until explicit approval; do not script or storyboard an unapproved promo.
 
 Leave out Open questions when there are none. Keep Facts used even when it is short: reviewers check the story against it.
 
