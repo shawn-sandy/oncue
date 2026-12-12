@@ -1,6 +1,6 @@
 ---
 name: story
-description: Write a short story for an OnCue explainer video or Short before any script exists. Use whenever the user asks to write a story, such as "write a story about the tool in README.md", "write a story about the storyboard editor", "an energetic story about X", "tell it as a mystery", "a story that documents Y", or to revise a story from team comments, approve it, or "write a script for this story". The story is real prose about a named person, written to be read and not narrated; its shape fits the request (problem and fix, mystery, told backwards, mentor and learner, a letter, or any style the person describes), with a goal (inform, document, announce) and a tone (energetic, calm, playful), and a short interview asks for whatever the request leaves open. Saved as story.md beside short.json and published as a page the team can comment on.
+description: Write a short story for an OnCue explainer video or Short before any script exists. Use whenever the user asks to write a story, such as "write a story about the tool in README.md", "write a story about the storyboard editor", "an energetic story about X", "tell it as a mystery", "a story that documents Y", "write a promo for our workshop", or to revise a story from team comments, approve it, or "write a script for this story". The story is real prose about a named person, written to be read and not narrated; its shape fits the request (problem and fix, mystery, told backwards, mentor and learner, a letter, or any style the person describes), with a goal (inform, document, announce, promote) and a tone (energetic, calm, playful), and a short interview asks for whatever the request leaves open. Saved as story.md beside short.json and published as a page the team can comment on.
 compatibility: 'Read supplied material; web search for outside claims; write access to save story.md. An HTML publishing tool to share the story for comments; without one the story is returned in the reply. No engine, Node or browser needed.'
 argument-hint: '[tone] [purpose] [shape or style] story about <subject>, or path to story.md'
 ---
@@ -20,7 +20,7 @@ Take four settings from the person's words. Ask for a subject when there is none
 | Setting | From their words | When missing |
 | --- | --- | --- |
 | Subject | "about the OnCue voiceover feature", a product, a file, a URL | ask |
-| Purpose | the story's goal, what the reader should come away with: "inform", "explain" → `inform`; "document", "how to", "walk through", "teach" → `document`; "announce", "launch", "what's new", "release" → `announce` | interview; fallback `inform` |
+| Purpose | the story's goal, what the reader should come away with: "inform", "explain" → `inform`; "document", "how to", "walk through", "teach" → `document`; "announce", "launch", "what's new", "release" → `announce`; "promote", "promo", "ad", "advertise", "sell", "get sign-ups" → `promote` | interview; fallback `inform` |
 | Tone | how it *sounds*: "energetic", "upbeat", "punchy" → `energetic`; "calm", "clear", "plain" → `calm`; "playful", "fun", "light" → `playful` | interview; fallback `calm` |
 | Shape | how it is *built*: "as a mystery", "start at the end", "a letter from a customer", "like a nature documentary", "a day in the life" | interview; fallback: pick one (below) |
 
@@ -32,7 +32,7 @@ First look for an existing `story.md` in the video's folder (step 2). When the p
 
 1. **Shape:** your three best shapes for this subject, each with a one-line reason tied to it, plus "you pick". List them by fit, not in library order.
 2. **Tone:** energetic, calm or playful.
-3. **Goal:** inform, document or announce, each with a few words on what the reader leaves with.
+3. **Goal:** inform, document, announce or promote, each with a few words on what the reader leaves with.
 4. **Audience:** only when the request and the subject leave it unclear.
 
 Skip the interview when the request already sets all three, when the person says "just write it" or "you choose", or when nobody can answer (a scheduled or unattended run). Then use the fallbacks and pick the shape as below. Otherwise ask and wait: write no `story.md` until the person answers.
@@ -46,7 +46,7 @@ Skip the interview when the request already sets all three, when the person says
 
 Say the settings in your first line, and when you picked the shape, why: "Story about the storyboard editor: inform, energetic, shape: outsider's view (the speed-up is easiest to see from the reviewer's chair), about 60 seconds." After a story you picked the shape for, name one or two other shapes that would also fit, so the person can switch in a sentence.
 
-A story is 250 to 400 words whatever the video's length: long enough for a person and a moment, short enough to read in two minutes. Count the words with a command when you have a shell, not by eye. The video's length is a separate setting, `target_seconds`, taken from the person's words or the video folder's format (`s` or `p`) and passed to the storyboard; it does not size the story.
+A story is 250 to 400 words whatever the video's length: long enough for a person and a moment, short enough to read in two minutes. For `purpose: promote`, read that purpose file's Claims and Approval sections before writing: they are stricter than the rest of this skill. Count the words with a command when you have a shell, not by eye. The video's length is a separate setting, `target_seconds`, taken from the person's words or the video folder's format (`s` or `p`) and passed to the storyboard; it does not size the story.
 
 ## 2. Find the folder and the stage
 
@@ -71,6 +71,7 @@ A story with invented details is worse than no story. Read `research.md` beside 
 - The person in the story is invented: a first name, a role and a situation the audience would recognise, never a real customer unless the person supplies one with permission to use it. Their day, their deadline and what they say are fiction and need no source. Everything the subject does in the story is fact and needs one.
 - Invent nothing about the world: no statistics, prices, dates, quotes from real people or claims about other products.
 - Copy numbers, names and commands exactly.
+- For `purpose: promote`, every benefit, price, date and result needs a source, and ease or safety is never inferred: follow the Claims section of [the promote purpose](references/purposes/promote.md).
 
 ## 4. Write the story
 
@@ -124,6 +125,6 @@ Only the person, in this conversation, approves a story. On their yes: set `stat
 - **The shape file's "In the storyboard" notes** (or the story's `shape_notes` for a built shape), for the scene kinds that suit each part of the arc, and the purpose file's notes for what the ending must leave the viewer with.
 - **The tone file's "In the voiceover" notes**, for the [voiceover](../voiceover/SKILL.md) skill's voice and pace.
 
-If the story is not approved, say so and ask once whether to script it anyway. After the storyboard is written, the story is at the Scripted stage.
+If the story is not approved, say so and ask once whether to script it anyway. A `purpose: promote` story is the exception: do not script it until the person approves it in this conversation or `story.md` already shows `status: approved` for the unchanged story. Say so, and offer to approve it now. After the storyboard is written, the story is at the Scripted stage.
 
 End with what you wrote or changed, the settings (with the shape and why), the status, the open `[YOUR FACT]` items, and one next step.
