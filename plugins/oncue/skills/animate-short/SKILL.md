@@ -50,7 +50,7 @@ Speed depends on the machine: on an Apple M4 Max the 75-second example rendered 
 
 The output is H.264 with AAC audio at the spec's size, starting 0.3s before the first word and holding 1.6s on the last scene.
 
-**Background music (optional).** Add `--music <folder>/music.mp3` to mix a track under the voiceover: looped or trimmed to the video, faded, and lowered while the narrator speaks. Without a voiceover it writes `build/preview-music.mp4`. To find a track, use the music skill (`../music/SKILL.md`); for a track the person brings, ask its source and license first, as that skill describes.
+**Background music (optional).** Add `--music <folder>/music.mp3` to mix a track under the voiceover: looped or trimmed to the video, faded, and lowered while the narrator speaks. Without a voiceover, also drop `--out` along with `--words` and `--audio`, so it writes `build/preview-music.mp4` and never replaces a final `short.mp4`. To find a track, use the music skill (`../music/SKILL.md`); for a track the person brings, ask its source and license first, as that skill describes.
 
 ## 4. Verify and deliver
 

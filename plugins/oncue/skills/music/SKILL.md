@@ -24,9 +24,9 @@ The script enforces this; do not offer a track from anywhere else as a substitut
 
 The track must be at least as long as the video so it never loops. Use, in order:
 
-- `<folder>/build/timeline.json`, written by any `stills` or `video` run (pass `--folder`).
-- With a voiceover: its length plus 1.9 seconds (`ffprobe -v error -show_entries format=duration -of csv=p=0 <folder>/voiceover.mp3`), passed as `--seconds`.
-- Otherwise the estimate `node dist/cli.js check <folder>/short.json` prints, plus 10 seconds of margin for the real read.
+- With a voiceover: its length plus 1.9 seconds (`ffprobe -v error -show_entries format=duration -of csv=p=0 <folder>/voiceover.mp3`), passed as `--seconds`. This comes first because `build/timeline.json` may still hold an estimate from a stills run made before the recording.
+- Without one: `<folder>/build/timeline.json`, written by any `stills` or `video` run (pass `--folder`).
+- With neither: the estimate `node dist/cli.js check <folder>/short.json` prints, plus 10 seconds of margin for the real read.
 
 ## 2. Turn the tone into a search
 
