@@ -6,7 +6,7 @@
  *   node dist/cli.js script   <short.json>                     print the voiceover script, one line per beat
  *   node dist/cli.js deck     <short.json> [--out deck.pptx]    native, editable PowerPoint, 9:16 or 16:9 (VO in speaker notes)
  *   node dist/cli.js stills   <short.json> [--words w.json --audio vo.mp3] [--at 1,5,9]   QA frames (default: one per scene, just before it fades out, plus build/stills/index.html showing them all; --at writes no page and removes an older one)
- *   node dist/cli.js video    <short.json> [--words w.json --audio vo.mp3] [--music track.mp3] [--out short.mp4]
+ *   node dist/cli.js video    <short.json> [--words w.json --audio vo.mp3] [--music track.mp3] [--foley foley.json] [--out short.mp4]
  *
  * A finished deck (.pptx, .odp or a PDF export) takes its own route, with no short.json; the original file is never changed:
  *
@@ -19,6 +19,8 @@
  * Without --words/--audio, timings are estimated from the script and the video is silent: a preview.
  * --music mixes a background track under the voiceover: looped or trimmed to the video, faded, and lowered while the narrator
  * speaks. Without a voiceover it makes a music-only preview (preview-music.mp4). The engine never downloads music.
+ * --foley lays sound effects from a foley.json kit on the cue words and scene changes, over the voice and any music, and
+ * writes build/foley-takes.json listing every take. Without a voiceover or music it makes preview-foley.mp4. The engine never renders a sound.
  * Outputs go to build/ next to short.json unless --out is given.
  */
 import { execFileSync } from "node:child_process";
@@ -26,7 +28,8 @@ import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { assemble, audioSeconds } from "./assemble";
 import { contactSheetHtml } from "./sheet";
-import { renderStills, renderVideo, videoName, type Fit, type Size } from "./capture";
+import { renderStills, renderVideo, videoName, type Fit, type FoleyMix, type Size } from "./capture";
+import { loadFoley, placeFoley } from "./foley";
 import { deckSize, writeDeck } from "./deck";
 import { narrationReport, writeNarration } from "./narration";
 import { writeScenes } from "./scenes";
@@ -149,8 +152,9 @@ async function main(): Promise<void> {
         const secs = audioSeconds(music);
         if (secs < p.tl.duration) console.warn(`warning: the music is ${secs.toFixed(1)}s and the video ${p.tl.duration.toFixed(1)}s, so the track repeats; a track at least as long as the video avoids an audible join.`);
       }
-      const out = resolve(opt["out"] ?? join(p.build, videoName(p.audio, music)));
-      reportFit(p.build, spec, await renderVideo(p.html, p.tl, p.size, out, p.audio, 30, music));
+      const fx = foleyFor(opt, spec, p.tl, p.build);
+      const out = resolve(opt["out"] ?? join(p.build, videoName(p.audio, music, fx !== null)));
+      reportFit(p.build, spec, await renderVideo(p.html, p.tl, p.size, out, p.audio, 30, music, fx));
       return;
     }
     default:
@@ -183,6 +187,19 @@ async function deckCommand(cmd: "import" | "narration" | "assemble", target: str
   verifySource(target);
 }
 
+/** `--foley` as a loaded kit placed on this timeline; writes build/foley-takes.json so the takes can be read and checked. */
+function foleyFor(opt: Record<string, string>, spec: Spec, tl: Timeline, build: string): FoleyMix | null {
+  if (!("foley" in opt)) return null;
+  const value = opt["foley"] ?? "";
+  if (!value.trim()) throw new Error("--foley needs a kit file, such as --foley foley.json");
+  const { foley, dir } = loadFoley(value);
+  const { placements, warnings } = placeFoley(tl, spec.lines.map((l) => l.scene), foley);
+  for (const w of warnings) console.warn("warning:", w);
+  writeFileSync(join(build, "foley-takes.json"), JSON.stringify(placements, null, 2));
+  console.log(`foley: ${placements.length} take(s) from ${new Set(placements.map((x) => x.role)).size} sound(s); listed in ${join(build, "foley-takes.json")}`);
+  return { foley, dir, placements };
+}
+
 /** `--music` as an existing file. An empty value is an error: `flags` stores "" for an option with nothing after it. */
 function musicFile(opt: Record<string, string>): string | null {
   if (!("music" in opt)) return null;
@@ -204,6 +221,7 @@ function fadeSeconds(value: string | undefined): number | undefined {
 function readHelp(): string {
   return "usage: node dist/cli.js <check|script|deck|stills|video> <short.json> [--words words.json --audio vo.mp3] [--out file] [--at t1,t2]\n" +
     "       node dist/cli.js video <short.json> [--words words.json --audio vo.mp3] --music track.mp3   background music under the voiceover\n" +
+    "       node dist/cli.js video <short.json> [--words words.json --audio vo.mp3] [--music track.mp3] --foley foley.json   sound effects on the cues\n" +
     "       node dist/cli.js check <short.json> --words words.json   also names each beat whose narration differs from the transcript, and exits 1\n" +
     "       node dist/cli.js import <deck.pptx|.odp|.pdf> [--out folder] [--pages folder] | narration <folder> [--approved] | assemble <folder> [--out file] [--fade seconds]";
 }

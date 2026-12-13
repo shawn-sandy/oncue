@@ -40,6 +40,7 @@ exports.captureInOrder = captureInOrder;
 exports.videoName = videoName;
 exports.channelsOf = channelsOf;
 exports.audioGraph = audioGraph;
+exports.soundGraph = soundGraph;
 exports.renderVideo = renderVideo;
 exports.renderStills = renderStills;
 /** Steps the scenes page frame by frame in headless Chromium and encodes the frames with ffmpeg. */
@@ -47,6 +48,7 @@ const node_child_process_1 = require("node:child_process");
 const node_fs_1 = require("node:fs");
 const node_os_1 = require("node:os");
 const node_path_1 = require("node:path");
+const foley_1 = require("./foley");
 /**
  * Select a host-provided browser without changing Playwright's default when no override is set. webgl adds the two
  * flags a Three.js backdrop needs: three's ES modules load from file:// only with file access, and GPU-less hosts
@@ -130,8 +132,8 @@ async function shot(page, t, size, type) {
  */
 exports.MUSIC = { loudness: -26, truePeak: -6, duckThreshold: 0.03, duckRatio: 2, attackMs: 20, releaseMs: 400, fadeIn: 1, limit: 0.841 };
 /** The default file name for `video`: a voiced render, a music-only preview or a silent preview never overwrite each other. */
-function videoName(voice, music) {
-    return voice ? "short.mp4" : music ? "preview-music.mp4" : "preview-silent.mp4";
+function videoName(voice, music, foley = false) {
+    return voice ? "short.mp4" : music ? "preview-music.mp4" : foley ? "preview-foley.mp4" : "preview-silent.mp4";
 }
 /** The channel count of an audio file's first audio stream, by ffprobe; 1 when it cannot be read, the mono default. */
 function channelsOf(file) {
@@ -169,11 +171,23 @@ function audioGraph(tl, voice, music, voiceChannels = 1) {
             `[vo][ducked]amix=inputs=2:duration=first:normalize=0,alimiter=limit=${m.limit}:level=false[a]`,
     };
 }
-async function renderVideo(scenesHtml, tl, size, out, audio, fps = 30, music = null) {
+/** The whole soundtrack: voice and music as `audioGraph` builds them, with any foley takes laid over the top. */
+function soundGraph(tl, voice, music, fx, voiceChannels = 1) {
+    const base = audioGraph(tl, voice, music, voiceChannels);
+    if (!fx)
+        return base;
+    const g = (0, foley_1.foleyGraph)(fx.foley, fx.dir, fx.placements, 1 + (0, foley_1.inputCount)(base.inputs));
+    if (!g)
+        return base;
+    // Music always comes out stereo; a voice alone keeps its own channels, and the silent track is mono.
+    const monoBase = music ? false : voice ? voiceChannels === 1 : true;
+    return (0, foley_1.withFoley)(base, g, monoBase);
+}
+async function renderVideo(scenesHtml, tl, size, out, audio, fps = 30, music = null, fx = null) {
     const count = capturePages();
     const { pages, fit, close } = await open(scenesHtml, tl, size, count);
     const frames = Math.ceil(tl.duration * fps);
-    const sound = audioGraph(tl, audio, music, audio && music ? channelsOf(audio) : 1);
+    const sound = soundGraph(tl, audio, music, fx, audio && (music || fx) ? channelsOf(audio) : 1);
     const ff = (0, node_child_process_1.spawn)("ffmpeg", [
         "-y", "-hide_banner", "-loglevel", "error",
         "-f", "image2pipe", "-framerate", String(fps), "-c:v", "mjpeg", "-i", "-",
