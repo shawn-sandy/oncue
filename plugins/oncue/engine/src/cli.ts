@@ -6,7 +6,7 @@
  *   node dist/cli.js script   <short.json>                     print the voiceover script, one line per beat
  *   node dist/cli.js deck     <short.json> [--out deck.pptx]    native, editable PowerPoint, 9:16 or 16:9 (VO in speaker notes)
  *   node dist/cli.js stills   <short.json> [--words w.json --audio vo.mp3] [--at 1,5,9]   QA frames (default: one per scene, just before it fades out, plus build/stills/index.html showing them all; --at writes no page and removes an older one)
- *   node dist/cli.js video    <short.json> [--words w.json --audio vo.mp3] [--out short.mp4]
+ *   node dist/cli.js video    <short.json> [--words w.json --audio vo.mp3] [--music track.mp3] [--out short.mp4]
  *
  * A finished deck (.pptx, .odp or a PDF export) takes its own route, with no short.json; the original file is never changed:
  *
@@ -17,6 +17,8 @@
  * The size comes from short.json's format: wider than tall renders the landscape layout, anything else the portrait one.
  * stills and video write build/fit.json and warn about any scene shrunk to fit its frame, and any html beat that leaves dead space.
  * Without --words/--audio, timings are estimated from the script and the video is silent: a preview.
+ * --music mixes a background track under the voiceover: looped or trimmed to the video, faded, and lowered while the narrator
+ * speaks. Without a voiceover it makes a music-only preview (preview-music.mp4). The engine never downloads music.
  * Outputs go to build/ next to short.json unless --out is given.
  */
 import { execFileSync } from "node:child_process";
@@ -24,7 +26,7 @@ import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { assemble, audioSeconds } from "./assemble";
 import { contactSheetHtml } from "./sheet";
-import { renderStills, renderVideo, type Fit, type Size } from "./capture";
+import { renderStills, renderVideo, videoName, type Fit, type Size } from "./capture";
 import { deckSize, writeDeck } from "./deck";
 import { narrationReport, writeNarration } from "./narration";
 import { writeScenes } from "./scenes";
@@ -141,9 +143,14 @@ async function main(): Promise<void> {
       return;
     }
     case "video": {
+      const music = musicFile(opt);
       const p = await prepare(loaded, opt);
-      const out = resolve(opt["out"] ?? join(p.build, p.audio ? "short.mp4" : "preview-silent.mp4"));
-      reportFit(p.build, spec, await renderVideo(p.html, p.tl, p.size, out, p.audio));
+      if (music) {
+        const secs = audioSeconds(music);
+        if (secs < p.tl.duration) console.warn(`warning: the music is ${secs.toFixed(1)}s and the video ${p.tl.duration.toFixed(1)}s, so the track repeats; a track at least as long as the video avoids an audible join.`);
+      }
+      const out = resolve(opt["out"] ?? join(p.build, videoName(p.audio, music)));
+      reportFit(p.build, spec, await renderVideo(p.html, p.tl, p.size, out, p.audio, 30, music));
       return;
     }
     default:
@@ -176,6 +183,16 @@ async function deckCommand(cmd: "import" | "narration" | "assemble", target: str
   verifySource(target);
 }
 
+/** `--music` as an existing file. An empty value is an error: `flags` stores "" for an option with nothing after it. */
+function musicFile(opt: Record<string, string>): string | null {
+  if (!("music" in opt)) return null;
+  const value = opt["music"] ?? "";
+  if (!value.trim()) throw new Error("--music needs an audio file, such as --music music.mp3");
+  const file = resolve(value);
+  if (!existsSync(file)) throw new Error(`No such music file: ${file}`);
+  return file;
+}
+
 /** `--fade` as seconds from 0 to 5. An empty value is an error, not 0: `flags` stores "" for an option with nothing after it. */
 function fadeSeconds(value: string | undefined): number | undefined {
   if (value === undefined) return undefined;
@@ -186,6 +203,7 @@ function fadeSeconds(value: string | undefined): number | undefined {
 
 function readHelp(): string {
   return "usage: node dist/cli.js <check|script|deck|stills|video> <short.json> [--words words.json --audio vo.mp3] [--out file] [--at t1,t2]\n" +
+    "       node dist/cli.js video <short.json> [--words words.json --audio vo.mp3] --music track.mp3   background music under the voiceover\n" +
     "       node dist/cli.js check <short.json> --words words.json   also names each beat whose narration differs from the transcript, and exits 1\n" +
     "       node dist/cli.js import <deck.pptx|.odp|.pdf> [--out folder] [--pages folder] | narration <folder> [--approved] | assemble <folder> [--out file] [--fade seconds]";
 }

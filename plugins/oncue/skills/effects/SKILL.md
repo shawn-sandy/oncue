@@ -56,4 +56,4 @@ To give a fixed-kind beat motion it does not have, rebuild it as an `html` beat 
 
 ## Not supported
 
-The engine refuses CSS `transition`, `animation`, `@keyframes`, scripts and remote URLs, because they would make frames depend on wall-clock time. Say so instead of trying them, and offer the nearest `data-fx` or theme effect. There is no per-beat transition, sound effect or background music; say so plainly.
+The engine refuses CSS `transition`, `animation`, `@keyframes`, scripts and remote URLs, because they would make frames depend on wall-clock time. Say so instead of trying them, and offer the nearest `data-fx` or theme effect. There is no per-beat transition or sound effect; say so plainly. Background music is not an effect: it is mixed in at render time by the music skill (`../music/SKILL.md`).
