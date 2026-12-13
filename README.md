@@ -266,9 +266,16 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.26.1 (2026-12-13)
+### 2.26.2 (2026-12-13)
 
 - `check` now parses an html beat's markup instead of matching it against patterns, and allows only listed elements and attributes (layout, text, tables and static SVG). An event handler is refused however it is separated from the tag, `srcset` is refused, and `src` and SVG `href` values may not hide a remote address behind character references or backslashes. The video page is written from the checked markup, so it holds exactly what `check` allowed. An exported SVG's `xmlns` and URLs written as text, which the old patterns refused, are now allowed.
+
+### 2.26.1 (2026-12-13)
+
+- Foley: an early hit trimmed at the front to land its peak on the cue gets a fresh 5 ms fade in, so it cannot click.
+- Foley: `foley.json` refuses a peak-aligned role whose `maxSeconds` is not longer than its peak, which used to leave an empty take.
+- Foley: `kit.mjs swap --gain` accepts only -60 to 12 dB, the range the engine loads.
+- Foley: `kit.mjs make` and `swap` refuse a take whose peak falls past its role's `maxSeconds`, and leave the old sound and `foley.json` as they were.
 
 ### 2.26.0 (2026-12-13)
 
