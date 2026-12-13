@@ -3,6 +3,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { join } from "node:path";
+import { foleyGraph, inputCount, withFoley, type Foley, type Placement } from "./foley";
 import type { Page } from "playwright";
 import type { Timeline } from "./timeline";
 
@@ -90,8 +91,8 @@ async function shot(page: Page, t: number, size: Size, type: "jpeg" | "png"): Pr
 export const MUSIC = { loudness: -26, truePeak: -6, duckThreshold: 0.03, duckRatio: 2, attackMs: 20, releaseMs: 400, fadeIn: 1, limit: 0.841 } as const;
 
 /** The default file name for `video`: a voiced render, a music-only preview or a silent preview never overwrite each other. */
-export function videoName(voice: string | null, music: string | null): string {
-  return voice ? "short.mp4" : music ? "preview-music.mp4" : "preview-silent.mp4";
+export function videoName(voice: string | null, music: string | null, foley = false): string {
+  return voice ? "short.mp4" : music ? "preview-music.mp4" : foley ? "preview-foley.mp4" : "preview-silent.mp4";
 }
 
 /** The channel count of an audio file's first audio stream, by ffprobe; 1 when it cannot be read, the mono default. */
@@ -131,11 +132,25 @@ export function audioGraph(tl: Pick<Timeline, "lead" | "tail" | "duration">, voi
   };
 }
 
-export async function renderVideo(scenesHtml: string, tl: Timeline, size: Size, out: string, audio: string | null, fps = 30, music: string | null = null): Promise<Fit[]> {
+/** Sound effects for `renderVideo`: a loaded foley kit, the folder its files are relative to, and the takes placed on this timeline. */
+export interface FoleyMix { foley: Foley; dir: string; placements: Placement[] }
+
+/** The whole soundtrack: voice and music as `audioGraph` builds them, with any foley takes laid over the top. */
+export function soundGraph(tl: Pick<Timeline, "lead" | "tail" | "duration">, voice: string | null, music: string | null, fx: FoleyMix | null, voiceChannels = 1): { inputs: string[]; filter: string } {
+  const base = audioGraph(tl, voice, music, voiceChannels);
+  if (!fx) return base;
+  const g = foleyGraph(fx.foley, fx.dir, fx.placements, 1 + inputCount(base.inputs));
+  if (!g) return base;
+  // Music always comes out stereo; a voice alone keeps its own channels, and the silent track is mono.
+  const monoBase = music ? false : voice ? voiceChannels === 1 : true;
+  return withFoley(base, g, monoBase);
+}
+
+export async function renderVideo(scenesHtml: string, tl: Timeline, size: Size, out: string, audio: string | null, fps = 30, music: string | null = null, fx: FoleyMix | null = null): Promise<Fit[]> {
   const count = capturePages();
   const { pages, fit, close } = await open(scenesHtml, tl, size, count);
   const frames = Math.ceil(tl.duration * fps);
-  const sound = audioGraph(tl, audio, music, audio && music ? channelsOf(audio) : 1);
+  const sound = soundGraph(tl, audio, music, fx, audio && (music || fx) ? channelsOf(audio) : 1);
   const ff = spawn("ffmpeg", [
     "-y", "-hide_banner", "-loglevel", "error",
     "-f", "image2pipe", "-framerate", String(fps), "-c:v", "mjpeg", "-i", "-",
