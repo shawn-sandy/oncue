@@ -13,7 +13,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const { audioGraph, videoName, MUSIC } = createRequire(import.meta.url)("../dist/capture.js");
+const { audioGraph, channelsOf, videoName, MUSIC } = createRequire(import.meta.url)("../dist/capture.js");
 const tmp = mkdtempSync(join(tmpdir(), "oncue-music-"));
 after(() => rmSync(tmp, { recursive: true, force: true }));
 
@@ -54,6 +54,13 @@ test("voice and music: the voice is input 1, the music input 2, ducked by the vo
   assert.match(g.filter, /alimiter=limit=0\.841:level=false\[a\]$/);
 });
 
+test("a stereo voice keeps both channels; only a mono voice is copied to both", () => {
+  const stereo = audioGraph(tl, "/v/vo.wav", "/m/track.mp3", 2).filter;
+  assert.doesNotMatch(stereo, /pan=/, "pan would replace the right channel with the left");
+  assert.match(stereo, /\[1:a\]aresample=44100,aformat=channel_layouts=stereo,adelay=300/);
+  assert.match(audioGraph(tl, "/v/vo.mp3", "/m/track.mp3", 1).filter, /pan=stereo\|c0=c0\|c1=c0/);
+});
+
 test("a fade-out never starts before zero on a very short video", () => {
   assert.match(audioGraph({ ...tl, duration: 1 }, null, "/m/t.mp3").filter, /afade=t=out:st=0\.000:/);
 });
@@ -80,7 +87,7 @@ function level(/** @type {string} */ file, /** @type {"mean"|"max"} */ kind, fro
 
 /** Encode the audio half of what renderVideo does, with the same graph, so the mix is measured without Chromium. */
 function mixTo(/** @type {string} */ out, /** @type {string|null} */ voice, /** @type {string|null} */ music) {
-  const g = audioGraph(tl, voice, music);
+  const g = audioGraph(tl, voice, music, voice ? channelsOf(voice) : 1);
   // renderVideo's input 0 is the video pipe; a silent stand-in keeps the input numbering the same.
   const r = spawnSync("ffmpeg", ["-y", "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-t", "0.1", "-i", "anullsrc", ...g.inputs,
     "-filter_complex", g.filter, "-map", "[a]", "-t", tl.duration.toFixed(3), "-c:a", "aac", "-b:a", "192k", out], { encoding: "utf8" });
@@ -111,4 +118,14 @@ test("a real mix keeps the voice level, sits the music under it and stays below 
   assert.ok(bed < speech(ref) - 6, `music alone (${bed} dB) should sit well under the voice (${speech(ref)} dB)`);
   const d = spawnSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", mixed], { encoding: "utf8" });
   assert.ok(Math.abs(Number(d.stdout) - tl.duration) < 0.1, `mixed length ${d.stdout}`);
+});
+
+test("a stereo voice recorded only on the right channel is still heard with music", { skip }, () => {
+  const right = join(tmp, "right.wav"), out = join(tmp, "right-mixed.m4a"), music = join(tmp, "music-r.wav");
+  const make = (/** @type {string[]} */ args) => assert.equal(spawnSync("ffmpeg", ["-y", "-hide_banner", "-loglevel", "error", ...args]).status, 0);
+  make(["-f", "lavfi", "-i", "sine=f=180:d=10.5", "-af", "volume=10dB,pan=stereo|c0=0*c0|c1=c0", right]);
+  make(["-f", "lavfi", "-i", "sine=f=220:d=14", "-ac", "2", music]);
+  assert.equal(channelsOf(right), 2);
+  mixTo(out, right, music);
+  assert.ok(level(out, "max") > -20, `the narration vanished: peak ${level(out, "max")} dBFS`);
 });

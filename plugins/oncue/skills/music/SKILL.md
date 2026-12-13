@@ -63,12 +63,12 @@ Only after the person picks, and after saying the file name, the source and its 
 node <skills>/music/scripts/openverse.mjs fetch <id> --folder <folder>
 ```
 
-It writes `music.<ext>` and `music.json` and prints the credit line. It refuses to overwrite an earlier pick; to change tracks, move both files into `previous/` first and say so.
+It writes `music.<ext>` and `music.json` and prints the saved `file` path and the credit line. The extension follows the track's format (`.mp3`, `.ogg`, `.flac` and so on), so use that path, or `file` in `music.json`, in the next step; never assume `music.mp3`. It refuses to overwrite an earlier pick; to change tracks, move both files into `previous/` first and say so.
 
 ## 5. Mix it in
 
 ```bash
-node dist/cli.js video <folder>/short.json --words <folder>/words.json --audio <folder>/voiceover.mp3 --music <folder>/music.mp3 --out <folder>/short.mp4
+node dist/cli.js video <folder>/short.json --words <folder>/words.json --audio <folder>/voiceover.mp3 --music <folder>/<file from music.json> --out <folder>/short.mp4
 ```
 
 The engine normalizes the track to a quiet bed, about 12 dB under a typical narrator, lowers it about 7.5 dB more while the narrator speaks, fades it in over a second and out over the last 1.6 seconds, and limits the peak to -1 dBFS. The voice keeps the level it has without music. Without `--words` and `--audio` it writes a music-only preview, `build/preview-music.mp4`, timed from an estimate. A track shorter than the video repeats, with a warning; offer to pick a longer one.

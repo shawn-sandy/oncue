@@ -38,6 +38,7 @@ exports.launchOptions = launchOptions;
 exports.capturePages = capturePages;
 exports.captureInOrder = captureInOrder;
 exports.videoName = videoName;
+exports.channelsOf = channelsOf;
 exports.audioGraph = audioGraph;
 exports.renderVideo = renderVideo;
 exports.renderStills = renderStills;
@@ -132,12 +133,18 @@ exports.MUSIC = { loudness: -26, truePeak: -6, duckThreshold: 0.03, duckRatio: 2
 function videoName(voice, music) {
     return voice ? "short.mp4" : music ? "preview-music.mp4" : "preview-silent.mp4";
 }
+/** The channel count of an audio file's first audio stream, by ffprobe; 1 when it cannot be read, the mono default. */
+function channelsOf(file) {
+    const r = (0, node_child_process_1.spawnSync)("ffprobe", ["-v", "error", "-select_streams", "a:0", "-show_entries", "stream=channels", "-of", "csv=p=0", file], { encoding: "utf8" });
+    const n = Number(r.stdout.trim());
+    return Number.isInteger(n) && n > 0 ? n : 1;
+}
 /**
  * The ffmpeg audio inputs and filter for a render, numbered after the video pipe (input 0). With only a voice, or
  * neither, the graph is exactly what it was before music existed. Music loops (`-stream_loop -1`), so a track
  * shorter than the video repeats; `-t` on the output trims it.
  */
-function audioGraph(tl, voice, music) {
+function audioGraph(tl, voice, music, voiceChannels = 1) {
     const delay = `adelay=${Math.round(tl.lead * 1000)}:all=1`;
     const m = exports.MUSIC;
     const bed = (input) => `[${input}:a]aresample=44100,aformat=sample_rates=44100:channel_layouts=stereo,` +
@@ -154,8 +161,9 @@ function audioGraph(tl, voice, music) {
     return {
         inputs: ["-i", voice, ...loop(music)],
         filter: 
-        // pan, not aformat: ffmpeg's default mono-to-stereo upmix lowers the voice 3 dB.
-        `[1:a]aresample=44100,pan=stereo|c0=c0|c1=c0,${delay},apad,asplit=2[vo][sc];` +
+        // A mono voice is copied to both channels with pan, not aformat: ffmpeg's default mono-to-stereo upmix lowers it
+        // 3 dB. A stereo voice keeps both channels as recorded, so narration on one side is never dropped.
+        `[1:a]aresample=44100,${voiceChannels === 1 ? "pan=stereo|c0=c0|c1=c0" : "aformat=channel_layouts=stereo"},${delay},apad,asplit=2[vo][sc];` +
             `${bed(2)}[bg];` +
             `[bg][sc]sidechaincompress=threshold=${m.duckThreshold}:ratio=${m.duckRatio}:attack=${m.attackMs}:release=${m.releaseMs}:makeup=1[ducked];` +
             `[vo][ducked]amix=inputs=2:duration=first:normalize=0,alimiter=limit=${m.limit}:level=false[a]`,
@@ -165,7 +173,7 @@ async function renderVideo(scenesHtml, tl, size, out, audio, fps = 30, music = n
     const count = capturePages();
     const { pages, fit, close } = await open(scenesHtml, tl, size, count);
     const frames = Math.ceil(tl.duration * fps);
-    const sound = audioGraph(tl, audio, music);
+    const sound = audioGraph(tl, audio, music, audio && music ? channelsOf(audio) : 1);
     const ff = (0, node_child_process_1.spawn)("ffmpeg", [
         "-y", "-hide_banner", "-loglevel", "error",
         "-f", "image2pipe", "-framerate", String(fps), "-c:v", "mjpeg", "-i", "-",
