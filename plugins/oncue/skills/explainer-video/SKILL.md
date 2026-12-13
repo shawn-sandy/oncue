@@ -20,6 +20,7 @@ Run the whole pipeline. Each stage has its own skill; this one sets up the engin
 | Effects (optional, any stage) | [effects](../effects/SKILL.md) | Transitions, backdrop, glow and per-element motion in `short.json`; no `vo` changes, safe after the voiceover |
 | Preview (any stage) | [preview](../preview/SKILL.md) | The review page, `build/stills/index.html`, published or served over HTTP so its frames load |
 | 2. Voiceover | [voiceover](../voiceover/SKILL.md) | `voiceover.mp3`, `words.json` (word timings) |
+| Music (optional, after the voiceover) | [music](../music/SKILL.md) | `music.mp3` and `music.json`: one of three CC0 or CC BY Openverse tracks the person picks, with its credit line; mixed under the voiceover with `video --music` |
 | 3. Deck | [vertical-deck](../vertical-deck/SKILL.md) | `deck.pptx`, 9:16 or 16:9, voiceover in the speaker notes |
 | 4. Video | [animate-short](../animate-short/SKILL.md) | after the design review, `short.mp4` at the spec's size (1080×1920, 1920×1080 or custom), every element entering on its word |
 | Update an existing video | [update](../update/SKILL.md) | A voiced or rendered video, found by its number or name, re-rendered or with new beats or a new voice; old outputs kept in `previous/<date>/` |

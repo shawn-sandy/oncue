@@ -134,9 +134,15 @@ async function main() {
             return;
         }
         case "video": {
+            const music = musicFile(opt);
             const p = await prepare(loaded, opt);
-            const out = (0, node_path_1.resolve)(opt["out"] ?? (0, node_path_1.join)(p.build, p.audio ? "short.mp4" : "preview-silent.mp4"));
-            reportFit(p.build, spec, await (0, capture_1.renderVideo)(p.html, p.tl, p.size, out, p.audio));
+            if (music) {
+                const secs = (0, assemble_1.audioSeconds)(music);
+                if (secs < p.tl.duration)
+                    console.warn(`warning: the music is ${secs.toFixed(1)}s and the video ${p.tl.duration.toFixed(1)}s, so the track repeats; a track at least as long as the video avoids an audible join.`);
+            }
+            const out = (0, node_path_1.resolve)(opt["out"] ?? (0, node_path_1.join)(p.build, (0, capture_1.videoName)(p.audio, music)));
+            reportFit(p.build, spec, await (0, capture_1.renderVideo)(p.html, p.tl, p.size, out, p.audio, 30, music));
             return;
         }
         default:
@@ -171,6 +177,18 @@ async function deckCommand(cmd, target, opt) {
         await (0, assemble_1.assemble)(target, opt["out"], fadeSeconds(opt["fade"]));
     (0, slides_1.verifySource)(target);
 }
+/** `--music` as an existing file. An empty value is an error: `flags` stores "" for an option with nothing after it. */
+function musicFile(opt) {
+    if (!("music" in opt))
+        return null;
+    const value = opt["music"] ?? "";
+    if (!value.trim())
+        throw new Error("--music needs an audio file, such as --music music.mp3");
+    const file = (0, node_path_1.resolve)(value);
+    if (!(0, node_fs_1.existsSync)(file))
+        throw new Error(`No such music file: ${file}`);
+    return file;
+}
 /** `--fade` as seconds from 0 to 5. An empty value is an error, not 0: `flags` stores "" for an option with nothing after it. */
 function fadeSeconds(value) {
     if (value === undefined)
@@ -182,6 +200,7 @@ function fadeSeconds(value) {
 }
 function readHelp() {
     return "usage: node dist/cli.js <check|script|deck|stills|video> <short.json> [--words words.json --audio vo.mp3] [--out file] [--at t1,t2]\n" +
+        "       node dist/cli.js video <short.json> [--words words.json --audio vo.mp3] --music track.mp3   background music under the voiceover\n" +
         "       node dist/cli.js check <short.json> --words words.json   also names each beat whose narration differs from the transcript, and exits 1\n" +
         "       node dist/cli.js import <deck.pptx|.odp|.pdf> [--out folder] [--pages folder] | narration <folder> [--approved] | assemble <folder> [--out file] [--fade seconds]";
 }

@@ -163,6 +163,7 @@ Each stage is its own skill, so you can stop after any of them or start from an 
 | [threejs](plugins/oncue/skills/threejs/SKILL.md) | "3D card entrances", "a subtle 3D background" | 3D effects on the cards themselves: `theme.transition` `3d` swings each scene in on a hinge and tips its cards up into place on their cue words, and `theme.backdrop` `drift` adds a quiet field of slowly turning points; no illustrations and no narration changes |
 | [preview](plugins/oncue/skills/preview/SKILL.md) | "preview it", "the review page is blank" | The review page with every beat's frame, time range and cue words, published for comments or served over local HTTP so the frames load |
 | [voiceover](plugins/oncue/skills/voiceover/SKILL.md) | "voice it with ElevenLabs" | Two takes as MP3, each with a word-level transcript |
+| [music](plugins/oncue/skills/music/SKILL.md) | "add music to this Short", "find a calm track for the video" | Three CC0 or CC BY tracks from Openverse that fit the story's tone and run at least as long as the video; the one you pick is downloaded with its credit line and mixed under the voiceover, lowered while the narrator speaks |
 | [vertical-deck](plugins/oncue/skills/vertical-deck/SKILL.md) | "make the 9:16 slides" or "make a 16:9 deck" | An editable .pptx, voiceover in the speaker notes |
 | [animate-short](plugins/oncue/skills/animate-short/SKILL.md) | "render it, and animate the slides" | The final MP4, or a silent preview before audio exists |
 
@@ -171,7 +172,7 @@ Each stage is its own skill, so you can stop after any of them or start from an 
 1. **Storyboard.** The assistant writes the beats into `short.json`: each beat's voiceover line, a scene (`hook`, `list`, `card`, `chat`, `steps`, `grid`, `media`, `image`, `html` or `cta`), and for each element the word it should enter on. It also sets the look: brand colours and fonts, and an optional `theme` for corners, type size, spacing, background and header, taken from your words, a DESIGN.md, design tokens, Figma, a reference image or a site, or found in an earlier Short, the project's stylesheets or host-specific Design Systems when their supported tool is available. See [the spec reference](plugins/oncue/skills/storyboard/references/spec.md).
 2. **Voiceover.** The ElevenLabs connector reads the whole script in one take for a consistent voice, then transcribes it with word timestamps.
 3. **Deck.** The engine writes real PowerPoint text and shapes in your brand colours, on a 9:16 or 16:9 slide by the spec's orientation.
-4. **Video.** Each scene is an HTML page stepped frame by frame in headless Chromium at the spec's size; a scene too big for its frame is shrunk to fit, with a warning, with entrances on cue words, a typing effect, spotlight glows, drawn lines, scene transitions and a progress bar. ffmpeg encodes the frames and lays in the voice.
+4. **Video.** Each scene is an HTML page stepped frame by frame in headless Chromium at the spec's size; a scene too big for its frame is shrunk to fit, with a warning, with entrances on cue words, a typing effect, spotlight glows, drawn lines, scene transitions and a progress bar. ffmpeg encodes the frames and lays in the voice, and a background track under it when you add one.
 
 The worked example is a generic sample Short about OnCue itself: [examples/sample/short.json](plugins/oncue/engine/examples/sample/short.json). It uses every scene kind except `image` and `html`, and the default look, and ships without a voiceover, so its stills and video are timed from the script.
 
@@ -203,9 +204,19 @@ node dist/cli.js script short.json                       # the voiceover script
 node dist/cli.js deck   short.json --out deck.pptx
 node dist/cli.js stills short.json --words words.json --audio voiceover.mp3
 node dist/cli.js video  short.json --words words.json --audio voiceover.mp3 --out short.mp4
+node dist/cli.js video  short.json --words words.json --audio voiceover.mp3 --music music.mp3   # with background music
 ```
 
 Without `--words` and `--audio`, timing is estimated from the script and the video is a silent preview. Outputs go to `build/` beside `short.json`; `deck` and `video` take `--out` to write elsewhere. `stills` and `video` also write `build/fit.json`, each scene's `scale` (1 unless the fit guard shrank it) and whether it `fits`.
+
+### Background music
+
+`--music` mixes a track under the voiceover. The engine never downloads music: the [music](plugins/oncue/skills/music/SKILL.md) skill finds and fetches a CC0 or CC BY track on Openverse after you pick it, or you supply your own file. The mix, with levels measured on real renders:
+
+- The track is normalized to -26 LUFS, which put it about 12 dB under the test narrator, and a sidechain compressor lowers it about 7.5 dB more while the narrator speaks.
+- It fades in over 1 second and out over the last 1.6 seconds, and loops when it is shorter than the video, with a warning.
+- The voice keeps its level (-15.8 dB mean with music against -15.9 dB without), and a limiter keeps the encoded peak at or below -1 dBFS, also with a voice that peaks at -0.5 dBFS.
+- Without `--words` and `--audio`, the result is a music-only preview, `build/preview-music.mp4`, so it never overwrites a silent preview.
 
 To try it on the bundled sample Short, run `npm install` in the engine folder, then `npm run example:check`, `example:deck`, `example:stills` or `example:video`. The results land in `examples/sample/build/`. `npm install` leaves out Playwright, an optional peer dependency, so run `npm install --no-save --save-dev playwright && npx playwright install chromium` before `example:stills` or `example:video`. Those flags install it on npm 12 too without editing the shipped `package.json`. Any later `npm install` removes it again, so repeat the command after one. `example:video` also needs ffmpeg, and writes a silent preview because the sample has no voiceover.
 
@@ -244,7 +255,7 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.25.0 (2026-12-11)
+### 2.26.0 (2026-12-13)
 
 - Approving a story now carries straight on to the script: the story skill hands off to the storyboard in the same turn, unless the person said to approve only. The beats are still shown for approval before any audio is recorded.
 - The explainer-video skill reads an approved `story.md` as the source of its brief, so it no longer interviews again for what the story already settles.
@@ -252,6 +263,12 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 - The beat review page is opened for the person, in the browser pane or system browser, instead of only linked, and the approval message says where it opened. The beats are locked and the voiceover credits asked about in one message.
 - Voiceover: one take unless the person wants to choose, the generation's word timestamps are used when present instead of paying to transcribe, and the download guidance covers the `elevenlabsusercontent.com` host and the host's fetch tool when `curl` is unavailable.
 - Story approval is recorded in `story.md` when the folder has no `NOTES.md`.
+
+### 2.25.0 (2026-12-13)
+
+- New music skill: background music for a Short or a 16:9 video from Openverse. It turns the story's tone into a search, offers three CC0 or CC BY tracks at least as long as the video, with a link to listen to each, downloads only the one you pick, and writes its credit line to `music.json`. No-derivatives, non-commercial and share-alike tracks are never offered, because music under a video is an adaptation.
+- Engine: `video --music <file>` mixes a track under the voiceover, normalized to a quiet bed, lowered while the narrator speaks, faded in and out, looped or trimmed to the video and limited to -1 dBFS. Without a voiceover it writes `build/preview-music.mp4`. Videos without `--music` are unchanged.
+- animate-short, explainer-video and effects point to the music skill.
 
 ### 2.24.0 (2026-12-11)
 
