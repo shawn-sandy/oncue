@@ -6,6 +6,7 @@ const node_path_1 = require("node:path");
 const assemble_1 = require("./assemble");
 const sheet_1 = require("./sheet");
 const capture_1 = require("./capture");
+const foley_1 = require("./foley");
 const deck_1 = require("./deck");
 const narration_1 = require("./narration");
 const scenes_1 = require("./scenes");
@@ -141,8 +142,9 @@ async function main() {
                 if (secs < p.tl.duration)
                     console.warn(`warning: the music is ${secs.toFixed(1)}s and the video ${p.tl.duration.toFixed(1)}s, so the track repeats; a track at least as long as the video avoids an audible join.`);
             }
-            const out = (0, node_path_1.resolve)(opt["out"] ?? (0, node_path_1.join)(p.build, (0, capture_1.videoName)(p.audio, music)));
-            reportFit(p.build, spec, await (0, capture_1.renderVideo)(p.html, p.tl, p.size, out, p.audio, 30, music));
+            const fx = foleyFor(opt, spec, p.tl, p.build);
+            const out = (0, node_path_1.resolve)(opt["out"] ?? (0, node_path_1.join)(p.build, (0, capture_1.videoName)(p.audio, music, fx !== null)));
+            reportFit(p.build, spec, await (0, capture_1.renderVideo)(p.html, p.tl, p.size, out, p.audio, 30, music, fx));
             return;
         }
         default:
@@ -177,6 +179,21 @@ async function deckCommand(cmd, target, opt) {
         await (0, assemble_1.assemble)(target, opt["out"], fadeSeconds(opt["fade"]));
     (0, slides_1.verifySource)(target);
 }
+/** `--foley` as a loaded kit placed on this timeline; writes build/foley-takes.json so the takes can be read and checked. */
+function foleyFor(opt, spec, tl, build) {
+    if (!("foley" in opt))
+        return null;
+    const value = opt["foley"] ?? "";
+    if (!value.trim())
+        throw new Error("--foley needs a kit file, such as --foley foley.json");
+    const { foley, dir } = (0, foley_1.loadFoley)(value);
+    const { placements, warnings } = (0, foley_1.placeFoley)(tl, spec.lines.map((l) => l.scene), foley);
+    for (const w of warnings)
+        console.warn("warning:", w);
+    (0, node_fs_1.writeFileSync)((0, node_path_1.join)(build, "foley-takes.json"), JSON.stringify(placements, null, 2));
+    console.log(`foley: ${placements.length} take(s) from ${new Set(placements.map((x) => x.role)).size} sound(s); listed in ${(0, node_path_1.join)(build, "foley-takes.json")}`);
+    return { foley, dir, placements };
+}
 /** `--music` as an existing file. An empty value is an error: `flags` stores "" for an option with nothing after it. */
 function musicFile(opt) {
     if (!("music" in opt))
@@ -201,6 +218,7 @@ function fadeSeconds(value) {
 function readHelp() {
     return "usage: node dist/cli.js <check|script|deck|stills|video> <short.json> [--words words.json --audio vo.mp3] [--out file] [--at t1,t2]\n" +
         "       node dist/cli.js video <short.json> [--words words.json --audio vo.mp3] --music track.mp3   background music under the voiceover\n" +
+        "       node dist/cli.js video <short.json> [--words words.json --audio vo.mp3] [--music track.mp3] --foley foley.json   sound effects on the cues\n" +
         "       node dist/cli.js check <short.json> --words words.json   also names each beat whose narration differs from the transcript, and exits 1\n" +
         "       node dist/cli.js import <deck.pptx|.odp|.pdf> [--out folder] [--pages folder] | narration <folder> [--approved] | assemble <folder> [--out file] [--fade seconds]";
 }

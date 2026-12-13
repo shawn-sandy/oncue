@@ -164,6 +164,7 @@ Each stage is its own skill, so you can stop after any of them or start from an 
 | [preview](plugins/oncue/skills/preview/SKILL.md) | "preview it", "the review page is blank" | The review page with every beat's frame, time range and cue words, published for comments or served over local HTTP so the frames load |
 | [voiceover](plugins/oncue/skills/voiceover/SKILL.md) | "voice it with ElevenLabs" | Two takes as MP3, each with a word-level transcript |
 | [music](plugins/oncue/skills/music/SKILL.md) | "add music to this Short", "find a calm track for the video" | Three CC0 or CC BY tracks from Openverse that fit the story's tone and run at least as long as the video; the one you pick is downloaded with its credit line and mixed under the voiceover, lowered while the narrator speaks |
+| [foley](plugins/oncue/skills/foley/SKILL.md) | "add sound effects", "put a whoosh on the scene changes" | A small kit rendered with earshot on your CPU (a whoosh, tick, pop, title hit and success sound), placed by the engine on every scene change and cue word, over the voiceover and any music |
 | [vertical-deck](plugins/oncue/skills/vertical-deck/SKILL.md) | "make the 9:16 slides" or "make a 16:9 deck" | An editable .pptx, voiceover in the speaker notes |
 | [animate-short](plugins/oncue/skills/animate-short/SKILL.md) | "render it, and animate the slides" | The final MP4, or a silent preview before audio exists |
 
@@ -205,6 +206,7 @@ node dist/cli.js deck   short.json --out deck.pptx
 node dist/cli.js stills short.json --words words.json --audio voiceover.mp3
 node dist/cli.js video  short.json --words words.json --audio voiceover.mp3 --out short.mp4
 node dist/cli.js video  short.json --words words.json --audio voiceover.mp3 --music music.mp3   # with background music
+node dist/cli.js video  short.json --words words.json --audio voiceover.mp3 --foley foley.json   # with sound effects
 ```
 
 Without `--words` and `--audio`, timing is estimated from the script and the video is a silent preview. Outputs go to `build/` beside `short.json`; `deck` and `video` take `--out` to write elsewhere. `stills` and `video` also write `build/fit.json`, each scene's `scale` (1 unless the fit guard shrank it) and whether it `fits`.
@@ -226,6 +228,15 @@ Video frames are drawn on several browser pages at once: half the CPU cores, at 
 
 To work on the engine, run `npm install` and then `npm run build` in its folder. Sources are strict TypeScript in `src/`; the compiled `dist/` is committed so the skills run without a build step.
 
+
+### Sound effects
+
+`--foley foley.json` lays short effects on the video's moments. The engine never renders a sound: the [foley](plugins/oncue/skills/foley/SKILL.md) skill renders a kit once with [earshot](https://github.com/Leonxlnx/earshot) (MIT; the sounds belong to whoever renders them), and `foley.json` names each role's file, level, sync point and filters.
+
+- A whoosh's loudest moment lands 0.1 s after each scene change, in the middle of the fade; ticks, pops and hits land on their cue words. The defaults are sparse, and the same role never plays twice within `minGap` (0.25 s). `slots` and `beats` in `foley.json` change or silence any of them.
+- Every take gets a 5 ms fade in and a 60 ms fade out, and a role can be low-passed and cut short: a full-band whoosh read as a scratch on scene changes in testing, and so did loud hits squashed by the limiter, so the presets keep effects 8 to 12 dB down.
+- The effects are mixed over the voice and the music bed without normalizing (the voice keeps its level) and limited to -1.5 dBFS. Placements follow the timeline on every render and are listed in `build/foley-takes.json`.
+- Without a voiceover or music the result is `build/preview-foley.mp4`.
 ## Development
 
 ```bash
@@ -255,7 +266,7 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.26.0 (2026-12-13)
+### 2.27.0 (2026-12-13)
 
 - Approving a story now carries straight on to the script: the story skill hands off to the storyboard in the same turn, unless the person said to approve only. The beats are still shown for approval before any audio is recorded.
 - The explainer-video skill reads an approved `story.md` as the source of its brief, so it no longer interviews again for what the story already settles.
@@ -263,6 +274,12 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 - The beat review page is opened for the person, in the browser pane or system browser, instead of only linked, and the approval message says where it opened. The beats are locked and the voiceover credits asked about in one message.
 - Voiceover: one take unless the person wants to choose, the generation's word timestamps are used when present instead of paying to transcribe, and the download guidance covers the `elevenlabsusercontent.com` host and the host's fetch tool when `curl` is unavailable.
 - Story approval is recorded in `story.md` when the folder has no `NOTES.md`.
+
+### 2.26.0 (2026-12-13)
+
+- New foley skill: sound effects for a Short or a 16:9 video. It renders a kit with earshot on the CPU (a whoosh, tick, pop, title hit and success sound, in a calm or lively preset), writes `foley.json`, and can swap any role for another earshot design.
+- Engine: `video --foley <foley.json>` places each sound on its scene change or cue word (a whoosh's peak in the middle of the fade, ticks on cards, rows, steps and tiles, pops on chat turns, a hit on the hook's headline and a success sound on the call to action), mixes them over the voice and any `--music`, and lists every take in `build/foley-takes.json`. Without a voiceover or music it writes `build/preview-foley.mp4`. Videos without `--foley` are unchanged.
+- animate-short, explainer-video and effects point to the foley skill.
 
 ### 2.25.0 (2026-12-13)
 
