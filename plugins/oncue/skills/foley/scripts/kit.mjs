@@ -12,7 +12,7 @@
  * the scene change. Sounds are written to <folder>/foley/<role>.wav.
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 /**
@@ -82,19 +82,29 @@ function earshotReady() {
  */
 function render(folder, role, spec) {
   const file = join("foley", `${role}.wav`);
-  const args = ["make", spec.want, "--sound", spec.sound, "--seed", String(SEED), "--json", "-o", join(folder, file)];
+  // Rendered beside the old take and moved over it only once it passes, so a rejected take changes nothing.
+  const draft = join(folder, "foley", `${role}.new.wav`);
+  const args = ["make", spec.want, "--sound", spec.sound, "--seed", String(SEED), "--json", "-o", draft];
   if (spec.dur !== undefined) args.push("--dur", String(spec.dur));
   const r = spawnSync("earshot", args, { encoding: "utf8" });
-  if (r.status !== 0) throw new Error(`earshot could not render ${role} (${spec.sound}): ${(r.stderr || r.stdout).trim().split("\n").slice(-2).join(" ")}`);
+  if (r.status !== 0) {
+    rmSync(draft, { force: true });
+    throw new Error(`earshot could not render ${role} (${spec.sound}): ${(r.stderr || r.stdout).trim().split("\n").slice(-2).join(" ")}`);
+  }
   /** @type {{ sound: string, takes: { peak_s: number, dur_s: number, checks?: { ok: boolean, warnings: string[] } }[] }} */
   const out = JSON.parse(r.stdout);
   const take = out.takes[0];
-  if (!take) throw new Error(`earshot returned no take for ${role}`);
+  if (!take) { rmSync(draft, { force: true }); throw new Error(`earshot returned no take for ${role}`); }
   if (take.checks && !take.checks.ok) console.warn(`warning: ${role} (${out.sound}): ${take.checks.warnings.join(", ")}`);
   /** @type {KitSound} */
   const entry = { file, gain: spec.gain, align: spec.align, peak: Math.round(take.peak_s * 1000) / 1000, sound: out.sound, seed: SEED };
   if (spec.lowpass !== undefined) entry.lowpass = spec.lowpass;
   if (spec.maxSeconds !== undefined) entry.maxSeconds = spec.maxSeconds;
+  if (spec.align === "peak" && spec.maxSeconds !== undefined && spec.maxSeconds <= entry.peak) {
+    rmSync(draft, { force: true });
+    throw new Error(`${role} (${out.sound}): its peak at ${entry.peak} s is past its ${spec.maxSeconds} s cut-off; pick another sound, or edit maxSeconds in foley.json`);
+  }
+  renameSync(draft, join(folder, file));
   console.log(`${role}: ${out.sound} (${take.dur_s.toFixed(2)} s, peak at ${take.peak_s.toFixed(2)} s) -> ${file}`);
   return entry;
 }
