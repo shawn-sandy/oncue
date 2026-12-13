@@ -187,7 +187,7 @@ function foleyFor(opt, spec, tl, build) {
     if (!value.trim())
         throw new Error("--foley needs a kit file, such as --foley foley.json");
     const { foley, dir } = (0, foley_1.loadFoley)(value);
-    const { placements, warnings } = (0, foley_1.placeFoley)(tl, spec.lines.map((l) => l.scene.kind), foley);
+    const { placements, warnings } = (0, foley_1.placeFoley)(tl, spec.lines.map((l) => l.scene), foley);
     for (const w of warnings)
         console.warn("warning:", w);
     (0, node_fs_1.writeFileSync)((0, node_path_1.join)(build, "foley-takes.json"), JSON.stringify(placements, null, 2));

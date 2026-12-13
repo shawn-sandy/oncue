@@ -9,7 +9,7 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import type { SceneKind } from "./spec";
+import type { Scene, SceneKind } from "./spec";
 import type { Timeline } from "./timeline";
 
 /** How a take lines up with its moment: its first sample, or its loudest one. */
@@ -56,6 +56,8 @@ export interface Placement {
   at: number;
   /** Where the file starts so its sync point lands on `at`, never before 0. */
   start: number;
+  /** Seconds cut from the front of the file when its sync point comes later than `at` (an early hit), so it still lands on `at`. */
+  trim: number;
   gain: number;
 }
 
@@ -76,6 +78,23 @@ export function defaultRole(slot: string, kind: SceneKind): string | null {
   if (base === "turn") return "pop";
   if (["item", "tile", "step", "row", "moment"].includes(base) || ["card", "result", "media", "image"].includes(slot)) return "tick";
   return null;
+}
+
+/**
+ * Whether the element behind a slot is on screen. `cues.ts` lists optional slots (a CTA's pill, a steps scene's
+ * result, a hook's sub) whether or not the scene has them, and the timeline still gives each a time, so a sound
+ * there would play over nothing.
+ */
+export function slotShown(scene: Scene, slot: string): boolean {
+  switch (scene.kind) {
+    case "hook": return slot !== "sub" || scene.sub !== undefined;
+    case "card": return (slot !== "meta" || scene.card.meta !== undefined) && (slot !== "tags" || (scene.card.tags?.length ?? 0) > 0);
+    case "steps": return slot !== "result" || scene.result !== undefined;
+    case "image": return slot !== "caption" || scene.caption !== undefined;
+    case "picture": return (slot !== "title" || scene.title !== undefined) && (slot !== "caption" || scene.caption !== undefined) && (slot !== "camera" || scene.camera !== undefined);
+    case "cta": return (slot !== "pill" || scene.pill !== undefined) && (slot !== "sub" || scene.sub !== undefined) && (slot !== "follow" || scene.follow !== undefined);
+    default: return true;
+  }
 }
 
 /** `item3` → `item`; ids without a number are their own base. */
@@ -133,7 +152,7 @@ export function loadFoley(path: string): { foley: Foley; dir: string } {
  * Every take, in time order. A beat override wins over `slots`, which wins over the defaults; a role the kit lacks
  * is skipped, so a kit without a pop simply leaves chat turns quiet. Beats past the end of the spec are reported.
  */
-export function placeFoley(tl: Pick<Timeline, "scenes">, kinds: readonly SceneKind[], foley: Foley): { placements: Placement[]; warnings: string[] } {
+export function placeFoley(tl: Pick<Timeline, "scenes">, scenes: readonly Scene[], foley: Foley): { placements: Placement[]; warnings: string[] } {
   const warnings: string[] = [];
   for (const n of Object.keys(foley.beats)) {
     if (Number(n) > tl.scenes.length) warnings.push(`foley.json beats.${n}: the video has ${tl.scenes.length} beats`);
@@ -154,9 +173,10 @@ export function placeFoley(tl: Pick<Timeline, "scenes">, kinds: readonly SceneKi
       const r = "transition" in own ? own["transition"] ?? null : foley.transition;
       if (r) wanted.push({ role: r, beat, slot: "transition", at: scene.start + TRANSITION_OFFSET });
     }
-    const kind = kinds[i] ?? "html";
+    const sc = scenes[i];
+    const kind: SceneKind = sc?.kind ?? "html";
     for (const [slot, at] of Object.entries(scene.cues)) {
-      if (slot === "line") continue;
+      if (slot === "line" || (sc && !slotShown(sc, slot))) continue;
       const r = pick(slot, defaultRole(slot, kind));
       if (r) wanted.push({ role: r, beat, slot, at });
     }
@@ -171,7 +191,7 @@ export function placeFoley(tl: Pick<Timeline, "scenes">, kinds: readonly SceneKi
     if (prev !== undefined && w.at - prev < foley.minGap) continue;
     last.set(w.role, w.at);
     const sync = sound.align === "peak" ? sound.peak : 0;
-    placements.push({ ...w, at: round3(w.at), start: round3(Math.max(0, w.at - sync)), gain: sound.gain });
+    placements.push({ ...w, at: round3(w.at), start: round3(Math.max(0, w.at - sync)), trim: round3(Math.max(0, sync - w.at)), gain: sound.gain });
   }
   return { placements, warnings };
 }
@@ -201,7 +221,8 @@ export function foleyGraph(foley: Foley, dir: string, placements: readonly Place
     chains.push(`[${first + r}:a]${clean},asplit=${mine.length}${labels.join("")}`);
     mine.forEach((p, k) => {
       const out = `[t${r}_${k}]`;
-      chains.push(`${labels[k]}adelay=${Math.round(p.start * 1000)}:all=1,volume=${p.gain}dB${out}`);
+      const cut = p.trim > 0 ? `atrim=start=${p.trim},asetpts=PTS-STARTPTS,` : "";
+      chains.push(`${labels[k]}${cut}adelay=${Math.round(p.start * 1000)}:all=1,volume=${p.gain}dB${out}`);
       takes.push(out);
     });
   });

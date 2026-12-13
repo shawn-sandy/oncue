@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.inputCount = exports.slotBase = exports.DEFAULT_MIN_GAP = exports.TRANSITION_OFFSET = void 0;
 exports.defaultRole = defaultRole;
+exports.slotShown = slotShown;
 exports.loadFoley = loadFoley;
 exports.placeFoley = placeFoley;
 exports.foleyGraph = foleyGraph;
@@ -38,6 +39,22 @@ function defaultRole(slot, kind) {
     if (["item", "tile", "step", "row", "moment"].includes(base) || ["card", "result", "media", "image"].includes(slot))
         return "tick";
     return null;
+}
+/**
+ * Whether the element behind a slot is on screen. `cues.ts` lists optional slots (a CTA's pill, a steps scene's
+ * result, a hook's sub) whether or not the scene has them, and the timeline still gives each a time, so a sound
+ * there would play over nothing.
+ */
+function slotShown(scene, slot) {
+    switch (scene.kind) {
+        case "hook": return slot !== "sub" || scene.sub !== undefined;
+        case "card": return (slot !== "meta" || scene.card.meta !== undefined) && (slot !== "tags" || (scene.card.tags?.length ?? 0) > 0);
+        case "steps": return slot !== "result" || scene.result !== undefined;
+        case "image": return slot !== "caption" || scene.caption !== undefined;
+        case "picture": return (slot !== "title" || scene.title !== undefined) && (slot !== "caption" || scene.caption !== undefined) && (slot !== "camera" || scene.camera !== undefined);
+        case "cta": return (slot !== "pill" || scene.pill !== undefined) && (slot !== "sub" || scene.sub !== undefined) && (slot !== "follow" || scene.follow !== undefined);
+        default: return true;
+    }
 }
 /** `item3` → `item`; ids without a number are their own base. */
 const slotBase = (slot) => slot.replace(/\d+$/, "");
@@ -106,7 +123,7 @@ function loadFoley(path) {
  * Every take, in time order. A beat override wins over `slots`, which wins over the defaults; a role the kit lacks
  * is skipped, so a kit without a pop simply leaves chat turns quiet. Beats past the end of the spec are reported.
  */
-function placeFoley(tl, kinds, foley) {
+function placeFoley(tl, scenes, foley) {
     const warnings = [];
     for (const n of Object.keys(foley.beats)) {
         if (Number(n) > tl.scenes.length)
@@ -133,9 +150,10 @@ function placeFoley(tl, kinds, foley) {
             if (r)
                 wanted.push({ role: r, beat, slot: "transition", at: scene.start + exports.TRANSITION_OFFSET });
         }
-        const kind = kinds[i] ?? "html";
+        const sc = scenes[i];
+        const kind = sc?.kind ?? "html";
         for (const [slot, at] of Object.entries(scene.cues)) {
-            if (slot === "line")
+            if (slot === "line" || (sc && !slotShown(sc, slot)))
                 continue;
             const r = pick(slot, defaultRole(slot, kind));
             if (r)
@@ -154,7 +172,7 @@ function placeFoley(tl, kinds, foley) {
             continue;
         last.set(w.role, w.at);
         const sync = sound.align === "peak" ? sound.peak : 0;
-        placements.push({ ...w, at: round3(w.at), start: round3(Math.max(0, w.at - sync)), gain: sound.gain });
+        placements.push({ ...w, at: round3(w.at), start: round3(Math.max(0, w.at - sync)), trim: round3(Math.max(0, sync - w.at)), gain: sound.gain });
     }
     return { placements, warnings };
 }
@@ -184,7 +202,8 @@ function foleyGraph(foley, dir, placements, first) {
         chains.push(`[${first + r}:a]${clean},asplit=${mine.length}${labels.join("")}`);
         mine.forEach((p, k) => {
             const out = `[t${r}_${k}]`;
-            chains.push(`${labels[k]}adelay=${Math.round(p.start * 1000)}:all=1,volume=${p.gain}dB${out}`);
+            const cut = p.trim > 0 ? `atrim=start=${p.trim},asetpts=PTS-STARTPTS,` : "";
+            chains.push(`${labels[k]}${cut}adelay=${Math.round(p.start * 1000)}:all=1,volume=${p.gain}dB${out}`);
             takes.push(out);
         });
     });

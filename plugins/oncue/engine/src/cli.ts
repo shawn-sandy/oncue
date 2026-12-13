@@ -193,7 +193,7 @@ function foleyFor(opt: Record<string, string>, spec: Spec, tl: Timeline, build: 
   const value = opt["foley"] ?? "";
   if (!value.trim()) throw new Error("--foley needs a kit file, such as --foley foley.json");
   const { foley, dir } = loadFoley(value);
-  const { placements, warnings } = placeFoley(tl, spec.lines.map((l) => l.scene.kind), foley);
+  const { placements, warnings } = placeFoley(tl, spec.lines.map((l) => l.scene), foley);
   for (const w of warnings) console.warn("warning:", w);
   writeFileSync(join(build, "foley-takes.json"), JSON.stringify(placements, null, 2));
   console.log(`foley: ${placements.length} take(s) from ${new Set(placements.map((x) => x.role)).size} sound(s); listed in ${join(build, "foley-takes.json")}`);

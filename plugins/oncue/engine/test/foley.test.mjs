@@ -47,7 +47,12 @@ const tl = {
     { start: 12, end: 20, cues: { line: 12.2, turn0: 13, turn1: 15 } },
   ],
 };
-const kinds = ["hook", "grid", "chat"];
+/** The scenes behind those beats; only their kinds and optional parts matter to placement. */
+const kinds = [
+  { kind: "hook", headline: "Hook", sub: "Sub" },
+  { kind: "grid", kicker: "", title: "", tiles: [] },
+  { kind: "chat", kicker: "", title: "", turns: [] },
+];
 
 test("default roles stay sparse: a title, ticks for cards and tiles, pops for chat, success on the pill", () => {
   assert.equal(defaultRole("headline", "hook"), "title");
@@ -112,6 +117,37 @@ test("foley.json mistakes name the field", () => {
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, "foley.json"), JSON.stringify({ foley: 1, kit: { tick: { file: "missing.wav" } } }));
   assert.throws(() => loadFoley(join(dir, "foley.json")), /kit\.tick\.file: no such file/);
+});
+
+test("slots for optional parts a scene leaves out get no sound: no pill, no result, no sub", () => {
+  const { foley } = loadFoley(kitFolder("absent", { slots: { sub: "tick" } }));
+  const two = {
+    lead: 0.3, tail: 1.6, duration: 10,
+    scenes: [
+      { start: 0, end: 5, cues: { line: 0.3, step0: 1, result: 3 } },
+      { start: 5, end: 10, cues: { line: 5.2, sub: 6, pill: 7, follow: 8 } },
+    ],
+  };
+  const without = [{ kind: "steps", kicker: "", title: "", steps: [{ title: "a" }] }, { kind: "cta", headline: "Go" }];
+  const slots = placeFoley(two, without, foley).placements.map((/** @type {any} */ p) => p.slot);
+  assert.deepEqual(slots, ["step0", "transition"]);
+  const withAll = [{ ...without[0], result: { text: "done" } }, { kind: "cta", headline: "Go", sub: "s", pill: { icon: "FiStar", text: "go" } }];
+  const more = placeFoley(two, withAll, foley).placements.map((/** @type {any} */ p) => p.slot);
+  assert.deepEqual(more, ["step0", "result", "transition", "sub", "pill"]);
+});
+
+test("a hit whose peak comes later than its cue is trimmed at the front, so the peak still lands on the cue", () => {
+  const dir = join(tmp, "early");
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, "t.wav"), "");
+  writeFileSync(join(dir, "foley.json"), JSON.stringify({ foley: 1, kit: { title: { file: "t.wav", gain: -10, align: "peak", peak: 1 } } }));
+  const { foley, dir: d } = loadFoley(join(dir, "foley.json"));
+  const { placements } = placeFoley(tl, kinds, foley);
+  const title = placements.find((/** @type {any} */ p) => p.slot === "headline");
+  assert.deepEqual([title?.at, title?.start, title?.trim], [0.3, 0, 0.7]);
+  assert.match(foleyGraph(foley, d, placements, 1)?.filter ?? "", /atrim=start=0\.7,asetpts=PTS-STARTPTS,adelay=0:all=1/);
+  const late = loadFoley(kitFolder("late")).foley;
+  assert.ok(placeFoley(tl, kinds, late).placements.every((/** @type {any} */ p) => p.trim === 0), "nothing is trimmed when the peak fits");
 });
 
 test("a beat number past the end of the video is reported", () => {
