@@ -40,7 +40,7 @@ It renders five roles into `<folder>/foley/` and writes `foley.json`:
 | `title` | the opening hook's headline | soft title hit | door-thud hit |
 | `success` | the call to action's pill | shutter click | rising chime |
 
-Subtitles, kickers, captions, the follow line and html beats get nothing by default. The same role never plays twice within `minGap` (0.25 s), so a grid whose tiles land together ticks once, not in a burst. It refuses to replace an existing `foley.json` unless `--force`; changes under `slots` and `beats` are kept.
+Subtitles, kickers, captions, the follow line and html beats get nothing by default. The same role never plays twice within `minGap` (0.25 s), so a grid whose tiles land together ticks once, not in a burst. It refuses to replace an existing `foley.json` unless `--force`; changes under `slots` and `beats` are kept, and so are roles added with `swap`.
 
 ## 3. Hear it in place
 

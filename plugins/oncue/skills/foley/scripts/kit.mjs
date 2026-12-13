@@ -121,12 +121,16 @@ function main() {
     if (existsSync(path) && opt["force"] !== "true") throw new Error(`${path} exists; pass --force to replace the kit (overrides under slots and beats are kept)`);
     earshotReady();
     mkdirSync(join(folder, "foley"), { recursive: true });
+    /** @type {{ kit?: Record<string, KitSound>, slots?: unknown, beats?: unknown, minGap?: unknown }} */
+    const old = existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : {};
     /** @type {Record<string, KitSound>} */
     const kit = {};
     for (const [role, spec] of Object.entries(preset.roles)) kit[role] = render(folder, role, spec);
-    /** @type {Record<string, unknown>} */
-    const old = existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : {};
-    const doc = { foley: 1, preset: name, kit, transition: "whoosh", slots: old["slots"] ?? {}, beats: old["beats"] ?? {}, minGap: old["minGap"] ?? 0.25 };
+    // Roles added with swap are kept as they are, so the kept slots and beats that name them still render.
+    for (const [role, sound] of Object.entries(old.kit ?? {})) {
+      if (!(role in kit)) { kit[role] = sound; console.log(`${role}: kept (${sound.sound})`); }
+    }
+    const doc = { foley: 1, preset: name, kit, transition: "whoosh", slots: old.slots ?? {}, beats: old.beats ?? {}, minGap: old.minGap ?? 0.25 };
     writeFileSync(path, JSON.stringify(doc, null, 2) + "\n");
     console.log(`wrote ${path}`);
     return;
