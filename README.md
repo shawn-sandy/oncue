@@ -270,6 +270,13 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 - `/oncue:setup` now creates a `CLAUDE.md` in the project root, naming the engine folder, the `short.json` spec and the OnCue skills, and asks for links to your design system, brand guide, Figma files and voice guide. It writes only the links you give. An existing `CLAUDE.md` gets an `## OnCue` section appended and is never rewritten; one that already has the section keeps every link it has, and only gains the links you give.
 
+### 2.26.1 (2026-12-13)
+
+- Foley: an early hit trimmed at the front to land its peak on the cue gets a fresh 5 ms fade in, so it cannot click.
+- Foley: `foley.json` refuses a peak-aligned role whose `maxSeconds` is not longer than its peak, which used to leave an empty take.
+- Foley: `kit.mjs swap --gain` accepts only -60 to 12 dB, the range the engine loads.
+- Foley: `kit.mjs make` and `swap` refuse a take whose peak falls past its role's `maxSeconds`, and leave the old sound and `foley.json` as they were.
+
 ### 2.26.0 (2026-12-13)
 
 - New foley skill: sound effects for a Short or a 16:9 video. It renders a kit with earshot on the CPU (a whoosh, tick, pop, title hit and success sound, in a calm or lively preset), writes `foley.json`, and can swap any role for another earshot design.
