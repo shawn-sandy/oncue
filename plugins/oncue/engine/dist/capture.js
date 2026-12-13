@@ -33,9 +33,13 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.MUSIC = void 0;
 exports.launchOptions = launchOptions;
 exports.capturePages = capturePages;
 exports.captureInOrder = captureInOrder;
+exports.videoName = videoName;
+exports.channelsOf = channelsOf;
+exports.audioGraph = audioGraph;
 exports.renderVideo = renderVideo;
 exports.renderStills = renderStills;
 /** Steps the scenes page frame by frame in headless Chromium and encodes the frames with ffmpeg. */
@@ -119,16 +123,61 @@ async function shot(page, t, size, type) {
     const clip = { x: 0, y: 0, ...size };
     return type === "jpeg" ? page.screenshot({ type: "jpeg", quality: 92, clip }) : page.screenshot({ type: "png", clip });
 }
-async function renderVideo(scenesHtml, tl, size, out, audio, fps = 30) {
+/**
+ * Background music levels, set from measured renders of a voiceover with a loud track (README, Background music):
+ * the track is normalized to `loudness` LUFS, about 12 dB under a typical narrator, then a sidechain compressor at
+ * `duckRatio` lowers it about 7.5 dB more while the narrator speaks. The limiter is set at -1.5 dBFS so the peak after AAC encoding stays at or below -1 dBFS.
+ */
+exports.MUSIC = { loudness: -26, truePeak: -6, duckThreshold: 0.03, duckRatio: 2, attackMs: 20, releaseMs: 400, fadeIn: 1, limit: 0.841 };
+/** The default file name for `video`: a voiced render, a music-only preview or a silent preview never overwrite each other. */
+function videoName(voice, music) {
+    return voice ? "short.mp4" : music ? "preview-music.mp4" : "preview-silent.mp4";
+}
+/** The channel count of an audio file's first audio stream, by ffprobe; 1 when it cannot be read, the mono default. */
+function channelsOf(file) {
+    const r = (0, node_child_process_1.spawnSync)("ffprobe", ["-v", "error", "-select_streams", "a:0", "-show_entries", "stream=channels", "-of", "csv=p=0", file], { encoding: "utf8" });
+    const n = Number(r.stdout.trim());
+    return Number.isInteger(n) && n > 0 ? n : 1;
+}
+/**
+ * The ffmpeg audio inputs and filter for a render, numbered after the video pipe (input 0). With only a voice, or
+ * neither, the graph is exactly what it was before music existed. Music loops (`-stream_loop -1`), so a track
+ * shorter than the video repeats; `-t` on the output trims it.
+ */
+function audioGraph(tl, voice, music, voiceChannels = 1) {
+    const delay = `adelay=${Math.round(tl.lead * 1000)}:all=1`;
+    const m = exports.MUSIC;
+    const bed = (input) => `[${input}:a]aresample=44100,aformat=sample_rates=44100:channel_layouts=stereo,` +
+        `loudnorm=I=${m.loudness}:TP=${m.truePeak}:LRA=11,aresample=44100,` +
+        `afade=t=in:d=${m.fadeIn},afade=t=out:st=${Math.max(0, tl.duration - tl.tail).toFixed(3)}:d=${tl.tail}`;
+    const loop = (file) => ["-stream_loop", "-1", "-i", file];
+    if (!music) {
+        return voice
+            ? { inputs: ["-i", voice], filter: `[1:a]${delay},apad[a]` }
+            : { inputs: ["-f", "lavfi", "-t", tl.duration.toFixed(3), "-i", "anullsrc=r=44100:cl=mono"], filter: "[1:a]anull[a]" };
+    }
+    if (!voice)
+        return { inputs: loop(music), filter: `${bed(1)}[a]` };
+    return {
+        inputs: ["-i", voice, ...loop(music)],
+        filter: 
+        // A mono voice is copied to both channels with pan, not aformat: ffmpeg's default mono-to-stereo upmix lowers it
+        // 3 dB. A stereo voice keeps both channels as recorded, so narration on one side is never dropped.
+        `[1:a]aresample=44100,${voiceChannels === 1 ? "pan=stereo|c0=c0|c1=c0" : "aformat=channel_layouts=stereo"},${delay},apad,asplit=2[vo][sc];` +
+            `${bed(2)}[bg];` +
+            `[bg][sc]sidechaincompress=threshold=${m.duckThreshold}:ratio=${m.duckRatio}:attack=${m.attackMs}:release=${m.releaseMs}:makeup=1[ducked];` +
+            `[vo][ducked]amix=inputs=2:duration=first:normalize=0,alimiter=limit=${m.limit}:level=false[a]`,
+    };
+}
+async function renderVideo(scenesHtml, tl, size, out, audio, fps = 30, music = null) {
     const count = capturePages();
     const { pages, fit, close } = await open(scenesHtml, tl, size, count);
     const frames = Math.ceil(tl.duration * fps);
-    const audioArgs = audio ? ["-i", audio] : ["-f", "lavfi", "-t", tl.duration.toFixed(3), "-i", "anullsrc=r=44100:cl=mono"];
-    const filter = audio ? `[0:v]format=yuv420p[v];[1:a]adelay=${Math.round(tl.lead * 1000)}:all=1,apad[a]` : "[0:v]format=yuv420p[v];[1:a]anull[a]";
+    const sound = audioGraph(tl, audio, music, audio && music ? channelsOf(audio) : 1);
     const ff = (0, node_child_process_1.spawn)("ffmpeg", [
         "-y", "-hide_banner", "-loglevel", "error",
         "-f", "image2pipe", "-framerate", String(fps), "-c:v", "mjpeg", "-i", "-",
-        ...audioArgs, "-filter_complex", filter, "-map", "[v]", "-map", "[a]", "-t", tl.duration.toFixed(3),
+        ...sound.inputs, "-filter_complex", `[0:v]format=yuv420p[v];${sound.filter}`, "-map", "[v]", "-map", "[a]", "-t", tl.duration.toFixed(3),
         "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-r", String(fps),
         "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out,
     ], { stdio: ["pipe", "inherit", "inherit"] });
