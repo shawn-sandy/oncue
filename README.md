@@ -266,6 +266,12 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
+### 2.26.1 (2026-12-13)
+
+- Foley: an early hit trimmed at the front to land its peak on the cue gets a fresh 5 ms fade in, so it cannot click.
+- Foley: `foley.json` refuses a peak-aligned role whose `maxSeconds` is not longer than its peak, which used to leave an empty take.
+- Foley: `kit.mjs swap --gain` accepts only -60 to 12 dB, the range the engine loads.
+
 ### 2.26.0 (2026-12-13)
 
 - New foley skill: sound effects for a Short or a 16:9 video. It renders a kit with earshot on the CPU (a whoosh, tick, pop, title hit and success sound, in a calm or lively preset), writes `foley.json`, and can swap any role for another earshot design.

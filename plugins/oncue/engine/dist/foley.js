@@ -91,6 +91,9 @@ function loadFoley(path) {
             sound.lowpass = num(s["lowpass"], `${p}.lowpass`, 200, 20000);
         if (s["maxSeconds"] !== undefined)
             sound.maxSeconds = num(s["maxSeconds"], `${p}.maxSeconds`, 0.05, 30);
+        if (sound.align === "peak" && sound.maxSeconds !== undefined && sound.maxSeconds <= sound.peak) {
+            throw new Error(`${p}.maxSeconds: must be longer than its peak (${sound.peak} s), or the cut-off removes the moment it is placed by`);
+        }
         kit[role] = sound;
     }
     const role = (v, p) => {
@@ -202,7 +205,8 @@ function foleyGraph(foley, dir, placements, first) {
         chains.push(`[${first + r}:a]${clean},asplit=${mine.length}${labels.join("")}`);
         mine.forEach((p, k) => {
             const out = `[t${r}_${k}]`;
-            const cut = p.trim > 0 ? `atrim=start=${p.trim},asetpts=PTS-STARTPTS,` : "";
+            // A front trim cuts off the take's 5 ms fade in, so it gets a new one at the cut.
+            const cut = p.trim > 0 ? `atrim=start=${p.trim},asetpts=PTS-STARTPTS,afade=t=in:d=0.005,` : "";
             chains.push(`${labels[k]}${cut}adelay=${Math.round(p.start * 1000)}:all=1,volume=${p.gain}dB${out}`);
             takes.push(out);
         });

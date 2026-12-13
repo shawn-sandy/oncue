@@ -148,7 +148,7 @@ function main() {
       sound, want: sound.replace("/", " "), gain: opt["gain"] !== undefined ? Number(opt["gain"]) : was?.gain ?? -12, align: was?.align ?? "onset",
       ...(was?.lowpass !== undefined ? { lowpass: was.lowpass } : {}), ...(was?.maxSeconds !== undefined ? { maxSeconds: was.maxSeconds } : {}),
     };
-    if (!Number.isFinite(spec.gain)) throw new Error("--gain must be a number of dB, such as -12");
+    if (!Number.isFinite(spec.gain) || spec.gain < -60 || spec.gain > 12) throw new Error("--gain must be a number of dB from -60 to 12, such as -12");
     doc.kit[role] = render(folder, role, spec);
     writeFileSync(path, JSON.stringify(doc, null, 2) + "\n");
     console.log(`updated ${path}`);
