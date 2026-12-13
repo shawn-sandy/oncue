@@ -113,6 +113,11 @@ test("foley.json mistakes name the field", () => {
   assert.throws(() => loadFoley(kitFolder("bad1", { transition: "boom" })), /foley\.json transition: "boom" is not in the kit/);
   assert.throws(() => loadFoley(kitFolder("bad2", { beats: { "0": {} } })), /beats\.0: beats are numbered from 1/);
   assert.throws(() => loadFoley(kitFolder("bad3", { minGap: -1 })), /minGap: must be a number from 0 to 5/);
+  const cutDir = join(tmp, "bad5");
+  mkdirSync(cutDir, { recursive: true });
+  writeFileSync(join(cutDir, "t.wav"), "");
+  writeFileSync(join(cutDir, "foley.json"), JSON.stringify({ foley: 1, kit: { title: { file: "t.wav", align: "peak", peak: 1, maxSeconds: 0.5 } } }));
+  assert.throws(() => loadFoley(join(cutDir, "foley.json")), /kit\.title\.maxSeconds: must be longer than its peak \(1 s\)/);
   const dir = join(tmp, "bad4");
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, "foley.json"), JSON.stringify({ foley: 1, kit: { tick: { file: "missing.wav" } } }));
@@ -145,7 +150,7 @@ test("a hit whose peak comes later than its cue is trimmed at the front, so the 
   const { placements } = placeFoley(tl, kinds, foley);
   const title = placements.find((/** @type {any} */ p) => p.slot === "headline");
   assert.deepEqual([title?.at, title?.start, title?.trim], [0.3, 0, 0.7]);
-  assert.match(foleyGraph(foley, d, placements, 1)?.filter ?? "", /atrim=start=0\.7,asetpts=PTS-STARTPTS,adelay=0:all=1/);
+  assert.match(foleyGraph(foley, d, placements, 1)?.filter ?? "", /atrim=start=0\.7,asetpts=PTS-STARTPTS,afade=t=in:d=0\.005,adelay=0:all=1/);
   const late = loadFoley(kitFolder("late")).foley;
   assert.ok(placeFoley(tl, kinds, late).placements.every((/** @type {any} */ p) => p.trim === 0), "nothing is trimmed when the peak fits");
 });
