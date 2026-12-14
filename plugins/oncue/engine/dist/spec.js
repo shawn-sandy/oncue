@@ -395,6 +395,17 @@ function loadSpec(file) {
             checkHtmlScene(l.scene, `lines[${i}].scene`);
         if (l.scene.kind === "hook" && l.scene.cover !== undefined)
             checkCover(l.scene.cover, `lines[${i}].scene.cover`);
+        if (l.scene.kind === "hook" && l.scene.storyCover !== undefined) {
+            const at = `lines[${i}].scene.storyCover`, sc = l.scene.storyCover;
+            if (l.scene.cover !== undefined)
+                fail(at, "replaces cover; set one or the other, not both");
+            str(sc, at);
+            if (!/\.json$/i.test(sc))
+                fail(at, `must name a cover.json file, got "${sc}"`);
+            const f = (0, node_path_1.resolve)(dir, sc);
+            if (!(0, node_fs_1.existsSync)(f) || !(0, node_fs_1.statSync)(f).isFile())
+                fail(at, `file not found: ${f} (paths are relative to short.json)`);
+        }
         if (l.scene.kind === "picture")
             checkCamera(l.scene.camera, `lines[${i}].scene.camera`);
         if (l.scene.kind === "image" || l.scene.kind === "picture") {

@@ -88,6 +88,10 @@ async function main() {
         (0, node_fs_1.rmSync)(reviewPage, { force: true });
     const loaded = (0, spec_1.loadSpec)((0, node_path_1.resolve)(specFile));
     await (0, spec_1.checkPictures)(loaded);
+    // A hook that opens on a story cover: its cover.json is checked in this video's brand, with its pictures.
+    for (const { beat, loaded: lc } of (0, cover_1.storyCovers)(loaded))
+        for (const w of [...lc.warnings, ...await (0, cover_1.checkCoverPictures)(lc)])
+            console.warn(`warning: beat ${beat + 1}'s story cover: ${w}`);
     const { spec } = loaded;
     switch (cmd) {
         case "check": {

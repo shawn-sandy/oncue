@@ -157,7 +157,7 @@ Each stage is its own skill, so you can stop after any of them or start from an 
 | [deck-to-video](plugins/oncue/skills/deck-to-video/SKILL.md) | "make a narrated video from my deck.pptx" | An MP4 of your own slides, narrated from the speaker notes, with the original file unchanged |
 | [storyboard-editor](plugins/oncue/skills/storyboard-editor/SKILL.md) | "let me edit my storyboard visually" | Browser editor for scene text, colors, theme, cue fields and beat ordering, with short.json import/export; optional hosted Sites workflow |
 | [storyboard](plugins/oncue/skills/storyboard/SKILL.md) | "storyboard a 60-second Short for this plugin" | `short.json`, a beat list, preview stills or a Design canvas |
-| [cover](plugins/oncue/skills/cover/SKILL.md) | "make a cover for this story", "make a YouTube thumbnail", "add motion to the cover" | A poster of the story in the project's own brand: the story's moment as art, a bold title and the brand mark, as PNGs for 9:16, 4:5, 1:1 and 16:9 and optional silent loops; works as a standalone promo, with or without a video |
+| [cover](plugins/oncue/skills/cover/SKILL.md) | "make a cover for this story", "make a YouTube thumbnail", "add motion to the cover" | A poster of the story in the project's own brand: the story's moment as art, a bold title and the brand mark, as PNGs for 9:16, 4:5, 1:1 and 16:9 and optional silent loops; works as a standalone promo, with or without a video, and the video can open on it |
 | [illustrate](plugins/oncue/skills/illustrate/SKILL.md) | "illustrate this short", "make an illustrated short", "reshoot beat 4" | `shots.md` and full-frame `picture` beats the camera moves across, from generated art within a credit budget or your photos; only when asked, and never changes the narration |
 | [visuals](plugins/oncue/skills/visuals/SKILL.md) | "add a diagram of how it works to beat 3", "use my screenshot in beat 4" | `image` beats from your screenshots, drawn diagrams, a generation tool or licensed pictures, with alt text, a cue word and credits; safe after the voiceover |
 | [effects](plugins/oncue/skills/effects/SKILL.md) | "blur between scenes", "add a space backdrop", "make the arrow in beat 4 draw itself" | The edit in `short.json` (theme transitions, backdrop and glow, or `data-fx` motion and cue timing in html beats), checked; no narration changes, so safe after the voiceover |
@@ -269,9 +269,15 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.29.1 (2026-12-14)
+### 2.30.1 (2026-12-14)
 
 - `check` now parses an html beat's markup instead of matching it against patterns, and allows only listed elements and attributes (layout, text, tables and static SVG). An event handler is refused however it is separated from the tag, `srcset` is refused, and `src` and SVG `href` values may not hide a remote address behind character references or backslashes. The video page is written from the checked markup, so it holds exactly what `check` allowed. An exported SVG's `xmlns` and URLs written as text, which the old patterns refused, are now allowed.
+
+### 2.30.0 (2026-12-14)
+
+- A video can open on its story cover: `storyCover` on the hook beat names a `cover.json`, and the hook draws the cover in place of the built-in poster. The art fills the frame with the cover's motion as its camera, starting from rest on the first frame. The subject stands over the art, a scrim in the brand ground colour sits under the headline and sub, and the brand mark and kicker run along the top. The headline and sub keep their cues, and the fit guard shrinks a long headline. Inside the video the cover always wears the video's brand (a brand in `cover.json` applies to its stills only), and `check` reports its contrast and picture warnings under the hook's beat. The deck's hook slide carries the art, subject and words. `cover` and `storyCover` are exclusive.
+- Cover skill: a new step opens the video on the cover when asked, setting the hook's headline to the cover's title.
+- Story covers: the brand mark and kicker sit on pills in the ground colour, so they read on dark or busy art.
 
 ### 2.29.0 (2026-12-14)
 

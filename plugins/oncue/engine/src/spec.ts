@@ -100,7 +100,11 @@ export type Rich = string;
 export const COVER_STYLES = ["poster", "blueprint", "burst", "split", "orbit"] as const;
 export type CoverStyle = (typeof COVER_STYLES)[number];
 export interface Cover { style?: CoverStyle; fill?: "accent" | "ink"; flip?: boolean }
-export interface HookScene { kind: "hook"; headline: Rich; headlineCue?: Cue; sub?: Rich; subCue?: Cue; cover?: Cover }
+/**
+ * The first beat. `cover` restyles the built-in poster; `storyCover` names a cover.json (relative to short.json) whose
+ * art, subject, kicker and motion take the poster's place, so the video opens on the story's own cover. Not both.
+ */
+export interface HookScene { kind: "hook"; headline: Rich; headlineCue?: Cue; sub?: Rich; subCue?: Cue; cover?: Cover; storyCover?: string }
 export interface ListScene { kind: "list"; kicker: string; title: Rich; items: { icon: string; title: string; desc?: Rich; cue?: Cue }[] }
 export interface CardScene {
   kind: "card"; kicker: string; title: Rich;
@@ -445,6 +449,14 @@ export function loadSpec(file: string): LoadedSpec {
     if (!l.scene || !KINDS.has(l.scene.kind)) fail(`lines[${i}].scene.kind`, `must be one of ${[...KINDS].join(", ")}`);
     if (l.scene.kind === "html") checkHtmlScene(l.scene, `lines[${i}].scene`);
     if (l.scene.kind === "hook" && l.scene.cover !== undefined) checkCover(l.scene.cover, `lines[${i}].scene.cover`);
+    if (l.scene.kind === "hook" && l.scene.storyCover !== undefined) {
+      const at = `lines[${i}].scene.storyCover`, sc = l.scene.storyCover;
+      if (l.scene.cover !== undefined) fail(at, "replaces cover; set one or the other, not both");
+      str(sc, at);
+      if (!/\.json$/i.test(sc)) fail(at, `must name a cover.json file, got "${sc}"`);
+      const f = resolve(dir, sc);
+      if (!existsSync(f) || !statSync(f).isFile()) fail(at, `file not found: ${f} (paths are relative to short.json)`);
+    }
     if (l.scene.kind === "picture") checkCamera(l.scene.camera, `lines[${i}].scene.camera`);
     if (l.scene.kind === "image" || l.scene.kind === "picture") {
       const at = `lines[${i}].scene`;

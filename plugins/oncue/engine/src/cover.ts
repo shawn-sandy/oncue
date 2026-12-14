@@ -13,8 +13,8 @@ import { tmpdir } from "node:os";
 import { dirname, extname, join, resolve } from "node:path";
 import sharp from "sharp";
 import { launchOptions, loadPlaywright, type Size } from "./capture";
-import { esc, fontFile, rich } from "./scenes";
-import { CAMERA_AMOUNTS, contrast, loadSpec, type CameraAmount, type Rich } from "./spec";
+import { esc, fontFile, rich } from "./markup";
+import { CAMERA_AMOUNTS, contrast, loadSpec, type Brand, type CameraAmount, type LoadedSpec, type Rich } from "./spec";
 
 /** The cover layouts the engine draws. Each uses every layer below; only the composition differs. */
 export const COVER_LAYOUTS = ["cinematic"] as const;
@@ -92,10 +92,11 @@ function checkBrand(b: unknown, at: string): asserts b is CoverBrand {
 }
 
 /**
- * Reads and checks cover.json; every error names the field to fix. The brand is cover.json's own, else the brand of the
- * short.json beside it, so a project's covers always wear its design system.
+ * Reads and checks cover.json; every error names the field to fix. The brand is cover.json's own, else projectBrand
+ * (a video's brand, when its hook opens on this cover), else the brand of the short.json beside it, so a project's
+ * covers always wear its design system.
  */
-export function loadCover(file: string): LoadedCover {
+export function loadCover(file: string, projectBrand?: CoverBrand, opts: { videoBrand?: boolean } = {}): LoadedCover {
   const cover = JSON.parse(readFileSync(file, "utf8")) as CoverSpec;
   const dir = dirname(resolve(file));
   only(cover, ["style", "title", "kicker", "tagline", "cta", "art", "subject", "formats", "motion", "brand"], "");
@@ -122,14 +123,18 @@ export function loadCover(file: string): LoadedCover {
   }
 
   let brand: CoverBrand;
-  if (cover.brand !== undefined) {
-    checkBrand(cover.brand, "brand");
+  if (cover.brand !== undefined) checkBrand(cover.brand, "brand");
+  if (opts.videoBrand && projectBrand) {
+    // Inside a video, the cover wears the video's brand, so one video never mixes two; its own brand is for its stills.
+    brand = projectBrand;
+  } else if (cover.brand !== undefined) {
     brand = cover.brand;
+  } else if (projectBrand) {
+    brand = projectBrand;
   } else {
     const short = join(dir, "short.json");
     if (!existsSync(short)) fail("brand", "is required when no short.json sits beside cover.json (a standalone cover names its own brand: name, logo, colors.ground, colors.ink, colors.accent, fonts.sans)");
-    const b = loadSpec(short).spec.brand;
-    brand = { name: b.name, logo: b.logo, colors: { ground: b.colors.ground, ink: b.colors.ink, accent: b.colors.accent }, fonts: { sans: b.fonts.sans } };
+    brand = coverBrand(loadSpec(short).spec.brand);
   }
   const logoPath = resolve(dir, brand.logo);
   if (!existsSync(logoPath)) fail("brand.logo", `file not found: ${logoPath}`);
@@ -267,8 +272,8 @@ html,body{margin:0;width:${size.width}px;height:${size.height}px;overflow:hidden
 .plate img{object-position:${fx * 100}% ${fy * 100}%}
 .top,.lockup,.foot{position:absolute;display:flex}
 .top{justify-content:space-between;align-items:center;font-weight:600;font-size:30px}
-.mark{display:flex;align-items:center;gap:16px}.mark img{width:56px;height:56px;object-fit:contain;border-radius:12px}
-.kicker{padding:10px 22px;border:3px solid var(--ink);border-radius:999px;font-size:24px;letter-spacing:.12em;text-transform:uppercase}
+.mark{display:flex;align-items:center;gap:16px;padding:8px 22px 8px 8px;border-radius:999px;background:rgba(var(--ground-rgb),.86)}.mark img{width:56px;height:56px;object-fit:contain;border-radius:12px}
+.kicker{padding:10px 22px;border:3px solid var(--ink);border-radius:999px;background:rgba(var(--ground-rgb),.86);font-size:24px;letter-spacing:.12em;text-transform:uppercase}
 .lockup{flex-direction:column;gap:28px;overflow:hidden}
 .title{margin:0;font-weight:800;line-height:.92;letter-spacing:-.035em;text-wrap:balance}
 .title .acc{color:var(--accent)}
@@ -370,4 +375,36 @@ export function parseFormats(value: string | undefined): CoverFormat[] | undefin
   if (!list.length) throw new Error(`--formats needs one or more of ${FORMAT_NAMES.join(", ")}, such as --formats 9:16,16:9`);
   for (const f of list) if (!(FORMAT_NAMES as string[]).includes(f)) throw new Error(`--formats: "${f}" is not a format; use ${FORMAT_NAMES.join(", ")}`);
   return list as CoverFormat[];
+}
+
+/** The part of a video's brand a cover draws. */
+export function coverBrand(b: Brand): CoverBrand {
+  return { name: b.name, logo: b.logo, colors: { ground: b.colors.ground, ink: b.colors.ink, accent: b.colors.accent }, fonts: { sans: b.fonts.sans } };
+}
+
+/** A hook beat that opens on a story cover: its beat index and the loaded cover. */
+export interface StoryCover { beat: number; loaded: LoadedCover }
+
+/**
+ * Loads every hook's storyCover in the video's brand (a brand the cover names applies to its own stills only), each error prefixed with the
+ * short.json field that names the cover. loadSpec has already checked that each file exists.
+ */
+export function storyCovers({ spec, dir }: LoadedSpec): StoryCover[] {
+  return spec.lines.flatMap((l, beat) => {
+    if (l.scene.kind !== "hook" || l.scene.storyCover === undefined) return [];
+    try {
+      // The logo is relative to short.json; made absolute so a cover in another folder still finds it.
+      const brand = { ...coverBrand(spec.brand), logo: resolve(dir, spec.brand.logo) };
+      return [{ beat, loaded: loadCover(resolve(dir, l.scene.storyCover), brand, { videoBrand: true }) }];
+    } catch (e) {
+      throw new Error(`short.json lines[${beat}].scene.storyCover: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  });
+}
+
+/** The camera a story cover's plate gets in the video, as picture beats take it (render.ts data-cam): drift pans left. */
+export function coverCamera(m: CoverMotion | undefined): { move: "in" | "left"; amount: number } | null {
+  const move = m?.move ?? "in";
+  if (move === "still") return null;
+  return { move: move === "drift" ? "left" : "in", amount: CAMERA_AMOUNTS[m?.amount ?? "subtle"] };
 }
