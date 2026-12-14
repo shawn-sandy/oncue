@@ -13,7 +13,7 @@ Set up the engine as in `../explainer-video/SKILL.md`, and run the commands belo
 
 ## The original file is never changed
 
-This is the rule the whole skill is judged on.
+The deck is the person's own work, so this skill only ever reads a copy of it.
 
 - Give `import` the path to the original and never open, save, move, rename or re-export that file yourself. `import` copies it into `<folder>/work/` and every tool reads the copy.
 - `import` records the original's SHA-256 checksum and modified time in `<folder>/source-manifest.json` and fails if they moved. `narration` and `assemble` re-check it and stop if the file has changed since.
