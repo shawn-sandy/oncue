@@ -46,7 +46,7 @@ A flavour weights the pool; it does not fix an order. Pick one from the request,
 An on-screen host is optional, set by `host` in `story.md`:
 
 - `none` (default): the vlog plays as the creator's first-person voiceover over B-roll. Every beat is shown with OnCue's own scenes and pictures.
-- `generated`: a talking-head presenter appears on host beats. Reserved for the host skill; until it ships, treat it as `none` and say so.
+- `generated`: a talking-head presenter appears on host beats. The [host](../../../host/SKILL.md) skill designs the project's presenter and renders its talking clip after the voiceover. Until the engine draws host clips into the video, the video plays as with `none`; say so.
 
 The story reads the same either way. The host setting only changes how the storyboard shows the beats.
 
