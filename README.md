@@ -267,7 +267,7 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.28.0 (2026-12-13)
+### 2.29.0 (2026-12-14)
 
 - Approving a story now carries straight on to the script: the story skill hands off to the storyboard in the same turn, unless the person said to approve only. The beats are still shown for approval before any audio is recorded.
 - The explainer-video skill reads an approved `story.md` as the source of its brief, so it no longer interviews again for what the story already settles.
@@ -275,6 +275,10 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 - The beat review page is opened for the person, in the browser pane or system browser, instead of only linked, and the approval message says where it opened. The beats are locked and the voiceover credits asked about in one message.
 - Voiceover: one take unless the person wants to choose, the generation's word timestamps are used when present instead of paying to transcribe, and the download guidance covers the `elevenlabsusercontent.com` host and the host's fetch tool when the download script cannot run.
 - Story approval is recorded in `story.md` when the folder has no `NOTES.md`.
+
+### 2.28.0 (2026-12-14)
+
+- New vlog story shape: a creator tells the story in their own first person. Only the hook and the sign-off are fixed; the middle is chosen from a beat pool (what I built, what I'm thinking about, demo, example, hot take, honest moment, question to the viewer), weighted by a flavour: build log, thinking out loud, quick explainer or reaction. An on-screen host is optional (`host: none` by default), so a vlog plays as voiceover over the usual scenes; the storyboard marks each beat host or B-roll so a generated presenter can be added later.
 
 ### 2.27.0 (2026-12-13)
 
