@@ -213,9 +213,9 @@ Without `--words` and `--audio`, timing is estimated from the script and the vid
 
 ### Background music
 
-`--music` mixes a track under the voiceover. The engine never downloads music: the [music](plugins/oncue/skills/music/SKILL.md) skill finds and fetches a CC0 or CC BY track on Openverse after you pick it, or you supply your own file. The mix, with levels measured on real renders:
+`--music` mixes a track under the voiceover. The engine never downloads music: the [music](plugins/oncue/skills/music/SKILL.md) skill finds and fetches a CC0 or CC BY track on Openverse after you pick it, or you supply your own file. The mix, with levels from renders:
 
-- The track is normalized to -26 LUFS, which put it about 12 dB under the test narrator, and a sidechain compressor lowers it about 7.5 dB more while the narrator speaks.
+- The track is normalized to -36 LUFS, and a sidechain compressor lowers it about 7.5 dB more while the narrator speaks. The first default, -26 LUFS, sat about 12 dB under the test narrator and was too loud in two real videos. A render of a pink-noise track under a synthesized narrator (-19.2 LUFS) measured the bed at -26.2 LUFS with -26 and -36.2 LUFS with -36, so it is 10 dB quieter and the encoded peak stayed at -1.7 dBFS. The 7.5 dB duck and the 12 dB figure are from the earlier real-narrator renders; the narrator-relative gap at -36 was not re-measured on a real voice.
 - It fades in over 1 second and out over the last 1.6 seconds, and loops when it is shorter than the video, with a warning.
 - The voice keeps its level (-15.8 dB mean with music against -15.9 dB without), and a limiter keeps the encoded peak at or below -1 dBFS, also with a voice that peaks at -0.5 dBFS.
 - Without `--words` and `--audio`, the result is a music-only preview, `build/preview-music.mp4`, so it never overwrites a silent preview.
@@ -265,6 +265,10 @@ The editor previews supported layouts approximately. It does not support arbitra
 In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` in the working folder, or else the most recently changed `short.json` up to four folders below it, skipping `node_modules`, `build`, `dist` and hidden folders). A pane opens beside the chat with the spec's format, all ten theme keys, and the brand name, logo, colours and fonts. A pick or an Enter writes that one field back to `short.json` and runs the engine's `check`; Render stills runs `stills`, with `words.json` and `voiceover.mp3` when both sit beside the spec. The beats are listed by kind only: narration, beat order and cue words are neither shown nor edited. Each edit replaces the file in one step, so nothing reads it half written. If the file changed since the pane read it, the edit is refused and the pane reloads. That check is not atomic: a change that lands between the check and the write is overwritten. The pane runs the plugin's own engine; set the `enginePath` option in `/config` to use another copy, such as a workspace engine from new-project. An installed plugin's engine has no packages of its own, so when a run fails for a missing package and `oncue-engine/` in the working folder has its packages installed, the pane offers a Use workspace engine button: pressing it runs the same command again with that engine, and later runs keep it.
 
 ## Changelog
+
+### 2.26.2 (2026-12-13)
+
+- Music: the default bed is now -36 LUFS, 10 dB quieter than -26. Two real videos had to be re-rendered with the level lowered by hand, since the engine has no flag for it.
 
 ### 2.26.1 (2026-12-13)
 
