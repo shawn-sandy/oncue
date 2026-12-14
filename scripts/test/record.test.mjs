@@ -196,3 +196,8 @@ test("hex accepts only valid lengths, and the header text stays readable on a li
   assert.ok(page({ accent: "#ffe14d" }).includes("header{background:var(--accent);color:#000"), "light accent kept white text");
   assert.ok(page({ accent: "#c7342b" }).includes("header{background:var(--accent);color:#fff"), "dark accent lost white text");
 });
+
+test("a backslash in a Markdown table cell is escaped, so it cannot swallow the pipe after it", () => {
+  const md = renderMarkdown({ project: "p", video: "v", short: { ...short, lines: [{ vo: "ends with \\", scene: { kind: "hook" } }] } });
+  assert.ok(md.includes("ends with \\\\ |"), "backslash was not doubled");
+});

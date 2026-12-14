@@ -193,7 +193,7 @@ ${d.notes ? md(d.notes.replace(/^# .*\n/, "")) : NONE}
 export function renderMarkdown(d) {
   const { short } = d, lines = short.lines ?? [], scenes = d.timeline?.scenes ?? [], NR = "Not recorded";
   /** @param {unknown} v */
-  const cell = (v) => String(v ?? "").replace(/\|/g, "\\|").replace(/\s*\n\s*/g, " ");
+  const cell = (v) => String(v ?? "").replace(/[\\|]/g, "\\$&").replace(/\s*\n\s*/g, " ");
   /** @param {string[]} head @param {unknown[][]} rows */
   const table = (head, rows) => `| ${head.join(" | ")} |\n| ${head.map(() => "---").join(" | ")} |\n${rows.map((r) => `| ${r.map(cell).join(" | ")} |`).join("\n")}`;
   const story = storyParts(d.story), f = story?.front ?? {};
