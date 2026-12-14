@@ -63,6 +63,13 @@ const inline = (t) => esc(t).replace(/`([^`]+)`|\[([^\]]+)\]\((https?:[^)\s]+)\)
   (/** @type {string} */ _, /** @type {string} */ code, /** @type {string} */ label, /** @type {string} */ href, /** @type {string} */ url) => code ? `<code>${code}</code>` : label ? `<a href="${href}">${label}</a>` : `<a href="${url}">${url}</a>`);
 
 /** The narrator, from the "Voice and model:" note new-project's NOTES.md has; empty means not recorded. */
+/** Spoken words in a transcript: a bare array or { words }, spacing entries skipped, as the engine's readWords does.
+ * @param {any} transcript @returns {number} */
+const wordCount = (transcript) => {
+  const list = Array.isArray(transcript) ? transcript : transcript?.words ?? [];
+  return list.filter((/** @type {any} */ w) => (w?.type ?? "word") === "word" && Number.isFinite(w?.start)).length;
+};
+
 /** @param {string | null | undefined} notes @returns {string | undefined} */
 const voiceOf = (notes) => notes?.match(/^\s*(?:- )?Voice and model:[ \t]*(\S.*?)\s*$/m)?.[1];
 
@@ -88,7 +95,7 @@ function storyParts(text) {
   if (!text) return null;
   const front = Object.fromEntries([...(text.match(/^---\n([\s\S]*?)\n---/)?.[1] ?? "").matchAll(/^(\w+):[ \t]*(.*)$/gm)].map((m) => [m[1], m[2]]));
   /** @param {string} name */
-  const section = (name) => text.match(new RegExp(`^## ${name}\\n+([\\s\\S]*?)(?=\\n## |$)`, "m"))?.[1].trim() ?? "";
+  const section = (name) => text.match(new RegExp(`^## ${name}\\n+([\\s\\S]*?)(?=\\n## |(?![\\s\\S]))`, "m"))?.[1].trim() ?? "";
   return { front, logline: section("Logline"), ask: section("The ask"), facts: section("Facts used") };
 }
 
@@ -162,7 +169,7 @@ ${row("Video", esc(d.video))}${row("Project", esc(d.project))}
 ${row("Format", size || "Not recorded")}
 ${row("Beats", lines.length)}
 ${row("Render length", d.renderSeconds ? `${d.renderSeconds.toFixed(1)} s` : "Not recorded")}
-${row("Voiceover length", d.voiceSeconds ? `${d.voiceSeconds.toFixed(1)} s, ${d.words?.words?.length ?? 0} words` : "Not recorded")}
+${row("Voiceover length", d.voiceSeconds ? `${d.voiceSeconds.toFixed(1)} s, ${wordCount(d.words)} words` : "Not recorded")}
 ${row("Story", story ? esc([f.shape, f.purpose, f.tone].filter(Boolean).join(", ")) : "Not recorded")}
 ${row("Story status", story ? esc(`${f.status ?? ""}${f.approved ? ` ${f.approved}` : ""}`) : "Not recorded")}
 ${row("Story page", f.story_url ? inline(f.story_url) : "Not recorded")}
@@ -218,7 +225,7 @@ ${[d.project, d.video, short.format && `${short.format.width}x${short.format.hei
 
 ${sec("Record", table(["Field", "Value"], [
     ["Beats", lines.length], ["Render length", d.renderSeconds ? `${d.renderSeconds.toFixed(1)} s` : NR],
-    ["Voiceover length", d.voiceSeconds ? `${d.voiceSeconds.toFixed(1)} s, ${d.words?.words?.length ?? 0} words` : NR],
+    ["Voiceover length", d.voiceSeconds ? `${d.voiceSeconds.toFixed(1)} s, ${wordCount(d.words)} words` : NR],
     ["Story", story ? [f.shape, f.purpose, f.tone].filter(Boolean).join(", ") : NR], ["Story page", f.story_url ?? NR]]))}
 ${sec("Prompt", d.prompt && strip(d.prompt))}
 ${sec("Story", story && `${story.logline || NR}\n\n**The ask**\n\n${story.ask || NR}\n\n**Facts used**\n\n${story.facts || NR}`)}

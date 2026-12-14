@@ -201,3 +201,17 @@ test("a backslash in a Markdown table cell is escaped, so it cannot swallow the 
   const md = renderMarkdown({ project: "p", video: "v", short: { ...short, lines: [{ vo: "ends with \\", scene: { kind: "hook" } }] } });
   assert.ok(md.includes("ends with \\\\ |"), "backslash was not doubled");
 });
+
+test("a story section keeps every line, in HTML and Markdown", () => {
+  const story = "## Logline\n\nLine one\nline two.\n\n## Facts used\n\n- fact A\n- fact B\n- fact C\n\n## The ask\n\nTry it.\n";
+  const html = renderRecord({ project: "p", video: "v", short, story }), md = renderMarkdown({ project: "p", video: "v", short, story });
+  for (const out of [html, md]) for (const s of ["line two.", "fact C"]) assert.ok(out.includes(s), `${s} was cut off`);
+});
+
+test("the word count handles a bare array and skips spacing entries, like the engine's readWords", () => {
+  const words = [{ text: "a", start: 0 }, { text: " ", type: "spacing", start: 0.1 }, { text: "b", type: "word", start: 0.2 }];
+  for (const w of [words, { words }]) {
+    const d = { project: "p", video: "v", short, voiceSeconds: 5, words: w };
+    for (const out of [renderRecord(d), renderMarkdown(d)]) assert.ok(out.includes("5.0 s, 2 words"), "wrong word count");
+  }
+});
