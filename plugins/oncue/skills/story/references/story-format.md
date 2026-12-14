@@ -15,6 +15,8 @@ tone: calm             # a file name in references/tones/
 shape: problem-and-fix # a file name in references/shapes/, two joined by " + " for a blend, or "custom"
 shape_notes:           # for a custom shape only: its arc, opening and ending in one or two lines
 shape_reason:          # why this shape, when it was picked rather than asked for
+host:                  # vlog only: none (voiceover over B-roll, default) | generated
+vlog_flavour:          # vlog only: build-log | thinking-out-loud | quick-explainer | reaction | custom
 format: s              # s (9:16 Short) or p (16:9 video), when known
 target_seconds: 60     # narrative example; for promote use 30 when unspecified (15–45 typical)
 words: 310             # Story words; 250–400 for narrative shapes, shorter direct-promo brief allowed
@@ -34,7 +36,9 @@ shape calls for) in a place and a time, built the way the shape file
 gives. No headings, lists, labels, beat numbers or timings inside this
 section. For the letter shape, the Story is the letter itself: the
 writer's first person, addressed to another character by name, with a
-greeting and a sign-off, never to the video's audience.>
+greeting and a sign-off, never to the video's audience. For the vlog
+shape, the Story is the creator's own first-person account: a hook,
+the beats chosen from the shape's pool, and a sign-off.>
 
 ## Who it's for
 <The audience of the video, and why this person's moment is theirs too,
