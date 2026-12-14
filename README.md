@@ -267,9 +267,13 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.27.1 (2026-12-13)
+### 2.28.1 (2026-12-14)
 
 - `check` now parses an html beat's markup instead of matching it against patterns, and allows only listed elements and attributes (layout, text, tables and static SVG). An event handler is refused however it is separated from the tag, `srcset` is refused, and `src` and SVG `href` values may not hide a remote address behind character references or backslashes. The video page is written from the checked markup, so it holds exactly what `check` allowed. An exported SVG's `xmlns` and URLs written as text, which the old patterns refused, are now allowed.
+
+### 2.28.0 (2026-12-14)
+
+- New vlog story shape: a creator tells the story in their own first person. Only the hook and the sign-off are fixed; the middle is chosen from a beat pool (what I built, what I'm thinking about, demo, example, hot take, honest moment, question to the viewer), weighted by a flavour: build log, thinking out loud, quick explainer or reaction. An on-screen host is optional (`host: none` by default), so a vlog plays as voiceover over the usual scenes; the storyboard marks each beat host or B-roll so a generated presenter can be added later.
 
 ### 2.27.0 (2026-12-13)
 
