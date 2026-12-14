@@ -210,6 +210,7 @@ node dist/cli.js video  short.json --words words.json --audio voiceover.mp3 --ou
 node dist/cli.js video  short.json --words words.json --audio voiceover.mp3 --music music.mp3   # with background music
 node dist/cli.js video  short.json --words words.json --audio voiceover.mp3 --foley foley.json   # with sound effects
 node dist/cli.js cover  cover.json [--formats 9:16,16:9] [--motion]                         # a story cover: PNGs, and loops with --motion
+node dist/cli.js art    short.json --shot "a runner at dusk" [--frame cover]               # the prompt for one generated picture, from brand.art
 ```
 
 Without `--words` and `--audio`, timing is estimated from the script and the video is a silent preview. Outputs go to `build/` beside `short.json`; `deck` and `video` take `--out` to write elsewhere. `stills` and `video` also write `build/fit.json`, each scene's `scale` (1 unless the fit guard shrank it) and whether it `fits`.
@@ -269,9 +270,15 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.30.1 (2026-12-14)
+### 2.31.1 (2026-12-14)
 
 - `check` now parses an html beat's markup instead of matching it against patterns, and allows only listed elements and attributes (layout, text, tables and static SVG). An event handler is refused however it is separated from the tag, `srcset` is refused, and `src` and SVG `href` values may not hide a remote address behind character references or backslashes. The video page is written from the checked markup, so it holds exactly what `check` allowed. An exported SVG's `xmlns` and URLs written as text, which the old patterns refused, are now allowed.
+
+### 2.31.0 (2026-12-14)
+
+- New `brand.art`: one art style per project for every generated picture (picture beats, art beats and story covers). Pick from `editorial-photo`, `flat-vector`, `clean-3d`, `line-art` or `print`, then add your own direction in `notes` and your own exclusions in `avoid`. It is saved with the brand, so every video and cover in a project shares it, and it round-trips through DESIGN.md's `oncue` block.
+- Engine: `art <short.json|cover.json> --shot "<what it shows>" [--frame cover|9:16|16:9|1:1] [--json]` builds the prompt for one picture. It combines the style, your words, the brand colours, framing that leaves room for titles and captions, and a fixed avoid list that keeps out text, logos, interfaces and the tells of careless generated art: cartoon characters, airbrushed skin, warped hands, neon, lens flares and stock compositions. `--json` adds the list as a separate negative prompt. A cover inherits the project's style from `short.json`.
+- Illustrate, visuals and cover build every generated picture's prompt with the `art` command, and ask for a style before the first generation when none is set.
 
 ### 2.30.0 (2026-12-14)
 

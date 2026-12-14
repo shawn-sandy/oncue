@@ -82,7 +82,7 @@ node <skill folder>/scripts/art-beat.mjs <folder>/short.json <beat> <image> --wr
 `art-beat.mjs` places a picture you already have; it generates nothing. It re-encodes to a JPEG of at most 1600 px and refuses, with the measured size, a picture that stays over 150 KB, because html beats take pictures only as `data:` URIs inside `short.json`. To make the picture with the ElevenLabs connector, in this order:
 
 1. Call `creative_generate_image` with `estimate_only` and tell the person the credits it would spend. Ask before generating.
-2. Build one style prompt for every art beat from `brand.colors`, and forbid text, logos and interfaces (Truth rules). Generate one flow so the pictures match.
+2. Build each art beat's prompt with the engine, which follows the project's art style (`brand.art`; the storyboard skill's theme reference, `../storyboard/references/theme.md`, Art style, says how to ask for one): `node dist/cli.js art <folder>/short.json --shot "<what it shows>"`. It adds the brand colours, the framing and the things to avoid, including text, logos and interfaces (Truth rules). Generate one flow so the pictures match.
 3. Read the results with `creative_get_generations`, let the person choose, and download the chosen `full_res_url` with Node `fetch` (inside a sandbox set `NODE_USE_ENV_PROXY=1`).
 4. Run `art-beat.mjs` on the downloaded file. Smooth, painterly art compresses well; fine grain does not.
 

@@ -20,6 +20,7 @@ exports.runs = runs;
 const node_fs_1 = require("node:fs");
 const node_path_1 = require("node:path");
 const sharp_1 = __importDefault(require("sharp"));
+const art_1 = require("./art");
 const html_fragment_1 = require("./html-fragment");
 /**
  * Each theme value and what it sets. radius, type, density and background are multipliers on the design px: radius
@@ -383,6 +384,8 @@ function loadSpec(file) {
     str(b.deckFonts?.body, "brand.deckFonts.body");
     if (b.deckFonts.mono !== undefined)
         str(b.deckFonts.mono, "brand.deckFonts.mono");
+    if (b.art !== undefined)
+        (0, art_1.checkArt)(b.art, "brand.art", fail);
     checkTheme(spec.theme);
     if (!Array.isArray(spec.lines) || spec.lines.length === 0)
         fail("lines", "needs at least one line");
