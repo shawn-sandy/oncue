@@ -12,6 +12,7 @@ exports.parseFormats = parseFormats;
 exports.coverBrand = coverBrand;
 exports.storyCovers = storyCovers;
 exports.coverCamera = coverCamera;
+exports.loadCoverBrand = loadCoverBrand;
 /**
  * cover.json: a story's cover, a poster of the story that stands on its own. It is laid out once from layers (the art
  * plate, an optional subject cut-out, the title lockup, a meta line and the project's brand mark) and rendered at
@@ -26,6 +27,7 @@ const node_fs_1 = require("node:fs");
 const node_os_1 = require("node:os");
 const node_path_1 = require("node:path");
 const sharp_1 = __importDefault(require("sharp"));
+const art_1 = require("./art");
 const capture_1 = require("./capture");
 const markup_1 = require("./markup");
 const spec_1 = require("./spec");
@@ -79,6 +81,9 @@ function checkBrand(b, at) {
     if (!fonts || typeof fonts !== "object")
         fail(`${at}.fonts`, "needs sans");
     str(fonts["sans"], `${at}.fonts.sans`);
+    const art = b["art"];
+    if (art !== undefined)
+        (0, art_1.checkArt)(art, `${at}.art`, fail);
 }
 /**
  * Reads and checks cover.json; every error names the field to fix. The brand is cover.json's own, else projectBrand
@@ -388,7 +393,7 @@ function parseFormats(value) {
 }
 /** The part of a video's brand a cover draws. */
 function coverBrand(b) {
-    return { name: b.name, logo: b.logo, colors: { ground: b.colors.ground, ink: b.colors.ink, accent: b.colors.accent }, fonts: { sans: b.fonts.sans } };
+    return { name: b.name, logo: b.logo, colors: { ground: b.colors.ground, ink: b.colors.ink, accent: b.colors.accent }, fonts: { sans: b.fonts.sans }, ...(b.art ? { art: b.art } : {}) };
 }
 /**
  * Loads every hook's storyCover in the video's brand (a brand the cover names applies to its own stills only), each error prefixed with the
@@ -414,4 +419,19 @@ function coverCamera(m) {
     if (move === "still")
         return null;
     return { move: move === "drift" ? "left" : "in", amount: spec_1.CAMERA_AMOUNTS[m?.amount ?? "subtle"] };
+}
+/**
+ * Only the brand a cover.json wears (its own, else the short.json beside it), without checking its pictures: the art
+ * command builds the prompt that makes those pictures, so they need not exist yet.
+ */
+function loadCoverBrand(file) {
+    const raw = JSON.parse((0, node_fs_1.readFileSync)(file, "utf8"));
+    if (raw.brand !== undefined) {
+        checkBrand(raw.brand, "brand");
+        return raw.brand;
+    }
+    const short = (0, node_path_1.join)((0, node_path_1.dirname)((0, node_path_1.resolve)(file)), "short.json");
+    if (!(0, node_fs_1.existsSync)(short))
+        fail("brand", "is required when no short.json sits beside cover.json (a standalone cover names its own brand: name, logo, colors.ground, colors.ink, colors.accent, fonts.sans)");
+    return coverBrand((0, spec_1.loadSpec)(short).spec.brand);
 }

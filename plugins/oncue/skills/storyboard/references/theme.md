@@ -94,6 +94,25 @@ Apply every row whose words the person used. When two rows set the same key, pic
 | quiet, understated | `type: "small"`, `background: "subtle"`, `stroke: "hairline"` |
 | light, bright | A light-ground palette (light `ground` and `card`, dark `ink` and `muted`) with `background: "flat"`, or `"subtle"` with a light `panel`: on a light ground the glows in the `panel` and `highlight` colours read as smudges. From a dark palette, move each given colour to a role it passes in (the old `ground` becomes `ink`), derive the rest as tints or shades, and say what moved. |
 
+## Art style
+
+`brand.art` is the project's direction for every generated picture: picture beats, art beats and story covers. Set it once per project, beside the colours, and copy it with the brand to each new video. It changes nothing drawn; the engine's `art` command builds each picture's prompt from it.
+
+Ask for it only when the project will generate pictures, and before the first generation. Offer the styles in plain words and let the person pick:
+
+| `style` | Looks like | Suits |
+| --- | --- | --- |
+| `editorial-photo` | A documentary photograph in natural light, candid, muted colour | real people and places, services, stories with a human moment |
+| `flat-vector` | Flat shapes, clean edges, a few flat colours, lots of space | products, processes, explainers |
+| `clean-3d` | A minimal matte 3D render in soft studio light | software, objects, abstract ideas |
+| `line-art` | Fine lines with a few flat colour fills | calm, thoughtful or editorial topics |
+| `print` | A two or three ink risograph print with grain | events, culture, bold promos |
+
+- `notes` holds the person's own direction in a sentence or two: the light, the mood, what the pictures tend to show ("warm dusk light, people seen from a distance"). Their words, not yours.
+- `avoid` holds their own exclusions ("crowds", "laptops"). The engine always adds its fixed list: text, logos, interfaces, cartoon or mascot characters, airbrushed skin, warped hands, neon, lens flares and glowing particles, sci-fi glow and centred stock compositions. That list is what keeps the art from reading as careless generated art; never remove it from a prompt.
+- To see a prompt: `node dist/cli.js art <folder>/short.json --shot "<what the picture shows>"` (`--frame cover`, `9:16`, `16:9` or `1:1` to override the framing; `--json` adds the avoid list as a separate negative prompt).
+- The person's own photos are always an option, and the surest way to keep a project from looking generated.
+
 ## DESIGN.md
 
 Read the YAML frontmatter between the first two `---` lines:
@@ -105,7 +124,7 @@ Read the YAML frontmatter between the first two `---` lines:
 | `typography` | `fonts.sans` from the body or heading family, `fonts.mono` from the code family, and the nearest Office fonts for `deckFonts` unless `oncue` sets them |
 | `rounded` | `theme.radius`, from the radius cards use, by the buckets below; with only a size scale (`sm`, `md`, `lg`), the middle step |
 | `spacing` | `theme.density`, from the gap between cards or list items, by the buckets below; with only a size scale, the middle step |
-| `oncue` | `theme.type`, `theme.background`, `theme.stroke`, `theme.weight`, `theme.htmlStyle` and `brand.deckFonts`, set as written. [Saving the look as DESIGN.md](#saving-the-look-as-designmd) writes this block. |
+| `oncue` | `theme.type`, `theme.background`, `theme.stroke`, `theme.weight`, `theme.htmlStyle`, `brand.deckFonts` and `brand.art`, set as written. [Saving the look as DESIGN.md](#saving-the-look-as-designmd) writes this block. |
 
 Frontmatter values win. The prose body only fills a key the frontmatter leaves open, through the words table, and never sets `header`: dropping the brand name from every scene is the person's call, not the design system's. A DESIGN.md has no logo slot, so take the logo from the person or the product.
 
@@ -138,13 +157,16 @@ oncue:
   deckFonts:
     head: Arial
     body: Calibri
+  art:
+    style: editorial-photo
+    notes: Warm natural light, people seen at work, never posed.
 ---
 ```
 
 - `name` is `brand.name`. `colors` holds all thirteen keys of `brand.colors`, under the same names.
 - `typography` holds the family names of `fonts.sans` and `fonts.mono`, which read back to the same packages.
 - `rounded.card` and `spacing.gap` hold one pixel value inside the bucket that reads back to the chosen theme value: radius `sharp` 4px, `soft` 8px, `round` 16px; density `compact` 8px, `regular` 16px, `airy` 24px. An unset key writes its default, `soft` or `regular`.
-- `oncue` holds what DESIGN.md has no slot for: `type`, `background`, `stroke`, `weight`, `htmlStyle` and `deckFonts`, exactly as `short.json` has them, leaving out a key `short.json` leaves out. Save `htmlStyle` only when it is a built-in name: a `.css` path is relative to one Short's folder, so leave it out.
+- `oncue` holds what DESIGN.md has no slot for: `type`, `background`, `stroke`, `weight`, `htmlStyle`, `deckFonts` and `art`, exactly as `short.json` has them, leaving out a key `short.json` leaves out. Save `htmlStyle` only when it is a built-in name: a `.css` path is relative to one Short's folder, so leave it out.
 - `header` is never saved: dropping the brand name is the person's call for each Short.
 
 ## Design tokens

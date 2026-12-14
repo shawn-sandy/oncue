@@ -24,6 +24,7 @@ The full worked example is the engine's `examples/sample/short.json`.
 | `fonts.sans`, `fonts.mono` | `@fontsource` package names for the video, such as `plus-jakarta-sans`, `inter`, `jetbrains-mono`. Install any you add with `npm install @fontsource/<name>` in the engine folder. |
 | `deckFonts.head`, `deckFonts.body` | Font names written into the .pptx. PowerPoint renders them, so prefer ones that ship with Office: Arial, Calibri, Cambria. |
 | `deckFonts.mono` | Optional. The deck's font for kickers, inline code, tags and timestamps. Default `Courier New`, whatever `fonts.mono` says. |
+| `art` | Optional. The project's art style for generated pictures: `style` (`editorial-photo`, `flat-vector`, `clean-3d`, `line-art` or `print`), `notes` (the person's own direction, up to 400 characters) and `avoid` (a list of short phrases). Nothing is drawn from it: the `art` command builds every generated picture's prompt from it. See [Art style](theme.md#art-style). |
 
 Colours. There is no light or dark switch: text is drawn in `ink` and `muted` on `ground` and `card`, so a dark ground with light ink and a light ground with dark ink both work. On a light ground, set `theme.background` to `flat`, or to `subtle` with a light `panel`: the glows in the `panel` and `highlight` colours read as smudges on a light ground.
 

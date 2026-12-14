@@ -8,7 +8,7 @@
 # Shots
 
 Source: generated | photos | mix
-Style: <one style prompt for every generated shot, from the person's words and brand.colors>
+Style: <brand.art's style, such as editorial-photo; each shot's prompt comes from the engine's art command>
 Budget: <credits the person allowed for this video, or "none" for photos only>
 Spent: <running total of credits, updated after every generation>
 
