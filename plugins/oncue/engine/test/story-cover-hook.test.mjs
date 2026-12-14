@@ -125,3 +125,31 @@ test("the deck's hook slide carries the cover's art and subject", async () => {
     assert.match(slide, /name="scrim"/);
   }
 });
+
+test("a cover in another folder finds the video's logo, and inside the video it always wears the video's brand", () => {
+  const file = project({ storyCover: "covers/cover.json" });
+  const folder = join(file, "..");
+  mkdirSync(join(folder, "covers"));
+  cpSync(join(folder, "images"), join(folder, "covers", "images"), { recursive: true });
+  const own = { name: "Northline", logo: "../logo.png", colors: { ground: "#0F1B2D", ink: "#F4EFE6", accent: "#FF6B3D" }, fonts: { sans: "inter" } };
+  writeFileSync(join(folder, "covers", "cover.json"), JSON.stringify({ ...baseCover, brand: own }));
+  const [story] = cover.storyCovers(spec.loadSpec(file));
+  assert.equal(story?.loaded.brand.name, baseSpec.brand.name);
+  assert.equal(story?.loaded.logoPath, join(folder, "logo.png"));
+  // Without its own brand, the inherited logo still resolves from short.json's folder.
+  writeFileSync(join(folder, "covers", "cover.json"), JSON.stringify(baseCover));
+  assert.equal(cover.storyCovers(spec.loadSpec(file))[0]?.loaded.logoPath, join(folder, "logo.png"));
+  // The cover's own brand still applies to its standalone stills.
+  writeFileSync(join(folder, "covers", "cover.json"), JSON.stringify({ ...baseCover, brand: own }));
+  assert.equal(cover.loadCover(join(folder, "covers", "cover.json")).brand.name, "Northline");
+});
+
+test("a push zooms toward the focus, and a pan keeps the centred origin its bounds assume", async () => {
+  const origin = async (/** @type {string} */ move) => {
+    const loaded = spec.loadSpec(project({ storyCover: "cover.json" }, { art: { ...baseCover.art, focus: [0, 0.5] }, motion: { move } }));
+    const html = readFileSync(await scenes.writeScenes(loaded, join(loaded.dir, "out"), engine), "utf8");
+    return /class="sc-plate"><img [^>]*style="([^"]*)"/.exec(html)?.[1] ?? "";
+  };
+  assert.match(await origin("in"), /transform-origin:0% 50%/);
+  assert.match(await origin("drift"), /transform-origin:50% 50%/);
+});

@@ -78,7 +78,7 @@ Only when the person asks ("start the video on the cover", "use the cover as the
 
 - Set the hook's `headline` to the cover's `title`, so the thumbnail and the opening match; keep its `headlineCue`. Ask first when the headline differs, since it is the video's opening line on screen.
 - The cover's art fills the hook with its motion as the camera (`in` pushes in, `drift` pans, `still` holds), starting from rest on the first frame. The subject stands still over it in the video.
-- The cover takes the video's brand unless `cover.json` names its own; `check` warns about its contrast and pictures under the hook's beat.
+- In the video the cover always wears the video's brand, so one video never mixes two; a `brand` in `cover.json` applies to its standalone stills only. `check` warns about its contrast and pictures under the hook's beat.
 
 Run `check` and `stills --at 0` from the engine folder and look at the frame, as in section 5. The deck's hook slide carries the cover too. Safe after the voiceover: no narration changes.
 

@@ -52,7 +52,9 @@ function storyHook(story: StoryCover, words: string, sub: string): string {
   const [fx, fy] = cover.art.focus ?? [0.5, 0.5];
   const cam = coverCamera(cover.motion);
   const camAttrs = cam ? ` data-cam="${cam.move}" data-cam-amt="${cam.amount}"` : "";
-  const origin = `object-position:${fx * 100}% ${fy * 100}%;transform-origin:${fx * 100}% ${fy * 100}%`;
+  // A push in zooms toward the focus. A pan keeps the centred origin: render.ts's camera bounds a pan by the overflow
+  // around the centre, and an off-centre origin would let one edge of the art into the frame.
+  const origin = `object-position:${fx * 100}% ${fy * 100}%;transform-origin:${cam?.move === "in" ? `${fx * 100}% ${fy * 100}%` : "50% 50%"}`;
   return `<div class="sc-plate"><img src="${coverFile(i, "art", cover.art.src)}" alt="" style="${origin}"${camAttrs}></div>
 ${cover.subject ? `<div class="sc-subject"><img src="${coverFile(i, "subject", cover.subject.src)}" alt=""></div>` : ""}
 <div class="sc-scrim"></div>

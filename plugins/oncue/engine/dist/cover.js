@@ -85,7 +85,7 @@ function checkBrand(b, at) {
  * (a video's brand, when its hook opens on this cover), else the brand of the short.json beside it, so a project's
  * covers always wear its design system.
  */
-function loadCover(file, projectBrand) {
+function loadCover(file, projectBrand, opts = {}) {
     const cover = JSON.parse((0, node_fs_1.readFileSync)(file, "utf8"));
     const dir = (0, node_path_1.dirname)((0, node_path_1.resolve)(file));
     only(cover, ["style", "title", "kicker", "tagline", "cta", "art", "subject", "formats", "motion", "brand"], "");
@@ -122,8 +122,13 @@ function loadCover(file, projectBrand) {
             fail("motion.seconds", "must be a number of seconds from 2 to 20");
     }
     let brand;
-    if (cover.brand !== undefined) {
+    if (cover.brand !== undefined)
         checkBrand(cover.brand, "brand");
+    if (opts.videoBrand && projectBrand) {
+        // Inside a video, the cover wears the video's brand, so one video never mixes two; its own brand is for its stills.
+        brand = projectBrand;
+    }
+    else if (cover.brand !== undefined) {
         brand = cover.brand;
     }
     else if (projectBrand) {
@@ -386,7 +391,7 @@ function coverBrand(b) {
     return { name: b.name, logo: b.logo, colors: { ground: b.colors.ground, ink: b.colors.ink, accent: b.colors.accent }, fonts: { sans: b.fonts.sans } };
 }
 /**
- * Loads every hook's storyCover in the video's brand (unless the cover names its own), each error prefixed with the
+ * Loads every hook's storyCover in the video's brand (a brand the cover names applies to its own stills only), each error prefixed with the
  * short.json field that names the cover. loadSpec has already checked that each file exists.
  */
 function storyCovers({ spec, dir }) {
@@ -394,7 +399,9 @@ function storyCovers({ spec, dir }) {
         if (l.scene.kind !== "hook" || l.scene.storyCover === undefined)
             return [];
         try {
-            return [{ beat, loaded: loadCover((0, node_path_1.resolve)(dir, l.scene.storyCover), coverBrand(spec.brand)) }];
+            // The logo is relative to short.json; made absolute so a cover in another folder still finds it.
+            const brand = { ...coverBrand(spec.brand), logo: (0, node_path_1.resolve)(dir, spec.brand.logo) };
+            return [{ beat, loaded: loadCover((0, node_path_1.resolve)(dir, l.scene.storyCover), brand, { videoBrand: true }) }];
         }
         catch (e) {
             throw new Error(`short.json lines[${beat}].scene.storyCover: ${e instanceof Error ? e.message : String(e)}`);
