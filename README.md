@@ -267,6 +267,10 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
+### 2.28.0 (2026-12-14)
+
+- New vlog story shape: a creator tells the story in their own first person. Only the hook and the sign-off are fixed; the middle is chosen from a beat pool (what I built, what I'm thinking about, demo, example, hot take, honest moment, question to the viewer), weighted by a flavour: build log, thinking out loud, quick explainer or reaction. An on-screen host is optional (`host: none` by default), so a vlog plays as voiceover over the usual scenes; the storyboard marks each beat host or B-roll so a generated presenter can be added later.
+
 ### 2.27.0 (2026-12-13)
 
 - New record skill: a production record page for a finished video, with the original request, the story, every beat with its time, the voiceover, the sound effects, the music and its credit line, and the notes. It reads only the files beside `short.json` and shows anything missing as "Not recorded". `scripts/record.mjs <video folder>` writes `build/production.html`, which the skill publishes as a page when the session can; otherwise `--format md` writes `build/production.md`.

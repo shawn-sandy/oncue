@@ -1,6 +1,6 @@
 ---
 name: story
-description: Write, revise or approve an OnCue story before scripting a video. Use for "write a story", "tell it as a mystery", "a letter about this feature", "apply the feedback", or "write a script for this story". Also use for "promote a service", "write a promo", "advertise this offer", and "write a direct promo". Create a story or creative brief for approval before promotional copy. Stories use a requested or selected shape, purpose (inform, document, announce, promote) and tone (energetic, calm, playful). Narrative shapes follow a fictional person's moment; direct promos use a character-free offer-led brief. Ask a short interview for missing settings, save story.md and share it for review. Promotional stories require explicit approval of the actual story before scripting.
+description: Write, revise or approve an OnCue story before scripting a video. Use for "write a story", "tell it as a mystery", "a letter about this feature", "make it a vlog", "apply the feedback", or "write a script for this story". Also use for "promote a service", "write a promo", "advertise this offer", and "write a direct promo". Create a story or creative brief for approval before promotional copy. Stories use a requested or selected shape, purpose (inform, document, announce, promote) and tone (energetic, calm, playful). Narrative shapes follow a fictional person's moment; direct promos use a character-free offer-led brief. Ask a short interview for missing settings, save story.md and share it for review. Promotional stories require explicit approval of the actual story before scripting.
 compatibility: 'Read supplied material; web search for outside claims; write access to save story.md. An HTML publishing tool to share the story for comments; without one the story is returned in the reply. No engine, Node or browser needed.'
 argument-hint: '[tone] [purpose] [shape or style] story about <subject>, or path to story.md'
 ---
@@ -9,7 +9,7 @@ argument-hint: '[tone] [purpose] [shape or style] story about <subject>, or path
 
 Write the story first and the script second. A story is the *what*: a person and their change, or for a direct promo an offer and its value, told as prose someone would read for its own sake, in the shape that fits this subject and this request. The script is the *how*: the moments of that story chosen, cut into beats and given narration, which is the storyboard skill's job. A team agrees on a story in minutes; arguing about a storyboard means reading JSON.
 
-A direct promo does not require a named person or fictional narrative; it still needs an approved story/creative brief before scripting. A story is not a draft of the voiceover. If it addresses "you", runs the length of the narration or could be read out as the video, it is a script: write it again.
+A direct promo does not require a named person or fictional narrative; it still needs an approved story/creative brief before scripting. A story is not a draft of the voiceover. If it addresses "you", runs the length of the narration or could be read out as the video, it is a script: write it again. A vlog may speak to "you" as a creator would, but it is still a post to read, not the voiceover.
 
 This skill writes `story.md`, publishes it for comments, revises it, and marks it approved. It never writes `short.json` and never changes a `vo` line. Without file access, return the story in the reply and say it was not saved or published.
 
@@ -34,6 +34,8 @@ First look for an existing `story.md` in the video's folder (step 2). When the p
 2. **Tone:** energetic, calm or playful.
 3. **Goal:** inform, document, announce or promote, each with a few words on what the reader leaves with.
 4. **Audience:** only when the request and the subject leave it unclear.
+
+For the vlog shape, also ask (still within four questions) whether it should show an on-screen host or play as voiceover over the visuals, and which flavour fits (build log, thinking out loud, quick explainer, reaction). Without an answer, use `host: none` and pick the flavour.
 
 Skip the interview when the request already sets all three, when the person says "just write it" or "you choose", or when nobody can answer (a scheduled or unattended run). Then use the fallbacks and pick the shape as below. Otherwise ask and wait: write no `story.md` until the person answers.
 
@@ -82,7 +84,7 @@ For `direct-promo`, instead write a character-free offer-led brief using the dir
 
 For narrative shapes, apply these rules:
 
-- **Is about a person.** Third person, with a name and something to do. One person by default; a shape may bring in a second (an observer, a mentor, a second path, the reader of a letter). Never "you", never "users", never "we" as the story's own narration. The letter shape is the one exception: its body is the letter itself, written in the writer's first person to another character, who may be called "you". It never addresses the video's audience.
+- **Is about a person.** Third person, with a name and something to do. One person by default; a shape may bring in a second (an observer, a mentor, a second path, the reader of a letter). Never "you", never "users", never "we" as the story's own narration. The letter shape is one exception: its body is the letter itself, written in the writer's first person to another character, who may be called "you". It never addresses the video's audience. The vlog shape is the other: its body is the creator's own first-person account, and it may speak to the audience as a creator would. Its hook and sign-off are fixed; the middle comes from the shape's beat pool, chosen for this subject rather than in a fixed order.
 - **Happens in a place and a time.** Things happen and the reader can see them: what the person does, what goes wrong or right, what they notice. A deadline belongs to the shapes that need one, not to every story.
 - **Has one central change.** One moment the story turns on, and the reader should be able to point to the sentence: a fix, a reveal, a realisation, a letter's last line, a small thing going right. If there are two, it is two videos; say so and offer the second as its own story.
 - **Shows the subject working.** The product or idea enters the story as something the person uses or realises, doing only what the facts say it does. No feature lists, no slogans.
