@@ -3,6 +3,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 const node_fs_1 = require("node:fs");
 const node_path_1 = require("node:path");
+const art_1 = require("./art");
 const assemble_1 = require("./assemble");
 const cover_1 = require("./cover");
 const sheet_1 = require("./sheet");
@@ -19,7 +20,7 @@ function flags(argv) {
     const pos = [], opt = {};
     for (let i = 0; i < argv.length; i++) {
         const a = argv[i];
-        if (a === "--approved" || a === "--motion")
+        if (a === "--approved" || a === "--motion" || a === "--json")
             opt[a.slice(2)] = "true";
         else if (a.startsWith("--")) {
             opt[a.slice(2)] = argv[i + 1] ?? "";
@@ -82,6 +83,8 @@ async function main() {
         return deckCommand(cmd, (0, node_path_1.resolve)(specFile), opt);
     if (cmd === "cover")
         return coverCommand((0, node_path_1.resolve)(specFile), opt);
+    if (cmd === "art")
+        return artCommand((0, node_path_1.resolve)(specFile), opt);
     // Never leave a page from an earlier spec to be mistaken for this run's, even when validation below fails.
     const reviewPage = (0, node_path_1.join)((0, node_path_1.dirname)((0, node_path_1.resolve)(specFile)), "build", "stills", "index.html");
     if (cmd === "stills")
@@ -204,6 +207,37 @@ async function coverCommand(file, opt) {
             console.warn(`warning: ${r.format}: the title was shrunk to ${r.scale}× to fit; a shorter title shows full size.`);
     }
 }
+/**
+ * The art route: prints the prompt for one generated picture from the project's brand (a short.json's, or a standalone
+ * cover.json's), so every picture in a project follows the same style, colours and avoid list.
+ */
+function artCommand(file, opt) {
+    if (!(0, node_fs_1.existsSync)(file))
+        throw new Error(`No such file: ${file}\n${readHelp()}`);
+    const shot = opt["shot"] ?? "";
+    if (!shot.trim())
+        throw new Error('art needs --shot "<what the picture shows>", such as --shot "a commuter running for a night train"');
+    const raw = JSON.parse((0, node_fs_1.readFileSync)(file, "utf8"));
+    let brand, frame;
+    if (Array.isArray(raw.lines)) {
+        const { spec } = (0, spec_1.loadSpec)(file);
+        brand = spec.brand;
+        frame = (0, spec_1.stageFor)(spec.format).wide ? "16:9" : "9:16";
+    }
+    else {
+        brand = (0, cover_1.loadCover)(file).brand;
+        frame = "cover";
+    }
+    if (opt["frame"] !== undefined) {
+        if (!Object.hasOwn(art_1.ART_FRAMES, opt["frame"]))
+            throw new Error(`--frame must be one of ${Object.keys(art_1.ART_FRAMES).join(", ")}, got "${opt["frame"]}"`);
+        frame = opt["frame"];
+    }
+    if (!brand.art)
+        console.warn("warning: brand.art is not set, so the prompt has no style; ask the person for one (editorial-photo, flat-vector, clean-3d, line-art or print) and save it in brand.art.");
+    const p = (0, art_1.artPrompt)({ shot, art: brand.art, colors: brand.colors, frame });
+    console.log("json" in opt ? JSON.stringify({ frame, style: brand.art?.style ?? null, ...p }, null, 2) : p.prompt);
+}
 /** `--foley` as a loaded kit placed on this timeline; writes build/foley-takes.json so the takes can be read and checked. */
 function foleyFor(opt, spec, tl, build) {
     if (!("foley" in opt))
@@ -246,6 +280,7 @@ function readHelp() {
         "       node dist/cli.js video <short.json> [--words words.json --audio vo.mp3] [--music track.mp3] --foley foley.json   sound effects on the cues\n" +
         "       node dist/cli.js check <short.json> --words words.json   also names each beat whose narration differs from the transcript, and exits 1\n" +
         "       node dist/cli.js cover <cover.json> [--formats 9:16,4:5,1:1,16:9] [--motion] [--out folder]   the story's cover as PNGs, and loops with --motion\n" +
+        "       node dist/cli.js art <short.json|cover.json> --shot \"<what it shows>\" [--frame cover|9:16|16:9|1:1] [--json]   the prompt for one generated picture, from brand.art\n" +
         "       node dist/cli.js import <deck.pptx|.odp|.pdf> [--out folder] [--pages folder] | narration <folder> [--approved] | assemble <folder> [--out file] [--fade seconds]";
 }
 main().catch((e) => { console.error(e instanceof Error ? e.message : e); process.exit(1); });

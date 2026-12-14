@@ -210,6 +210,7 @@ node dist/cli.js video  short.json --words words.json --audio voiceover.mp3 --ou
 node dist/cli.js video  short.json --words words.json --audio voiceover.mp3 --music music.mp3   # with background music
 node dist/cli.js video  short.json --words words.json --audio voiceover.mp3 --foley foley.json   # with sound effects
 node dist/cli.js cover  cover.json [--formats 9:16,16:9] [--motion]                         # a story cover: PNGs, and loops with --motion
+node dist/cli.js art    short.json --shot "a runner at dusk" [--frame cover]               # the prompt for one generated picture, from brand.art
 ```
 
 Without `--words` and `--audio`, timing is estimated from the script and the video is a silent preview. Outputs go to `build/` beside `short.json`; `deck` and `video` take `--out` to write elsewhere. `stills` and `video` also write `build/fit.json`, each scene's `scale` (1 unless the fit guard shrank it) and whether it `fits`.
@@ -268,6 +269,12 @@ The editor previews supported layouts approximately. It does not support arbitra
 In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` in the working folder, or else the most recently changed `short.json` up to four folders below it, skipping `node_modules`, `build`, `dist` and hidden folders). A pane opens beside the chat with the spec's format, all ten theme keys, and the brand name, logo, colours and fonts. A pick or an Enter writes that one field back to `short.json` and runs the engine's `check`; Render stills runs `stills`, with `words.json` and `voiceover.mp3` when both sit beside the spec. The beats are listed by kind only: narration, beat order and cue words are neither shown nor edited. Each edit replaces the file in one step, so nothing reads it half written. If the file changed since the pane read it, the edit is refused and the pane reloads. That check is not atomic: a change that lands between the check and the write is overwritten. The pane runs the plugin's own engine; set the `enginePath` option in `/config` to use another copy, such as a workspace engine from new-project. An installed plugin's engine has no packages of its own, so when a run fails for a missing package and `oncue-engine/` in the working folder has its packages installed, the pane offers a Use workspace engine button: pressing it runs the same command again with that engine, and later runs keep it.
 
 ## Changelog
+
+### 2.31.0 (2026-12-14)
+
+- New `brand.art`: one art style per project for every generated picture (picture beats, art beats and story covers). Pick from `editorial-photo`, `flat-vector`, `clean-3d`, `line-art` or `print`, then add your own direction in `notes` and your own exclusions in `avoid`. It is saved with the brand, so every video and cover in a project shares it, and it round-trips through DESIGN.md's `oncue` block.
+- Engine: `art <short.json|cover.json> --shot "<what it shows>" [--frame cover|9:16|16:9|1:1] [--json]` builds the prompt for one picture. It combines the style, your words, the brand colours, framing that leaves room for titles and captions, and a fixed avoid list that keeps out text, logos, interfaces and the tells of careless generated art: cartoon characters, airbrushed skin, warped hands, neon, lens flares and stock compositions. `--json` adds the list as a separate negative prompt. A cover inherits the project's style from `short.json`.
+- Illustrate, visuals and cover build every generated picture's prompt with the `art` command, and ask for a style before the first generation when none is set.
 
 ### 2.30.0 (2026-12-14)
 

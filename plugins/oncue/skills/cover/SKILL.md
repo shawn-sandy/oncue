@@ -44,14 +44,14 @@ The art is one picture, the plate, plus an optional subject cut-out layered over
 - **What it shows**: the story's key moment, as a scene: who, where, doing what. Never a screen's contents, a real person, a logo or any text: words are set by the engine, never painted into the picture. The Truth rules (`../visuals/SKILL.md`, section 2) apply.
 - **Leave room for the words.** The title sits on the lower third in 9:16, 4:5 and 1:1, and on the left half in 16:9. Ask for the subject and the brightest light in the upper middle and right, and calm ground below and to the left.
 - **Square, large and centred.** One square plate at least 2160 px serves every format: each format crops it around `art.focus`. Set `focus` to where the subject is, such as `[0.5, 0.4]`.
-- **Brand colours in the light.** Put the ground and accent colours in the prompt, so the scrim and title sit in the picture rather than on top of it.
+- **One art style for the project.** Generated art follows the project's art style (`brand.art`; the storyboard skill's theme reference, `../storyboard/references/theme.md`, Art style, says how to ask for one). With none set, ask for one before generating and save it in the brand (`short.json`, or `cover.json`'s own `brand` for a standalone cover). Build the prompt with the engine from the shot's sentence: `node dist/cli.js art <folder>/cover.json --shot "<what it shows>"`. It adds the style, the brand colours (so the scrim and title sit in the picture), the cover's framing (subject up and right, calm space for the title) and the things to avoid. Never trim the avoid list: it is what keeps the art from looking cartoonish or carelessly generated.
 - **The subject cut-out** is optional: a PNG with a transparent background of the main figure or object, only when the source can make one cleanly (or the person supplies one). Without it, the plate carries the subject and motion moves the plate alone.
 
 ## 4. Source the art
 
 1. **Ask where the art comes from, every time**: generated art, the person's photos, or a mix. Do not assume.
 2. **Photos**: copy them into `images/` beside `cover.json` as PNG or JPEG.
-3. **Generated art only: budget first.** Ask for a credit budget, estimate each call (`creative_generate_image` with `estimate_only` on the ElevenLabs connector) and stop before any call that would pass it, retries included. Generate on one flow, show the results, let the person choose, and download the chosen `full_res_url` (Node `fetch`; inside a sandbox set `NODE_USE_ENV_PROXY=1`) into `images/`. When the video is illustrated, reuse its style prompt from `shots.md` so the cover matches the pictures.
+3. **Generated art only: budget first.** Ask for a credit budget, estimate each call (`creative_generate_image` with `estimate_only` on the ElevenLabs connector) and stop before any call that would pass it, retries included. Generate on one flow, show the results, let the person choose, and download the chosen `full_res_url` (Node `fetch`; inside a sandbox set `NODE_USE_ENV_PROXY=1`) into `images/`. The cover and an illustrated video's pictures share `brand.art`, so they match.
 4. Name the files `images/cover-art.<ext>` and `images/cover-subject.png`.
 
 ## 5. Write and render

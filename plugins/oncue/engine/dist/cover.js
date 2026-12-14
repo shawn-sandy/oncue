@@ -26,6 +26,7 @@ const node_fs_1 = require("node:fs");
 const node_os_1 = require("node:os");
 const node_path_1 = require("node:path");
 const sharp_1 = __importDefault(require("sharp"));
+const art_1 = require("./art");
 const capture_1 = require("./capture");
 const markup_1 = require("./markup");
 const spec_1 = require("./spec");
@@ -79,6 +80,9 @@ function checkBrand(b, at) {
     if (!fonts || typeof fonts !== "object")
         fail(`${at}.fonts`, "needs sans");
     str(fonts["sans"], `${at}.fonts.sans`);
+    const art = b["art"];
+    if (art !== undefined)
+        (0, art_1.checkArt)(art, `${at}.art`, fail);
 }
 /**
  * Reads and checks cover.json; every error names the field to fix. The brand is cover.json's own, else projectBrand
@@ -388,7 +392,7 @@ function parseFormats(value) {
 }
 /** The part of a video's brand a cover draws. */
 function coverBrand(b) {
-    return { name: b.name, logo: b.logo, colors: { ground: b.colors.ground, ink: b.colors.ink, accent: b.colors.accent }, fonts: { sans: b.fonts.sans } };
+    return { name: b.name, logo: b.logo, colors: { ground: b.colors.ground, ink: b.colors.ink, accent: b.colors.accent }, fonts: { sans: b.fonts.sans }, ...(b.art ? { art: b.art } : {}) };
 }
 /**
  * Loads every hook's storyCover in the video's brand (a brand the cover names applies to its own stills only), each error prefixed with the

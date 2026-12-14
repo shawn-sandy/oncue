@@ -5,6 +5,7 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import sharp from "sharp";
+import { checkArt, type Art } from "./art";
 
 /** Word in the voiceover that triggers an element. Matched as a prefix, case- and punctuation-insensitive. */
 export interface Cue {
@@ -37,6 +38,8 @@ export interface Brand {
   fonts: { sans: string; mono: string };
   /** Fonts written into the .pptx (rendered by the viewer's PowerPoint). mono defaults to Courier New. */
   deckFonts: { head: string; body: string; mono?: string };
+  /** The project's art direction for generated pictures (art.ts); read by the skills through the `art` command, never drawn. */
+  art?: Art;
 }
 
 /**
@@ -433,6 +436,7 @@ export function loadSpec(file: string): LoadedSpec {
   str(b.fonts?.sans, "brand.fonts.sans"); str(b.fonts?.mono, "brand.fonts.mono");
   str(b.deckFonts?.head, "brand.deckFonts.head"); str(b.deckFonts?.body, "brand.deckFonts.body");
   if (b.deckFonts.mono !== undefined) str(b.deckFonts.mono, "brand.deckFonts.mono");
+  if (b.art !== undefined) checkArt(b.art, "brand.art", fail);
   checkTheme(spec.theme);
   if (!Array.isArray(spec.lines) || spec.lines.length === 0) fail("lines", "needs at least one line");
   const dir = dirname(resolve(file));

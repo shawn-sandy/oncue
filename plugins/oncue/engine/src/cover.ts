@@ -12,6 +12,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync,
 import { tmpdir } from "node:os";
 import { dirname, extname, join, resolve } from "node:path";
 import sharp from "sharp";
+import { checkArt as checkArtDirection, type Art } from "./art";
 import { launchOptions, loadPlaywright, type Size } from "./capture";
 import { esc, fontFile, rich } from "./markup";
 import { CAMERA_AMOUNTS, contrast, loadSpec, type Brand, type CameraAmount, type LoadedSpec, type Rich } from "./spec";
@@ -38,7 +39,7 @@ export type CoverMove = (typeof COVER_MOVES)[number];
 export interface CoverArt { src: string; alt: string; focus?: [number, number] }
 export interface CoverMotion { move?: CoverMove; amount?: CameraAmount; seconds?: number }
 /** A brand for a cover with no short.json beside it: only what a cover draws. */
-export interface CoverBrand { name: string; logo: string; colors: { ground: string; ink: string; accent: string }; fonts: { sans: string } }
+export interface CoverBrand { name: string; logo: string; colors: { ground: string; ink: string; accent: string }; fonts: { sans: string }; art?: Art }
 
 export interface CoverSpec {
   style: CoverLayout;
@@ -89,6 +90,8 @@ function checkBrand(b: unknown, at: string): asserts b is CoverBrand {
   for (const k of ["ground", "ink", "accent"] as const) if (!HEX.test(String((colors as Record<string, unknown>)[k]))) fail(`${at}.colors.${k}`, "must be #rrggbb");
   if (!fonts || typeof fonts !== "object") fail(`${at}.fonts`, "needs sans");
   str((fonts as Record<string, unknown>)["sans"], `${at}.fonts.sans`);
+  const art = (b as Record<string, unknown>)["art"];
+  if (art !== undefined) checkArtDirection(art, `${at}.art`, fail);
 }
 
 /**
@@ -379,7 +382,7 @@ export function parseFormats(value: string | undefined): CoverFormat[] | undefin
 
 /** The part of a video's brand a cover draws. */
 export function coverBrand(b: Brand): CoverBrand {
-  return { name: b.name, logo: b.logo, colors: { ground: b.colors.ground, ink: b.colors.ink, accent: b.colors.accent }, fonts: { sans: b.fonts.sans } };
+  return { name: b.name, logo: b.logo, colors: { ground: b.colors.ground, ink: b.colors.ink, accent: b.colors.accent }, fonts: { sans: b.fonts.sans }, ...(b.art ? { art: b.art } : {}) };
 }
 
 /** A hook beat that opens on a story cover: its beat index and the loaded cover. */
