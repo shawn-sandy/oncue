@@ -137,9 +137,14 @@ export interface HtmlScene { kind: "html"; kicker: string; title: Rich; html: st
 export type Scene = HookScene | ListScene | CardScene | ChatScene | StepsScene | GridScene | MediaScene | ImageScene | PictureScene | HtmlScene | CtaScene;
 export type SceneKind = Scene["kind"];
 
+/** What a beat shows when the spec has a host: the presenter full frame, or the scene with the presenter in a bubble. */
+export type Role = "host" | "broll";
+
 export interface Line {
   /** Exactly what the narrator says for this beat. */
   vo: string;
+  /** With a `host`: "host" shows the presenter full frame, "broll" the scene with the presenter in a corner bubble. */
+  role?: Role;
   /** What the viewer sees and how it moves (a production note, not rendered). */
   motion?: string;
   scene: Scene;
@@ -157,7 +162,16 @@ export interface Spec {
   brand: Brand;
   /** Corners, type size, spacing, background and header, for the video and the deck alike. */
   theme?: Theme;
+  /** An on-screen presenter: the host skill's talking clip of the whole voiceover, drawn on beats with a `role`. */
+  host?: Host;
   lines: Line[];
+}
+
+export interface Host {
+  /** The talking clip, relative to short.json: usually host.mp4 from the host skill. */
+  clip: string;
+  /** Where the bubble sits on broll beats; "none" draws no bubble. Default "top-right". */
+  bubble?: "top-right" | "top-left" | "none";
 }
 
 /** htmlCss is the html beats' style kit, read and checked by loadSpec; absent when the spec has no html beat and sets no htmlStyle. */
@@ -416,6 +430,20 @@ function checkCover(c: unknown, at: string): void {
 }
 
 /** Reads and checks short.json; every error names the field to fix. Pictures' contents are checked by checkPictures. */
+const BUBBLES: ReadonlySet<string> = new Set(["top-right", "top-left", "none"]);
+
+/** A host needs a video clip that exists; roles without a host are allowed and draw nothing. */
+function checkHost(host: unknown, dir: string): void {
+  if (host === undefined) return;
+  if (!host || typeof host !== "object") fail("host", "must be an object with a clip");
+  const h = host as Partial<Record<keyof Host, unknown>>;
+  str(h.clip, "host.clip");
+  if (!/\.(mp4|mov|webm)$/i.test(h.clip)) fail("host.clip", `must be an MP4, MOV or WebM video, got "${h.clip}"`);
+  const clip = resolve(dir, h.clip);
+  if (!existsSync(clip) || !statSync(clip).isFile()) fail("host.clip", `file not found: ${clip} (paths are relative to short.json)`);
+  if (h.bubble !== undefined && (typeof h.bubble !== "string" || !BUBBLES.has(h.bubble))) fail("host.bubble", `must be one of ${[...BUBBLES].join(", ")}`);
+}
+
 export function loadSpec(file: string): LoadedSpec {
   const spec = JSON.parse(readFileSync(file, "utf8")) as Spec;
   str(spec.title, "title");
@@ -432,8 +460,10 @@ export function loadSpec(file: string): LoadedSpec {
   checkTheme(spec.theme);
   if (!Array.isArray(spec.lines) || spec.lines.length === 0) fail("lines", "needs at least one line");
   const dir = dirname(resolve(file));
+  checkHost(spec.host, dir);
   spec.lines.forEach((l, i) => {
     str(l.vo, `lines[${i}].vo`);
+    if (l.role !== undefined && l.role !== "host" && l.role !== "broll") fail(`lines[${i}].role`, 'must be "host" or "broll"');
     if (!l.scene || !KINDS.has(l.scene.kind)) fail(`lines[${i}].scene.kind`, `must be one of ${[...KINDS].join(", ")}`);
     if (l.scene.kind === "html") checkHtmlScene(l.scene, `lines[${i}].scene`);
     if (l.scene.kind === "hook" && l.scene.cover !== undefined) checkCover(l.scene.cover, `lines[${i}].scene.cover`);

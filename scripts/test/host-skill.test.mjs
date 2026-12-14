@@ -61,3 +61,14 @@ test("the vlog shape and voiceover skill hand off to the host skill", () => {
   assert.match(read("story/references/shapes/vlog.md"), /host\/SKILL\.md/);
   assert.match(read("voiceover/SKILL.md"), /host\/host\.json/);
 });
+
+test("the puppet prototype opens the mouth only on words and blinks on a beat", async () => {
+  const { poses } = await import("../../plugins/oncue/skills/host/scripts/puppet.mjs");
+  const frames = poses([{ text: "Hello", start: 0.2, end: 0.6 }, { text: "hi", start: 1.0, end: 1.2 }], 4);
+  assert.equal(frames.length, 100);
+  assert.equal(frames[2]?.mouth, "closed", "silence before the first word");
+  assert.equal(frames[5]?.mouth, "wide", "a long word opens wide");
+  assert.equal(frames[20]?.mouth, "closed", "the gap between words");
+  assert.equal(frames[25]?.mouth, "small", "a short word opens a little");
+  assert.ok(frames[0]?.blink && !frames[10]?.blink && frames[90]?.blink, "a blink every 3.6 seconds");
+});

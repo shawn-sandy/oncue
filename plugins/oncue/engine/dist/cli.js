@@ -1,12 +1,38 @@
 #!/usr/bin/env node
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+/**
+ * oncue engine.
+ *
+ *   node dist/cli.js check    <short.json> [--words w.json]    validate; print the layout, beats, VO script, estimated length, low-contrast colour pairs and beats that would start too early; with --words, name each beat whose narration differs from that transcript and exit 1
+ *   node dist/cli.js script   <short.json>                     print the voiceover script, one line per beat
+ *   node dist/cli.js deck     <short.json> [--out deck.pptx]    native, editable PowerPoint, 9:16 or 16:9 (VO in speaker notes)
+ *   node dist/cli.js stills   <short.json> [--words w.json --audio vo.mp3] [--at 1,5,9]   QA frames (default: one per scene, just before it fades out, plus build/stills/index.html showing them all; --at writes no page and removes an older one)
+ *   node dist/cli.js video    <short.json> [--words w.json --audio vo.mp3] [--music track.mp3] [--foley foley.json] [--out short.mp4]
+ *
+ * A finished deck (.pptx, .odp or a PDF export) takes its own route, with no short.json; the original file is never changed:
+ *
+ *   node dist/cli.js import    <deck> [--out folder] [--pages folder]   page pictures, slides.json, narration.md and source-manifest.json
+ *   node dist/cli.js narration <folder> [--approved]                    print the script, warnings and estimate; --approved fails until narration.md says approved: true
+ *   node dist/cli.js assemble  <folder> [--out deck.mp4] [--fade seconds]              the MP4 from the pages and the recordings, or a silent preview without them
+ *
+ * The size comes from short.json's format: wider than tall renders the landscape layout, anything else the portrait one.
+ * stills and video write build/fit.json and warn about any scene shrunk to fit its frame, and any html beat that leaves dead space.
+ * Without --words/--audio, timings are estimated from the script and the video is silent: a preview.
+ * --music mixes a background track under the voiceover: looped or trimmed to the video, faded, and lowered while the narrator
+ * speaks. Without a voiceover it makes a music-only preview (preview-music.mp4). The engine never downloads music.
+ * --foley lays sound effects from a foley.json kit on the cue words and scene changes, over the voice and any music, and
+ * writes build/foley-takes.json listing every take. Without a voiceover or music it makes preview-foley.mp4. The engine never renders a sound.
+ * Outputs go to build/ next to short.json unless --out is given.
+ */
+const node_child_process_1 = require("node:child_process");
 const node_fs_1 = require("node:fs");
 const node_path_1 = require("node:path");
 const assemble_1 = require("./assemble");
 const sheet_1 = require("./sheet");
 const capture_1 = require("./capture");
 const foley_1 = require("./foley");
+const host_1 = require("./host");
 const deck_1 = require("./deck");
 const narration_1 = require("./narration");
 const scenes_1 = require("./scenes");
@@ -39,6 +65,33 @@ function timeline(loaded, opt) {
     }
     const est = (0, timeline_1.estimateWords)(loaded.spec);
     return { tl: (0, timeline_1.buildTimeline)(loaded.spec, est.words, est.seconds), audio: null };
+}
+/**
+ * The presenter to draw, or null: only for a spec with a host, in a voiced render whose recording matches the clip.
+ * Says once why a host is left out, so a preview without one is never a surprise.
+ */
+function hostFor(loaded, audio) {
+    const h = loaded.spec.host;
+    if (!h)
+        return null;
+    const roles = (0, host_1.rolesOf)(loaded.spec);
+    if (!roles.some((r) => r !== undefined)) {
+        console.warn("warning: short.json has a host but no beat has a role, so the host is not drawn; give beats role \"host\" or \"broll\".");
+        return null;
+    }
+    const clip = (0, node_path_1.resolve)(loaded.dir, h.clip);
+    const skip = (0, host_1.hostSkipReason)(clip, audio);
+    if (skip) {
+        console.warn(`note: ${skip}.`);
+        return null;
+    }
+    const r = (0, node_child_process_1.spawnSync)("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height:format=duration", "-of", "csv=p=0:s=x", clip], { encoding: "utf8" });
+    const [size = "", seconds = ""] = r.stdout.trim().split("\n");
+    const [width, height] = size.split("x").map(Number);
+    const clipSeconds = Number(seconds);
+    if (r.status !== 0 || !width || !height || !(clipSeconds > 0))
+        throw new Error(`short.json host.clip: cannot read the video size and length of ${clip}`);
+    return { clip, clipSize: { width, height }, clipSeconds, roles, bubble: h.bubble ?? "top-right", accent: loaded.spec.brand.colors.accent };
 }
 async function prepare(loaded, opt) {
     const build = (0, node_path_1.join)(loaded.dir, "build");
@@ -124,7 +177,7 @@ async function main() {
             const times = opt["at"] ? opt["at"].split(",").map(Number) : (0, timeline_1.stillTimes)(p.tl);
             const dir = (0, node_path_1.join)(p.build, "stills");
             (0, node_fs_1.mkdirSync)(dir, { recursive: true });
-            const { files, fit } = await (0, capture_1.renderStills)(p.html, p.tl, p.size, dir, times);
+            const { files, fit } = await (0, capture_1.renderStills)(p.html, p.tl, p.size, dir, times, hostFor(loaded, p.audio));
             for (const f of files)
                 console.log(f);
             if (!opt["at"]) { // one frame per beat: also write the page that shows them all
@@ -144,7 +197,7 @@ async function main() {
             }
             const fx = foleyFor(opt, spec, p.tl, p.build);
             const out = (0, node_path_1.resolve)(opt["out"] ?? (0, node_path_1.join)(p.build, (0, capture_1.videoName)(p.audio, music, fx !== null)));
-            reportFit(p.build, spec, await (0, capture_1.renderVideo)(p.html, p.tl, p.size, out, p.audio, 30, music, fx));
+            reportFit(p.build, spec, await (0, capture_1.renderVideo)(p.html, p.tl, p.size, out, p.audio, 30, music, fx, hostFor(loaded, p.audio)));
             return;
         }
         default:

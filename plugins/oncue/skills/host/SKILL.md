@@ -14,7 +14,7 @@ Two steps, each its own request:
 1. **Design** the host once per project: look, style, portrait and voice, saved in `projects/<project>/host/`.
 2. **Render** the host for a video: one talking-head clip of the recorded voiceover, saved beside `short.json`.
 
-Showing the clip in the video (full frame on host beats, a corner bubble over B-roll) is the engine's job and comes with a later engine release. Until then, say plainly that the clip is made and recorded but not yet drawn into the video.
+The engine draws the clip: full frame on beats with `role: "host"`, in a round bubble on `role: "broll"` beats, and not at all on beats with no role (`host` and `role` in the [spec reference](../storyboard/references/spec.md)).
 
 ## Files
 
@@ -42,7 +42,7 @@ Showing the clip in the video (full frame on host beats, a corner bubble over B-
 }
 ```
 
-`style` is `photoreal` or `illustrated`. `model` is `creatify-aurora-2` (default, voiceovers up to 59.7 seconds), `creatify-aurora` (longer voiceovers, up to 5 minutes) or `heygen-avatar6` (the fallback when Aurora's motion or look is not good enough). `source` is `generated`; `recorded` is reserved for a later version where the person films themselves. `disclose` puts a small "AI-generated presenter" note on the end card once the engine draws hosts; it is on unless the person turns it off.
+`style` is `photoreal` or `illustrated`. `model` is `creatify-aurora-2` (default, voiceovers up to 59.7 seconds), `creatify-aurora` (longer voiceovers, up to 5 minutes) or `heygen-avatar6` (the fallback when Aurora's motion or look is not good enough). `source` is `generated`; `recorded` is reserved for a later version where the person films themselves. `disclose` records whether the person wants the video to say its presenter is AI-generated (on by default). Until the engine draws a disclosure itself, put "AI-generated presenter" in the video's description, or in the cta's `follow` line when the person agrees.
 
 ## Rules for every host
 
@@ -98,8 +98,15 @@ The clip lip-syncs the portrait to the video's recorded voiceover, so record the
 
 A talking clip the person supplies (`host.mp4` they recorded or made elsewhere) skips steps 2 to 6; record it with `--model supplied`.
 
-End with: the host, the clip's length, what it cost, whether it is current, and that the engine will draw it into the video in a later release.
+9. **Put it in the video.** Add `"host": { "clip": "host.mp4" }` to `short.json` (with `"bubble": "top-left"` or `"none"` when the person wants), and check every beat has the `role` the storyboard gave it; a beat with no role shows the scene alone. Run `check`, then the voiced stills (`stills --words --audio`) so the person sees the host on the review page before the video renders. Changing `host` or `role` changes no narration, so it is safe after the voiceover.
+
+End with: the host, the clip's length, what it cost, whether it is current, and which beats show it full frame and which in the bubble.
 
 ## When the voiceover changes
 
 A new voiceover makes the clip stale: `check` says so, and the clip must be rendered again before the engine uses it. Say this, with the cost, before recording a new voiceover for a video that has a host.
+
+## Prototype: a puppet host
+
+`scripts/puppet.mjs <words.json> <out.mp4>` makes a free host clip with no generation: an illustrated presenter whose mouth opens on each spoken word (from the voiceover's word timings) and whose eyes blink. It writes a `host.mp4` the engine draws like any other clip. It is a prototype: the drawing is a placeholder, and the plan is generated poses in the project's style (mouth closed, small, wide; eyes open, blinking) for a few cents once per project. Use it only when the person asks to try the puppet.
+

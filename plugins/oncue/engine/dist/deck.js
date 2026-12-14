@@ -302,7 +302,8 @@ async function writeDeck(loaded, outFile) {
         if (sc.kind !== "hook" && sc.kind !== "cta" && sc.kind !== "picture")
             header(s, sc.kicker, sc.title, hb, titleSize);
         await slideFor(s, sc, body, arr);
-        s.addNotes(line.vo);
+        // A host beat shows the presenter in the video; the deck can't play the clip, so the notes say who speaks on camera.
+        s.addNotes(spec.host && line.role === "host" ? `[Host on camera]\n${line.vo}` : line.vo);
     }
     await pres.writeFile({ fileName: outFile });
     return outFile;

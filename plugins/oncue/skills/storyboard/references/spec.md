@@ -12,6 +12,7 @@ The full worked example is the engine's `examples/sample/short.json`.
 | `format` | `{ width, height }` | Pixels. `1080` × `1920` (9:16) for YouTube Shorts, Reels and TikTok; `1920` × `1080` (16:9) for a YouTube video or a landscape deck. Wider than tall uses the landscape layout, anything else the portrait one, so square and 4:5 sizes (`1080` × `1080`, `1080` × `1350`) keep its Shorts inset, leaving less room, so dense scenes shrink; the deck snaps to 9:16 or 16:9 the same way. Each side must be an even whole number from 320 to 4096 (H.264 needs even sizes), and the long side at most 2.4× the short side. A scene too big for its frame is shrunk to fit, with a warning, and every scene's scale is written to `build/fit.json`. |
 | `brand` | object | Colours, logo and fonts. See below. |
 | `theme` | object | Optional. Corners, type size, spacing, background, header and backdrop. See below. |
+| `host` | object | Optional. An on-screen presenter: `clip` (required) is the talking-head video from the [host](../../host/SKILL.md) skill, relative to `short.json` (MP4, MOV or WebM; usually `host.mp4`), one take of the whole voiceover; `bubble` (`top-right` default, `top-left`, `none`) is where the round bubble sits on `broll` beats. Beats with `role: "host"` show the clip full frame, cropped to cover it; `broll` beats show the scene with the clip in a bubble ringed in `accent`; beats with no role show the scene alone. The clip is laid over the frames by ffmpeg after capture, delayed by the timeline's lead so it lines up with the voice, and its last frame is held through the tail. It is drawn only in a voiced render (`--words` and `--audio`), and not when `host-clip.json` beside it says it was made from a different voiceover. Video and voiced stills only; the deck's speaker notes mark host beats `[Host on camera]`. |
 | `lines` | array | One entry per beat, in order. Each beat is one voiceover line and one scene. |
 
 ## brand
@@ -78,6 +79,7 @@ A theme changes no `vo`, so restyling after the voiceover is recorded is safe: r
 | --- | --- |
 | `vo` | Exactly what the narrator says. Start every line with a new sentence. Lines are found in the transcript by their first word at a sentence start, so the first word must survive transcription (avoid starting a line with a number or symbol). |
 | `motion` | Optional production note for the storyboard. Not rendered. |
+| `role` | Optional, with a `host`: `"host"` shows the presenter full frame on this beat, `"broll"` shows the scene with the presenter in a bubble. Without a `host` it changes nothing. Still write a full `scene` for a host beat: the deck, silent previews and a render without the clip show it. |
 | `scene` | What appears, by `kind`. |
 
 `check` warns, naming both beats, when the split would start a beat inside an earlier beat, usually because its first word also starts a sentence there; reword one of them. It is a warning, not an error, because a transcript punctuated differently may still place the beat.
