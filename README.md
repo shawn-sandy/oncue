@@ -213,9 +213,9 @@ Without `--words` and `--audio`, timing is estimated from the script and the vid
 
 ### Background music
 
-`--music` mixes a track under the voiceover. The engine never downloads music: the [music](plugins/oncue/skills/music/SKILL.md) skill finds and fetches a CC0 or CC BY track on Openverse after you pick it, or you supply your own file. The mix, with levels measured on real renders:
+`--music` mixes a track under the voiceover. The engine never downloads music: the [music](plugins/oncue/skills/music/SKILL.md) skill finds and fetches a CC0 or CC BY track on Openverse after you pick it, or you supply your own file. The mix, with levels from renders:
 
-- The track is normalized to -26 LUFS, which put it about 12 dB under the test narrator, and a sidechain compressor lowers it about 7.5 dB more while the narrator speaks.
+- The track is normalized to -36 LUFS, and a sidechain compressor lowers it about 7.5 dB more while the narrator speaks. The first default, -26 LUFS, sat about 12 dB under the test narrator and was too loud in two real videos. A render of a pink-noise track under a synthesized narrator (-19.2 LUFS) measured the bed at -26.2 LUFS with -26 and -36.2 LUFS with -36, so it is 10 dB quieter and the encoded peak stayed at -1.7 dBFS. The 7.5 dB duck and the 12 dB figure are from the earlier real-narrator renders; the narrator-relative gap at -36 was not re-measured on a real voice.
 - It fades in over 1 second and out over the last 1.6 seconds, and loops when it is shorter than the video, with a warning.
 - The voice keeps its level (-15.8 dB mean with music against -15.9 dB without), and a limiter keeps the encoded peak at or below -1 dBFS, also with a voice that peaks at -0.5 dBFS.
 - Without `--words` and `--audio`, the result is a music-only preview, `build/preview-music.mp4`, so it never overwrites a silent preview.
@@ -266,9 +266,13 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.26.2 (2026-12-13)
+### 2.26.3 (2026-12-13)
 
 - Voiceover: the MP3 and word-timing downloads use a bundled Node script (`skills/voiceover/scripts/download.mjs`) instead of `curl`, so they no longer stop for a manual download where `curl` is not allowed.
+
+### 2.26.2 (2026-12-13)
+
+- Music: the default bed is now -36 LUFS, 10 dB quieter than -26. Two real videos had to be re-rendered with the level lowered by hand, since the engine has no flag for it.
 
 ### 2.26.1 (2026-12-13)
 

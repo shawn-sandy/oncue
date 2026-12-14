@@ -13,7 +13,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const { audioGraph, channelsOf, videoName, MUSIC } = createRequire(import.meta.url)("../dist/capture.js");
+const { audioGraph, channelsOf, videoName } = createRequire(import.meta.url)("../dist/capture.js");
 const tmp = mkdtempSync(join(tmpdir(), "oncue-music-"));
 after(() => rmSync(tmp, { recursive: true, force: true }));
 
@@ -38,7 +38,7 @@ test("music loops its input and fades out over the tail", () => {
   const g = audioGraph(tl, null, "/m/track.mp3");
   assert.deepEqual(g.inputs, ["-stream_loop", "-1", "-i", "/m/track.mp3"]);
   assert.match(g.filter, /^\[1:a\]/);
-  assert.match(g.filter, /loudnorm=I=-26/);
+  assert.match(g.filter, /loudnorm=I=-36/);
   assert.match(g.filter, /afade=t=in:d=1/);
   assert.match(g.filter, /afade=t=out:st=10\.830:d=1\.6/);
   assert.doesNotMatch(g.filter, /sidechaincompress/, "nothing to duck under without a voice");
@@ -48,7 +48,7 @@ test("voice and music: the voice is input 1, the music input 2, ducked by the vo
   const g = audioGraph(tl, "/v/vo.mp3", "/m/track.mp3");
   assert.deepEqual(g.inputs, ["-i", "/v/vo.mp3", "-stream_loop", "-1", "-i", "/m/track.mp3"]);
   assert.match(g.filter, /\[1:a\][^;]*pan=stereo\|c0=c0\|c1=c0[^;]*adelay=300:all=1/, "mono voice copied to both channels at full level");
-  assert.match(g.filter, /\[2:a\][^;]*loudnorm=I=-26/);
+  assert.match(g.filter, /\[2:a\][^;]*loudnorm=I=-36/);
   assert.match(g.filter, /sidechaincompress=threshold=0\.03:ratio=2:/);
   assert.match(g.filter, /amix=inputs=2:duration=first:normalize=0/);
   assert.match(g.filter, /alimiter=limit=0\.841:level=false\[a\]$/);
@@ -63,11 +63,6 @@ test("a stereo voice keeps both channels; only a mono voice is copied to both", 
 
 test("a fade-out never starts before zero on a very short video", () => {
   assert.match(audioGraph({ ...tl, duration: 1 }, null, "/m/t.mp3").filter, /afade=t=out:st=0\.000:/);
-});
-
-test("MUSIC documents the measured levels", () => {
-  assert.equal(MUSIC.loudness, -26);
-  assert.equal(MUSIC.duckRatio, 2);
 });
 
 test("default output names: short.mp4, preview-music.mp4 or preview-silent.mp4", () => {
