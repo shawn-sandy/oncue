@@ -4,6 +4,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const node_fs_1 = require("node:fs");
 const node_path_1 = require("node:path");
 const assemble_1 = require("./assemble");
+const cover_1 = require("./cover");
 const sheet_1 = require("./sheet");
 const capture_1 = require("./capture");
 const foley_1 = require("./foley");
@@ -18,8 +19,8 @@ function flags(argv) {
     const pos = [], opt = {};
     for (let i = 0; i < argv.length; i++) {
         const a = argv[i];
-        if (a === "--approved")
-            opt["approved"] = "true";
+        if (a === "--approved" || a === "--motion")
+            opt[a.slice(2)] = "true";
         else if (a.startsWith("--")) {
             opt[a.slice(2)] = argv[i + 1] ?? "";
             i++;
@@ -79,6 +80,8 @@ async function main() {
     }
     if (cmd === "import" || cmd === "narration" || cmd === "assemble")
         return deckCommand(cmd, (0, node_path_1.resolve)(specFile), opt);
+    if (cmd === "cover")
+        return coverCommand((0, node_path_1.resolve)(specFile), opt);
     // Never leave a page from an earlier spec to be mistaken for this run's, even when validation below fails.
     const reviewPage = (0, node_path_1.join)((0, node_path_1.dirname)((0, node_path_1.resolve)(specFile)), "build", "stills", "index.html");
     if (cmd === "stills")
@@ -179,6 +182,24 @@ async function deckCommand(cmd, target, opt) {
         await (0, assemble_1.assemble)(target, opt["out"], fadeSeconds(opt["fade"]));
     (0, slides_1.verifySource)(target);
 }
+/** The cover route: checks cover.json and its pictures, then renders each format and warns about any title shrunk to fit. */
+async function coverCommand(file, opt) {
+    if (!(0, node_fs_1.existsSync)(file))
+        throw new Error(`No such file: ${file}\n${readHelp()}`);
+    const loaded = (0, cover_1.loadCover)(file);
+    for (const w of [...loaded.warnings, ...await (0, cover_1.checkCoverPictures)(loaded)])
+        console.warn("warning:", w);
+    const out = (0, node_path_1.resolve)(opt["out"] ?? (0, node_path_1.join)(loaded.dir, "cover"));
+    const formats = (0, cover_1.parseFormats)(opt["formats"]);
+    const results = await (0, cover_1.renderCover)(loaded, out, ENGINE, { ...(formats ? { formats } : {}), motion: "motion" in opt });
+    for (const r of results) {
+        console.log(`${r.format.padEnd(5)} ${r.png}${r.mp4 ? `\n      ${r.mp4}` : ""}`);
+        if (!r.fits)
+            console.warn(`warning: ${r.format}: the title and tagline still overflow at ${r.scale}×; shorten them.`);
+        else if (r.scale < 1)
+            console.warn(`warning: ${r.format}: the title was shrunk to ${r.scale}× to fit; a shorter title shows full size.`);
+    }
+}
 /** `--foley` as a loaded kit placed on this timeline; writes build/foley-takes.json so the takes can be read and checked. */
 function foleyFor(opt, spec, tl, build) {
     if (!("foley" in opt))
@@ -220,6 +241,7 @@ function readHelp() {
         "       node dist/cli.js video <short.json> [--words words.json --audio vo.mp3] --music track.mp3   background music under the voiceover\n" +
         "       node dist/cli.js video <short.json> [--words words.json --audio vo.mp3] [--music track.mp3] --foley foley.json   sound effects on the cues\n" +
         "       node dist/cli.js check <short.json> --words words.json   also names each beat whose narration differs from the transcript, and exits 1\n" +
+        "       node dist/cli.js cover <cover.json> [--formats 9:16,4:5,1:1,16:9] [--motion] [--out folder]   the story's cover as PNGs, and loops with --motion\n" +
         "       node dist/cli.js import <deck.pptx|.odp|.pdf> [--out folder] [--pages folder] | narration <folder> [--approved] | assemble <folder> [--out file] [--fade seconds]";
 }
 main().catch((e) => { console.error(e instanceof Error ? e.message : e); process.exit(1); });
