@@ -266,6 +266,10 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
+### 2.26.2 (2026-12-13)
+
+- Voiceover: the MP3 and word-timing downloads use a bundled Node script (`skills/voiceover/scripts/download.mjs`) instead of `curl`, so they no longer stop for a manual download where `curl` is not allowed.
+
 ### 2.26.1 (2026-12-13)
 
 - Foley: an early hit trimmed at the front to land its peak on the cue gets a fresh 5 ms fade in, so it cannot click.
