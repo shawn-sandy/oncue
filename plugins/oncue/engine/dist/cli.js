@@ -225,7 +225,7 @@ function artCommand(file, opt) {
         frame = (0, spec_1.stageFor)(spec.format).wide ? "16:9" : "9:16";
     }
     else {
-        brand = (0, cover_1.loadCover)(file).brand;
+        brand = (0, cover_1.loadCoverBrand)(file); // the cover's pictures need not exist yet: this prompt is what makes them
         frame = "cover";
     }
     if (opt["frame"] !== undefined) {

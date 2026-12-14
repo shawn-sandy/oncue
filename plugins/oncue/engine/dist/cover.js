@@ -12,6 +12,7 @@ exports.parseFormats = parseFormats;
 exports.coverBrand = coverBrand;
 exports.storyCovers = storyCovers;
 exports.coverCamera = coverCamera;
+exports.loadCoverBrand = loadCoverBrand;
 /**
  * cover.json: a story's cover, a poster of the story that stands on its own. It is laid out once from layers (the art
  * plate, an optional subject cut-out, the title lockup, a meta line and the project's brand mark) and rendered at
@@ -418,4 +419,19 @@ function coverCamera(m) {
     if (move === "still")
         return null;
     return { move: move === "drift" ? "left" : "in", amount: spec_1.CAMERA_AMOUNTS[m?.amount ?? "subtle"] };
+}
+/**
+ * Only the brand a cover.json wears (its own, else the short.json beside it), without checking its pictures: the art
+ * command builds the prompt that makes those pictures, so they need not exist yet.
+ */
+function loadCoverBrand(file) {
+    const raw = JSON.parse((0, node_fs_1.readFileSync)(file, "utf8"));
+    if (raw.brand !== undefined) {
+        checkBrand(raw.brand, "brand");
+        return raw.brand;
+    }
+    const short = (0, node_path_1.join)((0, node_path_1.dirname)((0, node_path_1.resolve)(file)), "short.json");
+    if (!(0, node_fs_1.existsSync)(short))
+        fail("brand", "is required when no short.json sits beside cover.json (a standalone cover names its own brand: name, logo, colors.ground, colors.ink, colors.accent, fonts.sans)");
+    return coverBrand((0, spec_1.loadSpec)(short).spec.brand);
 }

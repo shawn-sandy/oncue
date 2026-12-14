@@ -86,3 +86,17 @@ test("the art command frames by the file and the format, and warns when no style
   assert.match(cli("art", join(tall, "short.json")).stderr, /art needs --shot/);
   assert.match(cli("art", join(tall, "short.json"), "--shot", "x", "--frame", "4:3").stderr, /--frame must be one of/);
 });
+
+test("the art command builds a cover's prompt before its pictures exist", () => {
+  const folder = project({ style: "print" });
+  rmSync(join(folder, "images"), { recursive: true, force: true });
+  const r = cli("art", join(folder, "cover.json"), "--shot", "a runner at dusk", "--json");
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(JSON.parse(r.stdout).style, "print");
+  // A standalone cover with its own brand and no pictures yet.
+  const own = JSON.parse(readFileSync(join(storyDir, "cover.json"), "utf8"));
+  writeFileSync(join(folder, "solo.json"), JSON.stringify({ ...own, brand: { ...own.brand, logo: "logo.png", art: { style: "line-art" } } }));
+  const solo = cli("art", join(folder, "solo.json"), "--shot", "a runner", "--json");
+  assert.equal(solo.status, 0, solo.stderr);
+  assert.equal(JSON.parse(solo.stdout).style, "line-art");
+});

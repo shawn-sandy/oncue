@@ -411,3 +411,18 @@ export function coverCamera(m: CoverMotion | undefined): { move: "in" | "left"; 
   if (move === "still") return null;
   return { move: move === "drift" ? "left" : "in", amount: CAMERA_AMOUNTS[m?.amount ?? "subtle"] };
 }
+
+/**
+ * Only the brand a cover.json wears (its own, else the short.json beside it), without checking its pictures: the art
+ * command builds the prompt that makes those pictures, so they need not exist yet.
+ */
+export function loadCoverBrand(file: string): CoverBrand {
+  const raw = JSON.parse(readFileSync(file, "utf8")) as { brand?: unknown };
+  if (raw.brand !== undefined) {
+    checkBrand(raw.brand, "brand");
+    return raw.brand;
+  }
+  const short = join(dirname(resolve(file)), "short.json");
+  if (!existsSync(short)) fail("brand", "is required when no short.json sits beside cover.json (a standalone cover names its own brand: name, logo, colors.ground, colors.ink, colors.accent, fonts.sans)");
+  return coverBrand(loadSpec(short).spec.brand);
+}

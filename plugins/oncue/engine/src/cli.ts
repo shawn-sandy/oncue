@@ -36,7 +36,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { ART_FRAMES, artPrompt, type ArtFrame } from "./art";
 import { assemble, audioSeconds } from "./assemble";
-import { checkCoverPictures, loadCover, parseFormats, renderCover, storyCovers } from "./cover";
+import { checkCoverPictures, loadCover, loadCoverBrand, parseFormats, renderCover, storyCovers } from "./cover";
 import { contactSheetHtml } from "./sheet";
 import { renderStills, renderVideo, videoName, type Fit, type FoleyMix, type Size } from "./capture";
 import { loadFoley, placeFoley } from "./foley";
@@ -232,7 +232,7 @@ function artCommand(file: string, opt: Record<string, string>): void {
     brand = spec.brand;
     frame = stageFor(spec.format).wide ? "16:9" : "9:16";
   } else {
-    brand = loadCover(file).brand;
+    brand = loadCoverBrand(file); // the cover's pictures need not exist yet: this prompt is what makes them
     frame = "cover";
   }
   if (opt["frame"] !== undefined) {
