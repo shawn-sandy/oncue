@@ -266,6 +266,10 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
+### 2.26.3 (2026-12-13)
+
+- Voiceover: the MP3 and word-timing downloads use a bundled Node script (`skills/voiceover/scripts/download.mjs`) instead of `curl`, so they no longer stop for a manual download where `curl` is not allowed.
+
 ### 2.26.2 (2026-12-13)
 
 - Music: the default bed is now -36 LUFS, 10 dB quieter than -26. Two real videos had to be re-rendered with the level lowered by hand, since the engine has no flag for it.

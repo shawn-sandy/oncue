@@ -46,11 +46,11 @@ Skip a take the person has already rejected; each transcription costs credits.
 
 ## 4. Save the files
 
-For supplied audio and matching word timestamps, copy those attachments beside `short.json` and skip generation, transcription and URL downloads. Otherwise download into the project folder using an allowed download tool:
+For supplied audio and matching word timestamps, copy those attachments beside `short.json` and skip generation, transcription and URL downloads. Otherwise download into the project folder with the bundled script. It uses Node's own certificate list, so it works where `curl` is not allowed. Never fall back to `python3` and `urllib`: a python.org install has no certificates and fails with `CERTIFICATE_VERIFY_FAILED`.
 
 ```bash
-curl -sS -o <folder>/voiceover.mp3 "<content_url of the chosen take>"
-curl -sS -o <folder>/words.json "<words_download_url of that take's transcript>"
+node <skills>/voiceover/scripts/download.mjs "<content_url of the chosen take>" <folder>/voiceover.mp3
+node <skills>/voiceover/scripts/download.mjs "<words_download_url of that take's transcript>" <folder>/words.json
 ```
 
 Signed URLs expire after about two hours. If the download is refused by the sandbox network (`storage.googleapis.com` blocked), say so and follow the current host's recovery instructions in the setup skill (`../setup/SKILL.md`), or ask the person to attach the MP3 and matching word timestamps. Do not try a different tool to bypass a refused download. When only the MP3 arrives and the required connector tools are available, attach it to the flow (`creative_attach_reference_file` for an attached file or link, `creative_upload_flow_reference` with `modality: "audio"` for a local file, then wire the returned node with `connect_from`) and transcribe it as in step 3; when the transcript text is in the tool result but the file can't be downloaded, write `words.json` yourself as `{ "words": [ { "text", "start", "end" } ] }` from the result.
