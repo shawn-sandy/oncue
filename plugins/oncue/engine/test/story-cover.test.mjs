@@ -130,3 +130,41 @@ test("renderCover writes a still per format and a silent loop, and nothing else"
   // The scratch pages are gone: the folder holds only what the person keeps.
   assert.deepEqual(readdirSync(out).sort(), ["cover-1x1.mp4", "cover-1x1.png"]);
 });
+
+/** Opens one format's page and returns it once it is ready. @param {string} file @param {{ width: number, height: number }} viewport */
+async function openCover(file, viewport) {
+  if (!browser) throw new Error("no browser");
+  const p = await browser.newPage({ viewport });
+  await p.goto(`file://${file}`);
+  await p.waitForFunction(() => /** @type {any} */ (window).ready === true || /** @type {any} */ (window).bootError);
+  return p;
+}
+
+test("a drift keeps the art over the whole frame, even with the focus on an edge", async (t) => {
+  if (!browser) return t.skip(unavailable);
+  for (const focus of [[0.5, 0.5], [1, 0.5], [0, 0.5]]) {
+    const loaded = cover.loadCover(coverWith({ art: { ...base.art, focus }, motion: { move: "drift", amount: "strong", seconds: 6 } }));
+    const p = await openCover(cover.writeCoverPage(loaded, "16:9", join(dir, `drift${n++}`), engine), { width: 1920, height: 1080 });
+    for (const s of [0, 1.5, 3, 4.5]) {
+      const r = await p.evaluate((tt) => { /** @type {any} */ (window).renderAt(tt); const b = /** @type {HTMLElement} */ (document.querySelector(".plate img")).getBoundingClientRect(); return { l: b.left, r: b.right }; }, s);
+      assert.ok(r.l <= 0.5 && r.r >= 1919.5, `focus ${focus} at ${s}s: plate spans ${r.l.toFixed(1)} to ${r.r.toFixed(1)}`);
+    }
+    await p.close();
+  }
+});
+
+test("a title too long for the foot-aligned lockup is shrunk, and reported when it still overflows", async (t) => {
+  if (!browser) return t.skip(unavailable);
+  const fit = async (/** @type {string} */ title) => {
+    const loaded = cover.loadCover(coverWith({ title }));
+    const p = await openCover(cover.writeCoverPage(loaded, "1:1", join(dir, `fit${n++}`), engine), { width: 1080, height: 1080 });
+    const r = await p.evaluate(() => /** @type {any} */ (window).FIT);
+    await p.close();
+    return r;
+  };
+  assert.deepEqual(await fit("Nine minutes {to spare}"), { scale: 1, fits: true });
+  const long = await fit("Nine minutes to spare on the last train home, through the rain, across the river, past every closed station in the whole city tonight");
+  assert.ok(long.scale < 1, `scale ${long.scale}`);
+  const huge = await fit(Array(14).fill("Antidisestablishmentarianism").join(" "));
+  assert.equal(huge.fits, false);
+});

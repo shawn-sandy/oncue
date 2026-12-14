@@ -195,19 +195,29 @@ window.renderAt = function (t) {
   const turn = 2 * Math.PI * t / M.seconds, phase = (1 - Math.cos(turn)) / 2;
   const plate = document.querySelector(".plate img"), subject = document.querySelector(".subject img");
   if (M.move === "in") plate.style.transform = "scale(" + (1 + M.amount * phase) + ")";
-  else if (M.move === "drift") plate.style.transform = "scale(" + (1 + M.amount) + ") translateX(" + (-M.amount * 50 * phase) + "%)";
+  else if (M.move === "drift") {
+    // Scaled about the focus point, the plate overhangs the frame by (s - 1) times the focus's distance to each edge.
+    // Drift toward the larger overhang, and never past it, so the art covers the frame on every frame.
+    const s = 1 + M.amount, w = window.innerWidth, right = (s - 1) * (1 - M.fx) * w, left = (s - 1) * M.fx * w;
+    const dx = (right >= left ? -right : left) * 0.95 * phase;
+    plate.style.transform = "translateX(" + dx + "px) scale(" + s + ")";
+  }
   if (subject && M.move !== "still") subject.style.transform = "translateY(" + (-0.012 * window.innerHeight * Math.sin(turn)) + "px)";
 };
 (async function () {
   try {
     await document.fonts.ready;
     await Promise.all([...document.images].map((i) => i.decode().catch(() => {})));
-    // Fit guard: shrink the title until the lockup fits its box, never below 70%.
+    // Fit guard: shrink the title until the lockup fits its box, never below 70%. A foot-aligned lockup overflows
+    // upward, which scrollHeight never counts, so compare the first line's top with the box too, and catch a word
+    // too long for the width.
     const box = document.querySelector(".lockup"), title = document.querySelector(".title");
+    const over = () => box.scrollHeight > box.clientHeight + 1 || box.firstElementChild.getBoundingClientRect().top < box.getBoundingClientRect().top - 1
+      || title.scrollWidth > title.clientWidth + 1;
     const base = parseFloat(getComputedStyle(title).fontSize);
     let scale = 1;
-    while (box.scrollHeight > box.clientHeight + 1 && scale > 0.7) { scale -= 0.04; title.style.fontSize = (base * scale) + "px"; }
-    window.FIT = { scale: Math.round(scale * 100) / 100, fits: box.scrollHeight <= box.clientHeight + 1 };
+    while (over() && scale > 0.7) { scale -= 0.04; title.style.fontSize = (base * scale) + "px"; }
+    window.FIT = { scale: Math.round(scale * 100) / 100, fits: !over() };
     window.renderAt(0);
     window.ready = true;
   } catch (e) { window.bootError = String(e); }
@@ -236,7 +246,7 @@ function writeCoverPage(loaded, format, outDir, engineRoot) {
     const subject = cover.subject ? place(cover.subject, "subject") : null;
     const [fx, fy] = cover.art.focus ?? [0.5, 0.5];
     const m = cover.motion ?? {};
-    const motion = { move: m.move ?? "in", amount: spec_1.CAMERA_AMOUNTS[m.amount ?? "subtle"], seconds: m.seconds ?? 6 };
+    const motion = { move: m.move ?? "in", amount: spec_1.CAMERA_AMOUNTS[m.amount ?? "subtle"], seconds: m.seconds ?? 6, fx };
     const slug = format.replace(":", "x");
     const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>${(0, scenes_1.esc)(cover.title.replace(/[{}`]/g, ""))}</title>
