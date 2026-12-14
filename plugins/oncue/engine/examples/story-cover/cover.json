@@ -1,0 +1,16 @@
+{
+  "style": "cinematic",
+  "title": "Nine minutes {to spare}",
+  "kicker": "Story 04",
+  "tagline": "A commuter, a cancelled train, and the app that found another way home.",
+  "cta": "Watch the Short",
+  "art": { "src": "images/art.png", "alt": "A city skyline at dusk with a huge orange clock setting behind it like the sun, nine minutes to midnight.", "focus": [0.5, 0.55] },
+  "subject": { "src": "images/runner.png", "alt": "A runner in silhouette, mid-stride." },
+  "motion": { "move": "in", "amount": "subtle", "seconds": 6 },
+  "brand": {
+    "name": "Northline",
+    "logo": "logo.png",
+    "colors": { "ground": "#0F1B2D", "ink": "#F4EFE6", "accent": "#FF6B3D" },
+    "fonts": { "sans": "plus-jakarta-sans" }
+  }
+}

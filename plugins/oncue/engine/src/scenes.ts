@@ -10,10 +10,10 @@ import { iconSvg } from "./icons";
 import type { Colors, CoverStyle, LoadedSpec, Rich, Scene } from "./spec";
 import { CAMERA_AMOUNTS, look, runs, stageFor, WIDE } from "./spec";
 
-const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+export const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /** Rich text → HTML: {accent} in the accent colour, `code` in mono. */
-function rich(text: Rich): string {
+export function rich(text: Rich): string {
   return runs(text).map((r) => r.accent ? `<span class="acc">${esc(r.text)}</span>` : r.code ? `<span class="code">${esc(r.text)}</span>` : esc(r.text)).join("");
 }
 
@@ -126,7 +126,7 @@ ${scene.follow ? `<div class="follow" ${fx("up", "follow")}>${rich(scene.follow)
 
 let BRAND_LABEL = "";
 
-function fontFile(pkg: string, weight: number, root: string): string {
+export function fontFile(pkg: string, weight: number, root: string): string {
   const f = join(root, "node_modules", "@fontsource", pkg, "files", `${pkg}-latin-${weight}-normal.woff2`);
   if (!existsSync(f)) throw new Error(`Font file missing: ${f}. Run: npm install @fontsource/${pkg} (in the engine folder).`);
   return f;

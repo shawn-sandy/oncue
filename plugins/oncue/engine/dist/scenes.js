@@ -3,6 +3,9 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.esc = void 0;
+exports.rich = rich;
+exports.fontFile = fontFile;
 exports.fontWarnings = fontWarnings;
 exports.writeScenes = writeScenes;
 /**
@@ -16,9 +19,10 @@ const sharp_1 = __importDefault(require("sharp"));
 const icons_1 = require("./icons");
 const spec_1 = require("./spec");
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+exports.esc = esc;
 /** Rich text → HTML: {accent} in the accent colour, `code` in mono. */
 function rich(text) {
-    return (0, spec_1.runs)(text).map((r) => r.accent ? `<span class="acc">${esc(r.text)}</span>` : r.code ? `<span class="code">${esc(r.text)}</span>` : esc(r.text)).join("");
+    return (0, spec_1.runs)(text).map((r) => r.accent ? `<span class="acc">${(0, exports.esc)(r.text)}</span>` : r.code ? `<span class="code">${(0, exports.esc)(r.text)}</span>` : (0, exports.esc)(r.text)).join("");
 }
 function rgb(hex) {
     const n = parseInt(hex.slice(1), 16);
@@ -30,7 +34,7 @@ function fx(kind, cue, extra = {}) {
         extra.dur ? `data-dur="${extra.dur}"` : "", extra.spot ? "data-spot" : ""].filter(Boolean).join(" ");
 }
 /** A content scene: kicker and title in .head, the rest in .body, so the landscape layout can place them side by side or stacked. */
-const content = (kicker, title, inner) => `<div class="content"><div class="head"><div class="kicker" ${fx("up", undefined, { delay: 0.1 })}>${esc(kicker)}</div>\n<h2 ${fx("up", undefined, { delay: 0.2 })}>${rich(title)}</h2></div><div class="body">${inner}</div></div>`;
+const content = (kicker, title, inner) => `<div class="content"><div class="head"><div class="kicker" ${fx("up", undefined, { delay: 0.1 })}>${(0, exports.esc)(kicker)}</div>\n<h2 ${fx("up", undefined, { delay: 0.2 })}>${rich(title)}</h2></div><div class="body">${inner}</div></div>`;
 /** Each cover style's figure, centred on the logo. Every moving part is at rest at t = 0, so the cover frame is finished. */
 const FIGURES = {
     poster: `<i></i><i></i><i class="pz-dash" data-spin></i>`,
@@ -52,7 +56,7 @@ function body(scene, c, i, brand) {
                 const mark = r.accent ? `<i class="mark" ${fx("drawX", "headline", { delay: Number((0.12 * m++).toFixed(2)), dur: 0.4 })}></i>` : "";
                 // .p swells on the headline cue, word after word; the cover at frame 0 has every word at rest.
                 const pulse = fx("pulse", "headline", { delay: Number((0.08 * i).toFixed(2)), dur: 0.5 });
-                return `<span class="w${r.accent ? " acc" : ""}" ${fx("up", undefined, { delay: Number((0.08 * i++).toFixed(2)) })}><span class="p" ${pulse}>${esc(w)}</span>${mark}</span>`;
+                return `<span class="w${r.accent ? " acc" : ""}" ${fx("up", undefined, { delay: Number((0.08 * i++).toFixed(2)) })}><span class="p" ${pulse}>${(0, exports.esc)(w)}</span>${mark}</span>`;
             })).join(" ");
             // A poster behind the text: the accent (or ink) fills the frame, with a figure around the logo and a texture in tints
             // of the ground. scene.cover picks the composition (style), the fill and the side, so each video gets its own cover.
@@ -60,39 +64,39 @@ function body(scene, c, i, brand) {
             const cv = scene.cover ?? {}, style = cv.style ?? "poster";
             return `<div class="poster s-${style}${cv.fill === "ink" ? " f-ink" : ""}${cv.flip ? " flip" : ""}"><div class="pz-stripes" data-pan></div><div class="pz-dots"></div><div class="pz-grid"></div>
 <div class="pz-rings">${FIGURES[style]}</div>
-<div class="pz-tag" ${fx("fade")}>${esc(brand)}</div>
+<div class="pz-tag" ${fx("fade")}>${(0, exports.esc)(brand)}</div>
 <div class="pz-logo" data-float><i class="pz-ripple" data-ripple="0"></i><i class="pz-ripple" data-ripple="1.2"></i>
 <div class="pz-pulse" ${fx("pulse", "headline", { dur: 0.6 })}><div class="pz-badge" ${fx("pop", undefined, { delay: 0.05, dur: 0.7 })}><img class="logo-xl" src="logo.png" alt=""></div></div></div></div>
 <div class="center hook"><h1 class="hookline">${hw}</h1>
 ${scene.sub ? `<div class="sub" ${fx("up", "sub")}>${rich(scene.sub)}</div>` : ""}</div>`;
         }
         case "list":
-            return content(scene.kicker, scene.title, `<div class="stack">${scene.items.map((it, i) => `<div class="card row" ${fx("left", `item${i}`, { spot: true })}><div class="ico">${ico(it.icon)}</div><div><div class="rt">${esc(it.title)}</div>${it.desc ? `<div class="rd">${rich(it.desc)}</div>` : ""}</div></div>`).join("")}</div>`);
+            return content(scene.kicker, scene.title, `<div class="stack">${scene.items.map((it, i) => `<div class="card row" ${fx("left", `item${i}`, { spot: true })}><div class="ico">${ico(it.icon)}</div><div><div class="rt">${(0, exports.esc)(it.title)}</div>${it.desc ? `<div class="rd">${rich(it.desc)}</div>` : ""}</div></div>`).join("")}</div>`);
         case "card": {
             const k = scene.card;
             return content(scene.kicker, scene.title, `
-<div class="panel" ${fx("up", "card", { dur: 0.6 })}><div><div class="pt">${esc(k.title)}</div>${k.meta ? `<div class="pm" ${fx("fade", "meta")}>${esc(k.meta)}</div>` : ""}</div>
+<div class="panel" ${fx("up", "card", { dur: 0.6 })}><div><div class="pt">${(0, exports.esc)(k.title)}</div>${k.meta ? `<div class="pm" ${fx("fade", "meta")}>${(0, exports.esc)(k.meta)}</div>` : ""}</div>
 <div class="hr" ${fx("drawX", "card", { delay: 0.3, dur: 0.6 })}></div>
-${k.rows.map((r, i) => `<div ${fx("left", `row${i}`)}><div class="pk">${esc(r.label)}</div><div class="pv">${rich(r.value)}</div></div>`).join("\n")}
-${k.tags?.length ? `<div class="tags">${k.tags.map((t, i) => `<span class="tag" ${fx("pop", "tags", { delay: Number((0.12 * i).toFixed(2)) })}>${esc(t)}</span>`).join("")}</div>` : ""}</div>`);
+${k.rows.map((r, i) => `<div ${fx("left", `row${i}`)}><div class="pk">${(0, exports.esc)(r.label)}</div><div class="pv">${rich(r.value)}</div></div>`).join("\n")}
+${k.tags?.length ? `<div class="tags">${k.tags.map((t, i) => `<span class="tag" ${fx("pop", "tags", { delay: Number((0.12 * i).toFixed(2)) })}>${(0, exports.esc)(t)}</span>`).join("")}</div>` : ""}</div>`);
         }
         case "chat": {
             return content(scene.kicker, scene.title, `<div class="thread">
 ${scene.turns.map((t, i) => t.from === "you"
-                ? `<div class="bubble" ${fx("up", `turn${i}`)}><div class="who">you</div><div class="said" ${fx("type", `turn${i}`, { delay: 0.15 })}>${esc(t.text)}</div></div>`
-                : `<div class="bubble reply" ${fx("up", `turn${i}`, { spot: true })}><b>${esc(BRAND_LABEL)}</b> ${esc(t.text)}</div>`).join("\n")}
+                ? `<div class="bubble" ${fx("up", `turn${i}`)}><div class="who">you</div><div class="said" ${fx("type", `turn${i}`, { delay: 0.15 })}>${(0, exports.esc)(t.text)}</div></div>`
+                : `<div class="bubble reply" ${fx("up", `turn${i}`, { spot: true })}><b>${(0, exports.esc)(BRAND_LABEL)}</b> ${(0, exports.esc)(t.text)}</div>`).join("\n")}
 </div>`);
         }
         case "steps":
             return content(scene.kicker, scene.title, `<div class="steps"><div class="line" ${fx("drawY", "step0", { dur: 5 })}></div>
-${scene.steps.map((s, i) => `<div class="step"><div class="num" ${fx("pop", `step${i}`)}>${i + 1}</div><div ${fx("left", `step${i}`, { delay: 0.1 })}><div class="rt">${esc(s.title)}</div>${s.desc ? `<div class="rd">${rich(s.desc)}</div>` : ""}</div></div>`).join("\n")}</div>
-${scene.result ? `<div class="result" ${fx("up", "result", { spot: true })}><span class="svg sm">${(0, icons_1.iconSvg)("FiCheck", c.panelInk)}</span>${esc(scene.result.text)}</div>` : ""}`);
+${scene.steps.map((s, i) => `<div class="step"><div class="num" ${fx("pop", `step${i}`)}>${i + 1}</div><div ${fx("left", `step${i}`, { delay: 0.1 })}><div class="rt">${(0, exports.esc)(s.title)}</div>${s.desc ? `<div class="rd">${rich(s.desc)}</div>` : ""}</div></div>`).join("\n")}</div>
+${scene.result ? `<div class="result" ${fx("up", "result", { spot: true })}><span class="svg sm">${(0, icons_1.iconSvg)("FiCheck", c.panelInk)}</span>${(0, exports.esc)(scene.result.text)}</div>` : ""}`);
         case "grid":
-            return content(scene.kicker, scene.title, `<div class="grid">${scene.tiles.map((t, i) => `<div class="tile" ${fx("pop", `tile${i}`, { spot: true })}><span class="svg md">${(0, icons_1.iconSvg)(t.icon, c.accent)}</span><span>${esc(t.label)}</span></div>`).join("")}</div>`);
+            return content(scene.kicker, scene.title, `<div class="grid">${scene.tiles.map((t, i) => `<div class="tile" ${fx("pop", `tile${i}`, { spot: true })}><span class="svg md">${(0, icons_1.iconSvg)(t.icon, c.accent)}</span><span>${(0, exports.esc)(t.label)}</span></div>`).join("")}</div>`);
         case "media":
             return content(scene.kicker, scene.title, `
 <div class="player" ${fx("pop", "media", { dur: 0.6 })}><div class="play" ${fx("pop", "media", { delay: 0.25, spot: true })}><span class="svg lg">${(0, icons_1.iconSvg)("FiPlay", c.ground)}</span></div><div class="scrub" ${fx("drawX", "media", { delay: 0.4, dur: 5 })}></div></div>
-<div class="moments">${scene.moments.map((m, i) => `<div class="moment" ${fx("left", `moment${i}`, { spot: true })}><span class="ts">${esc(m.time)}</span><span class="ml">${esc(m.label)}</span></div>`).join("")}</div>`);
+<div class="moments">${scene.moments.map((m, i) => `<div class="moment" ${fx("left", `moment${i}`, { spot: true })}><span class="ts">${(0, exports.esc)(m.time)}</span><span class="ml">${(0, exports.esc)(m.label)}</span></div>`).join("")}</div>`);
         case "image":
             return content(scene.kicker, scene.title, `<div class="photo" ${fx("pop", "image", { spot: true })}><img src="${imageFile(i, scene.src)}" alt=""></div>
 ${scene.caption ? `<div class="caption" ${fx("up", "caption")}>${rich(scene.caption)}</div>` : ""}`);
@@ -103,7 +107,7 @@ ${scene.caption ? `<div class="caption" ${fx("up", "caption")}>${rich(scene.capt
             const camAttrs = move === "still" ? "" : ` data-cam="${move}" data-cam-amt="${spec_1.CAMERA_AMOUNTS[cam.amount ?? "medium"]}"${cam.cue ? ' data-cam-cue="camera"' : ""}`;
             const words = scene.title || scene.caption;
             return `<div class="pic"><img src="${imageFile(i, scene.src)}" alt=""${camAttrs}></div>
-${words ? `<div class="pic-scrim"></div><div class="pic-text">${scene.kicker && scene.title ? `<div class="kicker" ${fx("up", scene.titleCue ? "title" : undefined, { delay: scene.titleCue ? 0 : 0.2 })}>${esc(scene.kicker)}</div>` : ""}
+${words ? `<div class="pic-scrim"></div><div class="pic-text">${scene.kicker && scene.title ? `<div class="kicker" ${fx("up", scene.titleCue ? "title" : undefined, { delay: scene.titleCue ? 0 : 0.2 })}>${(0, exports.esc)(scene.kicker)}</div>` : ""}
 ${scene.title ? `<h2 ${fx("up", scene.titleCue ? "title" : undefined, { delay: scene.titleCue ? 0.1 : 0.3 })}>${rich(scene.title)}</h2>` : ""}
 ${scene.caption ? `<div class="caption" ${fx("up", "caption")}>${rich(scene.caption)}</div>` : ""}</div>` : ""}`;
         }
@@ -114,7 +118,7 @@ ${scene.caption ? `<div class="caption" ${fx("up", "caption")}>${rich(scene.capt
             return `<div class="center"><div data-float><img class="logo-lg" src="logo.png" alt="" ${fx("pop", undefined, { delay: 0.05, dur: 0.7 })}></div>
 <h1 class="cta" ${fx("up", undefined, { delay: 0.25 })}>${rich(scene.headline)}</h1>
 ${scene.sub ? `<div class="sub" ${fx("up", "sub")}>${rich(scene.sub)}</div>` : ""}
-${scene.pill ? `<div class="pill" ${fx("pop", "pill", { spot: true })}><span class="svg md">${(0, icons_1.iconSvg)(scene.pill.icon, c.ground)}</span><span>${esc(scene.pill.text)}</span></div>` : ""}
+${scene.pill ? `<div class="pill" ${fx("pop", "pill", { spot: true })}><span class="svg md">${(0, icons_1.iconSvg)(scene.pill.icon, c.ground)}</span><span>${(0, exports.esc)(scene.pill.text)}</span></div>` : ""}
 ${scene.follow ? `<div class="follow" ${fx("up", "follow")}>${rich(scene.follow)}</div>` : ""}</div>`;
     }
 }
@@ -204,7 +208,7 @@ async function writeScenes(loaded, outDir, engineRoot) {
     const px = (v) => `${Math.round(v * 100) / 100}px`;
     const r = (v) => px(v * L.radius), t = (v) => px(v * L.type), d = (v) => px(v * L.density);
     const o = (v) => String(Math.round(v * L.background * 1000) / 1000);
-    const brandRow = L.header === "none" ? "" : `<div class="brand"><img src="logo.png" alt="">${L.header === "brand" ? esc(spec.brand.name) : ""}</div>`;
+    const brandRow = L.header === "none" ? "" : `<div class="brand"><img src="logo.png" alt="">${L.header === "brand" ? (0, exports.esc)(spec.brand.name) : ""}</div>`;
     const blobs = L.background ? `<div class="oc-blob oc-blob-1"></div><div class="oc-blob oc-blob-2"></div><div class="oc-blob oc-blob-3"></div>` : "";
     const sceneHtml = spec.lines.map((l, i) => `<!-- ${i + 1} · ${l.scene.kind} -->\n<section class="scene${l.scene.kind === "html" ? " is-html" : l.scene.kind === "picture" ? " is-picture" : ""}${stage.wide ? ` is-${spec_1.WIDE[l.scene.kind]}` : ""}">${l.scene.kind === "hook" || l.scene.kind === "cta" || l.scene.kind === "html" || l.scene.kind === "picture" ? "" : brandRow}\n${body(l.scene, c, i, spec.brand.name)}\n</section>`).join("\n\n");
     // Each html beat's css is nested under its own wrapper, so one beat's rules never reach another.
@@ -216,7 +220,7 @@ async function writeScenes(loaded, outDir, engineRoot) {
     const kit = note + (loaded.htmlCss !== undefined && hasHtml ? `.free{${loaded.htmlCss}}\n` : "");
     const freeCss = kit + spec.lines.map((l, i) => l.scene.kind === "html" && l.scene.css ? `.free-${i + 1}.free-${i + 1}{${l.scene.css}}` : "").filter(Boolean).join("\n");
     const html = `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>${esc(spec.title)}</title>
+<html lang="en"><head><meta charset="utf-8"><title>${(0, exports.esc)(spec.title)}</title>
 <style>
 ${faces.join("\n")}
 :root{--ground:${c.ground};--card:${c.card};--chip:${c.chip};--rule:${c.rule};--ink:${c.ink};--muted:${c.muted};--accent:${c.accent};--hl:${c.highlight};--hl-rgb:${rgb(c.highlight)};--you:${c.you};--panel:${c.panel};--panel-ink:${c.panelInk};--panel-muted:${c.panelMuted};--panel-rule:${c.panelRule}}

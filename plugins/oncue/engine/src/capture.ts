@@ -22,7 +22,7 @@ export function launchOptions(env: NodeJS.ProcessEnv = process.env, webgl = fals
   return { ...(executablePath ? { executablePath } : {}), ...(webgl ? { args: ["--allow-file-access-from-files", "--enable-unsafe-swiftshader"] } : {}) };
 }
 
-async function loadPlaywright(): Promise<typeof import("playwright")> {
+export async function loadPlaywright(): Promise<typeof import("playwright")> {
   try { return await import("playwright"); } catch {
     throw new Error("Playwright is not installed. Run npm install --save-dev playwright in the engine folder, then use ONCUE_CHROMIUM_PATH for an installed Chromium or run npx playwright install chromium.");
   }
