@@ -105,3 +105,8 @@ End with: the host, the clip's length, what it cost, whether it is current, and 
 ## When the voiceover changes
 
 A new voiceover makes the clip stale: `check` says so, and the clip must be rendered again before the engine uses it. Say this, with the cost, before recording a new voiceover for a video that has a host.
+
+## Prototype: a puppet host
+
+`scripts/puppet.mjs <words.json> <out.mp4>` makes a free host clip with no generation: an illustrated presenter whose mouth opens on each spoken word (from the voiceover's word timings) and whose eyes blink. It writes a `host.mp4` the engine draws like any other clip. It is a prototype: the drawing is a placeholder, and the plan is generated poses in the project's style (mouth closed, small, wide; eyes open, blinking) for a few cents once per project. Use it only when the person asks to try the puppet.
+
