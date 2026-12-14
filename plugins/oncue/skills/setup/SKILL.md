@@ -144,7 +144,7 @@ Use the connection instructions for this host only, and change account configura
 
 Without the connector, accept a supplied MP3 plus matching `words.json` (voiceover skill, `../voiceover/SKILL.md`, step 4). An MP3 alone still needs a supported word-timestamp transcription route. Generation spends credits: the existing reference read cost about 1,100 credits per 75-second take and about 600 per transcription; actual charges can vary. Do not spend credits to check setup.
 
-Audio links can use `storage.googleapis.com`. If a download is denied, honor that denial and report it:
+Audio links can use `storage.googleapis.com` or `elevenlabsusercontent.com`. If a download is denied, honor that denial and report it:
 
 - **Claude sandbox:** where the setting exists, allow the domain under claude.ai Settings → Capabilities, or supply attachments.
 - **Codex:** use this session's actual network permissions and approval mechanism. Do not assume a global allowlist command or change persistent settings.

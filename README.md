@@ -269,6 +269,15 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
+### 2.30.0 (2026-12-14)
+
+- Approving a story now carries straight on to the script: the story skill hands off to the storyboard in the same turn, unless the person said to approve only. The beats are still shown for approval before any audio is recorded.
+- The explainer-video skill reads an approved `story.md` as the source of its brief, so it no longer interviews again for what the story already settles.
+- `check` now warns when a brand font, or a weight the video needs, is missing from the engine folder, before stills fail on it. The warning names the `npm install @fontsource/...` fix.
+- The beat review page is opened for the person, in the browser pane or system browser, instead of only linked, and the approval message says where it opened. The beats are locked and the voiceover credits asked about in one message.
+- Voiceover: one take unless the person wants to choose, the generation's word timestamps are used when present instead of paying to transcribe, and the download guidance covers the `elevenlabsusercontent.com` host and the host's fetch tool when the download script cannot run.
+- Story approval is recorded in `story.md` when the folder has no `NOTES.md`.
+
 ### 2.29.0 (2026-12-14)
 
 - New cover skill: a story cover, a poster of the story rather than one template. It is built from layers (the art plate, an optional subject cut-out, the title lockup, a meta line and the brand mark) in the project's own colours and font, from `short.json`'s brand or its own for a cover with no video. The person describes the cover in their own words, and choosers (style, main image, mood, art source, formats, motion) fill the gaps. Art comes from generated pictures within a credit budget, the person's photos, or a placed picture from `shots.md`.
