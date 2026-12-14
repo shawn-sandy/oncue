@@ -165,6 +165,7 @@ Each stage is its own skill, so you can stop after any of them or start from an 
 | [voiceover](plugins/oncue/skills/voiceover/SKILL.md) | "voice it with ElevenLabs" | Two takes as MP3, each with a word-level transcript |
 | [music](plugins/oncue/skills/music/SKILL.md) | "add music to this Short", "find a calm track for the video" | Three CC0 or CC BY tracks from Openverse that fit the story's tone and run at least as long as the video; the one you pick is downloaded with its credit line and mixed under the voiceover, lowered while the narrator speaks |
 | [foley](plugins/oncue/skills/foley/SKILL.md) | "add sound effects", "put a whoosh on the scene changes" | A small kit rendered with earshot on your CPU (a whoosh, tick, pop, title hit and success sound), placed by the engine on every scene change and cue word, over the voiceover and any music |
+| [record](plugins/oncue/skills/record/SKILL.md) | "make a production record", "credits sheet for this video" | One page for a finished video: the original request, story, every beat with its time, voiceover, sound effects, music and credit line, and notes, built from the files beside `short.json` |
 | [vertical-deck](plugins/oncue/skills/vertical-deck/SKILL.md) | "make the 9:16 slides" or "make a 16:9 deck" | An editable .pptx, voiceover in the speaker notes |
 | [animate-short](plugins/oncue/skills/animate-short/SKILL.md) | "render it, and animate the slides" | The final MP4, or a silent preview before audio exists |
 
@@ -266,7 +267,7 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.27.0 (2026-12-13)
+### 2.28.0 (2026-12-13)
 
 - Approving a story now carries straight on to the script: the story skill hands off to the storyboard in the same turn, unless the person said to approve only. The beats are still shown for approval before any audio is recorded.
 - The explainer-video skill reads an approved `story.md` as the source of its brief, so it no longer interviews again for what the story already settles.
@@ -274,6 +275,10 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 - The beat review page is opened for the person, in the browser pane or system browser, instead of only linked, and the approval message says where it opened. The beats are locked and the voiceover credits asked about in one message.
 - Voiceover: one take unless the person wants to choose, the generation's word timestamps are used when present instead of paying to transcribe, and the download guidance covers the `elevenlabsusercontent.com` host and the host's fetch tool when the download script cannot run.
 - Story approval is recorded in `story.md` when the folder has no `NOTES.md`.
+
+### 2.27.0 (2026-12-13)
+
+- New record skill: a production record page for a finished video, with the original request, the story, every beat with its time, the voiceover, the sound effects, the music and its credit line, and the notes. It reads only the files beside `short.json` and shows anything missing as "Not recorded". `scripts/record.mjs <video folder>` writes `build/production.html`, which the skill publishes as a page when the session can; otherwise `--format md` writes `build/production.md`.
 
 ### 2.26.3 (2026-12-13)
 
