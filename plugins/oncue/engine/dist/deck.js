@@ -13,6 +13,7 @@ exports.writeDeck = writeDeck;
 const node_path_1 = require("node:path");
 const pptxgenjs_1 = __importDefault(require("pptxgenjs"));
 const sharp_1 = __importDefault(require("sharp"));
+const cover_1 = require("./cover");
 const icons_1 = require("./icons");
 const spec_1 = require("./spec");
 const M = 0.5;
@@ -76,6 +77,7 @@ async function writeDeck(loaded, outFile) {
     const L = (0, spec_1.look)(spec);
     // stroke: hairline outlines the deck's bordered shapes at 0.75pt; bold leaves them as before. weight is video only.
     const hairline = L.stroke.border === spec_1.SCALES.stroke.hairline.border;
+    const stories = (0, cover_1.storyCovers)(loaded);
     const pres = new pptxgenjs_1.default();
     pres.defineLayout({ name: "SHORT", width: W, height: H });
     pres.layout = "SHORT";
@@ -110,6 +112,46 @@ async function writeDeck(loaded, outFile) {
         text(s, kicker.toUpperCase(), { x: b.x, y: b.y, w: b.w, h: 0.4, fontSize: 13, bold: true, color: hex(c.accent), charSpacing: 2, fontFace: mono });
         text(s, rt(title), { x: b.x, y: b.y + 0.45, w: b.w, h: b.h - 0.45, fontSize: size, bold: true, fontFace: head, valign: "top" });
     };
+    /**
+     * A hook that opens on a story cover: its art cropped to the slide around art.focus, the subject over it, a band in
+     * the ground colour under the words (on the left in landscape), and the brand mark and kicker along the top.
+     */
+    const storySlide = async (s, scene, story) => {
+        const { cover, dir, logoPath: coverLogo, brand } = story.loaded;
+        const art = (0, node_path_1.resolve)(dir, cover.art.src);
+        const meta = await (0, sharp_1.default)(art).autoOrient().metadata();
+        const iw = meta.autoOrient?.width ?? meta.width ?? 1, ih = meta.autoOrient?.height ?? meta.height ?? 1;
+        const [fx, fy] = cover.art.focus ?? [0.5, 0.5];
+        const a = W / H, cw = Math.min(iw, Math.round(ih * a)), ch = Math.min(ih, Math.round(iw / a));
+        const left = Math.round(Math.min(Math.max(fx * iw - cw / 2, 0), iw - cw)), top = Math.round(Math.min(Math.max(fy * ih - ch / 2, 0), ih - ch));
+        const longest = 2400, [ow, oh] = W >= H ? [longest, Math.round((longest * H) / W)] : [Math.round((longest * W) / H), longest];
+        const png = meta.format === "png";
+        const crop = (0, sharp_1.default)(art).autoOrient().extract({ left, top, width: cw, height: ch }).resize(ow, oh);
+        const bytes = await (png ? crop.png() : crop.jpeg({ quality: 92 })).toBuffer();
+        s.addImage({ data: `image/${png ? "png" : "jpeg"};base64,${bytes.toString("base64")}`, x: 0, y: 0, w: W, h: H, altText: cover.art.alt });
+        if (cover.subject) {
+            const sm = await (0, sharp_1.default)((0, node_path_1.resolve)(dir, cover.subject.src)).metadata();
+            const box = wide ? { x: W * 0.5, y: H * 0.18, w: W * 0.46, h: H * 0.82 } : { x: 0, y: H * 0.16, w: W, h: H * 0.46 };
+            const r = Math.min(box.w / (sm.width ?? 1), box.h / (sm.height ?? 1)), w = (sm.width ?? 1) * r, h = (sm.height ?? 1) * r;
+            s.addImage({ path: (0, node_path_1.resolve)(dir, cover.subject.src), x: box.x + (wide ? box.w - w : (box.w - w) / 2), y: box.y + box.h - h, w, h, altText: cover.subject.alt });
+        }
+        const band = wide ? { x: 0, y: 0, w: W * 0.52, h: H } : { x: 0, y: H * 0.56, w: W, h: H * 0.44 };
+        s.addShape(pres.ShapeType.rect, { ...band, fill: { color: hex(c.ground), transparency: 12 }, line: { color: hex(c.ground), width: 0, transparency: 100 }, objectName: "scrim" });
+        // The brand mark and kicker sit on pills in the ground colour, so they read on any art.
+        const pill = (x, w, name) => { s.addShape(pres.ShapeType.roundRect, { x, y: 0.34, w, h: 0.54, fill: { color: hex(c.ground), transparency: 14 }, line: { color: hex(c.ground), width: 0, transparency: 100 }, rectRadius: 0.27, objectName: name }); };
+        pill(M - 0.06, 0.62 + Math.min(2.4, 0.13 * brand.name.length + 0.2), "brand-pill");
+        if (cover.kicker)
+            pill(W - M - Math.min(2.2, 0.13 * cover.kicker.length + 0.45), Math.min(2.2, 0.13 * cover.kicker.length + 0.45), "kicker-pill");
+        s.addImage({ path: coverLogo, x: M, y: 0.4, w: 0.42, h: 0.42, altText: `${brand.name} logo` });
+        text(s, brand.name, { x: M + 0.52, y: 0.4, w: 2.4, h: 0.42, fontSize: 15, bold: true, color: hex(c.ink), fontFace: head, valign: "middle" });
+        if (cover.kicker)
+            text(s, cover.kicker.toUpperCase(), { x: W - M - 2.2 - 0.2, y: 0.4, w: 2.2, h: 0.42, fontSize: 12, bold: true, color: hex(c.ink), charSpacing: 2, fontFace: mono, align: "right", valign: "middle" });
+        const tx = M, tw = band.w - M * 2;
+        const hy = wide ? H * 0.3 : band.y + 0.3, hh = wide ? 1.9 : 2.0;
+        text(s, rt(scene.headline, { color: hex(c.ink) }), { x: tx, y: hy, w: tw, h: hh, fontSize: wide ? 34 : 36, bold: true, fontFace: head, valign: "bottom" });
+        if (scene.sub)
+            text(s, rt(scene.sub, { color: hex(c.ink) }), { x: tx, y: hy + hh + 0.1, w: tw, h: 0.8, fontSize: 16, valign: "top" });
+    };
     /** Draws a scene's final state; content scenes fill the body box, hook and cta use the hand-placed spots. */
     const slideFor = async (s, scene, box, arr) => {
         // The body box under the names the fixed 9:16 slide used (margin, top, content width), so the layouts read as before.
@@ -117,6 +159,9 @@ async function writeDeck(loaded, outFile) {
         const spot = heroSpots(W, H, wide, arr);
         switch (scene.kind) {
             case "hook": {
+                const story = stories.find((x) => spec.lines[x.beat]?.scene === scene);
+                if (story)
+                    return storySlide(s, scene, story);
                 const { logo, headline, sub } = spot.hook;
                 s.addImage({ path: logoPath, ...logo, altText: `${spec.brand.name} logo` });
                 text(s, rt(scene.headline), { ...headline, fontSize: 40, bold: true, fontFace: head, align: spot.align, valign: "middle" });

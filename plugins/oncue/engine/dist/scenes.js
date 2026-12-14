@@ -3,9 +3,6 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.esc = void 0;
-exports.rich = rich;
-exports.fontFile = fontFile;
 exports.writeScenes = writeScenes;
 /**
  * Writes the animated scenes page for a spec: <out>/scenes.html plus its fonts, logo, pictures and render.js.
@@ -15,14 +12,10 @@ exports.writeScenes = writeScenes;
 const node_fs_1 = require("node:fs");
 const node_path_1 = require("node:path");
 const sharp_1 = __importDefault(require("sharp"));
+const cover_1 = require("./cover");
 const icons_1 = require("./icons");
+const markup_1 = require("./markup");
 const spec_1 = require("./spec");
-const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-exports.esc = esc;
-/** Rich text → HTML: {accent} in the accent colour, `code` in mono. */
-function rich(text) {
-    return (0, spec_1.runs)(text).map((r) => r.accent ? `<span class="acc">${(0, exports.esc)(r.text)}</span>` : r.code ? `<span class="code">${(0, exports.esc)(r.text)}</span>` : (0, exports.esc)(r.text)).join("");
-}
 function rgb(hex) {
     const n = parseInt(hex.slice(1), 16);
     return `${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}`;
@@ -33,7 +26,7 @@ function fx(kind, cue, extra = {}) {
         extra.dur ? `data-dur="${extra.dur}"` : "", extra.spot ? "data-spot" : ""].filter(Boolean).join(" ");
 }
 /** A content scene: kicker and title in .head, the rest in .body, so the landscape layout can place them side by side or stacked. */
-const content = (kicker, title, inner) => `<div class="content"><div class="head"><div class="kicker" ${fx("up", undefined, { delay: 0.1 })}>${(0, exports.esc)(kicker)}</div>\n<h2 ${fx("up", undefined, { delay: 0.2 })}>${rich(title)}</h2></div><div class="body">${inner}</div></div>`;
+const content = (kicker, title, inner) => `<div class="content"><div class="head"><div class="kicker" ${fx("up", undefined, { delay: 0.1 })}>${(0, markup_1.esc)(kicker)}</div>\n<h2 ${fx("up", undefined, { delay: 0.2 })}>${(0, markup_1.rich)(title)}</h2></div><div class="body">${inner}</div></div>`;
 /** Each cover style's figure, centred on the logo. Every moving part is at rest at t = 0, so the cover frame is finished. */
 const FIGURES = {
     poster: `<i></i><i></i><i class="pz-dash" data-spin></i>`,
@@ -44,7 +37,29 @@ const FIGURES = {
 };
 /** Where beat i's picture is copied, relative to the scenes page: numbered by beat, so names never collide or need escaping. */
 const imageFile = (i, src) => `images/beat-${i + 1}${(0, node_path_1.extname)(src).toLowerCase()}`;
-function body(scene, c, i, brand) {
+/** Where a story cover's art and subject are copied: by beat, like pictures. */
+const coverFile = (i, layer, src) => `images/cover-${layer}-${i + 1}${(0, node_path_1.extname)(src).toLowerCase()}`;
+/**
+ * A hook that opens on a story cover: the cover's art fills the frame (the camera moving across it as cover.json's
+ * motion says), its subject stands over it, a scrim in the ground colour rises under the words, and the brand and the
+ * cover's kicker run along the top. The hook's own headline and sub are the words, so they keep their cues.
+ */
+function storyHook(story, words, sub) {
+    const { cover, brand } = story.loaded, i = story.beat;
+    const [fx, fy] = cover.art.focus ?? [0.5, 0.5];
+    const cam = (0, cover_1.coverCamera)(cover.motion);
+    const camAttrs = cam ? ` data-cam="${cam.move}" data-cam-amt="${cam.amount}"` : "";
+    // A push in zooms toward the focus. A pan keeps the centred origin: render.ts's camera bounds a pan by the overflow
+    // around the centre, and an off-centre origin would let one edge of the art into the frame.
+    const origin = `object-position:${fx * 100}% ${fy * 100}%;transform-origin:${cam?.move === "in" ? `${fx * 100}% ${fy * 100}%` : "50% 50%"}`;
+    return `<div class="sc-plate"><img src="${coverFile(i, "art", cover.art.src)}" alt="" style="${origin}"${camAttrs}></div>
+${cover.subject ? `<div class="sc-subject"><img src="${coverFile(i, "subject", cover.subject.src)}" alt=""></div>` : ""}
+<div class="sc-scrim"></div>
+<div class="sc-top"><span class="sc-mark"><img src="logo.png" alt="">${(0, markup_1.esc)(brand.name)}</span>${cover.kicker ? `<span class="sc-kicker">${(0, markup_1.esc)(cover.kicker)}</span>` : ""}</div>
+<div class="center sc-lock"><h1 class="hookline">${words}</h1>
+${sub}</div>`;
+}
+function body(scene, c, i, brand, story) {
     const ico = (name, color = c.accent) => `<span class="svg">${(0, icons_1.iconSvg)(name, color)}</span>`;
     switch (scene.kind) {
         case "hook": {
@@ -55,50 +70,53 @@ function body(scene, c, i, brand) {
                 const mark = r.accent ? `<i class="mark" ${fx("drawX", "headline", { delay: Number((0.12 * m++).toFixed(2)), dur: 0.4 })}></i>` : "";
                 // .p swells on the headline cue, word after word; the cover at frame 0 has every word at rest.
                 const pulse = fx("pulse", "headline", { delay: Number((0.08 * i).toFixed(2)), dur: 0.5 });
-                return `<span class="w${r.accent ? " acc" : ""}" ${fx("up", undefined, { delay: Number((0.08 * i++).toFixed(2)) })}><span class="p" ${pulse}>${(0, exports.esc)(w)}</span>${mark}</span>`;
+                return `<span class="w${r.accent ? " acc" : ""}" ${fx("up", undefined, { delay: Number((0.08 * i++).toFixed(2)) })}><span class="p" ${pulse}>${(0, markup_1.esc)(w)}</span>${mark}</span>`;
             })).join(" ");
+            const sub = scene.sub ? `<div class="sub" ${fx("up", "sub")}>${(0, markup_1.rich)(scene.sub)}</div>` : "";
+            if (story)
+                return storyHook(story, hw, sub);
             // A poster behind the text: the accent (or ink) fills the frame, with a figure around the logo and a texture in tints
             // of the ground. scene.cover picks the composition (style), the fill and the side, so each video gets its own cover.
             // Ground-coloured type on the accent passes contrast wherever brand.colors.accent on ground does (loadSpec checks that pair).
             const cv = scene.cover ?? {}, style = cv.style ?? "poster";
             return `<div class="poster s-${style}${cv.fill === "ink" ? " f-ink" : ""}${cv.flip ? " flip" : ""}"><div class="pz-stripes" data-pan></div><div class="pz-dots"></div><div class="pz-grid"></div>
 <div class="pz-rings">${FIGURES[style]}</div>
-<div class="pz-tag" ${fx("fade")}>${(0, exports.esc)(brand)}</div>
+<div class="pz-tag" ${fx("fade")}>${(0, markup_1.esc)(brand)}</div>
 <div class="pz-logo" data-float><i class="pz-ripple" data-ripple="0"></i><i class="pz-ripple" data-ripple="1.2"></i>
 <div class="pz-pulse" ${fx("pulse", "headline", { dur: 0.6 })}><div class="pz-badge" ${fx("pop", undefined, { delay: 0.05, dur: 0.7 })}><img class="logo-xl" src="logo.png" alt=""></div></div></div></div>
 <div class="center hook"><h1 class="hookline">${hw}</h1>
-${scene.sub ? `<div class="sub" ${fx("up", "sub")}>${rich(scene.sub)}</div>` : ""}</div>`;
+${sub}</div>`;
         }
         case "list":
-            return content(scene.kicker, scene.title, `<div class="stack">${scene.items.map((it, i) => `<div class="card row" ${fx("left", `item${i}`, { spot: true })}><div class="ico">${ico(it.icon)}</div><div><div class="rt">${(0, exports.esc)(it.title)}</div>${it.desc ? `<div class="rd">${rich(it.desc)}</div>` : ""}</div></div>`).join("")}</div>`);
+            return content(scene.kicker, scene.title, `<div class="stack">${scene.items.map((it, i) => `<div class="card row" ${fx("left", `item${i}`, { spot: true })}><div class="ico">${ico(it.icon)}</div><div><div class="rt">${(0, markup_1.esc)(it.title)}</div>${it.desc ? `<div class="rd">${(0, markup_1.rich)(it.desc)}</div>` : ""}</div></div>`).join("")}</div>`);
         case "card": {
             const k = scene.card;
             return content(scene.kicker, scene.title, `
-<div class="panel" ${fx("up", "card", { dur: 0.6 })}><div><div class="pt">${(0, exports.esc)(k.title)}</div>${k.meta ? `<div class="pm" ${fx("fade", "meta")}>${(0, exports.esc)(k.meta)}</div>` : ""}</div>
+<div class="panel" ${fx("up", "card", { dur: 0.6 })}><div><div class="pt">${(0, markup_1.esc)(k.title)}</div>${k.meta ? `<div class="pm" ${fx("fade", "meta")}>${(0, markup_1.esc)(k.meta)}</div>` : ""}</div>
 <div class="hr" ${fx("drawX", "card", { delay: 0.3, dur: 0.6 })}></div>
-${k.rows.map((r, i) => `<div ${fx("left", `row${i}`)}><div class="pk">${(0, exports.esc)(r.label)}</div><div class="pv">${rich(r.value)}</div></div>`).join("\n")}
-${k.tags?.length ? `<div class="tags">${k.tags.map((t, i) => `<span class="tag" ${fx("pop", "tags", { delay: Number((0.12 * i).toFixed(2)) })}>${(0, exports.esc)(t)}</span>`).join("")}</div>` : ""}</div>`);
+${k.rows.map((r, i) => `<div ${fx("left", `row${i}`)}><div class="pk">${(0, markup_1.esc)(r.label)}</div><div class="pv">${(0, markup_1.rich)(r.value)}</div></div>`).join("\n")}
+${k.tags?.length ? `<div class="tags">${k.tags.map((t, i) => `<span class="tag" ${fx("pop", "tags", { delay: Number((0.12 * i).toFixed(2)) })}>${(0, markup_1.esc)(t)}</span>`).join("")}</div>` : ""}</div>`);
         }
         case "chat": {
             return content(scene.kicker, scene.title, `<div class="thread">
 ${scene.turns.map((t, i) => t.from === "you"
-                ? `<div class="bubble" ${fx("up", `turn${i}`)}><div class="who">you</div><div class="said" ${fx("type", `turn${i}`, { delay: 0.15 })}>${(0, exports.esc)(t.text)}</div></div>`
-                : `<div class="bubble reply" ${fx("up", `turn${i}`, { spot: true })}><b>${(0, exports.esc)(BRAND_LABEL)}</b> ${(0, exports.esc)(t.text)}</div>`).join("\n")}
+                ? `<div class="bubble" ${fx("up", `turn${i}`)}><div class="who">you</div><div class="said" ${fx("type", `turn${i}`, { delay: 0.15 })}>${(0, markup_1.esc)(t.text)}</div></div>`
+                : `<div class="bubble reply" ${fx("up", `turn${i}`, { spot: true })}><b>${(0, markup_1.esc)(BRAND_LABEL)}</b> ${(0, markup_1.esc)(t.text)}</div>`).join("\n")}
 </div>`);
         }
         case "steps":
             return content(scene.kicker, scene.title, `<div class="steps"><div class="line" ${fx("drawY", "step0", { dur: 5 })}></div>
-${scene.steps.map((s, i) => `<div class="step"><div class="num" ${fx("pop", `step${i}`)}>${i + 1}</div><div ${fx("left", `step${i}`, { delay: 0.1 })}><div class="rt">${(0, exports.esc)(s.title)}</div>${s.desc ? `<div class="rd">${rich(s.desc)}</div>` : ""}</div></div>`).join("\n")}</div>
-${scene.result ? `<div class="result" ${fx("up", "result", { spot: true })}><span class="svg sm">${(0, icons_1.iconSvg)("FiCheck", c.panelInk)}</span>${(0, exports.esc)(scene.result.text)}</div>` : ""}`);
+${scene.steps.map((s, i) => `<div class="step"><div class="num" ${fx("pop", `step${i}`)}>${i + 1}</div><div ${fx("left", `step${i}`, { delay: 0.1 })}><div class="rt">${(0, markup_1.esc)(s.title)}</div>${s.desc ? `<div class="rd">${(0, markup_1.rich)(s.desc)}</div>` : ""}</div></div>`).join("\n")}</div>
+${scene.result ? `<div class="result" ${fx("up", "result", { spot: true })}><span class="svg sm">${(0, icons_1.iconSvg)("FiCheck", c.panelInk)}</span>${(0, markup_1.esc)(scene.result.text)}</div>` : ""}`);
         case "grid":
-            return content(scene.kicker, scene.title, `<div class="grid">${scene.tiles.map((t, i) => `<div class="tile" ${fx("pop", `tile${i}`, { spot: true })}><span class="svg md">${(0, icons_1.iconSvg)(t.icon, c.accent)}</span><span>${(0, exports.esc)(t.label)}</span></div>`).join("")}</div>`);
+            return content(scene.kicker, scene.title, `<div class="grid">${scene.tiles.map((t, i) => `<div class="tile" ${fx("pop", `tile${i}`, { spot: true })}><span class="svg md">${(0, icons_1.iconSvg)(t.icon, c.accent)}</span><span>${(0, markup_1.esc)(t.label)}</span></div>`).join("")}</div>`);
         case "media":
             return content(scene.kicker, scene.title, `
 <div class="player" ${fx("pop", "media", { dur: 0.6 })}><div class="play" ${fx("pop", "media", { delay: 0.25, spot: true })}><span class="svg lg">${(0, icons_1.iconSvg)("FiPlay", c.ground)}</span></div><div class="scrub" ${fx("drawX", "media", { delay: 0.4, dur: 5 })}></div></div>
-<div class="moments">${scene.moments.map((m, i) => `<div class="moment" ${fx("left", `moment${i}`, { spot: true })}><span class="ts">${(0, exports.esc)(m.time)}</span><span class="ml">${(0, exports.esc)(m.label)}</span></div>`).join("")}</div>`);
+<div class="moments">${scene.moments.map((m, i) => `<div class="moment" ${fx("left", `moment${i}`, { spot: true })}><span class="ts">${(0, markup_1.esc)(m.time)}</span><span class="ml">${(0, markup_1.esc)(m.label)}</span></div>`).join("")}</div>`);
         case "image":
             return content(scene.kicker, scene.title, `<div class="photo" ${fx("pop", "image", { spot: true })}><img src="${imageFile(i, scene.src)}" alt=""></div>
-${scene.caption ? `<div class="caption" ${fx("up", "caption")}>${rich(scene.caption)}</div>` : ""}`);
+${scene.caption ? `<div class="caption" ${fx("up", "caption")}>${(0, markup_1.rich)(scene.caption)}</div>` : ""}`);
         case "picture": {
             // Full bleed: the picture covers the frame and the camera moves across it (render.ts, data-cam). The title and
             // caption sit low over a dark scrim, so white type reads on any picture whatever the brand colours.
@@ -106,28 +124,22 @@ ${scene.caption ? `<div class="caption" ${fx("up", "caption")}>${rich(scene.capt
             const camAttrs = move === "still" ? "" : ` data-cam="${move}" data-cam-amt="${spec_1.CAMERA_AMOUNTS[cam.amount ?? "medium"]}"${cam.cue ? ' data-cam-cue="camera"' : ""}`;
             const words = scene.title || scene.caption;
             return `<div class="pic"><img src="${imageFile(i, scene.src)}" alt=""${camAttrs}></div>
-${words ? `<div class="pic-scrim"></div><div class="pic-text">${scene.kicker && scene.title ? `<div class="kicker" ${fx("up", scene.titleCue ? "title" : undefined, { delay: scene.titleCue ? 0 : 0.2 })}>${(0, exports.esc)(scene.kicker)}</div>` : ""}
-${scene.title ? `<h2 ${fx("up", scene.titleCue ? "title" : undefined, { delay: scene.titleCue ? 0.1 : 0.3 })}>${rich(scene.title)}</h2>` : ""}
-${scene.caption ? `<div class="caption" ${fx("up", "caption")}>${rich(scene.caption)}</div>` : ""}</div>` : ""}`;
+${words ? `<div class="pic-scrim"></div><div class="pic-text">${scene.kicker && scene.title ? `<div class="kicker" ${fx("up", scene.titleCue ? "title" : undefined, { delay: scene.titleCue ? 0 : 0.2 })}>${(0, markup_1.esc)(scene.kicker)}</div>` : ""}
+${scene.title ? `<h2 ${fx("up", scene.titleCue ? "title" : undefined, { delay: scene.titleCue ? 0.1 : 0.3 })}>${(0, markup_1.rich)(scene.title)}</h2>` : ""}
+${scene.caption ? `<div class="caption" ${fx("up", "caption")}>${(0, markup_1.rich)(scene.caption)}</div>` : ""}</div>` : ""}`;
         }
         case "html":
             // The model's own markup, full-bleed. {{icon:FiName}} becomes an inline icon in the current text colour.
             return `<div class="free free-${i + 1}">${scene.html.replace(/\{\{icon:(\w+)\}\}/g, (_, n) => `<span class="oc-icon">${(0, icons_1.iconSvg)(n, "currentColor")}</span>`)}</div>`;
         case "cta":
             return `<div class="center"><div data-float><img class="logo-lg" src="logo.png" alt="" ${fx("pop", undefined, { delay: 0.05, dur: 0.7 })}></div>
-<h1 class="cta" ${fx("up", undefined, { delay: 0.25 })}>${rich(scene.headline)}</h1>
-${scene.sub ? `<div class="sub" ${fx("up", "sub")}>${rich(scene.sub)}</div>` : ""}
-${scene.pill ? `<div class="pill" ${fx("pop", "pill", { spot: true })}><span class="svg md">${(0, icons_1.iconSvg)(scene.pill.icon, c.ground)}</span><span>${(0, exports.esc)(scene.pill.text)}</span></div>` : ""}
-${scene.follow ? `<div class="follow" ${fx("up", "follow")}>${rich(scene.follow)}</div>` : ""}</div>`;
+<h1 class="cta" ${fx("up", undefined, { delay: 0.25 })}>${(0, markup_1.rich)(scene.headline)}</h1>
+${scene.sub ? `<div class="sub" ${fx("up", "sub")}>${(0, markup_1.rich)(scene.sub)}</div>` : ""}
+${scene.pill ? `<div class="pill" ${fx("pop", "pill", { spot: true })}><span class="svg md">${(0, icons_1.iconSvg)(scene.pill.icon, c.ground)}</span><span>${(0, markup_1.esc)(scene.pill.text)}</span></div>` : ""}
+${scene.follow ? `<div class="follow" ${fx("up", "follow")}>${(0, markup_1.rich)(scene.follow)}</div>` : ""}</div>`;
     }
 }
 let BRAND_LABEL = "";
-function fontFile(pkg, weight, root) {
-    const f = (0, node_path_1.join)(root, "node_modules", "@fontsource", pkg, "files", `${pkg}-latin-${weight}-normal.woff2`);
-    if (!(0, node_fs_1.existsSync)(f))
-        throw new Error(`Font file missing: ${f}. Run: npm install @fontsource/${pkg} (in the engine folder).`);
-    return f;
-}
 async function writeScenes(loaded, outDir, engineRoot) {
     const { spec, logoPath } = loaded;
     const c = spec.brand.colors;
@@ -135,18 +147,18 @@ async function writeScenes(loaded, outDir, engineRoot) {
     (0, node_fs_1.mkdirSync)((0, node_path_1.join)(outDir, "fonts"), { recursive: true });
     const faces = [];
     for (const w of [400, 600, 700, 800]) {
-        (0, node_fs_1.copyFileSync)(fontFile(spec.brand.fonts.sans, w, engineRoot), (0, node_path_1.join)(outDir, "fonts", `sans-${w}.woff2`));
+        (0, node_fs_1.copyFileSync)((0, markup_1.fontFile)(spec.brand.fonts.sans, w, engineRoot), (0, node_path_1.join)(outDir, "fonts", `sans-${w}.woff2`));
         faces.push(`@font-face{font-family:"Sans";src:url(fonts/sans-${w}.woff2) format("woff2");font-weight:${w}}`);
     }
     for (const w of [400, 600]) {
-        (0, node_fs_1.copyFileSync)(fontFile(spec.brand.fonts.mono, w, engineRoot), (0, node_path_1.join)(outDir, "fonts", `mono-${w}.woff2`));
+        (0, node_fs_1.copyFileSync)((0, markup_1.fontFile)(spec.brand.fonts.mono, w, engineRoot), (0, node_path_1.join)(outDir, "fonts", `mono-${w}.woff2`));
         faces.push(`@font-face{font-family:"Mono";src:url(fonts/mono-${w}.woff2) format("woff2");font-weight:${w}}`);
     }
     // The handwriting face for annotations ships only with pages that have an html beat, the one kind that can use it.
     const hasHtml = spec.lines.some((l) => l.scene.kind === "html");
     (0, node_fs_1.rmSync)((0, node_path_1.join)(outDir, "fonts", "hand-400.woff2"), { force: true });
     if (hasHtml) {
-        (0, node_fs_1.copyFileSync)(fontFile("caveat", 400, engineRoot), (0, node_path_1.join)(outDir, "fonts", "hand-400.woff2"));
+        (0, node_fs_1.copyFileSync)((0, markup_1.fontFile)("caveat", 400, engineRoot), (0, node_path_1.join)(outDir, "fonts", "hand-400.woff2"));
         faces.push(`@font-face{font-family:"Hand";src:url(fonts/hand-400.woff2) format("woff2");font-weight:400}`);
     }
     (0, node_fs_1.copyFileSync)(logoPath, (0, node_path_1.join)(outDir, "logo.png"));
@@ -174,6 +186,11 @@ async function writeScenes(loaded, outDir, engineRoot) {
     await Promise.all(spec.lines.map((l, i) => l.scene.kind === "image" || l.scene.kind === "picture"
         ? (0, sharp_1.default)((0, node_path_1.resolve)(loaded.dir, l.scene.src)).autoOrient().resize(l.scene.kind === "picture" ? 2880 : 2160, l.scene.kind === "picture" ? 2880 : 2160, { fit: "inside", withoutEnlargement: true }).toFile((0, node_path_1.join)(outDir, imageFile(i, l.scene.src)))
         : undefined));
+    // A hook that opens on a story cover copies its art (up to 2880 px, as picture beats, for the camera) and subject.
+    const stories = (0, cover_1.storyCovers)(loaded);
+    await Promise.all(stories.flatMap(({ beat, loaded: lc }) => [["art", lc.cover.art], ["subject", lc.cover.subject]].map(([layer, a]) => a
+        ? (0, sharp_1.default)((0, node_path_1.resolve)(lc.dir, a.src)).autoOrient().resize(2880, 2880, { fit: "inside", withoutEnlargement: true }).toFile((0, node_path_1.join)(outDir, coverFile(beat, layer, a.src)))
+        : undefined)));
     const stage = (0, spec_1.stageFor)(spec.format);
     // Near-square frames (under 3:2 either way) get a compact hook poster: the tall layout needs about 1920 px of height,
     // the wide one about 1920 px of width. In landscape its rules carry .wide so they outrank the wide ones.
@@ -184,9 +201,9 @@ async function writeScenes(loaded, outDir, engineRoot) {
     const px = (v) => `${Math.round(v * 100) / 100}px`;
     const r = (v) => px(v * L.radius), t = (v) => px(v * L.type), d = (v) => px(v * L.density);
     const o = (v) => String(Math.round(v * L.background * 1000) / 1000);
-    const brandRow = L.header === "none" ? "" : `<div class="brand"><img src="logo.png" alt="">${L.header === "brand" ? (0, exports.esc)(spec.brand.name) : ""}</div>`;
+    const brandRow = L.header === "none" ? "" : `<div class="brand"><img src="logo.png" alt="">${L.header === "brand" ? (0, markup_1.esc)(spec.brand.name) : ""}</div>`;
     const blobs = L.background ? `<div class="oc-blob oc-blob-1"></div><div class="oc-blob oc-blob-2"></div><div class="oc-blob oc-blob-3"></div>` : "";
-    const sceneHtml = spec.lines.map((l, i) => `<!-- ${i + 1} · ${l.scene.kind} -->\n<section class="scene${l.scene.kind === "html" ? " is-html" : l.scene.kind === "picture" ? " is-picture" : ""}${stage.wide ? ` is-${spec_1.WIDE[l.scene.kind]}` : ""}">${l.scene.kind === "hook" || l.scene.kind === "cta" || l.scene.kind === "html" || l.scene.kind === "picture" ? "" : brandRow}\n${body(l.scene, c, i, spec.brand.name)}\n</section>`).join("\n\n");
+    const sceneHtml = spec.lines.map((l, i) => `<!-- ${i + 1} · ${l.scene.kind} -->\n<section class="scene${l.scene.kind === "html" ? " is-html" : l.scene.kind === "picture" ? " is-picture" : ""}${stage.wide ? ` is-${spec_1.WIDE[l.scene.kind]}` : ""}">${l.scene.kind === "hook" || l.scene.kind === "cta" || l.scene.kind === "html" || l.scene.kind === "picture" ? "" : brandRow}\n${body(l.scene, c, i, spec.brand.name, stories.find((x) => x.beat === i))}\n</section>`).join("\n\n");
     // Each html beat's css is nested under its own wrapper, so one beat's rules never reach another.
     // The style kit (theme.htmlStyle) is nested under every html beat and comes first. A beat's own css is nested under
     // .free-N.free-N: one class more than the kit's .free, so it ties with the kit's .wide & rules and, written later,
@@ -196,10 +213,10 @@ async function writeScenes(loaded, outDir, engineRoot) {
     const kit = note + (loaded.htmlCss !== undefined && hasHtml ? `.free{${loaded.htmlCss}}\n` : "");
     const freeCss = kit + spec.lines.map((l, i) => l.scene.kind === "html" && l.scene.css ? `.free-${i + 1}.free-${i + 1}{${l.scene.css}}` : "").filter(Boolean).join("\n");
     const html = `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>${(0, exports.esc)(spec.title)}</title>
+<html lang="en"><head><meta charset="utf-8"><title>${(0, markup_1.esc)(spec.title)}</title>
 <style>
 ${faces.join("\n")}
-:root{--ground:${c.ground};--card:${c.card};--chip:${c.chip};--rule:${c.rule};--ink:${c.ink};--muted:${c.muted};--accent:${c.accent};--hl:${c.highlight};--hl-rgb:${rgb(c.highlight)};--you:${c.you};--panel:${c.panel};--panel-ink:${c.panelInk};--panel-muted:${c.panelMuted};--panel-rule:${c.panelRule}}
+:root{--ground:${c.ground};--ground-rgb:${rgb(c.ground)};--card:${c.card};--chip:${c.chip};--rule:${c.rule};--ink:${c.ink};--muted:${c.muted};--accent:${c.accent};--hl:${c.highlight};--hl-rgb:${rgb(c.highlight)};--you:${c.you};--panel:${c.panel};--panel-ink:${c.panelInk};--panel-muted:${c.panelMuted};--panel-rule:${c.panelRule}}
 *{box-sizing:border-box}html,body{margin:0;background:var(--ground);overflow:hidden}
 #stage{position:relative;width:${stage.width}px;height:${stage.height}px;overflow:hidden;background:var(--ground);font-family:"Sans",sans-serif;color:var(--ink);transform:scale(${stage.scale});transform-origin:0 0}
 .oc-blob{position:absolute;border-radius:50%;filter:blur(90px);opacity:${o(0.55)}}
@@ -315,6 +332,24 @@ h2{font-size:${t(80)}}.hookline{font-size:${t(128)}}.cta{font-size:${t(120)}}
 .wide & .pic-scrim{height:50%}
 /* Brand colours are picked for the ground, not for a dark scrim: accents here are lifted toward white so they read. */
 .pic-text .kicker,.pic-text .acc{color:color-mix(in srgb,var(--hl) 35%,#fff)}.pic-text .caption{color:rgba(255,255,255,.9);font-size:${t(40)}}.pic-text .code{color:#fff}
+/* A story cover as the hook (cover.json): the art full-bleed under the camera, the subject over it, a scrim in the
+   ground colour under the words. Portrait keeps the words above the Shorts captions and buttons; landscape puts them
+   on the left. The lockup is a .center so the fit guard shrinks a long headline. */
+.sc-plate{position:absolute;inset:0;overflow:hidden;background:var(--ground)}
+.sc-plate img,.sc-subject img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sc-subject{position:absolute;left:0;right:0;bottom:520px;height:56%}.sc-subject img{object-fit:contain;object-position:center bottom}
+.sc-scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(var(--ground-rgb),.55) 0%,rgba(var(--ground-rgb),0) 16%,rgba(var(--ground-rgb),0) 40%,rgba(var(--ground-rgb),.86) 62%,var(--ground) 80%)}
+.sc-top{position:absolute;left:90px;right:90px;top:96px;display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:${t(40)}}
+.sc-mark{display:flex;align-items:center;gap:20px;padding:${d(10)} ${d(26)} ${d(10)} ${d(10)};border-radius:999px;background:rgba(var(--ground-rgb),.86)}.sc-mark img{width:72px;height:72px;object-fit:contain;border-radius:14px}
+.sc-kicker{padding:${d(10)} ${d(26)};border:3px solid var(--ink);border-radius:999px;background:rgba(var(--ground-rgb),.86);font-family:"Mono",monospace;font-size:${t(28)};letter-spacing:.14em;text-transform:uppercase}
+.center.sc-lock{top:auto;height:auto;max-height:52%;bottom:380px;align-items:flex-start;justify-content:flex-end;text-align:left;gap:${d(30)}}
+.sc-lock .hookline{font-size:${t(128)};font-weight:800;line-height:.95;letter-spacing:-.035em;color:var(--ink)}
+.sc-lock .sub{color:var(--ink);opacity:.9}
+.wide & .sc-scrim{background:linear-gradient(90deg,var(--ground) 0%,var(--ground) 28%,rgba(var(--ground-rgb),.82) 44%,rgba(var(--ground-rgb),0) 70%)}
+.wide & .sc-subject{left:auto;right:110px;bottom:0;width:46%;height:82%}.wide & .sc-subject img{object-position:right bottom}
+.wide & .sc-top{left:110px;right:110px;top:64px}
+.wide & .center.sc-lock{left:110px;right:auto;width:46%;top:200px;bottom:110px;max-height:none;justify-content:center}
+.wide & .sc-lock .hookline{font-size:${t(112)}}
 .pill{display:flex;align-items:center;gap:${d(24)};padding:${d(34)} ${d(52)};border-radius:999px;background:var(--accent);color:var(--ground)}.pill>span:last-child{font-family:"Mono",monospace;font-size:${t(44)};font-weight:600}
 /* Landscape: a 1080 px tall canvas with no Shorts safe zone (YouTube overlays only captions and the progress bar). */
 .wide & .brand{top:64px}

@@ -32,8 +32,10 @@ A worked example, with art, lives in the engine at `examples/story-cover/`.
 | `motion.move` | no | `in` (push in and back, the default), `drift` (slide sideways and back) or `still` (the art holds; nothing moves) |
 | `motion.amount` | no | `subtle` (6%, the default), `medium` (12%) or `strong` (20%) |
 | `motion.seconds` | no | The loop's length, 2 to 20 (default 6). The loop starts and ends at rest, on the still |
-| `brand` | only without `short.json` | A standalone cover's brand: `name`, `logo` (square PNG), `colors.ground`, `colors.ink`, `colors.accent` (`#rrggbb`), `fonts.sans` (an installed `@fontsource` package, such as `plus-jakarta-sans` or `inter`). With a `short.json` beside it and no `brand`, the cover takes that spec's brand |
+| `brand` | only without `short.json` | A standalone cover's brand: `name`, `logo` (square PNG), `colors.ground`, `colors.ink`, `colors.accent` (`#rrggbb`), `fonts.sans` (an installed `@fontsource` package, such as `plus-jakarta-sans` or `inter`). With a `short.json` beside it and no `brand`, the cover takes that spec's brand. When a video opens on the cover (`storyCover`), the video's brand always applies inside it |
 
 Contrast: the title is ink on the ground scrim, so the engine warns when ink on ground is under 4.5:1 or accent on ground under 3:1.
+
+A video opens on this cover when its hook beat sets `"storyCover": "cover.json"` (spec reference, `../../storyboard/references/spec.md`); `cta` and `formats` apply to the stills only.
 
 Outputs: `cover/cover-9x16.png` and so on beside `cover.json` (or `--out <folder>`), and with `--motion` a silent H.264 loop `cover-<format>.mp4` per format.

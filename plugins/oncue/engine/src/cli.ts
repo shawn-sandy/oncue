@@ -31,7 +31,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { assemble, audioSeconds } from "./assemble";
-import { checkCoverPictures, loadCover, parseFormats, renderCover } from "./cover";
+import { checkCoverPictures, loadCover, parseFormats, renderCover, storyCovers } from "./cover";
 import { contactSheetHtml } from "./sheet";
 import { renderStills, renderVideo, videoName, type Fit, type FoleyMix, type Size } from "./capture";
 import { loadFoley, placeFoley } from "./foley";
@@ -107,6 +107,9 @@ async function main(): Promise<void> {
   if (cmd === "stills") rmSync(reviewPage, { force: true });
   const loaded = loadSpec(resolve(specFile));
   await checkPictures(loaded);
+  // A hook that opens on a story cover: its cover.json is checked in this video's brand, with its pictures.
+  for (const { beat, loaded: lc } of storyCovers(loaded))
+    for (const w of [...lc.warnings, ...await checkCoverPictures(lc)]) console.warn(`warning: beat ${beat + 1}'s story cover: ${w}`);
   const { spec } = loaded;
 
   switch (cmd) {

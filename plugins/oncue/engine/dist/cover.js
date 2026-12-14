@@ -9,6 +9,9 @@ exports.checkCoverPictures = checkCoverPictures;
 exports.writeCoverPage = writeCoverPage;
 exports.renderCover = renderCover;
 exports.parseFormats = parseFormats;
+exports.coverBrand = coverBrand;
+exports.storyCovers = storyCovers;
+exports.coverCamera = coverCamera;
 /**
  * cover.json: a story's cover, a poster of the story that stands on its own. It is laid out once from layers (the art
  * plate, an optional subject cut-out, the title lockup, a meta line and the project's brand mark) and rendered at
@@ -24,7 +27,7 @@ const node_os_1 = require("node:os");
 const node_path_1 = require("node:path");
 const sharp_1 = __importDefault(require("sharp"));
 const capture_1 = require("./capture");
-const scenes_1 = require("./scenes");
+const markup_1 = require("./markup");
 const spec_1 = require("./spec");
 /** The cover layouts the engine draws. Each uses every layer below; only the composition differs. */
 exports.COVER_LAYOUTS = ["cinematic"];
@@ -78,10 +81,11 @@ function checkBrand(b, at) {
     str(fonts["sans"], `${at}.fonts.sans`);
 }
 /**
- * Reads and checks cover.json; every error names the field to fix. The brand is cover.json's own, else the brand of the
- * short.json beside it, so a project's covers always wear its design system.
+ * Reads and checks cover.json; every error names the field to fix. The brand is cover.json's own, else projectBrand
+ * (a video's brand, when its hook opens on this cover), else the brand of the short.json beside it, so a project's
+ * covers always wear its design system.
  */
-function loadCover(file) {
+function loadCover(file, projectBrand, opts = {}) {
     const cover = JSON.parse((0, node_fs_1.readFileSync)(file, "utf8"));
     const dir = (0, node_path_1.dirname)((0, node_path_1.resolve)(file));
     only(cover, ["style", "title", "kicker", "tagline", "cta", "art", "subject", "formats", "motion", "brand"], "");
@@ -118,16 +122,23 @@ function loadCover(file) {
             fail("motion.seconds", "must be a number of seconds from 2 to 20");
     }
     let brand;
-    if (cover.brand !== undefined) {
+    if (cover.brand !== undefined)
         checkBrand(cover.brand, "brand");
+    if (opts.videoBrand && projectBrand) {
+        // Inside a video, the cover wears the video's brand, so one video never mixes two; its own brand is for its stills.
+        brand = projectBrand;
+    }
+    else if (cover.brand !== undefined) {
         brand = cover.brand;
+    }
+    else if (projectBrand) {
+        brand = projectBrand;
     }
     else {
         const short = (0, node_path_1.join)(dir, "short.json");
         if (!(0, node_fs_1.existsSync)(short))
             fail("brand", "is required when no short.json sits beside cover.json (a standalone cover names its own brand: name, logo, colors.ground, colors.ink, colors.accent, fonts.sans)");
-        const b = (0, spec_1.loadSpec)(short).spec.brand;
-        brand = { name: b.name, logo: b.logo, colors: { ground: b.colors.ground, ink: b.colors.ink, accent: b.colors.accent }, fonts: { sans: b.fonts.sans } };
+        brand = coverBrand((0, spec_1.loadSpec)(short).spec.brand);
     }
     const logoPath = (0, node_path_1.resolve)(dir, brand.logo);
     if (!(0, node_fs_1.existsSync)(logoPath))
@@ -233,7 +244,7 @@ function writeCoverPage(loaded, format, outDir, engineRoot) {
     const size = exports.COVER_FORMATS[format], f = frameFor(format), c = brand.colors;
     (0, node_fs_1.mkdirSync)((0, node_path_1.join)(outDir, "fonts"), { recursive: true });
     const faces = [400, 600, 800].map((w) => {
-        (0, node_fs_1.copyFileSync)((0, scenes_1.fontFile)(brand.fonts.sans, w, engineRoot), (0, node_path_1.join)(outDir, "fonts", `sans-${w}.woff2`));
+        (0, node_fs_1.copyFileSync)((0, markup_1.fontFile)(brand.fonts.sans, w, engineRoot), (0, node_path_1.join)(outDir, "fonts", `sans-${w}.woff2`));
         return `@font-face{font-family:"Sans";src:url(fonts/sans-${w}.woff2) format("woff2");font-weight:${w}}`;
     });
     (0, node_fs_1.copyFileSync)(loaded.logoPath, (0, node_path_1.join)(outDir, "logo.png"));
@@ -249,7 +260,7 @@ function writeCoverPage(loaded, format, outDir, engineRoot) {
     const motion = { move: m.move ?? "in", amount: spec_1.CAMERA_AMOUNTS[m.amount ?? "subtle"], seconds: m.seconds ?? 6, fx };
     const slug = format.replace(":", "x");
     const html = `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>${(0, scenes_1.esc)(cover.title.replace(/[{}`]/g, ""))}</title>
+<html lang="en"><head><meta charset="utf-8"><title>${(0, markup_1.esc)(cover.title.replace(/[{}`]/g, ""))}</title>
 <style>
 ${faces.join("\n")}
 :root{--ground:${c.ground};--ground-rgb:${rgb(c.ground)};--ink:${c.ink};--accent:${c.accent}}
@@ -262,8 +273,8 @@ html,body{margin:0;width:${size.width}px;height:${size.height}px;overflow:hidden
 .plate img{object-position:${fx * 100}% ${fy * 100}%}
 .top,.lockup,.foot{position:absolute;display:flex}
 .top{justify-content:space-between;align-items:center;font-weight:600;font-size:30px}
-.mark{display:flex;align-items:center;gap:16px}.mark img{width:56px;height:56px;object-fit:contain;border-radius:12px}
-.kicker{padding:10px 22px;border:3px solid var(--ink);border-radius:999px;font-size:24px;letter-spacing:.12em;text-transform:uppercase}
+.mark{display:flex;align-items:center;gap:16px;padding:8px 22px 8px 8px;border-radius:999px;background:rgba(var(--ground-rgb),.86)}.mark img{width:56px;height:56px;object-fit:contain;border-radius:12px}
+.kicker{padding:10px 22px;border:3px solid var(--ink);border-radius:999px;background:rgba(var(--ground-rgb),.86);font-size:24px;letter-spacing:.12em;text-transform:uppercase}
 .lockup{flex-direction:column;gap:28px;overflow:hidden}
 .title{margin:0;font-weight:800;line-height:.92;letter-spacing:-.035em;text-wrap:balance}
 .title .acc{color:var(--accent)}
@@ -273,12 +284,12 @@ html,body{margin:0;width:${size.width}px;height:${size.height}px;overflow:hidden
 ${LAYOUT_CSS[cover.style](f, size, cover.cta !== undefined)}
 </style></head>
 <body>
-<div class="plate"><img src="${art}" alt="${(0, scenes_1.esc)(cover.art.alt)}"></div>
-${subject && cover.subject ? `<div class="layer subject"><img src="${subject}" alt="${(0, scenes_1.esc)(cover.subject.alt)}"></div>` : ""}
+<div class="plate"><img src="${art}" alt="${(0, markup_1.esc)(cover.art.alt)}"></div>
+${subject && cover.subject ? `<div class="layer subject"><img src="${subject}" alt="${(0, markup_1.esc)(cover.subject.alt)}"></div>` : ""}
 <div class="scrim"></div>
-<div class="top"><span class="mark"><img src="logo.png" alt="">${(0, scenes_1.esc)(brand.name)}</span>${cover.kicker ? `<span class="kicker">${(0, scenes_1.esc)(cover.kicker)}</span>` : ""}</div>
-<div class="lockup"><h1 class="title">${(0, scenes_1.rich)(cover.title)}</h1>${cover.tagline ? `<p class="tagline">${(0, scenes_1.rich)(cover.tagline)}</p>` : ""}</div>
-${cover.cta ? `<div class="foot"><span class="cta">${(0, scenes_1.esc)(cover.cta)}</span></div>` : ""}
+<div class="top"><span class="mark"><img src="logo.png" alt="">${(0, markup_1.esc)(brand.name)}</span>${cover.kicker ? `<span class="kicker">${(0, markup_1.esc)(cover.kicker)}</span>` : ""}</div>
+<div class="lockup"><h1 class="title">${(0, markup_1.rich)(cover.title)}</h1>${cover.tagline ? `<p class="tagline">${(0, markup_1.rich)(cover.tagline)}</p>` : ""}</div>
+${cover.cta ? `<div class="foot"><span class="cta">${(0, markup_1.esc)(cover.cta)}</span></div>` : ""}
 <script>window.MOTION = ${JSON.stringify(motion)};${RENDER}</script>
 </body></html>`;
     const page = (0, node_path_1.join)(outDir, `${slug}.html`);
@@ -374,4 +385,33 @@ function parseFormats(value) {
         if (!FORMAT_NAMES.includes(f))
             throw new Error(`--formats: "${f}" is not a format; use ${FORMAT_NAMES.join(", ")}`);
     return list;
+}
+/** The part of a video's brand a cover draws. */
+function coverBrand(b) {
+    return { name: b.name, logo: b.logo, colors: { ground: b.colors.ground, ink: b.colors.ink, accent: b.colors.accent }, fonts: { sans: b.fonts.sans } };
+}
+/**
+ * Loads every hook's storyCover in the video's brand (a brand the cover names applies to its own stills only), each error prefixed with the
+ * short.json field that names the cover. loadSpec has already checked that each file exists.
+ */
+function storyCovers({ spec, dir }) {
+    return spec.lines.flatMap((l, beat) => {
+        if (l.scene.kind !== "hook" || l.scene.storyCover === undefined)
+            return [];
+        try {
+            // The logo is relative to short.json; made absolute so a cover in another folder still finds it.
+            const brand = { ...coverBrand(spec.brand), logo: (0, node_path_1.resolve)(dir, spec.brand.logo) };
+            return [{ beat, loaded: loadCover((0, node_path_1.resolve)(dir, l.scene.storyCover), brand, { videoBrand: true }) }];
+        }
+        catch (e) {
+            throw new Error(`short.json lines[${beat}].scene.storyCover: ${e instanceof Error ? e.message : String(e)}`);
+        }
+    });
+}
+/** The camera a story cover's plate gets in the video, as picture beats take it (render.ts data-cam): drift pans left. */
+function coverCamera(m) {
+    const move = m?.move ?? "in";
+    if (move === "still")
+        return null;
+    return { move: move === "drift" ? "left" : "in", amount: spec_1.CAMERA_AMOUNTS[m?.amount ?? "subtle"] };
 }
