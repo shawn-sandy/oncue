@@ -71,7 +71,7 @@ It writes `music.<ext>` and `music.json` and prints the saved `file` path and th
 node dist/cli.js video <folder>/short.json --words <folder>/words.json --audio <folder>/voiceover.mp3 --music <folder>/<file from music.json> --out <folder>/short.mp4
 ```
 
-The engine normalizes the track to a quiet bed, about 12 dB under a typical narrator, lowers it about 7.5 dB more while the narrator speaks, fades it in over a second and out over the last 1.6 seconds, and limits the peak to -1 dBFS. The voice keeps the level it has without music. Without `--words` and `--audio` it writes a music-only preview, `build/preview-music.mp4`, timed from an estimate. A track shorter than the video repeats, with a warning; offer to pick a longer one.
+The engine normalizes the track to a quiet bed, 10 dB quieter than the original 12 dB bed, lowers it about 7.5 dB more while the narrator speaks, fades it in over a second and out over the last 1.6 seconds, and limits the peak to -1 dBFS. The voice keeps the level it has without music. Without `--words` and `--audio` it writes a music-only preview, `build/preview-music.mp4`, timed from an estimate. A track shorter than the video repeats, with a warning; offer to pick a longer one.
 
 Follow the render, review and delivery steps of `../animate-short/SKILL.md`; this step replaces only the render command.
 
