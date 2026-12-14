@@ -8,7 +8,7 @@ One new thing, named exactly, with its version or date when sourced, and what it
 
 ## Shapes that often suit it
 
-Before and after, letter or message, quiet win, day in the life. Any shape works when the new thing is named and used once.
+Before and after, letter or message, quiet win, day in the life, vlog. Any shape works when the new thing is named and used once.
 
 ## The ending
 
