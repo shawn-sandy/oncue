@@ -84,11 +84,11 @@ async function shot(page: Page, t: number, size: Size, type: "jpeg" | "png"): Pr
 }
 
 /**
- * Background music levels, set from measured renders of a voiceover with a loud track (README, Background music):
- * the track is normalized to `loudness` LUFS, about 12 dB under a typical narrator, then a sidechain compressor at
+ * Background music levels (README, Background music): the first default, -26 LUFS, measured about 12 dB under a typical
+ * narrator on real renders and was too loud, so `loudness` is 10 dB lower, re-measured on a render (README). The track is normalized to it, then a sidechain compressor at
  * `duckRatio` lowers it about 7.5 dB more while the narrator speaks. The limiter is set at -1.5 dBFS so the peak after AAC encoding stays at or below -1 dBFS.
  */
-export const MUSIC = { loudness: -26, truePeak: -6, duckThreshold: 0.03, duckRatio: 2, attackMs: 20, releaseMs: 400, fadeIn: 1, limit: 0.841 } as const;
+export const MUSIC = { loudness: -36, truePeak: -6, duckThreshold: 0.03, duckRatio: 2, attackMs: 20, releaseMs: 400, fadeIn: 1, limit: 0.841 } as const;
 
 /** The default file name for `video`: a voiced render, a music-only preview or a silent preview never overwrite each other. */
 export function videoName(voice: string | null, music: string | null, foley = false): string {
