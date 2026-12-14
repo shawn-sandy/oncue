@@ -65,7 +65,7 @@ Run `codex plugin list --json` and inspect the installed `oncue@oncue` entry. Re
 
 Report the loaded version and the session's actual execution capabilities. A workspace administrator imports the repository URL `https://github.com/shawn-sandy/oncue` through **Admin → Plugins → Add → Import marketplace**, leaving Path empty. They can select a branch, tag or commit to test a candidate. Marketplaces sync daily; **Sync now** requests a refresh. Read the import report, then start a new session and confirm the loaded version before testing the update. Import does not connect external accounts or grant access to apps.
 
-ChatGPT workspace import and rendering have not been verified for this release. Check the current session rather than promising Node, package installation, a browser or a particular network policy. Never give another product's CLI or settings as a ChatGPT fix.
+ChatGPT workspace import and rendering are unverified. Check the current session rather than promising Node, package installation, a browser or a particular network policy. Never give another product's CLI or settings as a ChatGPT fix.
 
 ### Claude app or unknown host
 
