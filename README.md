@@ -157,6 +157,7 @@ Each stage is its own skill, so you can stop after any of them or start from an 
 | [deck-to-video](plugins/oncue/skills/deck-to-video/SKILL.md) | "make a narrated video from my deck.pptx" | An MP4 of your own slides, narrated from the speaker notes, with the original file unchanged |
 | [storyboard-editor](plugins/oncue/skills/storyboard-editor/SKILL.md) | "let me edit my storyboard visually" | Browser editor for scene text, colors, theme, cue fields and beat ordering, with short.json import/export; optional hosted Sites workflow |
 | [storyboard](plugins/oncue/skills/storyboard/SKILL.md) | "storyboard a 60-second Short for this plugin" | `short.json`, a beat list, preview stills or a Design canvas |
+| [cover](plugins/oncue/skills/cover/SKILL.md) | "make a cover for this story", "make a YouTube thumbnail", "add motion to the cover" | A poster of the story in the project's own brand: the story's moment as art, a bold title and the brand mark, as PNGs for 9:16, 4:5, 1:1 and 16:9 and optional silent loops; works as a standalone promo, with or without a video |
 | [illustrate](plugins/oncue/skills/illustrate/SKILL.md) | "illustrate this short", "make an illustrated short", "reshoot beat 4" | `shots.md` and full-frame `picture` beats the camera moves across, from generated art within a credit budget or your photos; only when asked, and never changes the narration |
 | [visuals](plugins/oncue/skills/visuals/SKILL.md) | "add a diagram of how it works to beat 3", "use my screenshot in beat 4" | `image` beats from your screenshots, drawn diagrams, a generation tool or licensed pictures, with alt text, a cue word and credits; safe after the voiceover |
 | [effects](plugins/oncue/skills/effects/SKILL.md) | "blur between scenes", "add a space backdrop", "make the arrow in beat 4 draw itself" | The edit in `short.json` (theme transitions, backdrop and glow, or `data-fx` motion and cue timing in html beats), checked; no narration changes, so safe after the voiceover |
@@ -208,6 +209,7 @@ node dist/cli.js stills short.json --words words.json --audio voiceover.mp3
 node dist/cli.js video  short.json --words words.json --audio voiceover.mp3 --out short.mp4
 node dist/cli.js video  short.json --words words.json --audio voiceover.mp3 --music music.mp3   # with background music
 node dist/cli.js video  short.json --words words.json --audio voiceover.mp3 --foley foley.json   # with sound effects
+node dist/cli.js cover  cover.json [--formats 9:16,16:9] [--motion]                         # a story cover: PNGs, and loops with --motion
 ```
 
 Without `--words` and `--audio`, timing is estimated from the script and the video is a silent preview. Outputs go to `build/` beside `short.json`; `deck` and `video` take `--out` to write elsewhere. `stills` and `video` also write `build/fit.json`, each scene's `scale` (1 unless the fit guard shrank it) and whether it `fits`.
@@ -267,9 +269,15 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.28.1 (2026-12-14)
+### 2.29.1 (2026-12-14)
 
 - `check` now parses an html beat's markup instead of matching it against patterns, and allows only listed elements and attributes (layout, text, tables and static SVG). An event handler is refused however it is separated from the tag, `srcset` is refused, and `src` and SVG `href` values may not hide a remote address behind character references or backslashes. The video page is written from the checked markup, so it holds exactly what `check` allowed. An exported SVG's `xmlns` and URLs written as text, which the old patterns refused, are now allowed.
+
+### 2.29.0 (2026-12-14)
+
+- New cover skill: a story cover, a poster of the story rather than one template. It is built from layers (the art plate, an optional subject cut-out, the title lockup, a meta line and the brand mark) in the project's own colours and font, from `short.json`'s brand or its own for a cover with no video. The person describes the cover in their own words, and choosers (style, main image, mood, art source, formats, motion) fill the gaps. Art comes from generated pictures within a credit budget, the person's photos, or a placed picture from `shots.md`.
+- Engine: `cover <cover.json> [--formats 9:16,4:5,1:1,16:9] [--motion]` renders the `cinematic` layout as a PNG per format into `cover/`, with a fit guard that shrinks a long title and warns. `--motion` adds a silent H.264 loop per format: the art pushes in or drifts and the subject floats, starting and ending on the still. `cover.json` is checked field by field, and warns on low title contrast, small art and a subject with no transparency. More layouts slot in under `style` without new art.
+- Visuals: the hook poster is unchanged and still picked by `cover.mjs`; it now points to the cover skill for covers with art.
 
 ### 2.28.0 (2026-12-14)
 
