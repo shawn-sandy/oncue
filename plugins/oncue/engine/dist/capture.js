@@ -35,6 +35,7 @@ var __importStar = (this && this.__importStar) || (function () {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.MUSIC = void 0;
 exports.launchOptions = launchOptions;
+exports.loadPlaywright = loadPlaywright;
 exports.capturePages = capturePages;
 exports.captureInOrder = captureInOrder;
 exports.videoName = videoName;

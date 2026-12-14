@@ -110,7 +110,7 @@ Each `style` is its own composition, drawn by the engine in one clean vocabulary
 | `split` | Colour block on top with stacked tiles, ink headline on the ground below | how something works inside |
 | `orbit` | Oversized headline at the foot, orbits bleeding off a top corner | teams, sharing, connecting |
 
-A hash of the prompt picks the `fill` (`accent` or `ink`) and `flip`, so two prompts get two covers and the same prompt always gets the same one. `--write` sets `cover` on the hook in `short.json`, which the video then draws with its motion; `--out` renders the cover frame as a PNG for a thumbnail upload, without touching `build/`. Tell the person the style, fill and side it chose. To change one, set that key in `cover` by hand (spec reference, `../storyboard/references/spec.md`). Square frames keep the poster's compact layout and differ only by figure and fill. Never swap in generated art for the cover.
+A hash of the prompt picks the `fill` (`accent` or `ink`) and `flip`, so two prompts get two covers and the same prompt always gets the same one. `--write` sets `cover` on the hook in `short.json`, which the video then draws with its motion; `--out` renders the cover frame as a PNG for a thumbnail upload, without touching `build/`. Tell the person the style, fill and side it chose. To change one, set that key in `cover` by hand (spec reference, `../storyboard/references/spec.md`). Square frames keep the poster's compact layout and differ only by figure and fill. Never swap in generated art for this poster: a story cover with art, a poster of the story for thumbnails and promos, belongs to the cover skill (`../cover/SKILL.md`).
 
 ## 4. Picture rules
 

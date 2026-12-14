@@ -22,11 +22,16 @@
  * --foley lays sound effects from a foley.json kit on the cue words and scene changes, over the voice and any music, and
  * writes build/foley-takes.json listing every take. Without a voiceover or music it makes preview-foley.mp4. The engine never renders a sound.
  * Outputs go to build/ next to short.json unless --out is given.
+ *
+ * A story's cover takes its own route, from cover.json (brand from the short.json beside it, or its own):
+ *
+ *   node dist/cli.js cover <cover.json> [--formats 9:16,4:5,1:1,16:9] [--motion] [--out folder]   a PNG per format (and with --motion a silent loop MP4 whose first frame is the PNG), in cover/ beside cover.json
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { assemble, audioSeconds } from "./assemble";
+import { checkCoverPictures, loadCover, parseFormats, renderCover } from "./cover";
 import { contactSheetHtml } from "./sheet";
 import { renderStills, renderVideo, videoName, type Fit, type FoleyMix, type Size } from "./capture";
 import { loadFoley, placeFoley } from "./foley";
@@ -43,7 +48,7 @@ function flags(argv: string[]): { pos: string[]; opt: Record<string, string> } {
   const pos: string[] = [], opt: Record<string, string> = {};
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]!;
-    if (a === "--approved") opt["approved"] = "true";
+    if (a === "--approved" || a === "--motion") opt[a.slice(2)] = "true";
     else if (a.startsWith("--")) { opt[a.slice(2)] = argv[i + 1] ?? ""; i++; } else pos.push(a);
   }
   return { pos, opt };
@@ -96,6 +101,7 @@ async function main(): Promise<void> {
   const specFile = pos[0];
   if (!cmd || !specFile) { console.log(readHelp()); process.exit(cmd ? 1 : 0); }
   if (cmd === "import" || cmd === "narration" || cmd === "assemble") return deckCommand(cmd, resolve(specFile), opt);
+  if (cmd === "cover") return coverCommand(resolve(specFile), opt);
   // Never leave a page from an earlier spec to be mistaken for this run's, even when validation below fails.
   const reviewPage = join(dirname(resolve(specFile)), "build", "stills", "index.html");
   if (cmd === "stills") rmSync(reviewPage, { force: true });
@@ -187,6 +193,21 @@ async function deckCommand(cmd: "import" | "narration" | "assemble", target: str
   verifySource(target);
 }
 
+/** The cover route: checks cover.json and its pictures, then renders each format and warns about any title shrunk to fit. */
+async function coverCommand(file: string, opt: Record<string, string>): Promise<void> {
+  if (!existsSync(file)) throw new Error(`No such file: ${file}\n${readHelp()}`);
+  const loaded = loadCover(file);
+  for (const w of [...loaded.warnings, ...await checkCoverPictures(loaded)]) console.warn("warning:", w);
+  const out = resolve(opt["out"] ?? join(loaded.dir, "cover"));
+  const formats = parseFormats(opt["formats"]);
+  const results = await renderCover(loaded, out, ENGINE, { ...(formats ? { formats } : {}), motion: "motion" in opt });
+  for (const r of results) {
+    console.log(`${r.format.padEnd(5)} ${r.png}${r.mp4 ? `\n      ${r.mp4}` : ""}`);
+    if (!r.fits) console.warn(`warning: ${r.format}: the title and tagline still overflow at ${r.scale}×; shorten them.`);
+    else if (r.scale < 1) console.warn(`warning: ${r.format}: the title was shrunk to ${r.scale}× to fit; a shorter title shows full size.`);
+  }
+}
+
 /** `--foley` as a loaded kit placed on this timeline; writes build/foley-takes.json so the takes can be read and checked. */
 function foleyFor(opt: Record<string, string>, spec: Spec, tl: Timeline, build: string): FoleyMix | null {
   if (!("foley" in opt)) return null;
@@ -223,6 +244,7 @@ function readHelp(): string {
     "       node dist/cli.js video <short.json> [--words words.json --audio vo.mp3] --music track.mp3   background music under the voiceover\n" +
     "       node dist/cli.js video <short.json> [--words words.json --audio vo.mp3] [--music track.mp3] --foley foley.json   sound effects on the cues\n" +
     "       node dist/cli.js check <short.json> --words words.json   also names each beat whose narration differs from the transcript, and exits 1\n" +
+    "       node dist/cli.js cover <cover.json> [--formats 9:16,4:5,1:1,16:9] [--motion] [--out folder]   the story's cover as PNGs, and loops with --motion\n" +
     "       node dist/cli.js import <deck.pptx|.odp|.pdf> [--out folder] [--pages folder] | narration <folder> [--approved] | assemble <folder> [--out file] [--fade seconds]";
 }
 
