@@ -331,26 +331,33 @@ async function renderCover(loaded, outDir, engineRoot, opts = {}) {
     }
     return results;
 }
-/** Pipes frames 0..frames-1 to ffmpeg as one silent H.264 file; frame `frames` would equal frame 0, so the loop joins cleanly. */
+/**
+ * Pipes frames 0..frames-1 to ffmpeg as one silent H.264 file; frame `frames` would equal frame 0, so the loop joins cleanly.
+ * If ffmpeg exits or its pipe breaks mid-loop, no "drain" ever comes, so every write and every wait for drain also
+ * races `ended`, which rejects the moment the encoder stops: the render fails and its browser is closed instead of hanging.
+ */
 async function encodeLoop(out, frames, fps, frame) {
     const ff = (0, node_child_process_1.spawn)("ffmpeg", ["-y", "-hide_banner", "-loglevel", "error", "-f", "image2pipe", "-framerate", String(fps), "-c:v", "mjpeg", "-i", "-",
         "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", "-r", String(fps), "-movflags", "+faststart", out], { stdio: ["pipe", "inherit", "inherit"] });
-    const done = new Promise((res, rej) => ff.on("close", (code) => (code === 0 ? res() : rej(new Error(`ffmpeg exited ${code}`)))));
-    done.catch(() => { });
-    ff.stdin.on("error", () => { });
-    let ok = false;
+    let finished = false;
+    const ended = new Promise((res, rej) => {
+        ff.once("error", (e) => rej(new Error(`ffmpeg could not start: ${e.message}`)));
+        ff.stdin.once("error", (e) => rej(new Error(`ffmpeg closed its input: ${e.message}`)));
+        ff.once("close", (code) => (finished && code === 0 ? res() : rej(new Error(`ffmpeg exited ${code} while writing ${out}`))));
+    });
+    ended.catch(() => { }); // raced below and awaited at the end; never an unhandled rejection
     try {
         for (let i = 0; i < frames; i++) {
-            const buf = await frame(i);
+            const buf = await Promise.race([frame(i), ended.then(() => { throw new Error(`ffmpeg stopped early while writing ${out}`); })]);
             if (!ff.stdin.write(buf))
-                await new Promise((r) => ff.stdin.once("drain", () => r()));
+                await Promise.race([new Promise((r) => ff.stdin.once("drain", () => r())), ended]);
         }
-        ok = true;
+        finished = true;
         ff.stdin.end();
-        await done;
+        await ended;
     }
     finally {
-        if (!ok) {
+        if (!finished || ff.exitCode === null) {
             ff.stdin.destroy();
             ff.kill("SIGKILL");
         }

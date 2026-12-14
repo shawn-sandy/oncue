@@ -168,3 +168,12 @@ test("a title too long for the foot-aligned lockup is shrunk, and reported when 
   const huge = await fit(Array(14).fill("Antidisestablishmentarianism").join(" "));
   assert.equal(huge.fits, false);
 });
+
+test("a loop whose encoder fails rejects instead of hanging", async (t) => {
+  if (!browser) return t.skip(unavailable);
+  const loaded = cover.loadCover(coverWith({ formats: ["1:1"], motion: { move: "in", seconds: 4 } }));
+  const out = join(dir, `broken${n++}`);
+  mkdirSync(join(out, "cover-1x1.mp4"), { recursive: true }); // a folder where the MP4 goes: ffmpeg cannot write it
+  const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error("renderCover hung after ffmpeg exited")), 60000).unref());
+  await assert.rejects(Promise.race([cover.renderCover(loaded, out, engine, { motion: true, fps: 30 }), timeout]), /ffmpeg/);
+});
