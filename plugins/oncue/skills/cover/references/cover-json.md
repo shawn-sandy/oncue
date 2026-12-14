@@ -36,4 +36,6 @@ A worked example, with art, lives in the engine at `examples/story-cover/`.
 
 Contrast: the title is ink on the ground scrim, so the engine warns when ink on ground is under 4.5:1 or accent on ground under 3:1.
 
+A video opens on this cover when its hook beat sets `"storyCover": "cover.json"` (spec reference, `../../storyboard/references/spec.md`); `cta` and `formats` apply to the stills only.
+
 Outputs: `cover/cover-9x16.png` and so on beside `cover.json` (or `--out <folder>`), and with `--motion` a silent H.264 loop `cover-<format>.mp4` per format.
