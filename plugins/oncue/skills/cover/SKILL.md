@@ -1,6 +1,6 @@
 ---
 name: cover
-description: Design a story's cover, a poster of the story built from art, a subject cut-out and a bold title in the project's own brand, rendered as PNGs for 9:16, 4:5, 1:1 and 16:9 and, when asked, as short silent loops. A cover stands on its own as a promo for the video or its topic, with or without a video. Use when the user asks for a cover, poster, thumbnail or promo graphic for a story, Short or video, such as "make a cover for this story", "design a poster for the Short", "make a YouTube thumbnail", "add motion to the cover" or "restyle the cover".
+description: Design a story's cover, a poster of the story built from art, a subject cut-out and a bold title in the project's own brand, rendered as PNGs for 9:16, 4:5, 1:1 and 16:9 and, when asked, as short silent loops. A cover stands on its own as a promo for the video or its topic, with or without a video, and the video can open on it. Use when the user asks for a cover, poster, thumbnail or promo graphic for a story, Short or video, such as "make a cover for this story", "design a poster for the Short", "make a YouTube thumbnail", "add motion to the cover", "start the video on the cover" or "restyle the cover".
 compatibility: 'Read and write access to the project folder. Node.js 22+, the bundled engine with Playwright Chromium to render, and ffmpeg for motion loops. Generated art needs an image-generation tool such as the ElevenLabs creative tools; the person''s own photos need none.'
 argument-hint: '[path to the project folder or cover.json] [9:16|4:5|1:1|16:9] [motion]'
 ---
@@ -13,7 +13,7 @@ Everything about a cover lives in `cover.json` ([field reference](references/cov
 
 **Colours and type come from the project, never from OnCue.** With a `short.json` beside it, the cover wears that spec's brand (name, logo, ground, ink and accent colours, sans font). A standalone cover names its own `brand` in `cover.json`. Never invent brand colours: ask, or read them from the project as the storyboard skill does (`../storyboard/SKILL.md`).
 
-**Two kinds of cover, kept apart.** This skill makes story covers. The video's own first frame is the hook beat's poster, picked by `scripts/cover.mjs` in the visuals skill (`../visuals/SKILL.md`, The cover, from the video's prompt); this skill does not change `short.json`. Upload the 9:16 still as the Short's thumbnail and the 16:9 still as a YouTube video's.
+**The video can open on it.** Without it, a video opens on the hook beat's built-in poster (the visuals skill's `scripts/cover.mjs`, `../visuals/SKILL.md`). When the person asks for the video to start on the story's cover, section 6 points the hook at `cover.json`. Either way, upload the 9:16 still as the Short's thumbnail and the 16:9 still as a YouTube video's.
 
 ## 1. Read the project
 
@@ -72,7 +72,17 @@ Errors name the field to fix (`cover.json art.src: file not found`). Read every 
 
 Open each PNG and look at it before showing it: the subject clear of the title, nothing important cut off by a crop (move `focus`), the title readable. The loop starts and ends on the still, so the first frame of each MP4 is its PNG.
 
-## 6. Change it on request
+## 6. Open the video on the cover
+
+Only when the person asks ("start the video on the cover", "use the cover as the first frame"). In `short.json`, on the hook beat, remove `cover` and set `"storyCover": "cover.json"` (the path from `short.json`). Change no `vo`. Then:
+
+- Set the hook's `headline` to the cover's `title`, so the thumbnail and the opening match; keep its `headlineCue`. Ask first when the headline differs, since it is the video's opening line on screen.
+- The cover's art fills the hook with its motion as the camera (`in` pushes in, `drift` pans, `still` holds), starting from rest on the first frame. The subject stands still over it in the video.
+- In the video the cover always wears the video's brand, so one video never mixes two; a `brand` in `cover.json` applies to its standalone stills only. `check` warns about its contrast and pictures under the hook's beat.
+
+Run `check` and `stills --at 0` from the engine folder and look at the frame, as in section 5. The deck's hook slide carries the cover too. Safe after the voiceover: no narration changes.
+
+## 7. Change it on request
 
 Edit `cover.json` and render again. Only what the person names changes.
 
@@ -86,12 +96,12 @@ Edit `cover.json` and render again. Only what the person names changes.
 | "a different picture" | back to section 3 for the art; the words and brand stay |
 | "restyle the cover" | `style`; the layers stay, so no new art is needed. Only `cinematic` is drawn today |
 
-## 7. Deliver
+## 8. Deliver
 
 Send the stills, and the loops when made. Say which file goes where: `cover-9x16.png` as the Short's thumbnail, `cover-16x9.png` as a YouTube thumbnail, `cover-4x5.png` for a feed post, `cover-1x1.png` for a square promo, and the MP4 loops for animated posts. Report the credits spent against the budget when art was generated. Note the cover's art source and any credit line in the project notes, as the record skill reads them (`../record/SKILL.md`).
 
 ## What this skill does not do
 
-- Change `short.json`, the narration or the video's first frame.
+- Change the narration, or touch `short.json` beyond the hook's `storyCover` and `headline` when the person asks to open the video on the cover.
 - Paint words into the art, or use a real person's likeness or another brand's logo.
 - Pick brand colours the project has not given.

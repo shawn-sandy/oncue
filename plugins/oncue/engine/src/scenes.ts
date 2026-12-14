@@ -6,16 +6,12 @@
 import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { extname, join, resolve } from "node:path";
 import sharp from "sharp";
+import { coverCamera, storyCovers, type StoryCover } from "./cover";
 import { iconSvg } from "./icons";
+import { esc, fontFile, rich } from "./markup";
 import type { Colors, CoverStyle, LoadedSpec, Rich, Scene } from "./spec";
 import { CAMERA_AMOUNTS, look, runs, stageFor, WIDE } from "./spec";
 
-export const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-
-/** Rich text → HTML: {accent} in the accent colour, `code` in mono. */
-export function rich(text: Rich): string {
-  return runs(text).map((r) => r.accent ? `<span class="acc">${esc(r.text)}</span>` : r.code ? `<span class="code">${esc(r.text)}</span>` : esc(r.text)).join("");
-}
 
 function rgb(hex: string): string {
   const n = parseInt(hex.slice(1), 16);
@@ -43,8 +39,31 @@ const FIGURES: Record<CoverStyle, string> = {
 
 /** Where beat i's picture is copied, relative to the scenes page: numbered by beat, so names never collide or need escaping. */
 const imageFile = (i: number, src: string): string => `images/beat-${i + 1}${extname(src).toLowerCase()}`;
+/** Where a story cover's art and subject are copied: by beat, like pictures. */
+const coverFile = (i: number, layer: "art" | "subject", src: string): string => `images/cover-${layer}-${i + 1}${extname(src).toLowerCase()}`;
 
-function body(scene: Scene, c: Colors, i: number, brand: string): string {
+/**
+ * A hook that opens on a story cover: the cover's art fills the frame (the camera moving across it as cover.json's
+ * motion says), its subject stands over it, a scrim in the ground colour rises under the words, and the brand and the
+ * cover's kicker run along the top. The hook's own headline and sub are the words, so they keep their cues.
+ */
+function storyHook(story: StoryCover, words: string, sub: string): string {
+  const { cover, brand } = story.loaded, i = story.beat;
+  const [fx, fy] = cover.art.focus ?? [0.5, 0.5];
+  const cam = coverCamera(cover.motion);
+  const camAttrs = cam ? ` data-cam="${cam.move}" data-cam-amt="${cam.amount}"` : "";
+  // A push in zooms toward the focus. A pan keeps the centred origin: render.ts's camera bounds a pan by the overflow
+  // around the centre, and an off-centre origin would let one edge of the art into the frame.
+  const origin = `object-position:${fx * 100}% ${fy * 100}%;transform-origin:${cam?.move === "in" ? `${fx * 100}% ${fy * 100}%` : "50% 50%"}`;
+  return `<div class="sc-plate"><img src="${coverFile(i, "art", cover.art.src)}" alt="" style="${origin}"${camAttrs}></div>
+${cover.subject ? `<div class="sc-subject"><img src="${coverFile(i, "subject", cover.subject.src)}" alt=""></div>` : ""}
+<div class="sc-scrim"></div>
+<div class="sc-top"><span class="sc-mark"><img src="logo.png" alt="">${esc(brand.name)}</span>${cover.kicker ? `<span class="sc-kicker">${esc(cover.kicker)}</span>` : ""}</div>
+<div class="center sc-lock"><h1 class="hookline">${words}</h1>
+${sub}</div>`;
+}
+
+function body(scene: Scene, c: Colors, i: number, brand: string, story?: StoryCover): string {
   const ico = (name: string, color = c.accent): string => `<span class="svg">${iconSvg(name, color)}</span>`;
   switch (scene.kind) {
     case "hook": {
@@ -57,6 +76,8 @@ function body(scene: Scene, c: Colors, i: number, brand: string): string {
         const pulse = fx("pulse", "headline", { delay: Number((0.08 * i).toFixed(2)), dur: 0.5 });
         return `<span class="w${r.accent ? " acc" : ""}" ${fx("up", undefined, { delay: Number((0.08 * i++).toFixed(2)) })}><span class="p" ${pulse}>${esc(w)}</span>${mark}</span>`;
       })).join(" ");
+      const sub = scene.sub ? `<div class="sub" ${fx("up", "sub")}>${rich(scene.sub)}</div>` : "";
+      if (story) return storyHook(story, hw, sub);
       // A poster behind the text: the accent (or ink) fills the frame, with a figure around the logo and a texture in tints
       // of the ground. scene.cover picks the composition (style), the fill and the side, so each video gets its own cover.
       // Ground-coloured type on the accent passes contrast wherever brand.colors.accent on ground does (loadSpec checks that pair).
@@ -67,7 +88,7 @@ function body(scene: Scene, c: Colors, i: number, brand: string): string {
 <div class="pz-logo" data-float><i class="pz-ripple" data-ripple="0"></i><i class="pz-ripple" data-ripple="1.2"></i>
 <div class="pz-pulse" ${fx("pulse", "headline", { dur: 0.6 })}><div class="pz-badge" ${fx("pop", undefined, { delay: 0.05, dur: 0.7 })}><img class="logo-xl" src="logo.png" alt=""></div></div></div></div>
 <div class="center hook"><h1 class="hookline">${hw}</h1>
-${scene.sub ? `<div class="sub" ${fx("up", "sub")}>${rich(scene.sub)}</div>` : ""}</div>`;
+${sub}</div>`;
     }
     case "list":
       return content(scene.kicker, scene.title, `<div class="stack">${scene.items.map((it, i) =>
@@ -126,11 +147,6 @@ ${scene.follow ? `<div class="follow" ${fx("up", "follow")}>${rich(scene.follow)
 
 let BRAND_LABEL = "";
 
-export function fontFile(pkg: string, weight: number, root: string): string {
-  const f = join(root, "node_modules", "@fontsource", pkg, "files", `${pkg}-latin-${weight}-normal.woff2`);
-  if (!existsSync(f)) throw new Error(`Font file missing: ${f}. Run: npm install @fontsource/${pkg} (in the engine folder).`);
-  return f;
-}
 
 export async function writeScenes(loaded: LoadedSpec, outDir: string, engineRoot: string): Promise<string> {
   const { spec, logoPath } = loaded;
@@ -175,6 +191,12 @@ export async function writeScenes(loaded: LoadedSpec, outDir: string, engineRoot
     ? sharp(resolve(loaded.dir, l.scene.src)).autoOrient().resize(l.scene.kind === "picture" ? 2880 : 2160, l.scene.kind === "picture" ? 2880 : 2160, { fit: "inside", withoutEnlargement: true }).toFile(join(outDir, imageFile(i, l.scene.src)))
     : undefined));
 
+  // A hook that opens on a story cover copies its art (up to 2880 px, as picture beats, for the camera) and subject.
+  const stories = storyCovers(loaded);
+  await Promise.all(stories.flatMap(({ beat, loaded: lc }) => [["art", lc.cover.art] as const, ["subject", lc.cover.subject] as const].map(([layer, a]) => a
+    ? sharp(resolve(lc.dir, a.src)).autoOrient().resize(2880, 2880, { fit: "inside", withoutEnlargement: true }).toFile(join(outDir, coverFile(beat, layer, a.src)))
+    : undefined)));
+
   const stage = stageFor(spec.format);
   // Near-square frames (under 3:2 either way) get a compact hook poster: the tall layout needs about 1920 px of height,
   // the wide one about 1920 px of width. In landscape its rules carry .wide so they outrank the wide ones.
@@ -188,7 +210,7 @@ export async function writeScenes(loaded: LoadedSpec, outDir: string, engineRoot
   const brandRow = L.header === "none" ? "" : `<div class="brand"><img src="logo.png" alt="">${L.header === "brand" ? esc(spec.brand.name) : ""}</div>`;
   const blobs = L.background ? `<div class="oc-blob oc-blob-1"></div><div class="oc-blob oc-blob-2"></div><div class="oc-blob oc-blob-3"></div>` : "";
   const sceneHtml = spec.lines.map((l, i) =>
-    `<!-- ${i + 1} · ${l.scene.kind} -->\n<section class="scene${l.scene.kind === "html" ? " is-html" : l.scene.kind === "picture" ? " is-picture" : ""}${stage.wide ? ` is-${WIDE[l.scene.kind]}` : ""}">${l.scene.kind === "hook" || l.scene.kind === "cta" || l.scene.kind === "html" || l.scene.kind === "picture" ? "" : brandRow}\n${body(l.scene, c, i, spec.brand.name)}\n</section>`).join("\n\n");
+    `<!-- ${i + 1} · ${l.scene.kind} -->\n<section class="scene${l.scene.kind === "html" ? " is-html" : l.scene.kind === "picture" ? " is-picture" : ""}${stage.wide ? ` is-${WIDE[l.scene.kind]}` : ""}">${l.scene.kind === "hook" || l.scene.kind === "cta" || l.scene.kind === "html" || l.scene.kind === "picture" ? "" : brandRow}\n${body(l.scene, c, i, spec.brand.name, stories.find((x) => x.beat === i))}\n</section>`).join("\n\n");
 
   // Each html beat's css is nested under its own wrapper, so one beat's rules never reach another.
   // The style kit (theme.htmlStyle) is nested under every html beat and comes first. A beat's own css is nested under
@@ -202,7 +224,7 @@ export async function writeScenes(loaded: LoadedSpec, outDir: string, engineRoot
 <html lang="en"><head><meta charset="utf-8"><title>${esc(spec.title)}</title>
 <style>
 ${faces.join("\n")}
-:root{--ground:${c.ground};--card:${c.card};--chip:${c.chip};--rule:${c.rule};--ink:${c.ink};--muted:${c.muted};--accent:${c.accent};--hl:${c.highlight};--hl-rgb:${rgb(c.highlight)};--you:${c.you};--panel:${c.panel};--panel-ink:${c.panelInk};--panel-muted:${c.panelMuted};--panel-rule:${c.panelRule}}
+:root{--ground:${c.ground};--ground-rgb:${rgb(c.ground)};--card:${c.card};--chip:${c.chip};--rule:${c.rule};--ink:${c.ink};--muted:${c.muted};--accent:${c.accent};--hl:${c.highlight};--hl-rgb:${rgb(c.highlight)};--you:${c.you};--panel:${c.panel};--panel-ink:${c.panelInk};--panel-muted:${c.panelMuted};--panel-rule:${c.panelRule}}
 *{box-sizing:border-box}html,body{margin:0;background:var(--ground);overflow:hidden}
 #stage{position:relative;width:${stage.width}px;height:${stage.height}px;overflow:hidden;background:var(--ground);font-family:"Sans",sans-serif;color:var(--ink);transform:scale(${stage.scale});transform-origin:0 0}
 .oc-blob{position:absolute;border-radius:50%;filter:blur(90px);opacity:${o(0.55)}}
@@ -318,6 +340,24 @@ h2{font-size:${t(80)}}.hookline{font-size:${t(128)}}.cta{font-size:${t(120)}}
 .wide & .pic-scrim{height:50%}
 /* Brand colours are picked for the ground, not for a dark scrim: accents here are lifted toward white so they read. */
 .pic-text .kicker,.pic-text .acc{color:color-mix(in srgb,var(--hl) 35%,#fff)}.pic-text .caption{color:rgba(255,255,255,.9);font-size:${t(40)}}.pic-text .code{color:#fff}
+/* A story cover as the hook (cover.json): the art full-bleed under the camera, the subject over it, a scrim in the
+   ground colour under the words. Portrait keeps the words above the Shorts captions and buttons; landscape puts them
+   on the left. The lockup is a .center so the fit guard shrinks a long headline. */
+.sc-plate{position:absolute;inset:0;overflow:hidden;background:var(--ground)}
+.sc-plate img,.sc-subject img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sc-subject{position:absolute;left:0;right:0;bottom:520px;height:56%}.sc-subject img{object-fit:contain;object-position:center bottom}
+.sc-scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(var(--ground-rgb),.55) 0%,rgba(var(--ground-rgb),0) 16%,rgba(var(--ground-rgb),0) 40%,rgba(var(--ground-rgb),.86) 62%,var(--ground) 80%)}
+.sc-top{position:absolute;left:90px;right:90px;top:96px;display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:${t(40)}}
+.sc-mark{display:flex;align-items:center;gap:20px;padding:${d(10)} ${d(26)} ${d(10)} ${d(10)};border-radius:999px;background:rgba(var(--ground-rgb),.86)}.sc-mark img{width:72px;height:72px;object-fit:contain;border-radius:14px}
+.sc-kicker{padding:${d(10)} ${d(26)};border:3px solid var(--ink);border-radius:999px;background:rgba(var(--ground-rgb),.86);font-family:"Mono",monospace;font-size:${t(28)};letter-spacing:.14em;text-transform:uppercase}
+.center.sc-lock{top:auto;height:auto;max-height:52%;bottom:380px;align-items:flex-start;justify-content:flex-end;text-align:left;gap:${d(30)}}
+.sc-lock .hookline{font-size:${t(128)};font-weight:800;line-height:.95;letter-spacing:-.035em;color:var(--ink)}
+.sc-lock .sub{color:var(--ink);opacity:.9}
+.wide & .sc-scrim{background:linear-gradient(90deg,var(--ground) 0%,var(--ground) 28%,rgba(var(--ground-rgb),.82) 44%,rgba(var(--ground-rgb),0) 70%)}
+.wide & .sc-subject{left:auto;right:110px;bottom:0;width:46%;height:82%}.wide & .sc-subject img{object-position:right bottom}
+.wide & .sc-top{left:110px;right:110px;top:64px}
+.wide & .center.sc-lock{left:110px;right:auto;width:46%;top:200px;bottom:110px;max-height:none;justify-content:center}
+.wide & .sc-lock .hookline{font-size:${t(112)}}
 .pill{display:flex;align-items:center;gap:${d(24)};padding:${d(34)} ${d(52)};border-radius:999px;background:var(--accent);color:var(--ground)}.pill>span:last-child{font-family:"Mono",monospace;font-size:${t(44)};font-weight:600}
 /* Landscape: a 1080 px tall canvas with no Shorts safe zone (YouTube overlays only captions and the progress bar). */
 .wide & .brand{top:64px}
