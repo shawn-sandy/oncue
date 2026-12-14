@@ -1,9 +1,10 @@
 /** Steps the scenes page frame by frame in headless Chromium and encodes the frames with ffmpeg. */
 import { spawn, spawnSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { join } from "node:path";
 import { foleyGraph, inputCount, withFoley, type Foley, type Placement } from "./foley";
+import { hostFilter, type HostOverlay } from "./host";
 import type { Page } from "playwright";
 import type { Timeline } from "./timeline";
 
@@ -146,15 +147,18 @@ export function soundGraph(tl: Pick<Timeline, "lead" | "tail" | "duration">, voi
   return withFoley(base, g, monoBase);
 }
 
-export async function renderVideo(scenesHtml: string, tl: Timeline, size: Size, out: string, audio: string | null, fps = 30, music: string | null = null, fx: FoleyMix | null = null): Promise<Fit[]> {
+export async function renderVideo(scenesHtml: string, tl: Timeline, size: Size, out: string, audio: string | null, fps = 30, music: string | null = null, fx: FoleyMix | null = null, host: HostOverlay | null = null): Promise<Fit[]> {
   const count = capturePages();
   const { pages, fit, close } = await open(scenesHtml, tl, size, count);
   const frames = Math.ceil(tl.duration * fps);
   const sound = soundGraph(tl, audio, music, fx, audio && (music || fx) ? channelsOf(audio) : 1);
+  // The host clip is the last input, after the pipe (0) and every sound input; its own audio is never mapped.
+  const hostInput = host ? ["-i", host.clip] : [];
+  const video = hostFilter(host, tl, size, fps, 1 + inputCount(sound.inputs));
   const ff = spawn("ffmpeg", [
     "-y", "-hide_banner", "-loglevel", "error",
     "-f", "image2pipe", "-framerate", String(fps), "-c:v", "mjpeg", "-i", "-",
-    ...sound.inputs, "-filter_complex", `[0:v]format=yuv420p[v];${sound.filter}`, "-map", "[v]", "-map", "[a]", "-t", tl.duration.toFixed(3),
+    ...sound.inputs, ...hostInput, "-filter_complex", `${video};${sound.filter}`, "-map", "[v]", "-map", "[a]", "-t", tl.duration.toFixed(3),
     "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-r", String(fps),
     "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out,
   ], { stdio: ["pipe", "inherit", "inherit"] });
@@ -179,12 +183,39 @@ export async function renderVideo(scenesHtml: string, tl: Timeline, size: Size, 
   return fit;
 }
 
-export async function renderStills(scenesHtml: string, tl: Timeline, size: Size, dir: string, times: number[]): Promise<{ files: string[]; fit: Fit[] }> {
+/**
+ * Lays the host over one still in place, with the same filter as the video: the still is the base, and the clip is
+ * read from its moment (t minus the lead). A still outside every host and broll beat is left as it is.
+ */
+export function hostStill(file: string, t: number, tl: Timeline, size: Size, host: HostOverlay): void {
+  // The beat at t decides the overlay; the clip's frame for t (past its end, its last frame, as the video holds it)
+  // is cut to a picture first, so both inputs are single images and no timestamps need to line up.
+  const beat = tl.scenes.findIndex((s) => t >= s.start && t < s.end);
+  const role = beat >= 0 ? host.roles[beat] : undefined;
+  if (!role || (role === "broll" && host.bubble === "none")) return;
+  const frame = `${file}.clip.png`, tmp = `${file}.host.png`;
+  const seek = Math.min(Math.max(0, t - tl.lead), Math.max(0, host.clipSeconds - 0.1));
+  const run = (args: string[], what: string): void => {
+    const r = spawnSync("ffmpeg", ["-y", "-hide_banner", "-loglevel", "error", ...args], { stdio: ["ignore", "inherit", "inherit"] });
+    if (r.status !== 0) throw new Error(`ffmpeg could not ${what} for ${file}`);
+  };
+  run(["-ss", seek.toFixed(3), "-i", host.clip, "-frames:v", "1", "-update", "1", frame], "read the host clip's frame");
+  // One beat spanning all time, with this still's role, reuses the video's filter unchanged.
+  const one = { ...host, roles: [role] };
+  const graph = hostFilter(one, { lead: 0, scenes: [{ start: 0, end: 1e9, cues: {} }] }, size, 30, 1, { base: "0:v", offset: 0, out: "drawn", pixfmt: "rgb24" });
+  run(["-i", file, "-i", frame, "-filter_complex", graph, "-map", "[drawn]", "-frames:v", "1", "-update", "1", tmp], "draw the host");
+  writeFileSync(file, readFileSync(tmp));
+  unlinkSync(tmp);
+  unlinkSync(frame);
+}
+
+export async function renderStills(scenesHtml: string, tl: Timeline, size: Size, dir: string, times: number[], host: HostOverlay | null = null): Promise<{ files: string[]; fit: Fit[] }> {
   const { pages: [page], fit, close } = await open(scenesHtml, tl, size);
   const files: string[] = [];
   for (const t of times) {
     const f = join(dir, `frame-${t.toFixed(2)}s.png`);
     writeFileSync(f, await shot(page!, t, size, "png"));
+    if (host) hostStill(f, t, tl, size, host);
     files.push(f);
   }
   await close();

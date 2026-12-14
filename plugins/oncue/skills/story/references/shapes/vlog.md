@@ -46,7 +46,7 @@ A flavour weights the pool; it does not fix an order. Pick one from the request,
 An on-screen host is optional, set by `host` in `story.md`:
 
 - `none` (default): the vlog plays as the creator's first-person voiceover over B-roll. Every beat is shown with OnCue's own scenes and pictures.
-- `generated`: a talking-head presenter appears on host beats. The [host](../../../host/SKILL.md) skill designs the project's presenter and renders its talking clip after the voiceover. Until the engine draws host clips into the video, the video plays as with `none`; say so.
+- `generated`: a talking-head presenter appears on host beats. The [host](../../../host/SKILL.md) skill designs the project's presenter and renders its talking clip after the voiceover. The engine then shows the presenter full frame on host beats and in a corner bubble on B-roll beats.
 
 The story reads the same either way. The host setting only changes how the storyboard shows the beats.
 
@@ -68,4 +68,4 @@ The sign-off, still in the creator's voice.
 
 ## In the storyboard
 
-The hook → the hook beat. Each pool beat → one storyboard beat for a short vlog, or several consecutive beats when the target length or the storyboard's beat count needs more time, keeping the story's content and order; demo and example beats are B-roll scenes (steps, terminal, image, chat), and the others are cards or statements in the creator's voice. The sign-off → the cta. The narration stays in the creator's first person and may speak to the viewer ("I", "you"), unlike other shapes. With `host: none`, every beat keeps a normal scene and the voiceover carries the creator. Give each beat a `role` note ("host" or "broll") in the beat list you show for review, so a host can be added later without rewriting the script.
+The hook → the hook beat. Each pool beat → one storyboard beat for a short vlog, or several consecutive beats when the target length or the storyboard's beat count needs more time, keeping the story's content and order; demo and example beats are B-roll scenes (steps, terminal, image, chat), and the others are cards or statements in the creator's voice. The sign-off → the cta. The narration stays in the creator's first person and may speak to the viewer ("I", "you"), unlike other shapes. With `host: none`, every beat keeps a normal scene and the voiceover carries the creator. Give each beat a `role` ("host" or "broll") in `short.json` and in the beat list you show for review, so a host can be added later without rewriting the script.

@@ -356,6 +356,23 @@ function checkCover(c, at) {
         fail(`${at}.flip`, "must be true or false");
 }
 /** Reads and checks short.json; every error names the field to fix. Pictures' contents are checked by checkPictures. */
+const BUBBLES = new Set(["top-right", "top-left", "none"]);
+/** A host needs a video clip that exists; roles without a host are allowed and draw nothing. */
+function checkHost(host, dir) {
+    if (host === undefined)
+        return;
+    if (!host || typeof host !== "object")
+        fail("host", "must be an object with a clip");
+    const h = host;
+    str(h.clip, "host.clip");
+    if (!/\.(mp4|mov|webm)$/i.test(h.clip))
+        fail("host.clip", `must be an MP4, MOV or WebM video, got "${h.clip}"`);
+    const clip = (0, node_path_1.resolve)(dir, h.clip);
+    if (!(0, node_fs_1.existsSync)(clip) || !(0, node_fs_1.statSync)(clip).isFile())
+        fail("host.clip", `file not found: ${clip} (paths are relative to short.json)`);
+    if (h.bubble !== undefined && (typeof h.bubble !== "string" || !BUBBLES.has(h.bubble)))
+        fail("host.bubble", `must be one of ${[...BUBBLES].join(", ")}`);
+}
 function loadSpec(file) {
     const spec = JSON.parse((0, node_fs_1.readFileSync)(file, "utf8"));
     str(spec.title, "title");
@@ -382,8 +399,11 @@ function loadSpec(file) {
     if (!Array.isArray(spec.lines) || spec.lines.length === 0)
         fail("lines", "needs at least one line");
     const dir = (0, node_path_1.dirname)((0, node_path_1.resolve)(file));
+    checkHost(spec.host, dir);
     spec.lines.forEach((l, i) => {
         str(l.vo, `lines[${i}].vo`);
+        if (l.role !== undefined && l.role !== "host" && l.role !== "broll")
+            fail(`lines[${i}].role`, 'must be "host" or "broll"');
         if (!l.scene || !KINDS.has(l.scene.kind))
             fail(`lines[${i}].scene.kind`, `must be one of ${[...KINDS].join(", ")}`);
         if (l.scene.kind === "html")

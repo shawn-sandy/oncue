@@ -23,13 +23,14 @@
  * writes build/foley-takes.json listing every take. Without a voiceover or music it makes preview-foley.mp4. The engine never renders a sound.
  * Outputs go to build/ next to short.json unless --out is given.
  */
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { assemble, audioSeconds } from "./assemble";
 import { contactSheetHtml } from "./sheet";
 import { renderStills, renderVideo, videoName, type Fit, type FoleyMix, type Size } from "./capture";
 import { loadFoley, placeFoley } from "./foley";
+import { hostSkipReason, rolesOf, type HostOverlay } from "./host";
 import { deckSize, writeDeck } from "./deck";
 import { narrationReport, writeNarration } from "./narration";
 import { writeScenes } from "./scenes";
@@ -58,6 +59,26 @@ function timeline(loaded: LoadedSpec, opt: Record<string, string>): { tl: Timeli
   }
   const est = estimateWords(loaded.spec);
   return { tl: buildTimeline(loaded.spec, est.words, est.seconds), audio: null };
+}
+
+/**
+ * The presenter to draw, or null: only for a spec with a host, in a voiced render whose recording matches the clip.
+ * Says once why a host is left out, so a preview without one is never a surprise.
+ */
+function hostFor(loaded: LoadedSpec, audio: string | null): HostOverlay | null {
+  const h = loaded.spec.host;
+  if (!h) return null;
+  const roles = rolesOf(loaded.spec);
+  if (!roles.some((r) => r !== undefined)) { console.warn("warning: short.json has a host but no beat has a role, so the host is not drawn; give beats role \"host\" or \"broll\"."); return null; }
+  const clip = resolve(loaded.dir, h.clip);
+  const skip = hostSkipReason(clip, audio);
+  if (skip) { console.warn(`note: ${skip}.`); return null; }
+  const r = spawnSync("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height:format=duration", "-of", "csv=p=0:s=x", clip], { encoding: "utf8" });
+  const [size = "", seconds = ""] = r.stdout.trim().split("\n");
+  const [width, height] = size.split("x").map(Number);
+  const clipSeconds = Number(seconds);
+  if (r.status !== 0 || !width || !height || !(clipSeconds > 0)) throw new Error(`short.json host.clip: cannot read the video size and length of ${clip}`);
+  return { clip, clipSize: { width, height }, clipSeconds, roles, bubble: h.bubble ?? "top-right", accent: loaded.spec.brand.colors.accent };
 }
 
 async function prepare(loaded: LoadedSpec, opt: Record<string, string>): Promise<{ html: string; tl: Timeline; audio: string | null; build: string; size: Size }> {
@@ -136,7 +157,7 @@ async function main(): Promise<void> {
       const times = opt["at"] ? opt["at"].split(",").map(Number) : stillTimes(p.tl);
       const dir = join(p.build, "stills");
       mkdirSync(dir, { recursive: true });
-      const { files, fit } = await renderStills(p.html, p.tl, p.size, dir, times);
+      const { files, fit } = await renderStills(p.html, p.tl, p.size, dir, times, hostFor(loaded, p.audio));
       for (const f of files) console.log(f);
       if (!opt["at"]) { // one frame per beat: also write the page that shows them all
         writeFileSync(reviewPage, contactSheetHtml(spec, files.map((f) => basename(f)), p.tl));
@@ -154,7 +175,7 @@ async function main(): Promise<void> {
       }
       const fx = foleyFor(opt, spec, p.tl, p.build);
       const out = resolve(opt["out"] ?? join(p.build, videoName(p.audio, music, fx !== null)));
-      reportFit(p.build, spec, await renderVideo(p.html, p.tl, p.size, out, p.audio, 30, music, fx));
+      reportFit(p.build, spec, await renderVideo(p.html, p.tl, p.size, out, p.audio, 30, music, fx, hostFor(loaded, p.audio)));
       return;
     }
     default:

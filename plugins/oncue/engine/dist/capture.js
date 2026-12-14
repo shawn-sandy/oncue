@@ -42,6 +42,7 @@ exports.channelsOf = channelsOf;
 exports.audioGraph = audioGraph;
 exports.soundGraph = soundGraph;
 exports.renderVideo = renderVideo;
+exports.hostStill = hostStill;
 exports.renderStills = renderStills;
 /** Steps the scenes page frame by frame in headless Chromium and encodes the frames with ffmpeg. */
 const node_child_process_1 = require("node:child_process");
@@ -49,6 +50,7 @@ const node_fs_1 = require("node:fs");
 const node_os_1 = require("node:os");
 const node_path_1 = require("node:path");
 const foley_1 = require("./foley");
+const host_1 = require("./host");
 /**
  * Select a host-provided browser without changing Playwright's default when no override is set. webgl adds the two
  * flags a Three.js backdrop needs: three's ES modules load from file:// only with file access, and GPU-less hosts
@@ -183,15 +185,18 @@ function soundGraph(tl, voice, music, fx, voiceChannels = 1) {
     const monoBase = music ? false : voice ? voiceChannels === 1 : true;
     return (0, foley_1.withFoley)(base, g, monoBase);
 }
-async function renderVideo(scenesHtml, tl, size, out, audio, fps = 30, music = null, fx = null) {
+async function renderVideo(scenesHtml, tl, size, out, audio, fps = 30, music = null, fx = null, host = null) {
     const count = capturePages();
     const { pages, fit, close } = await open(scenesHtml, tl, size, count);
     const frames = Math.ceil(tl.duration * fps);
     const sound = soundGraph(tl, audio, music, fx, audio && (music || fx) ? channelsOf(audio) : 1);
+    // The host clip is the last input, after the pipe (0) and every sound input; its own audio is never mapped.
+    const hostInput = host ? ["-i", host.clip] : [];
+    const video = (0, host_1.hostFilter)(host, tl, size, fps, 1 + (0, foley_1.inputCount)(sound.inputs));
     const ff = (0, node_child_process_1.spawn)("ffmpeg", [
         "-y", "-hide_banner", "-loglevel", "error",
         "-f", "image2pipe", "-framerate", String(fps), "-c:v", "mjpeg", "-i", "-",
-        ...sound.inputs, "-filter_complex", `[0:v]format=yuv420p[v];${sound.filter}`, "-map", "[v]", "-map", "[a]", "-t", tl.duration.toFixed(3),
+        ...sound.inputs, ...hostInput, "-filter_complex", `${video};${sound.filter}`, "-map", "[v]", "-map", "[a]", "-t", tl.duration.toFixed(3),
         "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-r", String(fps),
         "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out,
     ], { stdio: ["pipe", "inherit", "inherit"] });
@@ -221,12 +226,41 @@ async function renderVideo(scenesHtml, tl, size, out, audio, fps = 30, music = n
     console.log(`wrote ${out}: ${frames} frames, ${tl.duration.toFixed(1)}s, ${count} page(s), in ${((Date.now() - t0) / 1000).toFixed(0)}s`);
     return fit;
 }
-async function renderStills(scenesHtml, tl, size, dir, times) {
+/**
+ * Lays the host over one still in place, with the same filter as the video: the still is the base, and the clip is
+ * read from its moment (t minus the lead). A still outside every host and broll beat is left as it is.
+ */
+function hostStill(file, t, tl, size, host) {
+    // The beat at t decides the overlay; the clip's frame for t (past its end, its last frame, as the video holds it)
+    // is cut to a picture first, so both inputs are single images and no timestamps need to line up.
+    const beat = tl.scenes.findIndex((s) => t >= s.start && t < s.end);
+    const role = beat >= 0 ? host.roles[beat] : undefined;
+    if (!role || (role === "broll" && host.bubble === "none"))
+        return;
+    const frame = `${file}.clip.png`, tmp = `${file}.host.png`;
+    const seek = Math.min(Math.max(0, t - tl.lead), Math.max(0, host.clipSeconds - 0.1));
+    const run = (args, what) => {
+        const r = (0, node_child_process_1.spawnSync)("ffmpeg", ["-y", "-hide_banner", "-loglevel", "error", ...args], { stdio: ["ignore", "inherit", "inherit"] });
+        if (r.status !== 0)
+            throw new Error(`ffmpeg could not ${what} for ${file}`);
+    };
+    run(["-ss", seek.toFixed(3), "-i", host.clip, "-frames:v", "1", "-update", "1", frame], "read the host clip's frame");
+    // One beat spanning all time, with this still's role, reuses the video's filter unchanged.
+    const one = { ...host, roles: [role] };
+    const graph = (0, host_1.hostFilter)(one, { lead: 0, scenes: [{ start: 0, end: 1e9, cues: {} }] }, size, 30, 1, { base: "0:v", offset: 0, out: "drawn", pixfmt: "rgb24" });
+    run(["-i", file, "-i", frame, "-filter_complex", graph, "-map", "[drawn]", "-frames:v", "1", "-update", "1", tmp], "draw the host");
+    (0, node_fs_1.writeFileSync)(file, (0, node_fs_1.readFileSync)(tmp));
+    (0, node_fs_1.unlinkSync)(tmp);
+    (0, node_fs_1.unlinkSync)(frame);
+}
+async function renderStills(scenesHtml, tl, size, dir, times, host = null) {
     const { pages: [page], fit, close } = await open(scenesHtml, tl, size);
     const files = [];
     for (const t of times) {
         const f = (0, node_path_1.join)(dir, `frame-${t.toFixed(2)}s.png`);
         (0, node_fs_1.writeFileSync)(f, await shot(page, t, size, "png"));
+        if (host)
+            hostStill(f, t, tl, size, host);
         files.push(f);
     }
     await close();
