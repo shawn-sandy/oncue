@@ -1,6 +1,6 @@
 {
   "name": "oncue",
-  "description": "Claude plugins by Shawn Sandy for making explainer videos and presentations, vertical or widescreen.",
+  "description": "Claude plugins by Shawn Sandy for making explainer videos and presentations, vertical or widescreen, and publishing them.",
   "owner": {
     "name": "Shawn Sandy",
     "url": "https://github.com/shawn-sandy"
@@ -21,6 +21,19 @@
         "animation",
         "storyboard",
         "marketing"
+      ]
+    },
+    {
+      "name": "onair",
+      "source": "./plugins/onair",
+      "description": "OnAir: get a finished video out. Build a post kit (captions, platform copy, credits), then upload to YouTube as Unlisted or fill an Instagram Reel through a browser signed in on your own computer, with a yes from you before anything goes public.",
+      "category": "productivity",
+      "tags": [
+        "youtube",
+        "instagram",
+        "publishing",
+        "captions",
+        "social-media"
       ]
     }
   ]

@@ -1,0 +1,71 @@
+---
+name: prepare
+description: Build and approve the post kit for one finished video - a captions file made from the word timings, platform copy for YouTube and Instagram (title, description, hashtags, music credit and research sources) and pre-flight checks, written to publish/ beside short.json. The copy is reviewed once here and reused by every connector. Use when the user wants to publish, post or upload a finished video, asks for captions, an SRT, a YouTube description, an Instagram caption or hashtags for a video, or says "prepare 03 for posting".
+compatibility: 'Read and write access to the video folder. Node.js 22+. ffprobe (optional) adds the video length to the checks. No browser and no login needed.'
+argument-hint: '<video number, name or folder>'
+---
+
+# Prepare
+
+One video at a time. This skill turns a finished video folder into a post kit and gets the person's yes on the words. Connectors never write copy; they paste what was approved here.
+
+## 1. Find the video
+
+Take one video, named by number, name or folder. The workspace root is the folder holding `projects/`; videos live in `projects/<project>/videos/NNN-F-slug/`.
+
+| Request names | Match | Several matches | None |
+| --- | --- | --- | --- |
+| A number: `3`, `03` | Pad to three digits; match `^003-[sp]-` in every `projects/*/videos/` | List each as `project/NNN-F-slug` and ask | List the five most recently changed videos and ask |
+| Words: `pricing short` | Case-insensitive part of the slug after `NNN-F-` | List and ask | Same |
+| A folder holding `short.json` | Use it as given | - | Say no `short.json` was found there |
+
+An older project keeps a video's files apart, in `scripts/<video>/`, `audio/<video>/` and `renders/<video>.mp4`. Its video folder is `scripts/<video>/`: build the kit in a scratch folder holding copies of `short.json`, `words.json`, `research.md`, `build/timeline.json` and the render as `short.mp4`, then copy the resulting `publish/` into `scripts/<video>/`, and say that you did. For that project the finished video is `renders/<video>.mp4`: wherever a connector checks for or attaches `short.mp4`, use that file.
+
+Never pick one of several matches yourself. A video with no `short.mp4` (or, in an older project, no `renders/<video>.mp4`) is not finished: say so and stop.
+
+## 2. Build the kit
+
+```bash
+node <skills>/prepare/scripts/prepare.mjs <video folder>
+```
+
+| Writes | From |
+| --- | --- |
+| `publish/captions.srt` | `words.json`, shifted by the render's lead (`build/timeline.json`), in cues of at most 42 characters and about 3 seconds |
+| `publish/copy.md` | `short.json` title, `music.json` credit, every URL in `research.md`, with marked spots to write |
+| `publish/checks.json` | `short.mp4` exists, its size from `format`, its length from ffprobe; a Reel must be vertical and 3 to 90 s, a vertical YouTube Short at most 3 minutes |
+
+A second run rebuilds the captions and checks and keeps `copy.md`; `--force` rewrites the copy and drops its approval. Exit 1 means no `short.json` or a malformed JSON file (the message names it).
+
+Read the last lines it prints: a platform that is not `ready` lists why. Tell the person, and write copy only for the platforms that are ready. Delete the whole section of a platform that is not ready from `copy.md`, heading and markers included, so the kit can be approved for the others; `--force` brings it back once the video qualifies.
+
+## 3. Write the copy
+
+Fill each `<!-- write: ... -->` spot in `publish/copy.md`, and remove the marker:
+
+- Write from `story.md`, the `vo` lines of `short.json` and the facts in the file. Add no claim, number or name the video does not make.
+- YouTube description: what the video shows in the first line, then two short paragraphs at most. Keep the `Music:` line exactly as written. `Sources:` lists every link found in `research.md`: remove any that is not a source for something the video says, such as a review page or another private link, and say which you removed.
+- Hashtags: specific to the topic. Keep `#Shorts` where the script put it.
+- The title comes from `short.json`. Change it only when the person asks, and keep it within 100 characters.
+- Plain words, no emoji unless the person's own copy uses them.
+
+## 4. Show it and wait for a yes
+
+Show the whole of `copy.md`, the first few caption cues and the checks. Ask the person to approve or change it. Apply changes and show it again.
+
+Only on a clear yes, replace the `Approved: no` line with `Approved: <today's date, YYYY-MM-DD>`. Any later edit to the copy puts it back to `Approved: no` until they say yes again.
+
+## The gate connectors apply
+
+A kit is approved when `publish/copy.md` has an `Approved:` line with a date and no `<!-- write:` marker left. [youtube](../youtube/SKILL.md) and [instagram](../instagram/SKILL.md) refuse anything else.
+
+## The publish log
+
+`log.mjs` belongs to the connectors; run it only after a post is confirmed on the platform.
+
+```bash
+node <skills>/prepare/scripts/log.mjs <video folder> <platform> --url <url> --visibility <public|unlisted|private> [--force]
+node <skills>/prepare/scripts/log.mjs --check <video folder> <platform>
+```
+
+It records the post in `publish/log.json`, writes one `Published:` line per platform in `NOTES.md` (`CHECKLIST.md` in an older project that has no `NOTES.md`) and fills the Published cell of the video's row in the project README. A platform already recorded is refused with exit 1; `--force` replaces the entry, for a change of visibility. `--check` exits 0 when the post is recorded and 1 when the platform has no post. Exit 3 means the records are damaged or disagree (an unreadable `log.json`, or a post in it that is missing from the `Published:` line): that is never a reason to post again.
