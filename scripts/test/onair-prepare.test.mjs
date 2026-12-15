@@ -143,10 +143,11 @@ test("a logged post reaches log.json, the NOTES.md Published line and the projec
 
 test("a second post for the same platform is refused without --force, and each platform keeps its own line", () => inVideo((folder, run) => {
   assert.equal(run(log, folder, "youtube", "--url", WATCH, "--visibility", "unlisted").status, 0);
+  const before = readFileSync(join(folder, "NOTES.md"), "utf8") + readFileSync(join(folder, "publish", "log.json"), "utf8");
   const again = run(log, folder, "youtube", "--url", "https://youtu.be/other", "--visibility", "public");
   assert.equal(again.status, 1);
   assert.match(again.stderr, /already/);
-  assert.ok(readFileSync(join(folder, "NOTES.md"), "utf8").includes(WATCH), "the refused run must change nothing");
+  assert.equal(readFileSync(join(folder, "NOTES.md"), "utf8") + readFileSync(join(folder, "publish", "log.json"), "utf8"), before, "the refused run must change nothing");
   assert.equal(run(log, folder, "youtube", "--url", WATCH, "--visibility", "public", "--force").status, 0);
   assert.equal(run(log, folder, "instagram", "--url", "https://www.instagram.com/reel/Cx1/", "--visibility", "public").status, 0);
   const { posts } = JSON.parse(readFileSync(join(folder, "publish", "log.json"), "utf8"));
@@ -208,7 +209,7 @@ test("a NOTES.md with Windows line endings keeps them on every line", () => inVi
   writeFileSync(notes, readFileSync(notes, "utf8").replace(/\n/g, "\r\n"));
   assert.equal(run(log, folder, "youtube", "--url", WATCH, "--visibility", "unlisted").status, 0);
   const text = readFileSync(notes, "utf8");
-  assert.ok(text.includes(`URL: ${WATCH}`));
+  assert.match(text, /Published: YouTube \(unlisted\)/);
   assert.equal(text.replace(/\r\n/g, "").includes("\n"), false, "a bare line feed was written into a CRLF file");
 }));
 
