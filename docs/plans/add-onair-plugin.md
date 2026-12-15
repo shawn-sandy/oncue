@@ -4,14 +4,14 @@ type: feature
 created: 2026-12-15
 issue: https://github.com/shawn-sandy/oncue/issues/105
 artifact-url: https://claude.ai/artifact/RnfyQEsxwJmqJDrFEWnCNB
-glance: OnCue makes the video; OnAir gets it out. A second plugin in this repo turns a finished video folder into a post kit and uploads it to YouTube or Instagram through a saved browser login, with a human yes before anything goes public.
+glance: OnCue makes the video; OnAir gets it out. A second plugin in this repo publishes one finished video at a time: it turns that video into a post kit and uploads it to YouTube or Instagram through a saved browser login, with a human yes before anything goes public.
 ---
 
 # Plan: Put OnCue videos On Air
 
 ## Objective
 
-Shawn can take any finished OnCue video folder and get it onto YouTube or Instagram from one skill call, with captions, platform copy and credits filled in, and nothing going public until he says yes. Done when: running `onair:youtube` on a finished video folder leaves the video uploaded to YouTube as Unlisted with its title, description and captions, and `log.mjs --check <folder> youtube` exits 0 because the URL is recorded in `publish/log.json` and the `NOTES.md` Published line.
+Shawn can take one finished OnCue video, right after making it, and get it onto YouTube or Instagram from one skill call, with captions, platform copy and credits filled in, and nothing going public until he says yes. Done when: running `onair:youtube` on one finished video leaves the video uploaded to YouTube as Unlisted with its title, description and captions, and `log.mjs --check <folder> youtube` exits 0 because the URL is recorded in `publish/log.json` and the `NOTES.md` Published line.
 
 ## Context
 
@@ -27,6 +27,7 @@ Risks carried from the proposal:
 
 ## Decisions
 
+- OnAir publishes one video at a time. Every skill takes a single video, named by its number, name or folder (`projects/<project>/videos/NNN-F-slug/`), the same way `oncue:update` finds a video. Publishing a whole folder of videos at once is a later option, not part of this plan.
 - One connector skill per platform, called by name; YouTube and Instagram first.
 - Connectors drive the platform's web upload page with agent-browser on a saved named session (`onair-youtube`, `onair-instagram`). There are no fixed Playwright scripts, so a connector is prose steps plus a page-landmarks reference.
 - Never public without a yes: YouTube uploads as Unlisted until approved (decided 2026-12-15, over Private, so the link can be watched and shared for review); Instagram stops before Share.
@@ -142,6 +143,11 @@ On Shawn's computer, after installing both plugins from the local marketplace:
 
 ## Next Steps
 
+- Publish a whole folder of videos at once
+  A later option. It runs the one-video flow for each unpublished video in a project, with one approval per video.
+  ```text
+  Add batch publishing to OnAir (plugins/onair in shawn-sandy/oncue): given a project folder, list its videos whose publish/log.json has no entry for the chosen platform, run onair:prepare and the platform connector on each one in turn, and ask for approval per video. Reuse log.mjs so nothing posts twice.
+  ```
 - API research spike: cost, quotas, approvals and existing API tools
   Phase 7 of the proposal. Decide build vs. use before writing API connectors.
   ```text
