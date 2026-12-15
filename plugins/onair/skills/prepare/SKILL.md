@@ -19,9 +19,9 @@ Take one video, named by number, name or folder. The workspace root is the folde
 | Words: `pricing short` | Case-insensitive part of the slug after `NNN-F-` | List and ask | Same |
 | A folder holding `short.json` | Use it as given | - | Say no `short.json` was found there |
 
-An older project keeps a video's files apart, in `scripts/<video>/`, `audio/<video>/` and `renders/<video>.mp4`. Its video folder is `scripts/<video>/`: build the kit in a scratch folder holding copies of `short.json`, `words.json`, `research.md`, `build/timeline.json` and the render as `short.mp4`, then copy the resulting `publish/` into `scripts/<video>/`, and say that you did.
+An older project keeps a video's files apart, in `scripts/<video>/`, `audio/<video>/` and `renders/<video>.mp4`. Its video folder is `scripts/<video>/`: build the kit in a scratch folder holding copies of `short.json`, `words.json`, `research.md`, `build/timeline.json` and the render as `short.mp4`, then copy the resulting `publish/` into `scripts/<video>/`, and say that you did. For that project the finished video is `renders/<video>.mp4`: wherever a connector checks for or attaches `short.mp4`, use that file.
 
-Never pick one of several matches yourself. A folder with no `short.mp4` is not finished: say so and stop.
+Never pick one of several matches yourself. A video with no `short.mp4` (or, in an older project, no `renders/<video>.mp4`) is not finished: say so and stop.
 
 ## 2. Build the kit
 
@@ -37,7 +37,7 @@ node <skills>/prepare/scripts/prepare.mjs <video folder>
 
 A second run rebuilds the captions and checks and keeps `copy.md`; `--force` rewrites the copy and drops its approval. Exit 1 means no `short.json` or a malformed JSON file (the message names it).
 
-Read the last lines it prints: a platform that is not `ready` lists why. Tell the person, and write copy only for the platforms that are ready.
+Read the last lines it prints: a platform that is not `ready` lists why. Tell the person, and write copy only for the platforms that are ready. Delete the whole section of a platform that is not ready from `copy.md`, heading and markers included, so the kit can be approved for the others; `--force` brings it back once the video qualifies.
 
 ## 3. Write the copy
 
@@ -68,4 +68,4 @@ node <skills>/prepare/scripts/log.mjs <video folder> <platform> --url <url> --vi
 node <skills>/prepare/scripts/log.mjs --check <video folder> <platform>
 ```
 
-It records the post in `publish/log.json`, writes one `Published:` line per platform in `NOTES.md` (`CHECKLIST.md` in an older project that has no `NOTES.md`) and fills the Published cell of the video's row in the project README. A platform already recorded is refused with exit 1; `--force` replaces the entry, for a change of visibility. `--check` exits 0 only when the post is recorded.
+It records the post in `publish/log.json`, writes one `Published:` line per platform in `NOTES.md` (`CHECKLIST.md` in an older project that has no `NOTES.md`) and fills the Published cell of the video's row in the project README. A platform already recorded is refused with exit 1; `--force` replaces the entry, for a change of visibility. `--check` exits 0 when the post is recorded and 1 when the platform has no post. Exit 3 means the records are damaged or disagree (an unreadable `log.json`, or a post in it that is missing from the `Published:` line): that is never a reason to post again.

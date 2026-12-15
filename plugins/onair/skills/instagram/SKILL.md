@@ -13,7 +13,7 @@ One video, one Reel, at a human pace. Sharing on Instagram is public at once and
 
 Find the one video as [prepare](../prepare/SKILL.md) section 1 does. Then check, in order, and stop at the first that fails:
 
-1. `node <skills>/prepare/scripts/log.mjs --check <video folder> instagram` exits **1**. Exit 0 means it is already posted: show the link and stop.
+1. `node <skills>/prepare/scripts/log.mjs --check <video folder> instagram` exits **1**. Exit 0 means it is already posted: show the link and stop. Any other exit, such as 3 for records that are damaged or disagree, is not an unposted video: show the message and stop, because the video may already be up.
 2. `publish/copy.md` has an `Approved:` line with a date and no `<!-- write:` marker. Otherwise hand off to prepare.
 3. `publish/checks.json` has `platforms.instagram.ok: true`. A landscape video, or one outside 3 to 90 s, is not a Reel: list its `problems` and stop.
 4. `short.mp4` exists.

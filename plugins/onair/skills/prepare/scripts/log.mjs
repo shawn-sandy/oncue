@@ -8,7 +8,7 @@
 // platform; CHECKLIST.md in an older project that has no NOTES.md) and fills the Published cell of the video's row in the project README when that row exists.
 // A platform already in the log is refused; --force replaces its entry (a change of visibility).
 // --check exits 0 only when the platform's URL is in log.json and, when that notes file exists, on its Published line.
-// Exit 0 done, 1 refused or not recorded, 2 wrong arguments.
+// Exit 0 done, 1 refused or not recorded, 2 wrong arguments, 3 the records are damaged or disagree (never a reason to post again).
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 
@@ -28,7 +28,7 @@ function usage() {
   process.exit(2);
 }
 /** @param {string} msg @returns {never} */
-function refuse(msg) { console.error(msg); process.exit(1); }
+function refuse(msg, code = 1) { console.error(msg); process.exit(code); }
 
 const args = process.argv.slice(2);
 /** @type {string[]} */
@@ -56,14 +56,14 @@ function load() {
     if (!Array.isArray(data?.posts)) throw new Error("no posts list");
     for (const p of data.posts) for (const k of ["platform", "url", "visibility", "date"]) if (typeof p?.[k] !== "string" || !p[k]) throw new Error(`a post has no ${k}`);
     return data;
-  } catch (e) { return refuse(`${logFile}: ${e instanceof Error ? e.message : e}`); }
+  } catch (e) { return refuse(`${logFile}: ${e instanceof Error ? e.message : e}`, 3); }
 }
 const log = load();
 const had = log.posts.find((p) => p.platform === platform);
 
 if (opt.check) {
   if (!had) refuse(`${platform}: no post recorded in publish/log.json`);
-  if (existsSync(notesFile) && !readFileSync(notesFile, "utf8").split("\n").some((l) => mine(l, platform) && l.includes(had.url))) refuse(`${platform}: ${had.url} is in publish/log.json but not on a Published line of ${notesName}`);
+  if (existsSync(notesFile) && !readFileSync(notesFile, "utf8").split("\n").some((l) => mine(l, platform) && l.includes(had.url))) refuse(`${platform}: ${had.url} is in publish/log.json but not on a Published line of ${notesName}`, 3);
   console.log(`${platform}: ${had.url} (${had.visibility}, ${had.date})`);
   process.exit(0);
 }

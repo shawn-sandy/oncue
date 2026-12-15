@@ -187,7 +187,7 @@ test("an older scripts/ layout gets its Published line in CHECKLIST.md and its R
     assert.ok(readFileSync(readme, "utf8").includes(`| [YouTube](${WATCH}) |`));
     assert.equal(run("--check", folder, "youtube").status, 0);
     writeFileSync(join(folder, "CHECKLIST.md"), "# Checklist\n");
-    assert.equal(run("--check", folder, "youtube").status, 1, "--check must notice the Published line is gone");
+    assert.equal(run("--check", folder, "youtube").status, 3, "a post in log.json but gone from the notes is damage, not an unposted video");
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
@@ -217,11 +217,11 @@ test("--check needs the platform's own Published line, and a damaged log.json is
   assert.equal(run(log, folder, "youtube", "--url", WATCH, "--visibility", "unlisted").status, 0);
   const notes = join(folder, "NOTES.md"), file = join(folder, "publish", "log.json");
   writeFileSync(notes, readFileSync(notes, "utf8").replace("Published: YouTube (unlisted)", "Published: Vimeo (unlisted)"));
-  assert.equal(run(log, "--check", folder, "youtube").status, 1, "the URL on another platform's line must not count");
+  assert.equal(run(log, "--check", folder, "youtube").status, 3, "the URL on another platform's line must not count");
   for (const posts of [[null], [{ platform: "youtube" }], [{ platform: "youtube", url: 5, visibility: "unlisted", date: "2026-12-15" }]]) {
     writeFileSync(file, JSON.stringify({ posts }));
     const r = run(log, "--check", folder, "youtube");
-    assert.equal(r.status, 1, JSON.stringify(posts));
+    assert.equal(r.status, 3, JSON.stringify(posts));
     assert.match(r.stderr, /log\.json/);
     assert.doesNotMatch(r.stderr, /TypeError|    at /, "a stack trace instead of a message");
   }
