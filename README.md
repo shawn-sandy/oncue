@@ -254,6 +254,10 @@ The skill evals in `plugins/oncue/evals/` run real Claude sessions against fixed
 
 The plugin version lives only in `plugins/oncue/.claude-plugin/plugin.json`.
 
+## Publishing with OnAir
+
+OnCue stops at `short.mp4`. A second plugin in this repository, [OnAir](plugins/onair/README.md), publishes a finished video: it builds a post kit (captions, platform copy, credits) and uploads to YouTube as Unlisted or fills an Instagram Reel, with a yes from you before anything goes public. Install it with `/plugin install onair@oncue`. It has its own [changelog](plugins/onair/CHANGELOG.md) and `onair-vX.Y.Z` tags.
+
 ## Visual storyboard editing
 
 Ask “design my storyboard” or “open a visual storyboard editor for this Short.” Explicit surface choices come first, followed by an existing project editor. Otherwise the workflow defaults to Sites in ChatGPT, local HTML in Codex, or a Design canvas in Claude, only when the corresponding capabilities are available. Missing capabilities fall back to local HTML or a beat table and JSON, with the limitation stated. Planning-only requests do not create an editor.

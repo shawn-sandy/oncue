@@ -1,0 +1,190 @@
+// @ts-check
+// Run: node --test scripts/test/onair-prepare.test.mjs
+/** Run OnAir's post-kit and publish-log scripts against disposable video folders scaffolded by new-project. */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+/** @param {string} rel */
+const at = (rel) => fileURLToPath(new URL(`../../plugins/${rel}`, import.meta.url));
+const newProject = at("oncue/skills/new-project/scripts/new-project.mjs");
+const prepare = at("onair/skills/prepare/scripts/prepare.mjs");
+const log = at("onair/skills/prepare/scripts/log.mjs");
+
+const URL_A = "https://example.com/study", URL_B = "https://example.org/report?id=2";
+const CREDIT = '"Calm Track" by A. Artist, CC BY 4.0';
+// Two sentences with a pause between, then a word far past the 3-second cue length.
+const WORDS = [
+  ["Nothing", 0.12, 0.4], ["checks", 0.52, 0.84], ["your", 0.92, 1.1], ["model.", 1.2, 1.6],
+  ["Until", 2.5, 2.8], ["now", 2.9, 3.2], ["it", 3.3, 3.4], ["was", 3.5, 3.7], ["guesswork", 3.8, 4.4], ["for", 4.5, 4.6], ["everyone", 4.7, 5.2], ["involved", 5.3, 5.9],
+  ["today.", 9, 9.5],
+].flatMap(([text, start, end], i) => [{ text, type: "word", start, end }, ...(i < 12 ? [{ text: " ", type: "spacing", start: end, end }] : [])]);
+
+/**
+ * @param {(folder: string, run: (script: string, ...args: string[]) => import("node:child_process").SpawnSyncReturns<string>, root: string) => void} fn
+ * @param {{ format?: "s" | "p", mp4?: boolean, lead?: number }} [options]
+ */
+function inVideo(fn, { format = "s", mp4 = true, lead } = {}) {
+  const root = mkdtempSync(join(tmpdir(), "onair-"));
+  try {
+    const made = spawnSync(process.execPath, [newProject, root, "demo", format, "onair-test"], { encoding: "utf8" });
+    assert.equal(made.status, 0, made.stderr);
+    const folder = join(root, "projects", "demo", "videos", `001-${format}-onair-test`);
+    /** @param {string} name @param {unknown} body */
+    const put = (name, body) => writeFileSync(join(folder, name), typeof body === "string" ? body : JSON.stringify(body));
+    put("short.json", { title: "Pick the right model", format: format === "s" ? { width: 1080, height: 1920 } : { width: 1920, height: 1080 }, lines: [{ vo: "Nothing checks your model." }] });
+    put("words.json", { words: WORDS });
+    put("music.json", { title: "Calm Track", credit: CREDIT });
+    put("research.md", `# Research\n\n- [Study](${URL_A}).\n- Report: ${URL_B}\n- Again: ${URL_A}\n`);
+    if (mp4) put("short.mp4", "stub");
+    if (lead !== undefined) { mkdirSync(join(folder, "build")); put("build/timeline.json", { lead }); }
+    fn(folder, (script, ...args) => spawnSync(process.execPath, [script, ...args], { encoding: "utf8" }), root);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+}
+
+/** Cue start and end in whole milliseconds, read back from the SRT text. @param {string} srt */
+const cueTimes = (srt) => [...srt.matchAll(/(\d+):(\d+):(\d+),(\d+) --> (\d+):(\d+):(\d+),(\d+)\n(.+)/g)].map((m) => {
+  const n = m.slice(1, 9).map(Number);
+  const ms = (/** @type {number} */ i) => (((n[i] ?? 0) * 60 + (n[i + 1] ?? 0)) * 60 + (n[i + 2] ?? 0)) * 1000 + (n[i + 3] ?? 0);
+  return { start: ms(0), end: ms(4), text: m[9] ?? "" };
+});
+
+test("captions.srt cues start and end on the words' own times, shifted by the render's lead", () => inVideo((folder, run) => {
+  const r = run(prepare, folder);
+  assert.equal(r.status, 0, r.stderr);
+  const cues = cueTimes(readFileSync(join(folder, "publish", "captions.srt"), "utf8"));
+  assert.deepEqual(cues.map((c) => c.text), ["Nothing checks your model.", "Until now it was guesswork for everyone", "involved", "today."]);
+  assert.deepEqual(cues.map((c) => [c.start, c.end]), [[620, 2100], [3000, 5700], [5800, 6400], [9500, 10000]]);
+  for (const c of cues) assert.ok(c.text.length <= 42, `cue too long: ${c.text}`);
+}, { lead: 0.5 }));
+
+test("without a timeline the captions use the engine's 0.3 second lead", () => inVideo((folder, run) => {
+  assert.equal(run(prepare, folder).status, 0);
+  assert.equal(cueTimes(readFileSync(join(folder, "publish", "captions.srt"), "utf8"))[0]?.start, 420);
+}));
+
+test("copy.md carries the title, the music credit and each research source once, with #Shorts on a vertical video", () => inVideo((folder, run) => {
+  assert.equal(run(prepare, folder).status, 0);
+  const copy = readFileSync(join(folder, "publish", "copy.md"), "utf8");
+  const youtube = copy.slice(copy.indexOf("## YouTube"), copy.indexOf("## Instagram"));
+  assert.ok(youtube.includes("Title: Pick the right model"), "title missing from the YouTube block");
+  assert.ok(youtube.includes(CREDIT) && copy.slice(copy.indexOf("## Instagram")).includes(CREDIT), "credit missing from a block");
+  assert.equal(youtube.split(URL_A).length - 1, 1, "a repeated source should appear once");
+  assert.ok(youtube.includes(URL_B) && !youtube.includes(`${URL_A})`), "source URL missing or carrying markdown punctuation");
+  assert.match(youtube, /#Shorts/);
+  assert.match(copy, /^Approved: no$/m);
+  assert.equal(copy.split("<!-- write:").length - 1, 4, "only the four spots to fill may carry the marker the connectors look for");
+}));
+
+test("a landscape video gets no #Shorts and is flagged as not a Reel", () => inVideo((folder, run) => {
+  assert.equal(run(prepare, folder).status, 0);
+  assert.doesNotMatch(readFileSync(join(folder, "publish", "copy.md"), "utf8"), /#Shorts/);
+  const checks = JSON.parse(readFileSync(join(folder, "publish", "checks.json"), "utf8"));
+  assert.equal(checks.platforms.youtube.ok, true, JSON.stringify(checks));
+  assert.equal(checks.platforms.instagram.ok, false);
+}, { format: "p" }));
+
+test("checks.json flags a missing short.mp4 for every platform", () => inVideo((folder, run) => {
+  assert.equal(run(prepare, folder).status, 0);
+  const checks = JSON.parse(readFileSync(join(folder, "publish", "checks.json"), "utf8"));
+  assert.equal(checks.video.exists, false);
+  for (const p of ["youtube", "instagram"]) {
+    assert.equal(checks.platforms[p].ok, false);
+    assert.match(checks.platforms[p].problems.join(" "), /short\.mp4/);
+  }
+}, { mp4: false }));
+
+test("a second prepare keeps reviewed copy unless forced", () => inVideo((folder, run) => {
+  assert.equal(run(prepare, folder).status, 0);
+  const file = join(folder, "publish", "copy.md");
+  writeFileSync(file, readFileSync(file, "utf8").replace("Approved: no", "Approved: 2026-12-15"));
+  assert.equal(run(prepare, folder).status, 0);
+  assert.match(readFileSync(file, "utf8"), /^Approved: 2026-12-15$/m);
+  assert.equal(run(prepare, folder, "--force").status, 0);
+  assert.match(readFileSync(file, "utf8"), /^Approved: no$/m);
+}));
+
+test("prepare stops on a folder with no short.json", () => {
+  const dir = mkdtempSync(join(tmpdir(), "onair-empty-"));
+  try {
+    const r = spawnSync(process.execPath, [prepare, dir], { encoding: "utf8" });
+    assert.equal(r.status, 1);
+    assert.ok(!existsSync(join(dir, "publish")), "nothing should be written");
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+const WATCH = "https://youtu.be/abc123XYZ_-";
+
+test("--check fails before a post is logged and passes after", () => inVideo((folder, run) => {
+  assert.equal(run(log, "--check", folder, "youtube").status, 1);
+  const r = run(log, folder, "youtube", "--url", WATCH, "--visibility", "unlisted");
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(run(log, "--check", folder, "youtube").status, 0);
+  assert.equal(run(log, "--check", folder, "instagram").status, 1, "another platform is still unposted");
+}));
+
+test("a logged post reaches log.json, the NOTES.md Published line and the project README row", () => inVideo((folder, run, root) => {
+  assert.equal(run(log, folder, "youtube", "--url", WATCH, "--visibility", "unlisted").status, 0);
+  const { posts } = JSON.parse(readFileSync(join(folder, "publish", "log.json"), "utf8"));
+  assert.equal(posts.length, 1);
+  assert.deepEqual({ ...posts[0], date: "" }, { platform: "youtube", url: WATCH, visibility: "unlisted", date: "" });
+  assert.match(posts[0].date, /^\d{4}-\d{2}-\d{2}$/);
+  const notes = readFileSync(join(folder, "NOTES.md"), "utf8");
+  assert.ok(notes.includes(`- [x] Published: YouTube (unlisted): URL: ${WATCH} Date: ${posts[0].date}`), notes);
+  assert.ok(!notes.includes("Published: URL: ______"), "the empty placeholder line should be replaced");
+  const row = readFileSync(join(root, "projects", "demo", "README.md"), "utf8").split("\n").find((l) => l.includes("001-s-onair-test")) ?? "";
+  assert.ok(row.includes(`[YouTube](${WATCH})`), row);
+}));
+
+test("a second post for the same platform is refused without --force, and each platform keeps its own line", () => inVideo((folder, run) => {
+  assert.equal(run(log, folder, "youtube", "--url", WATCH, "--visibility", "unlisted").status, 0);
+  const again = run(log, folder, "youtube", "--url", "https://youtu.be/other", "--visibility", "public");
+  assert.equal(again.status, 1);
+  assert.match(again.stderr, /already/);
+  assert.ok(readFileSync(join(folder, "NOTES.md"), "utf8").includes(WATCH), "the refused run must change nothing");
+  assert.equal(run(log, folder, "youtube", "--url", WATCH, "--visibility", "public", "--force").status, 0);
+  assert.equal(run(log, folder, "instagram", "--url", "https://www.instagram.com/reel/Cx1/", "--visibility", "public").status, 0);
+  const { posts } = JSON.parse(readFileSync(join(folder, "publish", "log.json"), "utf8"));
+  assert.deepEqual(posts.map((/** @type {{ platform: string, visibility: string }} */ p) => [p.platform, p.visibility]), [["youtube", "public"], ["instagram", "public"]]);
+  const published = readFileSync(join(folder, "NOTES.md"), "utf8").split("\n").filter((l) => l.includes("Published:"));
+  assert.equal(published.length, 2, published.join("\n"));
+  assert.match(published[0] ?? "", /YouTube \(public\)/);
+  assert.match(published[1] ?? "", /Instagram \(public\)/);
+}));
+
+for (const [label, args] of /** @type {[string, string[]][]} */ ([
+  ["a URL that is not http(s)", ["youtube", "--url", "javascript:alert(1)", "--visibility", "unlisted"]],
+  ["an unknown visibility", ["youtube", "--url", WATCH, "--visibility", "secret"]],
+  ["a platform that is not a plain word", ["you tube|x", "--url", WATCH, "--visibility", "unlisted"]],
+  ["a missing URL", ["youtube", "--visibility", "unlisted"]],
+])) {
+  test(`log.mjs rejects ${label} and writes nothing`, () => inVideo((folder, run) => {
+    assert.equal(run(log, folder, ...args).status, 2);
+    assert.ok(!existsSync(join(folder, "publish", "log.json")));
+  }));
+}
+
+test("an older scripts/ layout gets its Published line in CHECKLIST.md and its README row filled", () => {
+  const root = mkdtempSync(join(tmpdir(), "onair-legacy-"));
+  try {
+    const folder = join(root, "projects", "demo", "scripts", "004-s-old-layout");
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(join(folder, "short.json"), JSON.stringify({ title: "Old", lines: [] }));
+    writeFileSync(join(folder, "CHECKLIST.md"), "# Checklist\n\n- [ ] Review: watched\n- [ ] Published: URL: ______ Date: ______\n\nDrive copy: none\n");
+    const readme = join(root, "projects", "demo", "README.md");
+    writeFileSync(readme, "## Videos\n\n| Video | Format | Status | Published |\n|---|---|---|---|\n| `004-s-old-layout` | Short (9:16) | Rendered | |\n");
+    const run = (/** @type {string[]} */ ...args) => spawnSync(process.execPath, [log, ...args], { encoding: "utf8" });
+    assert.equal(run(folder, "youtube", "--url", WATCH, "--visibility", "unlisted").status, 0);
+    const list = readFileSync(join(folder, "CHECKLIST.md"), "utf8");
+    assert.ok(list.includes(`- [x] Published: YouTube (unlisted): URL: ${WATCH}`), list);
+    assert.ok(list.endsWith("Drive copy: none\n"), "the rest of the checklist must be kept");
+    assert.ok(readFileSync(readme, "utf8").includes(`| [YouTube](${WATCH}) |`));
+    assert.equal(run("--check", folder, "youtube").status, 0);
+    writeFileSync(join(folder, "CHECKLIST.md"), "# Checklist\n");
+    assert.equal(run("--check", folder, "youtube").status, 1, "--check must notice the Published line is gone");
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
