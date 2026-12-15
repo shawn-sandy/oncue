@@ -17,6 +17,10 @@ const VISIBILITY = ["public", "unlisted", "private"];
 /** @param {string} p */
 const label = (p) => LABELS[p] ?? p[0]?.toUpperCase() + p.slice(1);
 const PUBLISHED = /^- \[[ x]\] Published:/;
+/** A Published line this script wrote for the platform. @param {string} line @param {string} p */
+const mine = (line, p) => PUBLISHED.test(line) && line.includes(`Published: ${label(p)} (`);
+/** Read a text file as lines, remembering its line ending. @param {string} file @returns {{ lines: string[], eol: string }} */
+const lines = (file) => { const text = readFileSync(file, "utf8"); return { lines: text.split(/\r?\n/), eol: text.includes("\r\n") ? "\r\n" : "\n" }; };
 
 /** @returns {never} */
 function usage() {
@@ -50,6 +54,7 @@ function load() {
   try {
     const data = JSON.parse(readFileSync(logFile, "utf8"));
     if (!Array.isArray(data?.posts)) throw new Error("no posts list");
+    for (const p of data.posts) for (const k of ["platform", "url", "visibility", "date"]) if (typeof p?.[k] !== "string" || !p[k]) throw new Error(`a post has no ${k}`);
     return data;
   } catch (e) { return refuse(`${logFile}: ${e instanceof Error ? e.message : e}`); }
 }
@@ -58,7 +63,7 @@ const had = log.posts.find((p) => p.platform === platform);
 
 if (opt.check) {
   if (!had) refuse(`${platform}: no post recorded in publish/log.json`);
-  if (existsSync(notesFile) && !readFileSync(notesFile, "utf8").split("\n").some((l) => PUBLISHED.test(l) && l.includes(had.url))) refuse(`${platform}: ${had.url} is in publish/log.json but not on a Published line of ${notesName}`);
+  if (existsSync(notesFile) && !readFileSync(notesFile, "utf8").split("\n").some((l) => mine(l, platform) && l.includes(had.url))) refuse(`${platform}: ${had.url} is in publish/log.json but not on a Published line of ${notesName}`);
   console.log(`${platform}: ${had.url} (${had.visibility}, ${had.date})`);
   process.exit(0);
 }
@@ -77,28 +82,31 @@ mkdirSync(join(folder, "publish"), { recursive: true });
 writeFileSync(logFile, JSON.stringify(log, null, 2) + "\n");
 const done = ["publish/log.json"];
 
-// NOTES.md: one Published line per platform, in log order, where the scaffolded line was.
+// The notes file: one Published line per logged platform, where the scaffolded line was. A Published line for
+// a platform this log does not hold (added by hand) is kept.
 if (existsSync(notesFile)) {
-  const lines = readFileSync(notesFile, "utf8").split("\n");
-  const first = lines.findIndex((l) => PUBLISHED.test(l));
-  const kept = lines.filter((l) => !PUBLISHED.test(l));
+  const { lines: all, eol } = lines(notesFile);
+  const ours = (/** @type {string} */ l) => /^- \[ \] Published: URL: _*\s/.test(l) || log.posts.some((p) => mine(l, p.platform));
   const fresh = log.posts.map((p) => `- [x] Published: ${label(p.platform)} (${p.visibility}): URL: ${p.url} Date: ${p.date}`);
-  if (first >= 0) kept.splice(first, 0, ...fresh);
-  else kept.splice(kept.at(-1) === "" ? -1 : kept.length, 0, ...fresh);
-  writeFileSync(notesFile, kept.join("\n"));
+  // The new lines go where this log's first line (or the placeholder) was; failing that, after the last Published line.
+  let at = all.findIndex(ours);
+  if (at < 0) at = all.findLastIndex((l) => PUBLISHED.test(l)) + 1 || (all.at(-1) === "" ? all.length - 1 : all.length);
+  const kept = [...all.slice(0, at).filter((l) => !ours(l)), ...fresh, ...all.slice(at).filter((l) => !ours(l))];
+  writeFileSync(notesFile, kept.join(eol));
   done.push(notesName);
 }
 
-// Project README: | `video` | Format | Status | Published |
+// Project README: | `video` | Format | Status | Published |. Links for other platforms already in the cell are kept.
 const readme = resolve(folder, "..", "..", "README.md"), video = basename(folder);
 if (existsSync(readme)) { // only a row naming this video is touched
-  const lines = readFileSync(readme, "utf8").split("\n");
-  const at = lines.findIndex((l) => l.startsWith(`| \`${video}\` |`));
-  const cells = at >= 0 ? (lines[at] ?? "").split("|") : [];
+  const { lines: all, eol } = lines(readme);
+  const at = all.findIndex((l) => l.startsWith(`| \`${video}\` |`));
+  const cells = at >= 0 ? (all[at] ?? "").split("|") : [];
   if (cells.length >= 6) { // "", video, format, status, published, ""
-    cells[4] = ` ${log.posts.map((p) => `[${label(p.platform)}](${p.url})`).join(", ")} `;
-    lines[at] = cells.join("|");
-    writeFileSync(readme, lines.join("\n"));
+    const others = (cells[4] ?? "").split(",").map((c) => c.trim()).filter((c) => c && !log.posts.some((p) => c.startsWith(`[${label(p.platform)}](`)));
+    cells[4] = ` ${[...others, ...log.posts.map((p) => `[${label(p.platform)}](${p.url})`)].join(", ")} `;
+    all[at] = cells.join("|");
+    writeFileSync(readme, all.join(eol));
     done.push("the project README row");
   }
 }

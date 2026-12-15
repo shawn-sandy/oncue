@@ -21,7 +21,7 @@ Each skill takes a single video, named by its number, name or folder (`projects/
 
 ## What it reads and writes
 
-OnAir reads the files OnCue leaves in a video folder: `short.mp4`, `short.json` (title and format), `words.json`, `music.json` (the credit line), `research.md` (source links) and `cover/cover-*.png`. It writes only `publish/` in that folder, the `Published:` line of the video's `NOTES.md` and the Published cell of the video's row in the project README.
+OnAir reads the files OnCue leaves in a video folder: `short.mp4`, `short.json` (title and format), `words.json`, `music.json` (the credit line), `research.md` (source links) and `cover/cover-*.png`. It writes only `publish/` in that folder, the `Published:` line of the video's `NOTES.md` (`CHECKLIST.md` in an older project that has no `NOTES.md`) and the Published cell of the video's row in the project README.
 
 `publish/log.json` records each confirmed post. A second post of the same video to the same platform is refused.
 

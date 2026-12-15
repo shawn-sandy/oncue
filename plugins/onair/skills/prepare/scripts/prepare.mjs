@@ -41,7 +41,7 @@ export function cues(words, lead) {
   let cue = null;
   for (const w of words) {
     const text = String(w.text ?? "").trim();
-    if (!text || (w.type && w.type !== "word")) continue;
+    if (!text || (w.type && w.type !== "word") || !Number.isFinite(w.start) || !Number.isFinite(w.end)) continue; // an untimed word cannot be placed
     if (cue && (cue.text.length + 1 + text.length > MAX_CHARS || w.end + lead - cue.start > MAX_SECONDS || /[.!?]["')\]]?$/.test(cue.text))) { out.push(cue); cue = null; }
     if (cue) { cue.text += ` ${text}`; cue.end = w.end + lead; }
     else cue = { start: w.start + lead, end: w.end + lead, text };
@@ -59,7 +59,12 @@ const stamp = (t) => {
 export const srt = (list) => list.map((c, i) => `${i + 1}\n${stamp(c.start)} --> ${stamp(c.end)}\n${c.text}\n`).join("\n");
 
 /** Every http(s) URL in a Markdown file, once, without the punctuation Markdown puts after it. @param {string | null} md */
-export const sources = (md) => [...new Set([...(md ?? "").matchAll(/https?:\/\/[^\s<>"'`\]]+/g)].map((m) => m[0].replace(/[).,;:!?*_]+$/, "")))];
+export const sources = (md) => [...new Set([...(md ?? "").matchAll(/https?:\/\/[^\s<>"'`\]]+/g)].map((m) => {
+  let u = m[0];
+  // Trailing punctuation is the sentence's or Markdown's; a ")" is the link's own only while its "(" is in the URL.
+  for (let was = ""; was !== u;) { was = u; u = u.replace(/[.,;:!?*_]+$/, ""); if (u.endsWith(")") && u.split("(").length <= u.split(")").length - 1) u = u.slice(0, -1); }
+  return u;
+}))];
 
 /**
  * @param {string} dir @param {{ force?: boolean }} [options]
@@ -87,7 +92,7 @@ export function prepare(dir, { force = false } = {}) {
   if (title.length > 100) youtube.push(`the title is ${title.length} characters; YouTube allows 100`);
   if (!list.length) youtube.push("words.json has no timed words, so there are no captions");
   if (portrait && length !== null && length > 180) youtube.push(`a vertical video of ${length.toFixed(1)} s is over the 3 minute limit for a Short`);
-  if (!portrait) instagram.push(`a Reel must be vertical; this video is ${width}x${height}`);
+  if (height <= width) instagram.push(`a Reel must be vertical; this video is ${width}x${height}`);
   if (length !== null && (length < 3 || length > 90)) instagram.push(`a Reel runs 3 to 90 s; this video is ${length.toFixed(1)} s`);
   const checks = {
     video: { file: "short.mp4", exists, seconds: length, width, height, aspect: portrait ? "portrait" : "landscape" },

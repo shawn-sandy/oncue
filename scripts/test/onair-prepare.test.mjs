@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 const at = (rel) => fileURLToPath(new URL(`../../plugins/${rel}`, import.meta.url));
 const newProject = at("oncue/skills/new-project/scripts/new-project.mjs");
 const prepare = at("onair/skills/prepare/scripts/prepare.mjs");
+const { cues, sources } = await import(new URL("../../plugins/onair/skills/prepare/scripts/prepare.mjs", import.meta.url).href);
 const log = at("onair/skills/prepare/scripts/log.mjs");
 
 const URL_A = "https://example.com/study", URL_B = "https://example.org/report?id=2";
@@ -188,3 +189,55 @@ test("an older scripts/ layout gets its Published line in CHECKLIST.md and its R
     assert.equal(run("--check", folder, "youtube").status, 1, "--check must notice the Published line is gone");
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
+
+test("logging one platform keeps Published lines and README links it did not write", () => inVideo((folder, run, root) => {
+  const notes = join(folder, "NOTES.md"), readme = join(root, "projects", "demo", "README.md");
+  const tiktok = "- [x] Published: TikTok (public): URL: https://tiktok.com/a Date: 2026-01-01";
+  writeFileSync(notes, readFileSync(notes, "utf8").replace("- [ ] Published:", `${tiktok}\n- [ ] Published:`));
+  writeFileSync(readme, readFileSync(readme, "utf8").replace("| Not started | |", "| Not started | [TikTok](https://tiktok.com/a) |"));
+  assert.equal(run(log, folder, "youtube", "--url", WATCH, "--visibility", "unlisted").status, 0);
+  assert.equal(run(log, folder, "youtube", "--url", WATCH, "--visibility", "public", "--force").status, 0);
+  const published = readFileSync(notes, "utf8").split("\n").filter((l) => l.includes("Published:"));
+  assert.deepEqual(published.map((l) => l.replace(/Date: .*/, "")), [`${tiktok}`.replace(/Date: .*/, ""), `- [x] Published: YouTube (public): URL: ${WATCH} `]);
+  const row = readFileSync(readme, "utf8").split("\n").find((l) => l.includes("001-s-onair-test")) ?? "";
+  assert.ok(row.endsWith(`| [TikTok](https://tiktok.com/a), [YouTube](${WATCH}) |`), row);
+}));
+
+test("a NOTES.md with Windows line endings keeps them on every line", () => inVideo((folder, run) => {
+  const notes = join(folder, "NOTES.md");
+  writeFileSync(notes, readFileSync(notes, "utf8").replace(/\n/g, "\r\n"));
+  assert.equal(run(log, folder, "youtube", "--url", WATCH, "--visibility", "unlisted").status, 0);
+  const text = readFileSync(notes, "utf8");
+  assert.ok(text.includes(`URL: ${WATCH}`));
+  assert.equal(text.replace(/\r\n/g, "").includes("\n"), false, "a bare line feed was written into a CRLF file");
+}));
+
+test("--check needs the platform's own Published line, and a damaged log.json is refused, not trusted", () => inVideo((folder, run) => {
+  assert.equal(run(log, folder, "youtube", "--url", WATCH, "--visibility", "unlisted").status, 0);
+  const notes = join(folder, "NOTES.md"), file = join(folder, "publish", "log.json");
+  writeFileSync(notes, readFileSync(notes, "utf8").replace("Published: YouTube (unlisted)", "Published: Vimeo (unlisted)"));
+  assert.equal(run(log, "--check", folder, "youtube").status, 1, "the URL on another platform's line must not count");
+  for (const posts of [[null], [{ platform: "youtube" }], [{ platform: "youtube", url: 5, visibility: "unlisted", date: "2026-12-15" }]]) {
+    writeFileSync(file, JSON.stringify({ posts }));
+    const r = run(log, "--check", folder, "youtube");
+    assert.equal(r.status, 1, JSON.stringify(posts));
+    assert.match(r.stderr, /log\.json/);
+    assert.doesNotMatch(r.stderr, /TypeError|    at /, "a stack trace instead of a message");
+  }
+}));
+
+test("a word with no start or end time is left out of the captions instead of breaking a cue", () => {
+  assert.deepEqual(cues([{ text: "hello", start: 0, end: 1 }, { text: "lost" }, { text: "late", end: 2 }, { text: "world", start: 1.1, end: 1.5 }], 0.5), [{ start: 0.5, end: 2, text: "hello world" }]);
+});
+
+test("a source link keeps its own brackets and loses only Markdown's", () => {
+  assert.deepEqual(sources("([wiki](https://a.example/x_(y))) and (https://b.example/z)."), ["https://a.example/x_(y)", "https://b.example/z"]);
+});
+
+test("a square video is not a Reel", () => inVideo((folder, run) => {
+  writeFileSync(join(folder, "short.json"), JSON.stringify({ title: "Square", format: { width: 1080, height: 1080 }, lines: [] }));
+  assert.equal(run(prepare, folder).status, 0);
+  const checks = JSON.parse(readFileSync(join(folder, "publish", "checks.json"), "utf8"));
+  assert.equal(checks.platforms.instagram.ok, false);
+  assert.match(checks.platforms.instagram.problems.join(" "), /vertical/);
+}));
