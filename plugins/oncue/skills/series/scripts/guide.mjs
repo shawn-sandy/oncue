@@ -1,0 +1,184 @@
+#!/usr/bin/env node
+// @ts-check
+/**
+ * Series guides: write one from a finished video, or find one by name.
+ *
+ *   node guide.mjs init <video folder> --name "<series name>" [--out <file>]
+ *   node guide.mjs find <workspace> "<series name>"
+ *
+ * init copies values from the video's files (short.json, cover.json, foley.json, music.json,
+ * NOTES.md, story.md) and writes "Not recorded" for any that is missing; it never overwrites.
+ * Default output: projects/<project>/series/<slug>.md, for a video in projects/<project>/videos/.
+ *
+ * find searches projects/<project>/series/*.md and projects/<project>/SERIES.md. A name matches a
+ * guide when, ignoring case and punctuation, it equals the file slug or project folder name, or is
+ * contained in the guide's first heading.
+ *
+ * Exit: 0 written, or exactly one match (printed as JSON); 1 a file is missing or malformed, or the
+ * guide exists; 2 usage; 3 several or no matches (every series printed as JSON, so the caller asks).
+ */
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { basename, dirname, join, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const NONE = "Not recorded.";
+const TODO = "To be written with the person.";
+
+/** @param {string} s */
+const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+/** @param {string} file @returns {any} */
+function readJson(file) {
+  if (!existsSync(file)) return undefined;
+  try { return JSON.parse(readFileSync(file, "utf8")); } catch (e) { throw new Error(`${file}: ${e instanceof Error ? e.message : e}`); }
+}
+
+/** @param {string} file */
+const readText = (file) => (existsSync(file) ? readFileSync(file, "utf8") : undefined);
+
+/** @param {unknown} v */
+const block = (v) => "```json\n" + JSON.stringify(v, null, 2) + "\n```";
+
+/**
+ * The guide's Markdown, built only from what the folder holds.
+ * @param {string} folder @param {string} name
+ */
+export function buildGuide(folder, name) {
+  const short = readJson(join(folder, "short.json"));
+  if (!short) throw new Error(`${join(folder, "short.json")}: not found`);
+  const cover = readJson(join(folder, "cover.json"));
+  const foley = readJson(join(folder, "foley.json"));
+  const music = readJson(join(folder, "music.json"));
+  const notes = readText(join(folder, "NOTES.md"));
+  const story = readText(join(folder, "story.md"));
+
+  const lines = Array.isArray(short.lines) ? short.lines : [];
+  const kinds = [...new Set(lines.map((/** @type {any} */ l) => l?.scene?.kind).filter(Boolean))];
+  const words = lines.reduce((/** @type {number} */ n, /** @type {any} */ l) => n + String(l?.vo ?? "").split(/\s+/).filter(Boolean).length, 0);
+  const hook = lines[0]?.scene;
+  // Same rule as the record skill: a "Voice and model:" line, list item or not, with a value after it.
+  const voice = notes?.match(/^\s*(?:- )?Voice and model:[ \t]*(\S.*?)\s*$/m)?.[1];
+  const storyFront = story?.match(/^---\n([\s\S]*?)\n---/)?.[1]?.split("\n").filter((l) => /^(purpose|tone|shape|format):/.test(l));
+
+  const out = [`# ${name}`, "", `Reference: ${relative(dirname(dirname(folder)), folder)}`, "",
+    "This guide is the recipe for every episode. When it and the reference folder disagree, the folder is right: copy from its files, then fix this guide.", ""];
+
+  out.push("## What makes an episode part of the series", "", TODO, "");
+
+  out.push("## Story", "");
+  out.push(storyFront?.length ? ["Front matter of the reference story:", "", ...storyFront.map((l) => `- \`${l}\``)].join("\n") : `Reference story: ${NONE}`);
+  out.push("", `The reference narration runs ${words} words over ${lines.length} beats.`, "", `Shape and length for new episodes: ${TODO}`, "");
+
+  out.push("## Look", "", "Copy these from the reference `short.json` unchanged.", "", block({ format: short.format, brand: short.brand, theme: short.theme }), "");
+  out.push(`Scene kinds used: ${kinds.join(", ") || NONE}`, "");
+  if (hook?.storyCover) out.push(`The hook beat opens on its story cover: \`"storyCover": "${hook.storyCover}"\`, with its headline equal to the cover's title.`, "");
+
+  out.push("## Cover", "");
+  out.push("Every episode gets a new picture of its own key moment, in the series art style. Never reuse another episode's art; what carries over is the style and the layout below.", "");
+  out.push("Art style (`brand.art`):", "", short.brand?.art ? block(short.brand.art) : NONE, "");
+  if (cover) {
+    const row = (/** @type {string} */ k, /** @type {unknown} */ v) => `| ${k} | ${v === undefined ? NONE : typeof v === "string" ? v : JSON.stringify(v).replace(/,/g, ", ")} |`;
+    out.push("| Field | Reference value |", "| --- | --- |",
+      row("style", cover.style), row("kicker", cover.kicker), row("cta", cover.cta), row("formats", cover.formats),
+      row("motion", cover.motion), "",
+      "Title and tagline are the episode's own; mark one to three accent words in `{braces}`. So is `art.focus`: set it where the subject is in the new picture.", "");
+  } else out.push(`Reference cover.json: ${NONE}`, "");
+
+  out.push("## Voice", "", `Voice and model: ${voice ?? NONE}`, "", `Direction tags: ${TODO}`, "");
+
+  out.push("## Sound effects", "");
+  if (foley) {
+    out.push(`Preset: ${foley.preset ?? NONE}`, "", "| Role | Sound | Level (dB) |", "| --- | --- | --- |");
+    for (const [role, k] of Object.entries(foley.kit ?? {})) out.push(`| ${role} | ${k?.sound ?? NONE} | ${k?.gain ?? NONE} |`);
+    out.push("");
+  } else out.push(`Reference foley.json: ${NONE}`, "");
+
+  out.push("## Music", "");
+  if (music) {
+    out.push(`Series track: "${music.title ?? NONE}" by ${music.creator ?? NONE}, license ${music.license ?? NONE}.`, "", `Openverse id: ${music.id ?? NONE}`, "", `Page: ${music.page ?? NONE}`, "", `Credit line: ${music.credit ?? NONE}`, "",
+      "Offer this track first for each episode, beside new search results; the person picks.", "");
+  } else out.push(`Reference music.json: ${NONE}`, "");
+
+  out.push("## Background", "", `Faint cover background (wash.mjs): ${TODO} Either "none" or a strength such as 0.07.`, "");
+  out.push("## Cost per episode", "", `${TODO} Any spend beyond this needs the person's yes.`, "");
+  return out.join("\n");
+}
+
+/**
+ * Every series guide in a workspace.
+ * @param {string} workspace
+ * @returns {{ name: string, project: string, slug: string, file: string }[]}
+ */
+export function listSeries(workspace) {
+  const projects = join(workspace, "projects");
+  if (!existsSync(projects)) return [];
+  /** @type {{ name: string, project: string, slug: string, file: string }[]} */
+  const all = [];
+  for (const project of readdirSync(projects, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort()) {
+    const dir = join(projects, project, "series");
+    const files = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith(".md")).sort().map((f) => join(dir, f)) : [];
+    const own = join(projects, project, "SERIES.md");
+    if (existsSync(own)) files.push(own);
+    for (const file of files) {
+      // The first "# " heading outside code fences, where a "# comment" is not a heading.
+      const heading = readFileSync(file, "utf8").replace(/^```[\s\S]*?^```/gm, "").match(/^# (.+)$/m)?.[1]?.trim();
+      const fileSlug = basename(file) === "SERIES.md" ? project : basename(file, ".md");
+      all.push({ name: heading ?? fileSlug, project, slug: fileSlug, file });
+    }
+  }
+  return all;
+}
+
+/** @param {ReturnType<typeof listSeries>} all @param {string} asked */
+export function matchSeries(all, asked) {
+  const want = slug(asked);
+  if (!want) return [];
+  const exact = all.filter((s) => s.slug === want || slug(s.project) === want || slug(s.name) === want);
+  return exact.length ? exact : all.filter((s) => slug(s.name).includes(want));
+}
+
+/** @param {string[]} argv */
+function main(argv) {
+  const [cmd, a, ...rest] = argv;
+  try {
+    if (cmd === "find" && a && rest.length === 1) {
+      const all = listSeries(resolve(a));
+      const hits = matchSeries(all, /** @type {string} */ (rest[0]));
+      if (hits.length === 1) { console.log(JSON.stringify(hits[0])); return 0; }
+      console.log(JSON.stringify({ matches: hits.length, series: all }));
+      return 3;
+    }
+    if (cmd === "init" && a) {
+      /** @type {Record<string, string>} */
+      const opt = {};
+      for (let i = 0; i < rest.length; i += 2) {
+        const k = rest[i]; const v = rest[i + 1];
+        if ((k !== "--name" && k !== "--out") || v === undefined) return usage();
+        opt[k.slice(2)] = v;
+      }
+      if (!opt.name?.trim()) return usage();
+      if (!slug(opt.name)) throw new Error(`series name "${opt.name}" needs a letter or digit (a-z, 0-9) for its file name; pass --out <file> or another name`);
+      const folder = resolve(a);
+      const project = dirname(dirname(folder));
+      if (!opt.out && basename(dirname(folder)) !== "videos") throw new Error(`${folder} is not in a projects/<project>/videos/ folder; pass --out <file>`);
+      const out = resolve(opt.out ?? join(project, "series", `${slug(opt.name)}.md`));
+      if (existsSync(out)) throw new Error(`${out} exists; nothing was changed`);
+      const guide = buildGuide(folder, opt.name.trim());
+      mkdirSync(dirname(out), { recursive: true });
+      writeFileSync(out, guide);
+      console.log(JSON.stringify({ file: out }));
+      return 0;
+    }
+    return usage();
+  } catch (e) {
+    console.error(e instanceof Error ? e.message : String(e));
+    return 1;
+  }
+}
+
+function usage() {
+  console.error('usage: node guide.mjs init <video folder> --name "<series name>" [--out <file>]\n       node guide.mjs find <workspace> "<series name>"');
+  return 2;
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exitCode = main(process.argv.slice(2));
