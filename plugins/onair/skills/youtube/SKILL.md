@@ -41,7 +41,7 @@ Read the `## YouTube` block of `copy.md`: the `Title:` line, the `Made for kids:
 
 A sign-in page instead of the dashboard means the login is missing or expired: hand off to setup and stop. Never type a password or a code.
 
-**Right channel.** Read the channel name the dashboard shows and compare it with the config. On a mismatch, open the avatar menu, `Switch account`, and choose the configured channel; read the dashboard again. If the channel is not in the list, stop and say which channels the login does offer. Never upload to a channel other than the configured one, and never create or edit a channel.
+**Right channel.** The dashboard text does not name the channel: open the `Account` button and read the first row (name and `@handle`), then compare with the config (name or `@handle`). On a mismatch, `Switch account`, and choose the configured channel; read the dashboard again. If the channel is not in the list, stop and say which channels the login does offer. Never upload to a channel other than the configured one, and never create or edit a channel.
 
 ## 3. Upload and fill
 

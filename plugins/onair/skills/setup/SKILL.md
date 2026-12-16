@@ -84,8 +84,8 @@ Then remove `~/.onair/youtube` (or `~/.onair/instagram`). Name the folder and ge
 `channel youtube <name> [profile]` records which YouTube channel this project publishes to. The project folder is the one holding `videos/` (or `scripts/`, in an older project); work from the current folder up to find it, and ask if there is none.
 
 1. No name given: ask which channel, as Studio shows its name, and whether it is on a different Google account from the default login (then ask for a profile name).
-2. **Check the channel exists.** Open `https://studio.youtube.com` read-only, in the built-in browser or in agent-browser with the profile's session (default `onair-youtube`), as in step 4. Read the channel name the dashboard shows and, from the avatar menu's `Switch account`, the channels this login offers. Click nothing else, switch nothing, upload nothing.
-   - **Found** (the name matches the dashboard or one listed channel, ignoring case): go on.
+2. **Check the channel exists.** Open `https://studio.youtube.com` read-only, in the built-in browser or in agent-browser with the profile's session (default `onair-youtube`), as in step 4. The dashboard page text does not name the channel. Open the `Account` button (top right): the menu's first row is the current channel, name and `@handle`. Then `Switch account` lists every channel this login offers, name and `@handle`, with a check on the current one. Read both, then press Escape. Click nothing else, switch nothing, upload nothing.
+   - **Found** (the name or `@handle` matches the current channel or one listed channel, ignoring case): go on.
    - **Not found:** report it with the channels the login does offer, and ask whether to save the name anyway or try another. Save only on a yes.
    - **Signed out, or no saved login for that profile:** say so, point to `login youtube`, and treat the channel as unchecked.
 3. Read the project's `onair.json` if it exists. Invalid JSON is an error to show, not a file to overwrite.
