@@ -279,6 +279,7 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 ### 2.33.1 (2026-12-16)
 
 - Importing a `.pptx` deck now works on Windows: paths inside the file are built with forward slashes.
+- A series guide written on Windows records its `Reference:` folder with forward slashes, the same as on macOS and Linux.
 
 ### 2.33.0 (2026-12-16)
 
