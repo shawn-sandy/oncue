@@ -278,10 +278,15 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.42.1 (2026-12-16)
+### 2.43.1 (2026-12-16)
 
 - Importing a `.pptx` deck now works on Windows: paths inside the file are built with forward slashes.
 - A series guide written on Windows records its `Reference:` folder with forward slashes, the same as on macOS and Linux.
+
+### 2.43.0 (2026-12-16)
+
+- The video library now keeps each video's cover with it. `save-videos.mjs` copies the `cover/cover-<format>.png` stills and `.mp4` loops beside a `short.mp4` into that video's library folder, and a cover made after the video was saved goes in on the next sweep; the Stop hook now watches cover PNGs as well as `.mp4` files, so that happens by itself. A changed cover keeps the earlier one beside it, stamped like a render.
+- Each video's library folder gets a `video.md`: front matter with the title, source folder, video and cover file names, and the story, storyboard review and production record links from `story.md` and `NOTES.md`, followed by the same as links, so a publish step can read one folder.
 
 ### 2.42.0 (2026-12-16)
 
