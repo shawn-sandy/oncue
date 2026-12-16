@@ -1,12 +1,13 @@
 // @ts-check
 /**
  * Static checks for the marketplace: manifests, skill frontmatter, local links, and the engine's
- * shipped build. No dependencies. Runs `claude plugin validate` too when the Claude CLI is on PATH.
+ * shipped build. Runs `claude plugin validate` too when the Claude CLI is on PATH.
  */
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
+import { isMap, isScalar, parseDocument } from "yaml";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 let failures = 0;
@@ -21,28 +22,23 @@ function need(cond, msg) { if (!cond) throw new Error(msg); }
 const json = (rel) => /** @type {Record<string, any>} */ (JSON.parse(readFileSync(join(root, rel), "utf8")));
 
 /**
- * Minimal frontmatter reader: top-level `key: value` lines between the first two `---` lines.
- * @param {string} src @returns {Record<string, string>}
+ * Parse real YAML before checking the marketplace's deliberately narrow metadata contract.
+ * In particular, compatibility stays a single-quoted, single-line scalar.
+ * @param {string} src
  */
 function frontmatter(src) {
-  const m = /^---\n([\s\S]*?)\n---\n/.exec(src);
+  const m = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(src);
   need(m, "missing YAML frontmatter");
-  /** @type {Record<string, string>} */
-  const out = {};
-  let previous = "";
-  for (const line of m[1].split("\n")) {
-    need(previous !== "compatibility" || !/^\s+\S/.test(line), "compatibility must be single-line");
-    const kv = /^([a-z-]+):\s*(.*)$/.exec(line);
-    if (kv) {
-      previous = kv[1];
-      if (previous === "compatibility") {
-        need(!(previous in out), "compatibility must appear only once");
-        need(!/^[>|]/.test(kv[2]), "compatibility must be single-line");
-        // Single quotes have no escapes beyond '', so this reader never applies YAML's plain or double-quoted rules.
-        need(/^'(?:[^']|'')*'$/.test(kv[2]), "compatibility must be a single-quoted string");
-      }
-      out[kv[1]] = kv[2].replace(/^'(.*)'$/, "$1").replace(/^"(.*)"$/, "$1");
-    }
+  const doc = parseDocument(m[1], { version: "1.2", strict: true, uniqueKeys: true });
+  need(!doc.errors.length, `invalid YAML frontmatter: ${doc.errors.map(e => e.message).join("; ")}`);
+  need(!doc.warnings.length, `invalid YAML frontmatter: ${doc.warnings.map(e => e.message).join("; ")}`);
+  need(isMap(doc.contents), "frontmatter must be a YAML mapping");
+  const compatibility = doc.get("compatibility", true);
+  need(isScalar(compatibility) && compatibility.type === "QUOTE_SINGLE", "compatibility must be a single-quoted string");
+  need(compatibility.range && !/[\r\n]/.test(m[1].slice(compatibility.range[0], compatibility.range[1])), "compatibility must be single-line");
+  const out = doc.toJS();
+  for (const key of ["name", "description", "compatibility"]) {
+    need(typeof out[key] === "string", `${key} must be a string`);
   }
   return out;
 }

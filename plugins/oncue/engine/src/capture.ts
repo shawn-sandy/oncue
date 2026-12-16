@@ -1,10 +1,10 @@
 /** Steps the scenes page frame by frame in headless Chromium and encodes the frames with ffmpeg. */
 import { spawn, spawnSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { accessSync, constants, readFileSync, statSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
-import { join } from "node:path";
+import { delimiter, join, resolve } from "node:path";
 import { foleyGraph, inputCount, withFoley, type Foley, type Placement } from "./foley";
-import type { Page } from "playwright";
+import type { Browser, BrowserType, Page } from "playwright";
 import type { Timeline } from "./timeline";
 
 interface RenderWindow { renderAt: (t: number) => void; ready?: boolean; FIT?: Fit[]; bootError?: string }
@@ -26,6 +26,45 @@ export async function loadPlaywright(): Promise<typeof import("playwright")> {
   try { return await import("playwright"); } catch {
     throw new Error("Playwright is not installed. Run npm install --save-dev playwright in the engine folder, then use ONCUE_CHROMIUM_PATH for an installed Chromium or run npx playwright install chromium.");
   }
+}
+
+/** Find existing browser executables on the session PATH; never install or download a browser here. */
+export function chromiumCandidates(env: NodeJS.ProcessEnv = process.env): string[] {
+  const names = process.platform === "win32" ? ["chromium.exe", "chrome.exe"] : ["chromium", "chromium-browser", "google-chrome", "google-chrome-stable"];
+  const paths = (env.PATH ?? env.Path ?? "").split(delimiter).filter(Boolean);
+  const candidates = new Set<string>();
+  for (const dir of paths) for (const name of names) {
+    const file = resolve(dir, name);
+    try {
+      accessSync(file, constants.X_OK);
+      if (statSync(file).isFile()) candidates.add(file);
+    } catch { /* absent or not executable */ }
+  }
+  return [...candidates];
+}
+
+/** Preserve Playwright's matched default first. Only a missing default binary permits automatic fallback. */
+export async function launchChromium(chromium: Pick<BrowserType, "launch">, env: NodeJS.ProcessEnv = process.env, webgl = false): Promise<Browser> {
+  const opts = launchOptions(env, webgl);
+  try { return await chromium.launch(opts); } catch (error) {
+    if (opts.executablePath) {
+      throw new Error(`ONCUE_CHROMIUM_PATH="${opts.executablePath}" could not launch. Fix the path or unset the override: ${String(error)}`, { cause: error });
+    }
+    // Other failures (permissions, crashes, incompatible launch flags) are not missing-browser errors.
+    if (!/Executable doesn't exist at/i.test(String(error))) throw error;
+    const failures: string[] = [];
+    for (const executablePath of chromiumCandidates(env)) {
+      try { return await chromium.launch({ ...opts, executablePath }); }
+      catch (e) { failures.push(`${executablePath}: ${String(e).split("\n")[0]}`); }
+    }
+    throw new Error(`No launchable Chromium found: Playwright's browser is missing.${failures.length ? " Tried " + failures.join("; ") + "." : " No executable found on PATH."} Set ONCUE_CHROMIUM_PATH to a verified installed browser, or install Playwright Chromium where permitted. Text planning and decks do not require Chromium.`, { cause: error });
+  }
+}
+
+/** Shared launch route for stills, video, covers and diagram screenshots. */
+export async function launchBrowser(webgl = false): Promise<Browser> {
+  const { chromium } = await loadPlaywright();
+  return launchChromium(chromium, process.env, webgl);
 }
 
 /**
@@ -55,8 +94,7 @@ export async function captureInOrder<T>(frames: number, pages: number, shoot: (p
 }
 
 async function open(scenesHtml: string, tl: Timeline, size: Size, count = 1): Promise<{ pages: Page[]; fit: Fit[]; close: () => Promise<void> }> {
-  const { chromium } = await loadPlaywright();
-  const browser = await chromium.launch(launchOptions(process.env, readFileSync(scenesHtml, "utf8").includes('<script type="module" src="backdrop.mjs">')));
+  const browser = await launchBrowser(readFileSync(scenesHtml, "utf8").includes('<script type="module" src="backdrop.mjs">'));
   const boot = async (): Promise<Page> => {
     const page = await browser.newPage({ viewport: size, deviceScaleFactor: 1 });
     const errors: string[] = [];
@@ -182,11 +220,12 @@ export async function renderVideo(scenesHtml: string, tl: Timeline, size: Size, 
 export async function renderStills(scenesHtml: string, tl: Timeline, size: Size, dir: string, times: number[]): Promise<{ files: string[]; fit: Fit[] }> {
   const { pages: [page], fit, close } = await open(scenesHtml, tl, size);
   const files: string[] = [];
-  for (const t of times) {
-    const f = join(dir, `frame-${t.toFixed(2)}s.png`);
-    writeFileSync(f, await shot(page!, t, size, "png"));
-    files.push(f);
-  }
-  await close();
-  return { files, fit };
+  try {
+    for (const t of times) {
+      const f = join(dir, `frame-${t.toFixed(2)}s.png`);
+      writeFileSync(f, await shot(page!, t, size, "png"));
+      files.push(f);
+    }
+    return { files, fit };
+  } finally { await close(); }
 }

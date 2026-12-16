@@ -124,7 +124,7 @@ test("--write replaces only that beat's scene and leaves vo alone", () => {
 
 let browser = /** @type {import("playwright").Browser | undefined} */ (undefined);
 let unavailable = "";
-before(async () => { try { browser = await (await import("playwright")).chromium.launch(capture.launchOptions()); } catch (e) { unavailable = `Chromium can't launch: ${String(e).split("\n")[0]}`; } });
+before(async () => { try { browser = await capture.launchBrowser(); } catch (e) { unavailable = `Chromium can't launch: ${String(e).split("\n")[0]}`; } });
 after(async () => { await browser?.close(); });
 
 /** Writes the sample with one beat turned into a diagram, as a folder of its own, and returns the short.json path. @param {number} beat @param {{width:number,height:number}} [format] */

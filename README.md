@@ -244,6 +244,7 @@ To work on the engine, run `npm install` and then `npm run build` in its folder.
 ## Development
 
 ```bash
+npm ci                    # install the marketplace validator dependency
 npm run validate          # manifests, skill requirements/wording, recursive links, validator fixtures, Claude validation
 npm run engine:typecheck  # strict TypeScript check of the engine
 npm run engine:test       # node:test suites; the browser ones skip without Chromium, as in CI
@@ -278,6 +279,12 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 - New `theme.wash` (`none` by default, `faint`, `light`): the story cover's art laid into the ground behind every beat, at 7% or 12% over the ground colour and cropped around the cover's `art.focus`. Cards, panels and full-frame beats stand over it, so the cards stay clean and the cover carries through the whole video. It is drawn by the engine, so it survives every re-render and shows in the stills and the deck, where it is every slide's background. It needs a hook with `storyCover`, and `check` says so otherwise. The `/oncue-settings` pane lists it.
 - Cover skill: opening a video on its cover now offers the wash, and never adds the cover after the render with ffmpeg. A new step matches the video to the cover: it proposes `accent`, `highlight`, `panel` and `chip` from the cover's strongest colours as a before and after table, checks their contrast first, and changes `short.json` only on a yes, keeping the old colours in the project notes.
+
+### 2.32.1 (2026-12-16)
+
+- Corrected invalid YAML in the explainer-video skill description. Marketplace validation now parses strict YAML for every skill in both plugins, retaining the metadata and host-independence checks.
+- Stills, animated video, story covers and diagram screenshots share default-first Chromium selection. If Playwright's matched executable is absent, try existing browsers on PATH; explicit overrides remain authoritative. No automatic downloads or changes to account settings.
+- Preserve the story shape catalog and review gates, and keep text planning, decks and supplied-audio workflows independent of optional browser and voice services.
 
 ### 2.32.0 (2026-12-16)
 

@@ -17,6 +17,7 @@ A Claude Code plugin marketplace (`oncue`) shipping two plugins. `oncue` makes t
 ## Validate
 
 ```bash
+npm ci
 npm run validate
 npm run engine:typecheck
 npm run engine:test
