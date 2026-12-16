@@ -280,7 +280,7 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 ### 2.37.0 (2026-12-16)
 
 - Series skill: the faint cover background is now `theme.wash`, drawn by the engine, instead of `series/scripts/wash.mjs` multiplying the cover over the finished render. It no longer tints the cards, survives a re-render, and shows in the stills and the deck. `wash.mjs` is removed. A new guide records the reference video's `theme.wash`, and a guide that gives a strength such as 0.07 maps to `faint`.
-- Update skill: a series episode re-renders straight to `short.mp4`; there is no wash step to run again.
+- Update skill: a series episode re-renders straight to `short.mp4`; there is no wash step to run again. An older episode whose guide uses the background but whose `short.json` has no `theme.wash` gets it set from the guide first, so a re-render keeps the background.
 
 ### 2.36.0 (2026-12-16)
 
