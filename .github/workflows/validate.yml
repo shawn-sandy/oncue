@@ -26,6 +26,12 @@ jobs:
       - name: Install Chromium for rendering verification
         working-directory: plugins/oncue/engine
         run: npx playwright install --with-deps chromium
+      - name: Install FFmpeg for video verification
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          ffmpeg -version
+          ffprobe -version
       - name: Test engine including required browser smoke tests
         run: npm run engine:test
         env:
