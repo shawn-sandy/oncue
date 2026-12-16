@@ -133,3 +133,13 @@ test("a missing target says so and exits 1", () => inTemp((src, _dest, run) => {
   assert.equal(r.status, 1);
   assert.match(r.stderr, /no such folder/);
 }));
+
+test("in a git repository, a video is saved by its path in the repository", () => inTemp((src, dest, run) => {
+  assert.equal(spawnSync("git", ["init", "-q", src]).status, 0);
+  makeVideo(join(src, "a/launch"), "first");
+  makeVideo(join(src, "b/launch"), "second");
+  const r = run(src);
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(readFileSync(join(dest, "src/a/launch/short.mp4"), "utf8"), "first");
+  assert.equal(readFileSync(join(dest, "src/b/launch/short.mp4"), "utf8"), "second");
+}));

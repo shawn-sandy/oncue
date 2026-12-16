@@ -5,7 +5,7 @@
  * checkout, so videos survive a deleted worktree or clone.
  *
  * Usage: node save-videos.mjs <video folder or any folder above videos>
- * Saves to $ONCUE_VIDEOS, default ~/Movies/OnCue, as <project>/<video>/short.mp4, the newest render
+ * Saves to $ONCUE_VIDEOS, default ~/Movies/OnCue, as <project>/<video>/short.mp4 (see place()), the newest render
  * by its file time. A video already saved there (same bytes) is skipped; any other render is kept
  * beside it as short-<YYYYMMDD-HHMMSS>.mp4, stamped with its render time. Nothing is ever overwritten.
  */
@@ -32,19 +32,22 @@ function find(dir) {
   return here.concat(...names.filter((n) => n.isDirectory() && !SKIP.has(n.name)).map((n) => find(join(dir, n.name))));
 }
 
-/** projects/<project>/videos/<video> gives <project>; otherwise the repository's name, which is the
- * same for all its worktrees; outside git, the parent folder's name.
+/** Where a video folder goes in the library: <project>/<video> for projects/<project>/videos/<video>;
+ * otherwise <repository>/<path in the repository>, the same from every worktree, so two folders named
+ * "launch" stay apart; outside git, <parent folder>/<video>.
  * ponytail: two workspaces with the same project name share a folder; add a workspace level if that bites.
  * @param {string} folder */
-function project(folder) {
+function place(folder) {
   const parts = folder.split(sep);
   const i = parts.lastIndexOf("videos");
-  if (i >= 2 && parts[i - 2] === "projects") return /** @type {string} */ (parts[i - 1]);
+  if (i >= 2 && parts[i - 2] === "projects") return join(/** @type {string} */ (parts[i - 1]), basename(folder));
   try {
-    const common = execFileSync("git", ["-C", folder, "rev-parse", "--path-format=absolute", "--git-common-dir"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
-    return basename(basename(common) === ".git" ? dirname(common) : common).replace(/\.git$/, "");
+    const git = (/** @type {string[]} */ ...args) => execFileSync("git", ["-C", folder, "rev-parse", ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+    const common = git("--path-format=absolute", "--git-common-dir");
+    const repo = basename(basename(common) === ".git" ? dirname(common) : common).replace(/\.git$/, "");
+    return join(repo, git("--show-prefix") || basename(folder));
   } catch {
-    return basename(dirname(folder));
+    return join(basename(dirname(folder)), basename(folder));
   }
 }
 
@@ -80,7 +83,7 @@ function copy(from, to) {
 
 for (const folder of folders) {
   const from = join(folder, "short.mp4");
-  const outDir = join(dest, project(folder), basename(folder));
+  const outDir = join(dest, place(folder));
   const to = join(outDir, "short.mp4");
   mkdirSync(outDir, { recursive: true });
   const src = statSync(from);
