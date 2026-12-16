@@ -102,7 +102,10 @@ export function buildGuide(folder, name, project = dirname(dirname(folder))) {
       "Offer this track first for each episode, beside new search results; the person picks.", "");
   } else out.push(`Reference music.json: ${NONE}`, "");
 
-  out.push("## Background", "", `Faint cover background (wash.mjs): ${TODO} Either "none" or a strength such as 0.07.`, "");
+  const wash = short.theme?.wash;
+  out.push("## Background", "", wash
+    ? `Faint cover background: \`theme.wash\` "${wash}", in the Look above. The engine draws each episode's own cover art behind its beats.`
+    : `Faint cover background: ${TODO} \`theme.wash\` "none", "faint" (7%) or "light" (12%).`, "");
   out.push("## Cost per episode", "", `${TODO} Any spend beyond this needs the person's yes.`, "");
   return out.join("\n");
 }
