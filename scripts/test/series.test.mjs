@@ -146,6 +146,31 @@ test("find goes ahead on one match and lists every series on several or none", (
   }
 });
 
+test("with --out, Reference resolves from the guide's project to the video", () => {
+  const root = workspace({
+    "elsewhere/standalone/short.json": short,
+    "ws/projects/demo/videos/001-s-a/short.json": short,
+  });
+  try {
+    const cases = [
+      // Outside the project: an absolute path, since a relative one would climb out of the workspace.
+      ["elsewhere/standalone", "ws/projects/demo/series/example.md", join(root, "elsewhere/standalone")],
+      // Inside the project, guide in series/: relative to the project folder.
+      ["ws/projects/demo/videos/001-s-a", "ws/projects/demo/series/one.md", "videos/001-s-a"],
+      // A project-level SERIES.md: relative to its own folder.
+      ["ws/projects/demo/videos/001-s-a", "ws/projects/demo/SERIES.md", "videos/001-s-a"],
+    ];
+    for (const [videoDir, out, want] of cases) {
+      const r = run(guideCli, ["init", join(root, videoDir), "--name", "Example", "--out", join(root, out)]);
+      assert.equal(r.status, 0, r.stderr);
+      const ref = readFileSync(join(root, out), "utf8").match(/^Reference: (.+)$/m)?.[1];
+      assert.equal(ref, want, out);
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("a name with no letters or digits is refused with a reason", () => {
   const root = workspace({ [`${video}/short.json`]: short });
   try {

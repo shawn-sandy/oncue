@@ -18,7 +18,7 @@
  * guide exists; 2 usage; 3 several or no matches (every series printed as JSON, so the caller asks).
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { basename, dirname, join, relative, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const NONE = "Not recorded.";
@@ -40,10 +40,11 @@ const readText = (file) => (existsSync(file) ? readFileSync(file, "utf8") : unde
 const block = (v) => "```json\n" + JSON.stringify(v, null, 2) + "\n```";
 
 /**
- * The guide's Markdown, built only from what the folder holds.
- * @param {string} folder @param {string} name
+ * The guide's Markdown, built only from what the folder holds. `project` is the folder the guide's
+ * Reference line is read from: the project holding series/<slug>.md, or the folder of a SERIES.md.
+ * @param {string} folder @param {string} name @param {string} [project]
  */
-export function buildGuide(folder, name) {
+export function buildGuide(folder, name, project = dirname(dirname(folder))) {
   const short = readJson(join(folder, "short.json"));
   if (!short) throw new Error(`${join(folder, "short.json")}: not found`);
   const cover = readJson(join(folder, "cover.json"));
@@ -60,7 +61,9 @@ export function buildGuide(folder, name) {
   const voice = notes?.match(/^\s*(?:- )?Voice and model:[ \t]*(\S.*?)\s*$/m)?.[1];
   const storyFront = story?.match(/^---\n([\s\S]*?)\n---/)?.[1]?.split("\n").filter((l) => /^(purpose|tone|shape|format):/.test(l));
 
-  const out = [`# ${name}`, "", `Reference: ${relative(dirname(dirname(folder)), folder)}`, "",
+  // A video outside the project gets an absolute path: a relative one would climb out of the workspace.
+  const ref = relative(project, folder);
+  const out = [`# ${name}`, "", `Reference: ${ref.startsWith("..") || isAbsolute(ref) ? folder : ref}`, "",
     "This guide is the recipe for every episode. When it and the reference folder disagree, the folder is right: copy from its files, then fix this guide.", ""];
 
   out.push("## What makes an episode part of the series", "", TODO, "");
@@ -163,7 +166,7 @@ function main(argv) {
       if (!opt.out && basename(dirname(folder)) !== "videos") throw new Error(`${folder} is not in a projects/<project>/videos/ folder; pass --out <file>`);
       const out = resolve(opt.out ?? join(project, "series", `${slug(opt.name)}.md`));
       if (existsSync(out)) throw new Error(`${out} exists; nothing was changed`);
-      const guide = buildGuide(folder, opt.name.trim());
+      const guide = buildGuide(folder, opt.name.trim(), basename(dirname(out)) === "series" ? dirname(dirname(out)) : dirname(out));
       mkdirSync(dirname(out), { recursive: true });
       writeFileSync(out, guide);
       console.log(JSON.stringify({ file: out }));

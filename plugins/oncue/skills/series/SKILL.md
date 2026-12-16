@@ -19,7 +19,7 @@ projects/<project>/
   videos/NNN-F-slug/         the reference video and every episode (new-project layout)
 ```
 
-The guide's `Reference:` line names the reference video folder, relative to the project. A workspace with its own layout may keep one `projects/<project>/SERIES.md` instead; it is found the same way.
+The guide's `Reference:` line names the reference video folder, relative to the project, or as an absolute path when the video is outside it. A workspace with its own layout may keep one `projects/<project>/SERIES.md` instead; it is found the same way.
 
 ## 1. Find the series
 
