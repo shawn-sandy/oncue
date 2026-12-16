@@ -7,6 +7,7 @@ Checked against YouTube Studio on 2026-12-15 with one upload of a vertical Short
 | Step | Where | Landmark | Action |
 | --- | --- | --- | --- |
 | Signed in | `https://studio.youtube.com` | Page title "Channel dashboard - YouTube Studio"; URL stays on `studio.youtube.com/channel/...` | None. A URL on `accounts.google.com` means signed out |
+| Channel | Top bar, button `Account` | Menu whose first row is the current channel (name, `@handle`); `Switch account` opens `Accounts`: the Google account email, then each channel with name and `@handle`, a check on the current one, plus `Add account`. Read-only checked 2026-12-16 | Read; Escape to close. Choose another channel only to switch |
 | Start | Top bar | Button `Create`, then menu item `Upload videos` | Click both |
 | Attach | Dialog "Upload videos" | Button `Select files`; the real target is the dialog's `input[type="file"]` | Attach `short.mp4` to the file input. Never click `Select files` |
 | Right file | Right side of the Details step | `Filename` followed by the attached file's name | Compare with the video. A different name means stop |
