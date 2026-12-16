@@ -171,3 +171,13 @@ test("saves running at the same time into one library folder lose nothing", asyn
     assert.deepEqual(contents(out).sort(), Array.from({ length: 8 }, (_, i) => `render-${i}`).sort());
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test("a folder that fails to save is reported and the rest are still saved", { skip: process.platform === "win32" || process.getuid?.() === 0 }, () => inTemp((src, dest, run) => {
+  makeVideo(join(src, "projects/p/videos/001-s-a"), "unreadable");
+  makeVideo(join(src, "projects/p/videos/002-s-b"), "fine");
+  chmodSync(join(src, "projects/p/videos/001-s-a/short.mp4"), 0);
+  const r = run(src);
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /failed .*001-s-a/);
+  assert.equal(readFileSync(join(dest, "p/002-s-b/short.mp4"), "utf8"), "fine");
+}));

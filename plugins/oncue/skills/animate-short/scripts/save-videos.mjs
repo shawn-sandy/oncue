@@ -104,30 +104,37 @@ function locked(outDir, fn) {
   try { fn(); } finally { rmSync(lock, { recursive: true, force: true }); }
 }
 
+let failed = false;
 for (const folder of folders) {
-  const from = join(folder, "short.mp4");
-  const outDir = join(dest, ...place(folder).split(sep).filter(Boolean).map(short));
-  const to = join(outDir, "short.mp4");
-  mkdirSync(outDir, { recursive: true });
-  locked(outDir, () => {
-    const src = statSync(from);
-    const bytes = readFileSync(from);
-    const same = readdirSync(outDir).find((f) => /^short.*\.mp4$/.test(f) && statSync(join(outDir, f)).size === src.size && readFileSync(join(outDir, f)).equals(bytes));
-    if (same) {
-      console.log(`already saved: ${join(outDir, same)}`);
-      return;
-    }
-    if (!existsSync(to)) {
-      copy(from, to);
-      console.log(`saved: ${to}`);
-    } else if (src.mtimeMs >= statSync(to).mtimeMs) {
-      renameSync(to, freeName(outDir, statSync(to).mtime));
-      copy(from, to);
-      console.log(`saved: ${to} (the earlier copy is kept beside it)`);
-    } else {
-      const older = freeName(outDir, src.mtime);
-      copy(from, older);
-      console.log(`saved: ${older} (an older render; ${to} is newer)`);
-    }
-  });
+  try {
+    const from = join(folder, "short.mp4");
+    const outDir = join(dest, ...place(folder).split(sep).filter(Boolean).map(short));
+    const to = join(outDir, "short.mp4");
+    mkdirSync(outDir, { recursive: true });
+    locked(outDir, () => {
+      const src = statSync(from);
+      const bytes = readFileSync(from);
+      const same = readdirSync(outDir).find((f) => /^short.*\.mp4$/.test(f) && statSync(join(outDir, f)).size === src.size && readFileSync(join(outDir, f)).equals(bytes));
+      if (same) {
+        console.log(`already saved: ${join(outDir, same)}`);
+        return;
+      }
+      if (!existsSync(to)) {
+        copy(from, to);
+        console.log(`saved: ${to}`);
+      } else if (src.mtimeMs >= statSync(to).mtimeMs) {
+        renameSync(to, freeName(outDir, statSync(to).mtime));
+        copy(from, to);
+        console.log(`saved: ${to} (the earlier copy is kept beside it)`);
+      } else {
+        const older = freeName(outDir, src.mtime);
+        copy(from, older);
+        console.log(`saved: ${older} (an older render; ${to} is newer)`);
+      }
+    });
+  } catch (e) {
+    failed = true;
+    console.error(`failed ${folder}: ${/** @type {Error} */ (e).message}`);
+  }
 }
+if (failed) process.exitCode = 1;
