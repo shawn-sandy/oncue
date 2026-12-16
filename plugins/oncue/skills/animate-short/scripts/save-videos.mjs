@@ -297,16 +297,27 @@ function videoMd(from, to) {
   ].join("\n");
 }
 
-// video.md beside each saved short.mp4, so the library folder says what it holds and where it came from.
+// video.md beside each saved short.mp4, so the library folder says what it holds and where it came
+// from. Several worktrees can save renders of one video into one folder: the index describes the
+// source whose bytes are the folder's short.mp4 (the newest render), and is left as it is when none is.
+/** @type {Map<string, string[]>} library folder -> the sources saved into it */
+const sources = new Map();
 for (const r of rows) {
   if (!isShort(r.from) || extname(r.to) !== ".mp4" || !ownFolder(r)) continue;
+  sources.set(dirname(r.to), [...(sources.get(dirname(r.to)) ?? []), r.from]);
+}
+for (const [outDir, froms] of sources) {
   try {
-    const md = join(dirname(r.to), "video.md");
-    const text = videoMd(r.from, r.to);
-    locked(dirname(r.to), () => { if (!existsSync(md) || readFileSync(md, "utf8") !== text) writeFileSync(md, text); });
+    const md = join(outDir, "video.md"), kept = join(outDir, "short.mp4");
+    locked(outDir, () => {
+      const from = froms.find((f) => sameAs(f, [kept]));
+      if (!from) return;
+      const text = videoMd(from, kept);
+      if (!existsSync(md) || readFileSync(md, "utf8") !== text) writeFileSync(md, text);
+    });
   } catch (e) {
     failed = true;
-    console.error(`failed video.md for ${r.from}: ${/** @type {Error} */ (e).message}`);
+    console.error(`failed video.md in ${outDir}: ${/** @type {Error} */ (e).message}`);
   }
 }
 if (failed) process.exitCode = 1;

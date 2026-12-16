@@ -358,3 +358,18 @@ test("a symlinked cover folder is not followed", { skip: process.platform === "w
   assert.equal(run(src).status, 0);
   assert.ok(!existsSync(join(dest, "p/001-s-a/cover-9x16.png")));
 }));
+
+test("video.md describes the render kept as short.mp4, not the last one swept", () => inTemp((src, dest, run) => {
+  const newer = join(src, "a/projects/p/videos/001-s-a"), older = join(src, "z/projects/p/videos/001-s-a");
+  makeVideo(newer, "new render");
+  makeVideo(older, "old render");
+  writeFileSync(join(newer, "short.json"), JSON.stringify({ title: "New" }));
+  writeFileSync(join(older, "short.json"), JSON.stringify({ title: "Old" }));
+  const past = new Date(Date.now() - 3_600_000);
+  utimesSync(join(older, "short.mp4"), past, past);
+  assert.equal(run(src).status, 0);
+  assert.equal(readFileSync(join(dest, "p/001-s-a/short.mp4"), "utf8"), "new render");
+  const md = readFileSync(join(dest, "p/001-s-a/video.md"), "utf8");
+  assert.match(md, /^title: "New"$/m);
+  assert.ok(md.includes(`source: ${JSON.stringify(newer)}`));
+}));
