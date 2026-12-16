@@ -65,7 +65,7 @@ For "add an episode to Built on cue about X". Ask for the topic if none was give
 6. **Voice.** Run the [voiceover](../voiceover/SKILL.md) skill with the guide's voice, model and direction tags.
 7. **Sound effects.** Run the [foley](../foley/SKILL.md) skill with the guide's preset, swap any role whose sound differs from the guide's (`kit.mjs swap`), then set each role's level to the guide's.
 8. **Music.** Run the [music](../music/SKILL.md) skill. Offer the series track first, beside new search results; when the person picks it, fetch it with the guide's Openverse id (`openverse.mjs fetch <id> --folder <folder>`).
-9. **Render.** Render as the [animate-short](../animate-short/SKILL.md) skill does, with `--music` and `--foley`. With the faint cover background, render to `--out <folder>/build/clean.mp4` and run section 4; otherwise render to `short.mp4`.
+9. **Render.** Render as the [animate-short](../animate-short/SKILL.md) skill does, with `--music` and `--foley`. Render to `short.mp4`; with the faint cover background, set `theme.wash` first (section 4), since the engine draws it.
 10. **Record.** Build the production record with the [record](../record/SKILL.md) skill. Do not upload or commit unless asked.
 
 ## The gates
@@ -80,23 +80,9 @@ Stop and wait for the person at each of these, even when they said to go ahead:
 
 ## 4. The faint cover background
 
-The engine has no picture backdrop, so the wash is laid over the finished render. Only when the guide says the series uses it:
+Only when the guide says the series uses it: set `theme.wash` in the episode's `short.json` to the guide's value, `faint` (7%) or `light` (12%). A guide that gives a number instead, such as 0.07, means `faint`; above 0.1, `light`. The engine lays the episode's own cover art into the ground behind every beat after the hook, cropped around `art.focus`, in the stills, the deck and the video, so a re-render keeps it and nothing runs after the render. It needs the hook to open on the episode's cover (`storyCover`); `check` says so otherwise.
 
-```bash
-node <skill folder>/scripts/wash.mjs <video folder> --strength <guide's strength>
-```
-
-It reads `art.src` and `art.focus` from `cover.json`, the frame from `short.json` and beat 2's start from `build/timeline.json`. It crops the square art around the focus to the frame, lightens it to the strength (0.07 keeps 7% of the art's darkness), multiplies it over `build/clean.mp4` from beat 2 on, so the opening cover stays clean, and writes `short.mp4` with the audio unchanged. `--in` and `--out` change the files.
-
-| Exit | Meaning |
-| --- | --- |
-| 0 | Written; prints the crop and fade time |
-| 1 | A file is missing or malformed, the output already exists (move it into `previous/<date>/` as the update skill does), or ffmpeg failed |
-| 2 | Wrong arguments |
-
-An [update](../update/SKILL.md) re-render writes `short.mp4` without the wash: for a series episode, render to `build/clean.mp4` instead and run the wash again.
-
-The wash tints the cards too. Look at frames before and after beat 2 starts, and check that text still reads, before delivering.
+Cards, panels and picture beats stand over the wash, so text keeps its contrast. Still, look at one still from a content beat before delivering: the wash should read as texture behind the cards, never as a second picture.
 
 ## What this skill does not do
 

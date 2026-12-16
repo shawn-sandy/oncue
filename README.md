@@ -277,6 +277,11 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
+### 2.37.0 (2026-12-16)
+
+- Series skill: the faint cover background is now `theme.wash`, drawn by the engine, instead of `series/scripts/wash.mjs` multiplying the cover over the finished render. It no longer tints the cards, survives a re-render, and shows in the stills and the deck. `wash.mjs` is removed. A new guide records the reference video's `theme.wash`, and a guide that gives a strength such as 0.07 maps to `faint`.
+- Update skill: a series episode re-renders straight to `short.mp4`; there is no wash step to run again.
+
 ### 2.36.0 (2026-12-16)
 
 - New `theme.wash` (`none` by default, `faint`, `light`): the story cover's art laid into the ground behind every beat, at 7% or 12% over the ground colour and cropped around the cover's `art.focus`. Cards, panels and full-frame beats stand over it, so the cards stay clean and the cover carries through the whole video. It is drawn by the engine, so it survives every re-render and shows in the stills and the deck, where it is every slide's background. It needs a hook with `storyCover`, and `check` says so otherwise. The `/oncue-settings` pane lists it.

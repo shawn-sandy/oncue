@@ -2,16 +2,14 @@
 // Run: node --test scripts/test/series.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync, statSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { washPlan } from "../../plugins/oncue/skills/series/scripts/wash.mjs";
 
 const scripts = fileURLToPath(new URL("../../plugins/oncue/skills/series/scripts/", import.meta.url));
 const guideCli = join(scripts, "guide.mjs");
-const washCli = join(scripts, "wash.mjs");
 
 const brand = {
   name: "OnCue",
@@ -182,55 +180,13 @@ test("a name with no letters or digits is refused with a reason", () => {
   }
 });
 
-test("washPlan crops around the cover's focus and fades in when beat 2 starts", () => {
-  const tall = washPlan({ width: 1080, height: 1920, focus: [0.72, 0.4], start: 6.28, strength: 0.07 });
-  // 0.72 of 1920 centres the crop at 842, past the last start that fits (1920 - 1080 = 840).
-  assert.deepEqual([tall.size, tall.x, tall.y], [1920, 840, 0]);
-  assert.equal(tall.start, 6.28);
-  assert.equal(washPlan({ width: 1080, height: 1920, focus: [0.6, 0.5], start: 1, strength: 0.07 }).x, 612, "an unclamped focus centres the crop");
-  assert.match(tall.filter, /255-\(255-val\)\*0\.07/);
-  assert.match(tall.filter, /fade=t=in:st=6\.28:d=0\.5:color=white/);
-  assert.equal(washPlan({ width: 1080, height: 1920, focus: [0, 0.5], start: 1, strength: 0.07 }).x, 0, "left edge clamps");
-  assert.equal(washPlan({ width: 1080, height: 1920, focus: [1, 0.5], start: 1, strength: 0.07 }).x, 840, "right edge clamps");
-  const wide = washPlan({ width: 1920, height: 1080, focus: [0.72, 0.4], start: 1, strength: 0.07 });
-  assert.deepEqual([wide.x, wide.y], [0, 228], "16:9 crops vertically");
-  // Art that is not square is filled to the square without stretching, then cropped.
-  assert.match(tall.filter, /scale=1920:1920:force_original_aspect_ratio=increase,crop=1920:1920,crop=1080:1920:840:0/);
-  assert.throws(() => washPlan({ width: 1080, height: 1920, focus: [0.5, 0.5], start: 1, strength: 0 }), /strength/);
-  assert.throws(() => washPlan({ width: 1080, height: 1920, focus: [0.5, 0.5], start: 1, strength: 0.9 }), /strength/);
-});
-
-test("wash runs end to end through ffmpeg and refuses to overwrite", (t) => {
-  const probe = spawnSync("ffmpeg", ["-version"], { encoding: "utf8" });
-  if (probe.error) return t.skip(`ffmpeg not on PATH: ${probe.error.message}`);
-  const root = workspace({
-    "v/short.json": { ...short, format: { width: 320, height: 568 } },
-    "v/cover.json": cover,
-    "v/build/timeline.json": { lead: 0, tail: 0, duration: 2, scenes: [{ start: 0, end: 1, cues: {} }, { start: 1, end: 2, cues: {} }], warnings: [] },
-  });
-  try {
-    const v = join(root, "v");
-    mkdirSync(join(v, "images"));
-    // A dark square plate and a 2 s white clip with a tone, so the wash darkens frames after beat 2 starts.
-    const mk = (/** @type {string[]} */ a) => spawnSync("ffmpeg", ["-y", "-v", "error", ...a], { encoding: "utf8" });
-    assert.equal(mk(["-f", "lavfi", "-i", "color=c=black:s=600x600", "-frames:v", "1", join(v, "images/cover-art.png")]).status, 0);
-    assert.equal(mk(["-f", "lavfi", "-i", "color=c=white:s=320x568:r=30:d=2", "-f", "lavfi", "-i", "sine=d=2", "-shortest", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", join(v, "build/clean.mp4")]).status, 0);
-    const r = run(washCli, [v, "--strength", "0.5"]);
-    assert.equal(r.status, 0, r.stderr);
-    const out = join(v, "short.mp4");
-    assert.ok(existsSync(out) && statSync(out).size > 0, "short.mp4 not written");
-    /** Mean luma of one frame at `at` seconds. @param {number} at */
-    const luma = (at) => {
-      const p = spawnSync("ffmpeg", ["-v", "error", "-ss", String(at), "-i", out, "-frames:v", "1", "-vf", "scale=1:1,format=gray", "-f", "rawvideo", "-"], { encoding: "buffer" });
-      return p.stdout[0] ?? -1;
-    };
-    assert.ok(luma(0.2) > 230, `before beat 2 the frame should stay white (got ${luma(0.2)})`);
-    assert.ok(luma(1.8) < 180, `after beat 2 the wash should darken the frame (got ${luma(1.8)})`);
-    const audio = spawnSync("ffprobe", ["-v", "error", "-select_streams", "a", "-show_entries", "stream=codec_type", "-of", "csv=p=0", out], { encoding: "utf8" });
-    assert.match(audio.stdout, /audio/, "audio was dropped");
-    const again = run(washCli, [v, "--strength", "0.5"]);
-    assert.equal(again.status, 1, "an existing output was overwritten");
-  } finally {
-    rmSync(root, { recursive: true, force: true });
+test("the guide records the reference's theme.wash, or asks for one", () => {
+  for (const [wash, expect] of [["faint", /theme\.wash` "faint", in the Look above/], [undefined, /To be written with the person\. `theme\.wash` "none", "faint" \(7%\) or "light" \(12%\)/]]) {
+    const root = workspace({ [`${video}/short.json`]: { ...short, theme: wash ? { ...theme, wash } : theme }, [`${video}/cover.json`]: cover });
+    try {
+      const r = run(guideCli, ["init", join(root, video), "--name", "Built on cue"]);
+      assert.equal(r.status, 0, r.stderr);
+      assert.match(readFileSync(join(root, "projects/oncue/series/built-on-cue.md"), "utf8"), expect);
+    } finally { rmSync(root, { recursive: true, force: true }); }
   }
 });
