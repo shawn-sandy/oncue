@@ -109,7 +109,10 @@ for (const entry of market.plugins ?? []) {
     // Same rule as release.sh's index($0, head) == 1: a line starts with "### X.Y.Z " (a space, then the date).
     // A plain prefix test, not a regex, so no character of the version needs escaping.
     const heading = `### ${v} `;
-    need(readFileSync(join(root, "README.md"), "utf8").split("\n").some((line) => line.startsWith(heading)), `README.md has no "### ${v} (date)" changelog entry for plugin.json's version`);
+    // A plugin with its own CHANGELOG.md keeps its entries there; otherwise the changelog is README's last section.
+    const own = join(entry.source, "CHANGELOG.md");
+    const log = existsSync(join(root, own)) ? own : "README.md";
+    need(readFileSync(join(root, log), "utf8").split("\n").some((line) => line.startsWith(heading)), `${log} has no "### ${v} (date)" changelog entry for plugin.json's version`);
   });
 
   const skillsDir = join(dir, "skills");

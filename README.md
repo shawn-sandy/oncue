@@ -254,6 +254,10 @@ The skill evals in `plugins/oncue/evals/` run real Claude sessions against fixed
 
 The plugin version lives only in `plugins/oncue/.claude-plugin/plugin.json`.
 
+## Publishing with OnAir
+
+OnCue stops at `short.mp4`. A second plugin in this repository, [OnAir](plugins/onair/README.md), publishes a finished video: it builds a post kit (captions, platform copy, credits) and uploads to YouTube as Unlisted or fills an Instagram Reel, with a yes from you before anything goes public. Install it with `/plugin install onair@oncue`. It has its own [changelog](plugins/onair/CHANGELOG.md) and `onair-vX.Y.Z` tags.
+
 ## Visual storyboard editing
 
 Ask “design my storyboard” or “open a visual storyboard editor for this Short.” Explicit surface choices come first, followed by an existing project editor. Otherwise the workflow defaults to Sites in ChatGPT, local HTML in Codex, or a Design canvas in Claude, only when the corresponding capabilities are available. Missing capabilities fall back to local HTML or a beat table and JSON, with the limitation stated. Planning-only requests do not create an editor.
@@ -270,9 +274,14 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.32.0 (2026-12-14)
+### 2.33.0 (2026-12-16)
 
 - `/oncue:setup` now creates a `CLAUDE.md` in the project root, naming the engine folder, the `short.json` spec and the OnCue skills, and asks for links to your design system, brand guide, Figma files and voice guide. It writes only the links you give. An existing `CLAUDE.md` gets an `## OnCue` section appended and is never rewritten; one that already has the section keeps every link it has, and only gains the links you give.
+
+### 2.32.0 (2026-12-16)
+
+- New explainer story shape, OnCue's home shape for "explain X" requests: one idea made simple and still accurate. The idea is the main character, so no named person is needed. It opens on a hook whose angle fits the request (why it matters, how to, a tip, or the question people actually ask), recorded as `explainer_hook`, and ends on a takeaway the reader could repeat to a friend. Only those two are fixed: the middle is chosen per idea from a piece pool (plain picture, how it works, real example, why it matters, common mistake, tip), with plain words, terms defined on first use and any comparison's limit named. Requests to explain something rank it first in the interview; the inform purpose lists it first and document suggests it when steps need a reason. The storyboard keeps the hook, the chosen pieces in order, and the takeaway on its own beat.
+- New `story-baseline-explainer` eval.
 
 ### 2.31.0 (2026-12-14)
 
