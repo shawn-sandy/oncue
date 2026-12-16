@@ -30,7 +30,7 @@ Follow [web landmarks](references/web-landmarks.md):
 
 1. **Create, Post**, and attach `short.mp4` to the dialog's file input. Never click `Select from computer`: it opens a system file picker. Instagram makes any video a Reel.
 2. **Crop.** Choose the original or `9:16` ratio so nothing is cut off, then `Next`.
-3. **Cover.** Attach `cover/cover-9x16.png` under `Cover photo` when it exists; otherwise keep the frame Instagram chose and say so. Then `Next`.
+3. **Cover.** Attach the file `publish/checks.json` names as `covers["9x16"]` under `Cover photo` when it is not `null`; otherwise keep the frame Instagram chose and say so. Then `Next`.
 4. **Caption.** Paste the caption. Read it back and compare with `copy.md`.
 5. **Stop.** Do not click `Share`.
 

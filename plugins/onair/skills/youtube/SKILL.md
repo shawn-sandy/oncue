@@ -24,7 +24,7 @@ Read the `## YouTube` block of `copy.md`: the `Title:` line, the `Made for kids:
 
 ## 2. Pick the channel, open Studio, signed in
 
-**Which channel.** The project folder is the parent of the video's `videos/` folder (in an older project, whose video folder is `scripts/<video>/`, the folder holding `scripts/`). Read `onair.json` there:
+**Which channel.** The project folder is the parent of the video's `videos/` folder (in an older project, whose video folder is `scripts/<video>/`, the folder holding `scripts/`; for a library folder whose source is gone, the library's project folder, the parent of the video's folder). Read `onair.json` there:
 
 ```json
 { "youtube": { "channel": "Built on cue", "handle": "@BuiltOnCue", "profile": "built-on-cue" } }
@@ -50,7 +50,7 @@ Follow [Studio landmarks](references/studio-landmarks.md) step by step:
 1. **Create, Upload videos**, and attach `short.mp4` to the dialog's file input with the browser tool's file upload. Never click `Select files`: it opens a system file picker you cannot drive. A built-in browser may refuse a file that is over its size limit or outside the folders shared with the session; then say so, and ask the person to either click `Select files` and choose the file themselves, or sign in to the agent-browser session.
 2. **Right file.** Read the `Filename` the dialog shows and compare it with the video. If it names another video, stop before filling anything and ask which video they mean; the kit and its approval belong to one video only.
 3. **Details.** Replace the title (Studio fills in the file name) and fill the description. Read both back from the page and compare with `copy.md`.
-4. **Thumbnail.** Only for a 16:9 video with `cover/cover-16x9.png`: attach it. A vertical video keeps YouTube's frame. No cover is not an error; say none was set.
+4. **Thumbnail.** Only for a 16:9 video whose `publish/checks.json` names a `covers["16x9"]` file: attach that file. A vertical video keeps YouTube's frame. No cover is not an error; say none was set.
 5. **Audience.** Choose `No, it's not made for kids`, unless the kit says `Made for kids: yes`.
 6. Copy the **video link** shown in the dialog now. It is the watch link (`https://youtube.com/shorts/...` for a Short), and it exists before the video is saved.
 7. **Video elements, Subtitles.** Upload `publish/captions.srt` as a file **with timing**, check the first cues appear, and publish the subtitles. If the control is disabled while the video processes, finish the upload first and add them afterwards from the video's Subtitles page; do not skip them.

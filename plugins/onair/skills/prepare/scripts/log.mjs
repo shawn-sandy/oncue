@@ -7,10 +7,12 @@
 // Appends to <video folder>/publish/log.json, rewrites the NOTES.md "Published:" line (one line per
 // platform; CHECKLIST.md in an older project that has no NOTES.md) and fills the Published cell of the video's row in the project README when that row exists.
 // A platform already in the log is refused; --force replaces its entry (a change of visibility).
+// The video folder may also be a library folder or its video.md, resolved as prepare.mjs does, so the log stays in one place.
 // --check exits 0 only when the platform's URL is in log.json and, when that notes file exists, on its Published line.
 // Exit 0 done, 1 refused or not recorded, 2 wrong arguments, 3 the records are damaged or disagree (never a reason to post again).
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
+import { videoFolder } from "./prepare.mjs";
 
 const LABELS = /** @type {Record<string, string>} */ ({ youtube: "YouTube", instagram: "Instagram", linkedin: "LinkedIn", facebook: "Facebook", x: "X" });
 const VISIBILITY = ["public", "unlisted", "private"];
@@ -44,7 +46,7 @@ for (let i = 0; i < args.length; i++) {
 }
 const [folderArg, platform] = rest;
 if (rest.length !== 2 || !folderArg || !platform || !/^[a-z]+$/.test(platform)) usage();
-const folder = resolve(folderArg), logFile = join(folder, "publish", "log.json");
+const folder = videoFolder(resolve(folderArg)), logFile = join(folder, "publish", "log.json");
 // Projects made before new-project put everything in one folder keep the same checklist in CHECKLIST.md.
 const notesName = existsSync(join(folder, "NOTES.md")) || !existsSync(join(folder, "CHECKLIST.md")) ? "NOTES.md" : "CHECKLIST.md", notesFile = join(folder, notesName);
 

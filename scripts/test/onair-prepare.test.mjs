@@ -15,6 +15,7 @@ const newProject = at("oncue/skills/new-project/scripts/new-project.mjs");
 const prepare = at("onair/skills/prepare/scripts/prepare.mjs");
 const { cues, sources } = await import(new URL("../../plugins/onair/skills/prepare/scripts/prepare.mjs", import.meta.url).href);
 const log = at("onair/skills/prepare/scripts/log.mjs");
+const saveVideos = at("oncue/skills/animate-short/scripts/save-videos.mjs");
 
 const URL_A = "https://example.com/study", URL_B = "https://example.org/report?id=2";
 const CREDIT = '"Calm Track" by A. Artist, CC BY 4.0';
@@ -242,3 +243,69 @@ test("a square video is not a Reel", () => inVideo((folder, run) => {
   assert.equal(checks.platforms.instagram.ok, false);
   assert.match(checks.platforms.instagram.problems.join(" "), /vertical/);
 }));
+
+/** Save every video under root/projects into root/library with oncue's save-videos, as collect-videos does.
+ * @param {string} root @returns {string} the test video's library folder */
+function saveToLibrary(root) {
+  const r = spawnSync(process.execPath, [saveVideos, join(root, "projects"), "--copy"], { encoding: "utf8", env: { ...process.env, ONCUE_VIDEOS: join(root, "library") } });
+  assert.equal(r.status, 0, r.stderr);
+  return join(root, "library", "demo", "001-s-onair-test");
+}
+
+test("checks.json names the covers it finds in cover/", () => inVideo((folder, run) => {
+  mkdirSync(join(folder, "cover"));
+  writeFileSync(join(folder, "cover", "cover-16x9.png"), "wide");
+  assert.equal(run(prepare, folder).status, 0);
+  assert.deepEqual(JSON.parse(readFileSync(join(folder, "publish", "checks.json"), "utf8")).covers, { "16x9": "cover/cover-16x9.png", "9x16": null });
+}));
+
+test("from a library folder alone, with the source deleted, the kit, covers, approved copy and earlier posts are all found", () => inVideo((folder, run, root) => {
+  mkdirSync(join(folder, "cover"));
+  writeFileSync(join(folder, "cover", "cover-9x16.png"), "tall");
+  writeFileSync(join(folder, "cover", "cover-16x9.png"), "wide");
+  assert.equal(run(prepare, folder).status, 0);
+  const copyFile = join(folder, "publish", "copy.md");
+  writeFileSync(copyFile, readFileSync(copyFile, "utf8").replace("Approved: no", "Approved: 2026-12-16"));
+  assert.equal(run(log, folder, "youtube", "--url", WATCH, "--visibility", "unlisted").status, 0);
+  const lib = saveToLibrary(root);
+  rmSync(join(root, "projects"), { recursive: true, force: true }); // the worktree is deleted
+  for (const target of [lib, join(lib, "video.md")]) {
+    const r = run(prepare, target);
+    assert.equal(r.status, 0, r.stderr);
+    assert.ok(r.stdout.includes(`video folder: ${lib}`), r.stdout);
+  }
+  assert.match(readFileSync(join(lib, "publish", "copy.md"), "utf8"), /^Approved: 2026-12-16$/m, "the approved copy must survive");
+  assert.equal(cueTimes(readFileSync(join(lib, "publish", "captions.srt"), "utf8")).length, 4, "captions need the saved word timings");
+  const checks = JSON.parse(readFileSync(join(lib, "publish", "checks.json"), "utf8"));
+  assert.equal(checks.video.exists, true);
+  assert.equal(checks.platforms.instagram.ok, true, JSON.stringify(checks));
+  assert.deepEqual(checks.covers, { "16x9": "cover-16x9.png", "9x16": "cover-9x16.png" });
+  assert.equal(run(log, "--check", lib, "youtube").status, 0, "a post made from the worktree must still count, or it is posted twice");
+  assert.equal(run(log, "--check", join(lib, "video.md"), "instagram").status, 1);
+  assert.equal(run(log, join(lib, "video.md"), "instagram", "--url", "https://www.instagram.com/reel/Cx1/", "--visibility", "public").status, 0);
+  assert.equal(run(log, "--check", lib, "instagram").status, 0);
+}));
+
+test("a library folder whose source still exists is worked on at the source, so there is one kit and one log", () => inVideo((folder, run, root) => {
+  const lib = saveToLibrary(root);
+  const r = run(prepare, lib);
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(r.stdout.includes(`video folder: ${folder}`), r.stdout);
+  assert.ok(existsSync(join(folder, "publish", "copy.md")));
+  assert.ok(!existsSync(join(lib, "publish")), "nothing should be written in the library while the source exists");
+  assert.equal(run(log, lib, "youtube", "--url", WATCH, "--visibility", "unlisted").status, 0);
+  assert.ok(existsSync(join(folder, "publish", "log.json")));
+  assert.equal(run(log, "--check", folder, "youtube").status, 0);
+}));
+
+test("a library folder with no saved short.json and no source says to save it again", () => {
+  const dir = mkdtempSync(join(tmpdir(), "onair-lib-"));
+  try {
+    writeFileSync(join(dir, "short.mp4"), "stub");
+    writeFileSync(join(dir, "video.md"), `---\ntitle: "Old"\nsource: ${JSON.stringify(join(dir, "gone"))}\nvideo: short.mp4\n---\n`);
+    const r = spawnSync(process.execPath, [prepare, dir], { encoding: "utf8" });
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /collect-videos/);
+    assert.ok(!existsSync(join(dir, "publish")));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

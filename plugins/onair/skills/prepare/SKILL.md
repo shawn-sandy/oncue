@@ -18,6 +18,9 @@ Take one video, named by number, name or folder. The workspace root is the folde
 | A number: `3`, `03` | Pad to three digits; match `^003-[sp]-` in every `projects/*/videos/` | List each as `project/NNN-F-slug` and ask | List the five most recently changed videos and ask |
 | Words: `pricing short` | Case-insensitive part of the slug after `NNN-F-` | List and ask | Same |
 | A folder holding `short.json` | Use it as given | - | Say no `short.json` was found there |
+| A library folder holding `video.md`, or that `video.md` (the oncue collect-videos skill saves one per video, by default under `~/Movies/OnCue`) | Pass it as given: the scripts resolve it | - | - |
+
+A library folder stands for its `source` folder (the one with `short.json`, named in `video.md`) while that folder still holds `short.json`, so the kit and the publish log stay in one place; once the source is gone, such as a deleted worktree, the library folder itself is used. It holds what collect-videos saved with the video: `short.mp4`, the covers, `short.json`, `words.json`, `music.json`, `research.md`, `story.md`, `build/timeline.json` and the `publish/` kit and log. `prepare.mjs` prints the folder it used as `video folder: <path>` on its first line: every later step, here and in the connectors, works in that folder. A library folder with no `short.json` was saved before collect-videos kept these files: run collect-videos again while a checkout of the video still exists; if none does, it cannot be prepared.
 
 An older project keeps a video's files apart, in `scripts/<video>/`, `audio/<video>/` and `renders/<video>.mp4`. Its video folder is `scripts/<video>/`: build the kit in a scratch folder holding copies of `short.json`, `words.json`, `research.md`, `build/timeline.json` and the render as `short.mp4`, then copy the resulting `publish/` into `scripts/<video>/`, and say that you did. For that project the finished video is `renders/<video>.mp4`: wherever a connector checks for or attaches `short.mp4`, use that file.
 
@@ -33,7 +36,7 @@ node <skills>/prepare/scripts/prepare.mjs <video folder>
 | --- | --- |
 | `publish/captions.srt` | `words.json`, shifted by the render's lead (`build/timeline.json`), in cues of at most 42 characters and about 3 seconds |
 | `publish/copy.md` | `short.json` title, `music.json` credit, every URL in `research.md`, with marked spots to write |
-| `publish/checks.json` | `short.mp4` exists, its size from `format`, its length from ffprobe; a Reel must be vertical and 3 to 90 s, a vertical YouTube Short at most 3 minutes |
+| `publish/checks.json` | `short.mp4` exists, its size from `format`, its length from ffprobe; a Reel must be vertical and 3 to 90 s, a vertical YouTube Short at most 3 minutes; `covers`, the path of the `16x9` and `9x16` cover PNGs (in `cover/`, or beside `short.mp4` in a library folder), or `null` |
 
 A second run rebuilds the captions and checks and keeps `copy.md`; `--force` rewrites the copy and drops its approval. Exit 1 means no `short.json` or a malformed JSON file (the message names it).
 
