@@ -44,7 +44,8 @@ export interface Brand {
 
 /**
  * Each theme value and what it sets. radius, type, density and background are multipliers on the design px: radius
- * on card corners, type on font sizes, density on gaps and paddings, background on the glow's opacity. stroke is the
+ * on card corners, type on font sizes, density on gaps and paddings, background on the glow's opacity. wash is the
+ * opacity of the story cover's art laid into the ground behind every beat (it needs a hook with storyCover). stroke is the
  * card border and panel rule width in px, and weight the heading font weight. DEFAULTS is the look of a spec that
  * leaves a key out: flat, hairline, soft corners and semibold headings.
  */
@@ -55,10 +56,12 @@ export const SCALES = {
   background: { glow: 1, subtle: 0.4, flat: 0 },
   stroke: { bold: { border: 2, rule: 3 }, hairline: { border: 1, rule: 2 } },
   weight: { heavy: 800, semibold: 600 },
+  /** The story cover's art, washed into the ground behind every card: its opacity over the ground colour. */
+  wash: { none: 0, faint: 0.07, light: 0.12 },
 } as const;
 /** The value each unset theme key takes. */
 export const DEFAULTS = {
-  radius: "soft", type: "regular", density: "regular", background: "flat", stroke: "hairline", weight: "semibold", header: "brand", backdrop: "none", transition: "fade",
+  radius: "soft", type: "regular", density: "regular", background: "flat", stroke: "hairline", weight: "semibold", wash: "none", header: "brand", backdrop: "none", transition: "fade",
 } as const;
 /** What content scenes show above the kicker: logo and name, logo only, or nothing. */
 export const HEADERS = ["brand", "logo", "none"] as const;
@@ -82,7 +85,7 @@ export type Theme = { [K in keyof typeof SCALES]?: keyof (typeof SCALES)[K] } & 
 
 /** A spec's theme as the renderers use it: multipliers, border and rule widths, heading weight, and the header. */
 export interface Look {
-  radius: number; type: number; density: number; background: number;
+  radius: number; type: number; density: number; background: number; wash: number;
   stroke: { border: number; rule: number }; weight: number; header: Header; backdrop: Backdrop; transition: Transition;
 }
 export function look(spec: Spec): Look {
@@ -90,6 +93,7 @@ export function look(spec: Spec): Look {
   return {
     radius: SCALES.radius[t.radius ?? DEFAULTS.radius], type: SCALES.type[t.type ?? DEFAULTS.type],
     density: SCALES.density[t.density ?? DEFAULTS.density], background: SCALES.background[t.background ?? DEFAULTS.background],
+    wash: SCALES.wash[t.wash ?? DEFAULTS.wash],
     stroke: SCALES.stroke[t.stroke ?? DEFAULTS.stroke], weight: SCALES.weight[t.weight ?? DEFAULTS.weight],
     header: t.header ?? DEFAULTS.header, backdrop: t.backdrop ?? DEFAULTS.backdrop, transition: t.transition ?? DEFAULTS.transition,
   };
@@ -508,6 +512,9 @@ export function loadSpec(file: string): LoadedSpec {
     checkScene(l.scene as unknown as Record<string, unknown>, l.scene.kind, `lines[${i}].scene`);
     if (l.scene.kind === "code") checkCode(l.scene, `lines[${i}].scene`);
   });
+  // The wash is the story cover's art, so it needs a hook that opens on one.
+  if ((spec.theme?.wash ?? "none") !== "none" && !spec.lines.some((l) => l.scene.kind === "hook" && l.scene.storyCover !== undefined))
+    fail("theme.wash", "needs a hook beat with storyCover: the wash is the story cover's art");
   const htmlCss = htmlStyleCss(spec, dir);
   return { spec, dir, logoPath: resolve(dir, b.logo), ...(htmlCss === undefined ? {} : { htmlCss }) };
 }

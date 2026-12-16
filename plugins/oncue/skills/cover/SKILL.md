@@ -1,6 +1,6 @@
 ---
 name: cover
-description: Design a story's cover, a poster of the story built from art, a subject cut-out and a bold title in the project's own brand, rendered as PNGs for 9:16, 4:5, 1:1 and 16:9 and, when asked, as short silent loops. A cover stands on its own as a promo for the video or its topic, with or without a video, and the video can open on it. Use when the user asks for a cover, poster, thumbnail or promo graphic for a story, Short or video, such as "make a cover for this story", "design a poster for the Short", "make a YouTube thumbnail", "add motion to the cover", "start the video on the cover" or "restyle the cover".
+description: Design a story's cover, a poster of the story built from art, a subject cut-out and a bold title in the project's own brand, rendered as PNGs for 9:16, 4:5, 1:1 and 16:9 and, when asked, as short silent loops. A cover stands on its own as a promo for the video or its topic, with or without a video, and the video can open on it. Use when the user asks for a cover, poster, thumbnail or promo graphic for a story, Short or video, such as "make a cover for this story", "design a poster for the Short", "make a YouTube thumbnail", "add motion to the cover", "start the video on the cover", "match the video to the cover" or "restyle the cover".
 compatibility: 'Read and write access to the project folder. Node.js 22+, the bundled engine with Playwright Chromium to render, and ffmpeg for motion loops. Generated art needs an image-generation tool such as the ElevenLabs creative tools; the person''s own photos need none.'
 argument-hint: '[path to the project folder or cover.json] [9:16|4:5|1:1|16:9] [motion]'
 ---
@@ -13,13 +13,13 @@ Everything about a cover lives in `cover.json` ([field reference](references/cov
 
 **Colours and type come from the project, never from OnCue.** With a `short.json` beside it, the cover wears that spec's brand (name, logo, ground, ink and accent colours, sans font). A standalone cover names its own `brand` in `cover.json`. Never invent brand colours: ask, or read them from the project as the storyboard skill does (`../storyboard/SKILL.md`).
 
-**The video can open on it.** Without it, a video opens on the hook beat's built-in poster (the visuals skill's `scripts/cover.mjs`, `../visuals/SKILL.md`). When the person asks for the video to start on the story's cover, section 6 points the hook at `cover.json`. Either way, upload the 9:16 still as the Short's thumbnail and the 16:9 still as a YouTube video's.
+**The video can open on it.** Without it, a video opens on the hook beat's built-in poster (the visuals skill's `scripts/cover.mjs`, `../visuals/SKILL.md`). When the person asks for the video to start on the story's cover, section 6 points the hook at `cover.json`, lays the cover's art faintly behind every beat, and section 7 can bring the video's colours to the cover. Either way, upload the 9:16 still as the Short's thumbnail and the 16:9 still as a YouTube video's.
 
 ## 1. Read the project
 
 - Find the folder: the one holding `short.json`, the `cover.json` named, or a new folder for a standalone cover (the new-project skill, `../new-project/SKILL.md`, sets one up).
 - Read `story.md` when it exists: its person, place and turn are what the cover shows. Read `shots.md` too: a placed picture may already be the cover's art, at no cost.
-- Read `cover.json` when it exists. Then this is a revision (section 6), not a new cover.
+- Read `cover.json` when it exists. Then this is a revision (section 8), not a new cover.
 - With no `short.json`, ask for the brand: name, logo (a square PNG), ground, ink and accent colours, and a font from the engine's installed set (`plus-jakarta-sans`, `inter`).
 
 ## 2. The brief
@@ -79,10 +79,25 @@ Only when the person asks ("start the video on the cover", "use the cover as the
 - Set the hook's `headline` to the cover's `title`, so the thumbnail and the opening match; keep its `headlineCue`. Ask first when the headline differs, since it is the video's opening line on screen.
 - The cover's art fills the hook with its motion as the camera (`in` pushes in, `drift` pans, `still` holds), starting from rest on the first frame. The subject stands still over it in the video.
 - In the video the cover always wears the video's brand, so one video never mixes two; a `brand` in `cover.json` applies to its standalone stills only. `check` warns about its contrast and pictures under the hook's beat.
+- Carry the cover through the video: offer `theme.wash` in `short.json`, which lays the cover's art into the ground behind every beat after the hook. Suggest `faint` (7%) and mention `light` (12%); set it when the person agrees, and leave it off when they decline. Cards, panels and picture beats stand over it, so it shows in the space around them. It needs the hook's `storyCover`, and it appears in the video, the stills and the deck. Never add the cover to the beats after the render with ffmpeg: a re-render loses it, and it tints the cards.
 
-Run `check` and `stills --at 0` from the engine folder and look at the frame, as in section 5. The deck's hook slide carries the cover too. Safe after the voiceover: no narration changes.
+Run `check`, then `stills --at 0` and one still in a content beat, from the engine folder, and look at both frames, as in section 5: the cover opens the video, and the wash reads as a texture behind the cards, never as a second picture competing with them. The deck's hook slide carries the cover too, and with a wash every slide's background carries it. Safe after the voiceover: no narration changes.
 
-## 7. Change it on request
+Then offer section 7, once, in one line: the video's colours can be brought to the cover's.
+
+## 7. Match the video to the cover
+
+Only after the cover is approved and the video opens on it, and only when the person agrees. The cover's art sets the mood; this brings the beats' colours to it, so every beat reads as part of the same story. Nothing is redrawn: every beat takes its colours from `brand.colors`, so changing them restyles them all.
+
+1. **Look at the cover.** Open `cover/cover-9x16.png` and the art. Name its two or three strongest colours and where they are. Colours picked from a picture are approximate: say so.
+2. **Propose, don't apply.** Suggest new values for `accent` and `highlight` from the art's strongest colours, and for `panel` and `chip` as light tints of the new accent on the ground. Keep `ground`, `ink`, `muted` and `card` unless the person asks: they carry the contrast of every line of text. Show the proposal as a before and after table of `brand.colors`, one row per colour that changes, with a few words on where in the art each new one comes from.
+3. **Check it before showing it.** Write the proposal to a copy beside the spec (`short.match.json`) and run `check` on it. Fix any contrast failure by darkening or lightening that colour toward its old value, never by changing `ground` or `ink`, and say what moved. Delete the copy afterwards.
+4. **Apply on a yes.** Write the approved colours into `short.json`, run `check` and `stills`, and show two or three content beats. Note the old colours in the project notes, so the change can be undone in one step.
+5. **Ask whose brand it is.** When the project shares its brand across videos (a `DESIGN.md`, or other videos in the project with the same `brand`), ask whether the new colours are for this video only or for the project; change only this `short.json` unless told otherwise.
+
+The cover and the beats share `brand.art`, so pictures generated later already match the cover's style; nothing to do there.
+
+## 8. Change it on request
 
 Edit `cover.json` and render again. Only what the person names changes.
 
@@ -95,13 +110,15 @@ Edit `cover.json` and render again. Only what the person names changes.
 | "pan instead of zoom", "hold the picture still" | `motion.move`: `drift` or `still` |
 | "a different picture" | back to section 3 for the art; the words and brand stay |
 | "restyle the cover" | `style`; the layers stay, so no new art is needed. Only `cinematic` is drawn today |
+| "put the cover behind every beat", "more" or "less of the cover in the background", "take it out" | `theme.wash` in `short.json`: `faint`, `light` or `none` |
+| "match the video to the cover", "use the cover's colours" | section 7 |
 
-## 8. Deliver
+## 9. Deliver
 
 Send the stills, and the loops when made. Say which file goes where: `cover-9x16.png` as the Short's thumbnail, `cover-16x9.png` as a YouTube thumbnail, `cover-4x5.png` for a feed post, `cover-1x1.png` for a square promo, and the MP4 loops for animated posts. Report the credits spent against the budget when art was generated. Note the cover's art source and any credit line in the project notes, as the record skill reads them (`../record/SKILL.md`).
 
 ## What this skill does not do
 
-- Change the narration, or touch `short.json` beyond the hook's `storyCover` and `headline` when the person asks to open the video on the cover.
+- Change the narration, or touch `short.json` beyond the hook's `storyCover` and `headline`, `theme.wash`, and the brand colours the person approved in section 7.
 - Paint words into the art, or use a real person's likeness or another brand's logo.
-- Pick brand colours the project has not given.
+- Pick brand colours the project has not given, or change them without a yes: section 7 proposes, the person decides.
