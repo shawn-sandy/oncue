@@ -34,9 +34,9 @@ function defaultRole(slot, kind) {
         return "title";
     if (kind === "cta" && slot === "pill")
         return "success";
-    if (base === "turn")
+    if (base === "turn" || (kind === "code" && slot === "review"))
         return "pop";
-    if (["item", "tile", "step", "row", "moment"].includes(base) || ["card", "result", "media", "image"].includes(slot))
+    if (["item", "tile", "step", "row", "moment"].includes(base) || ["card", "result", "media", "image"].includes(slot) || (kind === "code" && slot === "code"))
         return "tick";
     return null;
 }
@@ -52,6 +52,7 @@ function slotShown(scene, slot) {
         case "steps": return slot !== "result" || scene.result !== undefined;
         case "image": return slot !== "caption" || scene.caption !== undefined;
         case "picture": return (slot !== "title" || scene.title !== undefined) && (slot !== "caption" || scene.caption !== undefined) && (slot !== "camera" || scene.camera !== undefined);
+        case "code": return (slot !== "focus" || scene.code.some((l) => l.focus)) && (slot !== "review" || scene.review != null) && (slot !== "caption" || scene.caption != null);
         case "cta": return (slot !== "pill" || scene.pill !== undefined) && (slot !== "sub" || scene.sub !== undefined) && (slot !== "follow" || scene.follow !== undefined);
         default: return true;
     }

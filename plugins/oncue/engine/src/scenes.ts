@@ -7,9 +7,11 @@ import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node
 import { extname, join, resolve } from "node:path";
 import sharp from "sharp";
 import { coverCamera, storyCovers, type StoryCover } from "./cover";
+import { KEY_MAX, KEY_RATE } from "./cues";
+import { highlight, languageOf } from "./highlight";
 import { iconSvg } from "./icons";
 import { esc, fontFile, rich } from "./markup";
-import type { Colors, CoverStyle, LoadedSpec, Rich, Scene } from "./spec";
+import type { CodeScene, Colors, CoverStyle, LoadedSpec, Rich, Scene } from "./spec";
 import { CAMERA_AMOUNTS, look, runs, stageFor, WIDE } from "./spec";
 
 
@@ -63,7 +65,70 @@ ${cover.subject ? `<div class="sc-subject"><img src="${coverFile(i, "subject", c
 ${sub}</div>`;
 }
 
-function body(scene: Scene, c: Colors, i: number, brand: string, story?: StoryCover): string {
+/** JetBrains Mono and its kin advance 0.6 em a character. */
+const ADVANCE = 0.6;
+
+/**
+ * A code beat's lines as the editor shows them: tabs as two spaces, the font size that fits the longest line in the
+ * body (40 px down to 28 px, never smaller, so it reads on a phone), and any line still too long cut with an
+ * ellipsis. Shared with the deck. About 42 characters fit at 28 px in portrait and 48 in landscape.
+ */
+export function codeLayout(scene: CodeScene, wide: boolean): { size: number; texts: string[]; gutter: number } {
+  const texts = scene.code.map((l) => l.text.replace(/\t/g, "  ").replace(/\s+$/, ""));
+  const digits = Math.max(1, ...scene.code.map((l) => String(l.n ?? "").length));
+  const gutter = digits + 3; // number, a space, the sign and a space
+  // The editor's inner width, less the row's own side padding (1.3 em, .cd in the page's styles).
+  const avail = wide ? 940 : 836, pad = 1.3;
+  const cols = Math.max(20, ...texts.map((t) => t.length)) + gutter;
+  const size = Math.max(28, Math.min(40, Math.floor(avail / (cols * ADVANCE + pad))));
+  const fit = Math.floor((avail - pad * size) / (size * ADVANCE)) - gutter;
+  return { size, gutter, texts: texts.map((t) => (t.length > fit ? `${t.slice(0, fit - 1)}…` : t)) };
+}
+
+/** The editor card: tab, gutter, highlighted lines, diff marks, typing, spotlight and the review's initials badge. */
+function codeBody(scene: CodeScene, wide: boolean): string {
+  const { size, texts, gutter } = codeLayout(scene, wide);
+  const toks = highlight(texts, languageOf(scene.file, scene.lang));
+  const hasOps = scene.code.some((l) => l.op);
+  const anyDel = scene.code.some((l) => l.op === "del");
+  const anyFocus = scene.code.some((l) => l.focus);
+  const typed = scene.code.map((l, i) => (hasOps ? l.op === "add" : true) && texts[i]!.trim() !== "");
+  const indent = (t: string): number => t.length - t.trimStart().length;
+  const chars = texts.reduce((n, t, i) => n + (typed[i] ? t.length - indent(t) : 0), 0);
+  const rate = chars * KEY_RATE > KEY_MAX ? KEY_MAX / chars : KEY_RATE;
+  let at = hasOps && anyDel ? 0.6 : 0;
+  const numbered = scene.code.some((l) => l.n !== undefined);
+  const pinAt = scene.review?.line === undefined ? -1 : numbered ? scene.code.findIndex((l) => l.n === scene.review?.line) : scene.review.line - 1;
+  const r2 = (v: number): number => Number(v.toFixed(2));
+  const rows = scene.code.map((l, i) => {
+    const t = texts[i]!, len = t.length;
+    const html = toks[i]!.map((k) => (k.kind === "plain" ? esc(k.text) : `<span class="k-${k.kind}">${esc(k.text)}</span>`)).join("");
+    const sign = l.op === "add" ? "+" : l.op === "del" ? "−" : " ";
+    let rowFx = "", tint = "", tx = `<span class="tx">${html}</span>`;
+    if (l.op === "del") {
+      rowFx = ` ${fx("collapse", "code", { delay: 0.5, dur: 0.45 })}`;
+      tint = `<i class="tint" ${fx("fade", "code", { dur: 0.25 })}></i><i class="strike" ${fx("drawX", "code", { delay: 0.05, dur: 0.35 })}></i>`;
+    } else if (typed[i] || (hasOps && l.op === "add")) {
+      const dur = r2(Math.max(0.12, (len - indent(t)) * rate));
+      if (hasOps) rowFx = ` ${fx("grow", "code", { delay: r2(at), dur: 0.18 })}`;
+      if (len) tx = `<span class="tx" ${fx("key", "code", { delay: r2(at), dur })} data-len="${len}" data-from="${indent(t)}">${html}<i class="caret"></i></span>`;
+      if (l.op === "add") tint = `<i class="tint" ${fx("fade", "code", { delay: r2(at + dur), dur: 0.3 })}></i>`;
+      at += len ? dur + 0.08 : 0.1;
+    }
+    const glow = l.focus ? `<i class="glow" ${fx("fade", "focus", { dur: 0.3, spot: true })}></i>` : "";
+    const dim = anyFocus && !l.focus && l.op !== "del" ? ` ${fx("dim", "focus", { dur: 0.4 })}` : "";
+    const pin = i === pinAt && scene.review ? `<b class="pin" ${fx("pop", "review")}>${esc(scene.review.initials.toUpperCase())}</b>` : "";
+    return `<div class="cl${l.op ? ` ${l.op}` : ""}${l.focus ? " focus" : ""}"${rowFx}>${tint}${glow}<div class="cd"${dim}><span class="no">${l.n ?? ""}</span><span class="sg">${sign}</span>${tx}</div>${pin}</div>`;
+  }).join("");
+  // The body keeps the height of its tallest state, before or after the change, so nothing around it moves.
+  const before = scene.code.filter((l) => l.op !== "add").length, after = scene.code.filter((l) => l.op !== "del").length;
+  const review = scene.review ? `<div class="rv" ${fx("up", "review", { spot: true })}><b class="badge">${esc(scene.review.initials.toUpperCase())}</b><div class="rv-text">${esc(scene.review.text)}</div>${scene.review.line !== undefined ? `<span class="rv-line">L${scene.review.line}</span>` : ""}</div>` : "";
+  return `<div class="editor" ${fx("up", undefined, { delay: 0.3 })}><div class="ed-bar"><i></i><i></i><i></i><span class="ed-tab">${esc(scene.file)}</span></div>
+<div class="ed-body" style="font-size:${size}px;height:${(Math.max(before, after) * 1.6 + 0.8).toFixed(2)}em;--gutter:${gutter}ch">${rows}</div></div>
+${review}${scene.caption ? `<div class="caption" ${fx("up", "caption")}>${rich(scene.caption)}</div>` : ""}`;
+}
+
+function body(scene: Scene, c: Colors, i: number, brand: string, story?: StoryCover, wide = false): string {
   const ico = (name: string, color = c.accent): string => `<span class="svg">${iconSvg(name, color)}</span>`;
   switch (scene.kind) {
     case "hook": {
@@ -133,6 +198,8 @@ ${words ? `<div class="pic-scrim"></div><div class="pic-text">${scene.kicker && 
 ${scene.title ? `<h2 ${fx("up", scene.titleCue ? "title" : undefined, { delay: scene.titleCue ? 0.1 : 0.3 })}>${rich(scene.title)}</h2>` : ""}
 ${scene.caption ? `<div class="caption" ${fx("up", "caption")}>${rich(scene.caption)}</div>` : ""}</div>` : ""}`;
     }
+    case "code":
+      return content(scene.kicker, scene.title, codeBody(scene, wide));
     case "html":
       // The model's own markup, full-bleed. {{icon:FiName}} becomes an inline icon in the current text colour.
       return `<div class="free free-${i + 1}">${scene.html.replace(/\{\{icon:(\w+)\}\}/g, (_, n: string) => `<span class="oc-icon">${iconSvg(n, "currentColor")}</span>`)}</div>`;
@@ -210,7 +277,7 @@ export async function writeScenes(loaded: LoadedSpec, outDir: string, engineRoot
   const brandRow = L.header === "none" ? "" : `<div class="brand"><img src="logo.png" alt="">${L.header === "brand" ? esc(spec.brand.name) : ""}</div>`;
   const blobs = L.background ? `<div class="oc-blob oc-blob-1"></div><div class="oc-blob oc-blob-2"></div><div class="oc-blob oc-blob-3"></div>` : "";
   const sceneHtml = spec.lines.map((l, i) =>
-    `<!-- ${i + 1} · ${l.scene.kind} -->\n<section class="scene${l.scene.kind === "html" ? " is-html" : l.scene.kind === "picture" ? " is-picture" : ""}${stage.wide ? ` is-${WIDE[l.scene.kind]}` : ""}">${l.scene.kind === "hook" || l.scene.kind === "cta" || l.scene.kind === "html" || l.scene.kind === "picture" ? "" : brandRow}\n${body(l.scene, c, i, spec.brand.name, stories.find((x) => x.beat === i))}\n</section>`).join("\n\n");
+    `<!-- ${i + 1} · ${l.scene.kind} -->\n<section class="scene${l.scene.kind === "html" ? " is-html" : l.scene.kind === "picture" ? " is-picture" : ""}${stage.wide ? ` is-${WIDE[l.scene.kind]}` : ""}">${l.scene.kind === "hook" || l.scene.kind === "cta" || l.scene.kind === "html" || l.scene.kind === "picture" ? "" : brandRow}\n${body(l.scene, c, i, spec.brand.name, stories.find((x) => x.beat === i), stage.wide)}\n</section>`).join("\n\n");
 
   // Each html beat's css is nested under its own wrapper, so one beat's rules never reach another.
   // The style kit (theme.htmlStyle) is nested under every html beat and comes first. A beat's own css is nested under
@@ -329,6 +396,30 @@ h2{font-size:${t(80)}}.hookline{font-size:${t(128)}}.cta{font-size:${t(120)}}
 .photo{position:relative;flex:1;min-height:360px;background:var(--card);border:${L.stroke.border}px solid var(--rule);border-radius:${r(36)};overflow:hidden}
 .photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .caption{font-size:${t(36)};color:var(--muted);line-height:1.3}
+/* code: an editor card whose lines type themselves out (render.ts key, grow, collapse, dim). Rows are 1.6em of the
+   body's font size, which scenes.ts picks to fit the longest line. Diff tints are fixed hues so add and remove read
+   the same in every brand. */
+.editor{background:var(--card);border:${L.stroke.border}px solid var(--rule);border-radius:${r(30)};overflow:hidden}
+.ed-bar{display:flex;align-items:center;gap:12px;padding:${d(18)} ${d(26)};background:var(--chip)}
+.ed-bar>i{width:18px;height:18px;border-radius:50%;background:var(--muted);opacity:.45}
+.ed-tab{margin-left:${d(14)};font-family:"Mono",monospace;font-size:${t(28)};color:var(--ink)}
+.ed-body{position:relative;padding:.4em 0;font-family:"Mono",monospace;font-variant-ligatures:none;color:var(--ink)}
+.cl{position:relative;height:1.6em;line-height:1.6em;overflow:hidden;white-space:pre}
+.cd{position:relative;display:flex;padding:0 .8em 0 .5em;z-index:1}
+.no{flex:none;width:calc(var(--gutter) - 2ch);text-align:right;color:var(--muted);opacity:.7}
+.sg{flex:none;width:2ch;text-align:center;color:var(--muted)}
+.add .sg{color:#2ea043;font-weight:600}.del .sg{color:#e5534b;font-weight:600}
+.tx{position:relative;display:inline-block;--n:0;--caret:0}
+.caret{position:absolute;top:.2em;bottom:.2em;left:calc(var(--n) * 1ch);width:1ch;background:var(--hl);opacity:var(--caret)}
+.tint{position:absolute;inset:0}.add .tint{background:rgba(46,160,67,.18)}.del .tint{background:rgba(229,83,75,.18)}
+.strike{position:absolute;left:calc(var(--gutter) + .5em);right:.8em;top:50%;height:3px;background:#e5534b;transform-origin:left;z-index:2}
+.glow{position:absolute;inset:0;background:rgba(var(--hl-rgb),.16);border-left:6px solid var(--hl)}
+.pin{position:absolute;right:.5em;top:.2em;height:1.2em;min-width:1.2em;padding:0 .3em;border-radius:999px;background:var(--accent);color:var(--ground);font-family:"Sans",sans-serif;font-size:.8em;line-height:1.2em;text-align:center;z-index:3}
+.k-kw{color:var(--accent)}.k-str,.k-num{color:var(--hl)}.k-com{color:var(--muted);font-style:italic}.k-fn{font-weight:600}.k-type{color:color-mix(in srgb,var(--accent) 55%,var(--ink))}
+.rv{display:flex;align-items:center;gap:${d(24)};padding:${d(24)} ${d(30)};background:var(--card);border:${L.stroke.border}px solid var(--rule);border-radius:${r(30)}}
+.badge{flex:none;width:84px;height:84px;border-radius:50%;background:var(--accent);color:var(--ground);display:flex;align-items:center;justify-content:center;font-size:${t(32)};font-weight:700}
+.rv-text{flex:1;font-size:${t(34)};line-height:1.3}
+.rv-line{flex:none;font-family:"Mono",monospace;font-size:${t(26)};padding:${d(8)} ${d(18)};border-radius:999px;background:var(--chip);color:var(--accent)}
 /* picture: the picture covers the frame; the camera moves the img (render.ts). The words sit at the foot of the
    frame, above the Shorts captions and buttons in portrait. They are not a .content box: the fit guard would
    centre them, and a picture beat's words are a short title and caption. */

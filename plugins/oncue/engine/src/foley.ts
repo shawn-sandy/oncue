@@ -75,8 +75,8 @@ export function defaultRole(slot: string, kind: SceneKind): string | null {
   const base = slotBase(slot);
   if (kind === "hook" && slot === "headline") return "title";
   if (kind === "cta" && slot === "pill") return "success";
-  if (base === "turn") return "pop";
-  if (["item", "tile", "step", "row", "moment"].includes(base) || ["card", "result", "media", "image"].includes(slot)) return "tick";
+  if (base === "turn" || (kind === "code" && slot === "review")) return "pop";
+  if (["item", "tile", "step", "row", "moment"].includes(base) || ["card", "result", "media", "image"].includes(slot) || (kind === "code" && slot === "code")) return "tick";
   return null;
 }
 
@@ -92,6 +92,7 @@ export function slotShown(scene: Scene, slot: string): boolean {
     case "steps": return slot !== "result" || scene.result !== undefined;
     case "image": return slot !== "caption" || scene.caption !== undefined;
     case "picture": return (slot !== "title" || scene.title !== undefined) && (slot !== "caption" || scene.caption !== undefined) && (slot !== "camera" || scene.camera !== undefined);
+    case "code": return (slot !== "focus" || scene.code.some((l) => l.focus)) && (slot !== "review" || scene.review != null) && (slot !== "caption" || scene.caption != null);
     case "cta": return (slot !== "pill" || scene.pill !== undefined) && (slot !== "sub" || scene.sub !== undefined) && (slot !== "follow" || scene.follow !== undefined);
     default: return true;
   }

@@ -284,6 +284,15 @@ function buildTimeline(spec, words, audioSeconds) {
     });
     scenes.forEach((sc, i) => { if (i + 1 < scenes.length)
         sc.end = scenes[i + 1].start; });
+    // A code beat whose typing outlasts it would hand over with its code half typed.
+    scenes.forEach((sc, i) => {
+        const scene = spec.lines[i].scene, at = sc.cues["code"];
+        if (scene.kind !== "code" || at === undefined)
+            return;
+        const over = at + (0, cues_1.typingSeconds)(scene) - (sc.end - 0.3);
+        if (over > 0)
+            warnings.push(`scene ${i + 1} code: the typing runs ${over.toFixed(1)} s past the beat; move codeCue earlier, add narration after it, or show fewer added lines`);
+    });
     return { lead: exports.LEAD, tail: exports.TAIL, duration, scenes, warnings };
 }
 /**
