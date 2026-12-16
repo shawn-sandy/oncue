@@ -1,5 +1,6 @@
 // @ts-check
 /** The review page shows every beat's real frame with its number, kind, time range and narration with cue words marked. */
+import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { after, before } from "node:test";
@@ -104,7 +105,7 @@ test("a real stills run writes a page with every beat's range and cues, and ever
   after(() => rmSync(dir, { recursive: true, force: true }));
   copyFileSync(new URL("../examples/sample/short.json", import.meta.url), join(dir, "short.json"));
   copyFileSync(new URL("../examples/sample/logo.png", import.meta.url), join(dir, "logo.png"));
-  const r = spawnSync(process.execPath, [new URL("../dist/cli.js", import.meta.url).pathname, "stills", join(dir, "short.json")], { encoding: "utf8" });
+  const r = spawnSync(process.execPath, [fileURLToPath(new URL("../dist/cli.js", import.meta.url)), "stills", join(dir, "short.json")], { encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr);
   const page = join(dir, "build", "stills", "index.html");
   const html = readFileSync(page, "utf8");
@@ -126,7 +127,7 @@ test("stills never leaves an older review page behind: --at removes it, as does 
   for (const extra of [["--at", "1"], ["--words", "missing.json", "--audio", "missing.mp3"]]) {
     mkdirSync(join(dir, "build", "stills"), { recursive: true });
     writeFileSync(page, "stale");
-    spawnSync(process.execPath, [new URL("../dist/cli.js", import.meta.url).pathname, "stills", join(dir, "short.json"), ...extra], { encoding: "utf8" });
+    spawnSync(process.execPath, [fileURLToPath(new URL("../dist/cli.js", import.meta.url)), "stills", join(dir, "short.json"), ...extra], { encoding: "utf8" });
     assert.equal(existsSync(page), false, `stale page survived stills ${extra[0]}`);
   }
 });
@@ -142,7 +143,7 @@ test("an invalid spec or an unreadable picture also leaves no older review page"
     writeFileSync(join(dir, "short.json"), spec);
     mkdirSync(join(dir, "build", "stills"), { recursive: true });
     writeFileSync(page, "stale");
-    const r = spawnSync(process.execPath, [new URL("../dist/cli.js", import.meta.url).pathname, "stills", join(dir, "short.json")], { encoding: "utf8" });
+    const r = spawnSync(process.execPath, [fileURLToPath(new URL("../dist/cli.js", import.meta.url)), "stills", join(dir, "short.json")], { encoding: "utf8" });
     assert.equal(r.status, 1, "validation fails");
     assert.equal(existsSync(page), false, `stale page survived: ${spec.slice(0, 12)}`);
   }

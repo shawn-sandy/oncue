@@ -110,9 +110,9 @@ function paragraphs(xml, para, run) {
 async function readPptx(zip) {
     const read = async (path) => (await zip.file(path)?.async("string")) ?? "";
     /** Relationship id → target, for the rels file beside `part`. */
-    const rels = async (part) => [...(await read((0, node_path_1.join)((0, node_path_1.dirname)(part), "_rels", `${(0, node_path_1.basename)(part)}.rels`))).matchAll(/<Relationship\b[^>]*>/g)].map(([tag]) => {
+    const rels = async (part) => [...(await read(node_path_1.posix.join(node_path_1.posix.dirname(part), "_rels", `${(0, node_path_1.basename)(part)}.rels`))).matchAll(/<Relationship\b[^>]*>/g)].map(([tag]) => {
         const target = attr(tag, "Target") ?? "";
-        return { id: attr(tag, "Id") ?? "", type: attr(tag, "Type") ?? "", target: target.startsWith("/") ? target.slice(1) : (0, node_path_1.join)((0, node_path_1.dirname)(part), target) };
+        return { id: attr(tag, "Id") ?? "", type: attr(tag, "Type") ?? "", target: target.startsWith("/") ? target.slice(1) : node_path_1.posix.join(node_path_1.posix.dirname(part), target) };
     });
     const text = (xml) => paragraphs(xml, /<a:p\b[^>]*>([\s\S]*?)<\/a:p>/g, (p) => [...p.replace(/<a:br\b[^>]*\/>/g, "<a:t>\n</a:t>").matchAll(/<a:t\b[^>]*>([^<]*)<\/a:t>/g)].map((t) => t[1]).join(""));
     const pres = "ppt/presentation.xml";

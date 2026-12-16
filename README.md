@@ -274,6 +274,10 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
+### 2.31.1 (2026-12-15)
+
+- Importing a `.pptx` deck now works on Windows: paths inside the file are built with forward slashes.
+
 ### 2.31.0 (2026-12-14)
 
 - New `brand.art`: one art style per project for every generated picture (picture beats, art beats and story covers). Pick from `editorial-photo`, `flat-vector`, `clean-3d`, `line-art` or `print`, then add your own direction in `notes` and your own exclusions in `avoid`. It is saved with the brand, so every video and cover in a project shares it, and it round-trips through DESIGN.md's `oncue` block.

@@ -1,4 +1,5 @@
 // @ts-check
+import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { copyFileSync, readFileSync } from "node:fs";
@@ -151,7 +152,7 @@ test("storyboard editor preserves specs, edits scenes and protects narration", a
     await page
       .locator("#pictures")
       .setInputFiles(
-        new URL("../examples/sample/logo.png", import.meta.url).pathname,
+        fileURLToPath(new URL("../examples/sample/logo.png", import.meta.url)),
       );
     assert.equal(
       await page.locator("#preview img").getAttribute("alt"),
@@ -168,7 +169,7 @@ test("storyboard editor preserves specs, edits scenes and protects narration", a
     await page
       .locator("#pictures")
       .setInputFiles(
-        new URL("../examples/sample/logo.png", import.meta.url).pathname,
+        fileURLToPath(new URL("../examples/sample/logo.png", import.meta.url)),
       );
     assert.equal(
       await page.locator("#preview img").getAttribute("alt"),
