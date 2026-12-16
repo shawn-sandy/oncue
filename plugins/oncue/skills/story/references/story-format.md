@@ -17,6 +17,7 @@ shape_notes:           # for a custom shape only: its arc, opening and ending in
 shape_reason:          # why this shape, when it was picked rather than asked for
 host:                  # vlog only: none (voiceover over B-roll, default) | generated
 vlog_flavour:          # vlog only: build-log | thinking-out-loud | quick-explainer | reaction | custom
+explainer_hook:        # explainer only: why-it-matters | how-to | tip | question
 format: s              # s (9:16 Short) or p (16:9 video), when known
 target_seconds: 60     # narrative example; for promote use 30 when unspecified (15–45 typical)
 words: 310             # Story words; 250–400 for narrative shapes, shorter direct-promo brief allowed
@@ -38,11 +39,15 @@ section. For the letter shape, the Story is the letter itself: the
 writer's first person, addressed to another character by name, with a
 greeting and a sign-off, never to the video's audience. For the vlog
 shape, the Story is the creator's own first-person account: a hook,
-the beats chosen from the shape's pool, and a sign-off.>
+the beats chosen from the shape's pool, and a sign-off. For the
+explainer shape, the Story is plain third-person prose about one idea:
+a hook (why it matters, how to, a tip or a question), the pieces
+chosen from the shape's pool, and a takeaway sentence. No main
+character is needed; a person may appear only inside the example.>
 
 ## Who it's for
 <The audience of the video, and why this person's moment is theirs too,
-in one or two sentences. When a fictional person is used, say so. Direct promo needs no character.>
+in one or two sentences. When a fictional person is used, say so. Direct promo and explainer need no character.>
 
 ## The ask
 <The one thing the video asks its viewer to do, with the exact link,
