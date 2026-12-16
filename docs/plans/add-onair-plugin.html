@@ -1,0 +1,2783 @@
+<!DOCTYPE html>
+<html lang="en" data-status="in-progress" data-effort="high">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script>
+/* Runs in <head> before the first paint, on purpose: a plan opened from
+   file:// has no server to stamp the attribute, and a flash of the wrong
+   theme on every load is worse than having no dark mode at all. Storage
+   throws in some sandboxed file:// contexts — fall through to
+   prefers-color-scheme rather than blocking the render. */
+try {
+  var t = localStorage.getItem('plan-theme');
+  if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t;
+} catch (e) { /* no storage — prefers-color-scheme decides */ }
+</script>
+<meta name="plan-status" content="in-progress">
+<meta name="plan-effort" content="high">
+<meta name="plan-type" content="feature">
+<meta name="plan-created" content="2026-12-15">
+<meta name="plan-repo" content="oncue">
+<meta name="plan-file" content="add-onair-plugin.html">
+<meta name="plan-path" content="docs/plans/add-onair-plugin.html">
+<meta name="plan-md" content="docs/plans/add-onair-plugin.md">
+<meta name="plan-implement" content="Read and implement all steps in the plan at docs/plans/add-onair-plugin.md — Put OnCue videos On Air. Done when: running `onair:youtube` on one finished video leaves the video uploaded to YouTube as Unlisted with its title, description and captions, and `log.mjs --check &lt;folder&gt; youtube` exits 0 because the URL is recorded in `publish/log.json` and the `NOTES.md` Published line. Verify against the plan&#39;s Tests, Verification, and Acceptance Criteria before reporting done. If everything passed, mark completion in docs/plans/add-onair-plugin.md — tick each step&#39;s [x] marker and each criterion&#39;s - [x], set status: completed — and re-render the HTML from the spec. If any check failed, leave status: in-progress and say which, with the command you ran and what it printed. This plan is published at https://claude.ai/artifact/RnfyQEsxwJmqJDrFEWnCNB — after re-rendering, republish it to that same URL so the shared page matches the spec.">
+<meta name="plan-goal" content="/goal running `onair:youtube` on one finished video leaves the video uploaded to YouTube as Unlisted with its title, description and captions, and `log.mjs --check &lt;folder&gt; youtube` exits 0 because the URL is recorded in `publish/log.json` and the `NOTES.md` Published line. The plan at docs/plans/add-onair-plugin.md describes one approach — use it as reference, but optimize for the outcome. Fan out across parallel subagents where that serves the outcome. Verify against the plan&#39;s Tests, Verification, and Acceptance Criteria before reporting done. If everything passed, mark completion in docs/plans/add-onair-plugin.md — tick each step&#39;s [x] marker and each criterion&#39;s - [x], set status: completed — and re-render the HTML from the spec. If any check failed, leave status: in-progress and say which, with the command you ran and what it printed. This plan is published at https://claude.ai/artifact/RnfyQEsxwJmqJDrFEWnCNB — after re-rendering, republish it to that same URL so the shared page matches the spec. This goal is met in any of three end states: every check passed and the plan is marked completed; or the only checks left are blocked on something the user must do (a permission, a decision, an external system, a failure that predates this plan), the plan stays in-progress, and each blocker is named; or a check has failed three fix attempts in a row, the plan stays in-progress, and the failure and what was tried are named.">
+<meta name="plan-workflow" content="Run a workflow to implement the plan at docs/plans/add-onair-plugin.md — Put OnCue videos On Air. Done when: running `onair:youtube` on one finished video leaves the video uploaded to YouTube as Unlisted with its title, description and captions, and `log.mjs --check &lt;folder&gt; youtube` exits 0 because the URL is recorded in `publish/log.json` and the `NOTES.md` Published line. Brief subagents with the plan file at docs/plans/add-onair-plugin.md. Reserve a final verification phase for the lead agent, not a subagent. Verify against the plan&#39;s Tests, Verification, and Acceptance Criteria before reporting done. If everything passed, mark completion in docs/plans/add-onair-plugin.md — tick each step&#39;s [x] marker and each criterion&#39;s - [x], set status: completed — and re-render the HTML from the spec. If any check failed, leave status: in-progress and say which, with the command you ran and what it printed. This plan is published at https://claude.ai/artifact/RnfyQEsxwJmqJDrFEWnCNB — after re-rendering, republish it to that same URL so the shared page matches the spec.">
+<meta name="plan-issue" content="https://github.com/shawn-sandy/oncue/issues/105">
+<meta name="plan-lanes" content="[{&quot;name&quot;:&quot;tooling&quot;,&quot;owns&quot;:[&quot;scripts/validate.mjs&quot;,&quot;scripts/test/validate.test.mjs&quot;,&quot;scripts/release.sh&quot;,&quot;.github/workflows/release.yml&quot;],&quot;after&quot;:[],&quot;firstStep&quot;:1,&quot;lastStep&quot;:3,&quot;steps&quot;:[{&quot;n&quot;:1,&quot;action&quot;:&quot;Add failing cases to `scripts/test/validate.test.mjs`. A fixture marketplace with a second plugin whose `### 0.1.0 (date)` entry lives in `plugins/&lt;name&gt;/CHANGELOG.md` passes. The same plugin with no entry fails.&quot;,&quot;why&quot;:&quot;multi-plugin releases must not need a shared root changelog.&quot;,&quot;verify&quot;:&quot;`node --test scripts/test/validate.test.mjs` fails on the new cases only.&quot;,&quot;done&quot;:true},{&quot;n&quot;:2,&quot;action&quot;:&quot;Change the changelog check in `scripts/validate.mjs` to read `&lt;source&gt;/CHANGELOG.md` when that file exists and fall back to root `README.md`.&quot;,&quot;why&quot;:&quot;OnCue keeps its README changelog while OnAir gets its own.&quot;,&quot;verify&quot;:&quot;`node --test scripts/test/validate.test.mjs` passes, and `node scripts/validate.mjs` still passes on the current repo.&quot;,&quot;done&quot;:true},{&quot;n&quot;:3,&quot;action&quot;:&quot;Make `scripts/release.sh` loop over `.claude-plugin/marketplace.json` plugins. Tag `oncue` as `vX.Y.Z` (unchanged) and any other plugin as `&lt;name&gt;-vX.Y.Z`, titled with its displayName and taking notes from that plugin&#39;s changelog. Keep the existing skip when the tag exists. In `.github/workflows/release.yml`, widen the paths to `plugins/*/.claude-plugin/plugin.json` and `plugins/*/CHANGELOG.md`.&quot;,&quot;why&quot;:&quot;releases keep working with two plugins without clashing tags.&quot;,&quot;verify&quot;:&quot;`DRY_RUN=true scripts/release.sh` in a checkout with `gh` prints \&quot;already exists\&quot; for the current oncue version and nothing for missing plugins.&quot;,&quot;done&quot;:true}]},{&quot;name&quot;:&quot;onair-core&quot;,&quot;owns&quot;:[&quot;plugins/onair/.claude-plugin/**&quot;,&quot;plugins/onair/skills/setup/**&quot;,&quot;plugins/onair/skills/prepare/**&quot;,&quot;scripts/test/onair-prepare.test.mjs&quot;],&quot;after&quot;:[],&quot;firstStep&quot;:4,&quot;lastStep&quot;:9,&quot;steps&quot;:[{&quot;n&quot;:4,&quot;action&quot;:&quot;Create `plugins/onair/.claude-plugin/plugin.json` with name `onair`, displayName `OnAir`, version `0.1.0`, author Shawn Sandy, homepage and repository matching oncue&#39;s, and keywords youtube, instagram, publishing, captions.&quot;,&quot;why&quot;:&quot;the validator and marketplace need a manifest.&quot;,&quot;verify&quot;:&quot;`node -e \&quot;JSON.parse(require(&#39;fs&#39;).readFileSync(&#39;plugins/onair/.claude-plugin/plugin.json&#39;,&#39;utf8&#39;))\&quot;` exits 0.&quot;,&quot;done&quot;:true},{&quot;n&quot;:5,&quot;action&quot;:&quot;Write `scripts/test/onair-prepare.test.mjs` against a temp fixture video folder (`short.json`, `words.json`, `music.json`, `research.md`, a tiny `short.mp4` stub, `NOTES.md` from the new-project template). It asserts: - `captions.srt` cue times match `words.json` - `copy.md` holds the title, the music credit and every research source URL, with `#Shorts` on a vertical YouTube block - `checks.json` flags a missing `short.mp4` - `log.mjs` writes log.json, ticks the NOTES.md Published line with URL and date, and refuses a second youtube entry without `--force` - `--check` exits non-zero before a log entry and 0 after&quot;,&quot;why&quot;:&quot;the post kit and the log are the parts that can be proven without a live platform.&quot;,&quot;verify&quot;:&quot;`node --test scripts/test/onair-prepare.test.mjs` fails because the scripts do not exist.&quot;,&quot;done&quot;:true},{&quot;n&quot;:6,&quot;action&quot;:&quot;Write `plugins/onair/skills/prepare/scripts/prepare.mjs` (`// @ts-check`, `node:` built-ins). - It reads the folder, groups `words.json` into cues of at most 42 characters and about 3 seconds, and writes `publish/captions.srt`. - It writes `publish/copy.md`, with one block per platform. Each block carries the facts (title, credit, sources) and marked spots for the description and hashtags. - It writes `publish/checks.json`: the file exists, the aspect comes from `format`, and the duration comes from ffprobe when present. It flags a Reel outside 3-90 s or a vertical YouTube Short over 3 minutes.&quot;,&quot;why&quot;:&quot;one deterministic kit both connectors read from.&quot;,&quot;verify&quot;:&quot;the prepare cases in `node --test scripts/test/onair-prepare.test.mjs` pass.&quot;,&quot;done&quot;:true},{&quot;n&quot;:7,&quot;action&quot;:&quot;Write `plugins/onair/skills/prepare/scripts/log.mjs`. `log.mjs &lt;folder&gt; &lt;platform&gt; --url &lt;u&gt; --visibility &lt;v&gt;` appends to `publish/log.json` and rewrites the `NOTES.md` `Published:` line, one line per platform. It fills the project README Published cell for that video when the table row exists. `--check &lt;folder&gt; &lt;platform&gt;` exits 0 only when the entry exists. It refuses duplicates without `--force`.&quot;,&quot;why&quot;:&quot;nothing posts twice, and the status Shawn checks by hand is recorded.&quot;,&quot;verify&quot;:&quot;all cases in `node --test scripts/test/onair-prepare.test.mjs` pass.&quot;,&quot;done&quot;:true},{&quot;n&quot;:8,&quot;action&quot;:&quot;Write `plugins/onair/skills/prepare/SKILL.md`. It runs `prepare.mjs`, drafts each platform&#39;s description and hashtags in `copy.md` from `story.md`, the narration and the facts, shows the kit, and waits for approval. Approval is recorded as `Approved: &lt;date&gt;` at the top of `copy.md`, and connectors refuse an unapproved kit.&quot;,&quot;why&quot;:&quot;copy is reviewed once and reused, so connectors never improvise text.&quot;,&quot;verify&quot;:&quot;`node scripts/validate.mjs` passes the `skill prepare` check.&quot;,&quot;done&quot;:true},{&quot;n&quot;:9,&quot;action&quot;:&quot;Write `plugins/onair/skills/setup/SKILL.md`. - It checks Node 22+, installs agent-browser if missing (`npm install -g agent-browser`, `agent-browser install`), and opens each platform&#39;s login page in a visible browser under the named session so Shawn signs in once, 2FA included. - Session state is saved under `~/.onair/`. Confirm the exact session and state commands from `agent-browser --help` while building. - It reports which platforms are logged in, and offers `logout &lt;platform&gt;`, which deletes that session. - It states that OnAir runs only on this computer, and names the terms-of-service risk once.&quot;,&quot;why&quot;:&quot;logins and tool wording live in one place the validator allows.&quot;,&quot;verify&quot;:&quot;`node scripts/validate.mjs` passes `skill setup`. On Shawn&#39;s machine, a second run reports both platforms logged in without asking for a password.&quot;,&quot;done&quot;:true}]},{&quot;name&quot;:&quot;connectors&quot;,&quot;owns&quot;:[&quot;plugins/onair/skills/youtube/**&quot;,&quot;plugins/onair/skills/instagram/**&quot;],&quot;after&quot;:[&quot;onair-core&quot;],&quot;firstStep&quot;:10,&quot;lastStep&quot;:11,&quot;steps&quot;:[{&quot;n&quot;:10,&quot;action&quot;:&quot;Write `plugins/onair/skills/youtube/SKILL.md` and `references/studio-landmarks.md`. - Require an approved kit, and refuse if `publish/log.json` already has youtube. - In the `onair-youtube` session, open YouTube Studio&#39;s upload dialog, use agent-browser&#39;s `upload` to attach `short.mp4`, and fill the title and description from `copy.md`. - Set \&quot;not made for kids\&quot; unless the kit says otherwise. Upload `captions.srt` under Subtitles. Set the thumbnail from `cover/cover-16x9.png` only for 16:9 videos. - Set visibility to Unlisted and save. Show the watch link and a summary, then ask Public or keep unlisted. No scheduling in 0.1.0. - Call `log.mjs` with the final visibility. Stop and report at any step whose landmark is missing.&quot;,&quot;why&quot;:&quot;this is the Objective&#39;s path.&quot;,&quot;verify&quot;:&quot;on Shawn&#39;s computer, run it on a test video. Studio shows it Unlisted with the title, description and captions, and `log.mjs --check &lt;folder&gt; youtube` exits 0.&quot;,&quot;done&quot;:true},{&quot;n&quot;:11,&quot;action&quot;:&quot;Write `plugins/onair/skills/instagram/SKILL.md` and `references/web-landmarks.md`. - Require an approved kit and a vertical video that passes checks, and refuse a duplicate. - In the `onair-instagram` session, open Create, choose Reel, and attach `short.mp4`. - Set the cover from `cover/cover-9x16.png` or a frame, and paste the caption from `copy.md`. - Stop before Share and show the filled post. Share only on yes, then read the post URL and call `log.mjs`.&quot;,&quot;why&quot;:&quot;second platform with the same gate.&quot;,&quot;verify&quot;:&quot;on Shawn&#39;s computer, a test run stops at Share with everything filled. Answering no leaves nothing posted and no log entry.&quot;,&quot;done&quot;:true}]},{&quot;name&quot;:&quot;lead&quot;,&quot;owns&quot;:[],&quot;after&quot;:[&quot;tooling&quot;,&quot;onair-core&quot;,&quot;connectors&quot;],&quot;firstStep&quot;:12,&quot;lastStep&quot;:12,&quot;steps&quot;:[{&quot;n&quot;:12,&quot;action&quot;:&quot;Add the `onair` entry to `.claude-plugin/marketplace.json` (`source: ./plugins/onair`, description, category productivity, tags). Write `plugins/onair/README.md`, covering what OnAir does, the skill order setup → prepare → youtube/instagram, local-only and terms risk, and logout. Write `plugins/onair/CHANGELOG.md` with `### 0.1.0 (2026-12-15)`. Update `CLAUDE.md` for two plugins and per-plugin versioning and tags, and point root `README.md` to OnAir.&quot;,&quot;why&quot;:&quot;the plugin becomes installable as `onair@oncue` and the docs match the repo.&quot;,&quot;verify&quot;:&quot;`npm run validate` passes with both plugins, and `claude plugin validate .` passes where the CLI is installed.&quot;,&quot;done&quot;:true}]}]">
+<title>Plan: Put OnCue videos On Air</title>
+<style>
+/* ── Design tokens ─────────────────────────────────────────────────
+     Indigo-violet lead on warm-neutral paper. Status is carried by form
+     (soft fill + rule) rather than a second colour scale, so every status
+     chip inherits the theme instead of pinning white text onto a hue that
+     only works on one background. Type has three roles: --mono for every
+     structural label, --ui for chrome, --prose for reading text.
+     Contrast is a hard constraint, not a preference — every text token
+     below clears 4.5:1 on the surfaces it is used against in BOTH
+     palettes, and tests/plugins/test-plan-redesign.mjs measures it. ── */
+  :root {
+    --paper:      #fbfbfd;
+    --panel:      #ffffff;
+    --sunk:       #f4f4f8;
+    --ink:        #14141c;
+    --ink-2:      #494959;
+    --ink-3:      #63637a;
+    --rule:       #e4e4ee;
+    --rule-soft:  #f0f0f6;
+    --accent:     #3730c4;
+    --accent-soft:#eeedfb;
+    --accent-line:#c6c2f0;
+    --on-accent:  #ffffff;
+    --moss:       #2c6a44;
+    --moss-soft:  #ecf4ef;
+    --moss-line:  #c0dccb;
+    --signal:     #8a5209;
+    --signal-soft:#fbf3e6;
+    --signal-line:#e8d3ac;
+    --red:        #b42318;
+    --red-bg:     #fdf1f0;
+    --red-border: #edc4bf;
+    --purple:     #3730c4;
+    --purple-bg:  #eeedfb;
+    --purple-border:#c6c2f0;
+    --wish-bg:    #f4f4f8;
+    --wish-border:#c6c2f0;
+    --radius:     4px;
+    --shadow:     0 1px 2px rgba(20,20,28,.05);
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+    --ui:   system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    /* Prose is the UI stack on purpose. It used to be Georgia, which collided
+       with the mono code spans that saturate plan prose — the corpus carries
+       3,000+ of them, so a serif/mono clash was the page's dominant texture.
+       No webfont: the Artifact CSP blocks font CDNs, and inlining a face as a
+       data URI would add six figures of bytes to each of ~100 committed plan
+       files. Character comes from scale, weight, and tracking instead. */
+    --prose: var(--ui);
+  }
+
+  /* Dark palette. Written twice on purpose: an explicit choice
+     ([data-theme]) has to beat the OS preference, and plain CSS has no way
+     to share one declaration block between an attribute selector and a
+     media query. Keep the two lists in sync — the redesign test asserts
+     both selectors define the same token names. */
+  :root[data-theme="dark"] {
+    --paper:      #0f0f16;
+    --panel:      #17171f;
+    --sunk:       #1d1d27;
+    --ink:        #ecebf2;
+    --ink-2:      #b2b0c2;
+    --ink-3:      #8a889c;
+    --rule:       #2a2a36;
+    --rule-soft:  #22222c;
+    --accent:     #a8a2f5;
+    --accent-soft:#1f1d33;
+    --accent-line:#454070;
+    --on-accent:  #14141c;
+    --moss:       #7cc099;
+    --moss-soft:  #17271e;
+    --moss-line:  #2e4838;
+    --signal:     #e0a86a;
+    --signal-soft:#271e12;
+    --signal-line:#4a3820;
+    --red:        #f4998f;
+    --red-bg:     #2a1918;
+    --red-border: #4c2a26;
+    --purple:     #a8a2f5;
+    --purple-bg:  #1f1d33;
+    --purple-border:#454070;
+    --wish-bg:    #1f1d33;
+    --wish-border:#454070;
+    --shadow:     0 1px 2px rgba(0,0,0,.4);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper:      #0f0f16;
+      --panel:      #17171f;
+      --sunk:       #1d1d27;
+      --ink:        #ecebf2;
+      --ink-2:      #b2b0c2;
+      --ink-3:      #8a889c;
+      --rule:       #2a2a36;
+      --rule-soft:  #22222c;
+      --accent:     #a8a2f5;
+      --accent-soft:#1f1d33;
+      --accent-line:#454070;
+      --on-accent:  #14141c;
+      --moss:       #7cc099;
+      --moss-soft:  #17271e;
+      --moss-line:  #2e4838;
+      --signal:     #e0a86a;
+      --signal-soft:#271e12;
+      --signal-line:#4a3820;
+      --red:        #f4998f;
+      --red-bg:     #2a1918;
+      --red-border: #4c2a26;
+      --purple:     #a8a2f5;
+      --purple-bg:  #1f1d33;
+      --purple-border:#454070;
+      --wish-bg:    #1f1d33;
+      --wish-border:#454070;
+      --shadow:     0 1px 2px rgba(0,0,0,.4);
+    }
+  }
+  /* Native controls (checkboxes, scrollbars) follow the resolved theme. */
+  :root { color-scheme: light; }
+  :root[data-theme="dark"] { color-scheme: dark; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { color-scheme: dark; }
+  }
+
+  /* ── Reset & base ──────────────────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: var(--ui);
+    font-size: 16px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    color: var(--ink);
+    background: var(--paper);
+  }
+  a { color: var(--accent); }
+  code, pre {
+    font-family: var(--mono);
+    font-size: .875em;
+  }
+  /* Inline spans rendered from backtick markers in plan prose. Scoped to .md
+     so the bare <code> carrying file paths and copyable prompts keeps its own
+     layout — those live inside chips and rows that already style themselves.
+     No backticks in this comment: the whole stylesheet is a JS template. */
+  /* Deliberately quiet. A plan paragraph routinely carries five or six of
+     these; with a fill AND a border each they turned running prose into a
+     barcode, which was the loudest thing on the page. Tint only, no border,
+     and a hair smaller than the surrounding text. */
+  code.md {
+    background: var(--sunk);
+    border-radius: 3px;
+    padding: .1em .3em;
+    font-size: .85em;
+    color: var(--ink);
+    /* Long paths must wrap rather than force the card into a sideways scroll. */
+    overflow-wrap: anywhere;
+  }
+  strong.md { font-weight: 650; color: var(--ink); }
+  em.md { font-style: italic; }
+  pre {
+    background: var(--sunk);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    padding: .75rem 1rem;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  /* ── SVG icon helper ────────────────────────────────────────────── */
+  .icon {
+    width: 1rem;
+    height: 1rem;
+    display: inline-block;
+    vertical-align: middle;
+    flex-shrink: 0;
+  }
+
+  /* ── Skip link ─────────────────────────────────────────────────── */
+  .skip-link {
+    position: absolute;
+    left: -9999px; top: auto;
+    width: 1px; height: 1px;
+    overflow: hidden;
+  }
+  .skip-link:focus {
+    position: fixed;
+    left: 1rem; top: 1rem;
+    width: auto; height: auto;
+    overflow: visible;
+    background: var(--accent);
+    color: var(--on-accent);
+    padding: .5rem 1rem;
+    border-radius: var(--radius);
+    font-weight: 700;
+    z-index: 9999;
+    text-decoration: none;
+  }
+
+  /* ── Header — document cover ────────────────────────────────────── */
+  .plan-header {
+    background: var(--paper);
+    border-bottom: 1px solid var(--rule);
+    padding: 0;
+  }
+  .plan-header::before {
+    content: "";
+    display: block;
+    height: 3px;
+    background: var(--accent);
+  }
+  .plan-header-inner {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 1.75rem 1.5rem 1.5rem;
+  }
+  .plan-header-top {
+    display: block;
+  }
+  /* Sans, not mono. A 2.2rem monospaced headline read as a terminal dump
+     rather than a document title; the weight and the tight tracking carry
+     the emphasis instead. */
+  .plan-title {
+    font-size: clamp(1.7rem, 4vw, 2.35rem);
+    font-weight: 700;
+    letter-spacing: -.028em;
+    line-height: 1.12;
+    color: var(--ink);
+    max-width: 24ch;
+    text-wrap: balance;
+  }
+  /* State reads before controls. The markup order is fixed by the renderer
+     (buttons, then badges), so the visual order is set here rather than by
+     moving nodes the extractor and the gallery both walk. */
+  .plan-header-actions {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    flex-wrap: wrap;
+    margin-top: 1rem;
+  }
+  .plan-header-actions .status-badge { order: 1; }
+  .plan-header-actions .effort-badge { order: 2; }
+  .plan-header-actions .prototype-link,
+  .plan-header-actions .issue-link,
+  .plan-header-actions .design-link { order: 3; }
+  .plan-header-actions .save-pdf-btn { order: 4; margin-left: auto; }
+  .plan-header-actions .theme-toggle { order: 5; }
+  @media (max-width: 560px) {
+    .plan-header-actions .save-pdf-btn { margin-left: 0; }
+  }
+
+  /* Status badge */
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    font-size: .7rem;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    padding: .25rem .75rem;
+    border-radius: 999px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    font-family: var(--mono);
+    color: var(--ink-3);
+    background: var(--sunk);
+    border: 1px solid var(--rule);
+  }
+  .status-badge::before {
+    content: "";
+    display: inline-block;
+    width: .45em;
+    height: .45em;
+    border-radius: 50%;
+    background: currentColor;
+    flex-shrink: 0;
+  }
+  [data-status="in-progress"] .status-badge { color: var(--signal); background: var(--signal-soft); border-color: var(--signal-line); }
+  [data-status="completed"]   .status-badge { color: var(--moss);   background: var(--moss-soft);   border-color: var(--moss-line); }
+
+  /* Effort badge — color tracks the data-effort attribute, mirroring .status-badge */
+  .effort-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    font-size: .7rem;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    padding: .25rem .75rem;
+    border-radius: 999px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    font-family: var(--mono);
+    color: var(--ink-3);
+    background: var(--sunk);
+    border: 1px solid var(--rule);
+  }
+  .effort-badge::before { content: "Effort "; opacity: .7; }
+  [data-effort="low"]    .effort-badge { color: var(--moss);   border-color: var(--moss-line); }
+  [data-effort="medium"] .effort-badge { color: var(--signal); border-color: var(--signal-line); }
+  [data-effort="high"]   .effort-badge { color: var(--red);    border-color: var(--red-border); }
+
+  /* Header links (prototype / issue / design) — the badges' chip, in the
+     accent colour so they still read as links. Before this rule they had no
+     CSS at all: bare underlined text at the flex default order 0, ahead of
+     the status badge. No underline — the pill border is the affordance, and
+     an underline under .7rem uppercase mono cuts straight through it. */
+  .prototype-link,
+  .issue-link,
+  .design-link {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    font-size: .7rem;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    padding: .25rem .75rem;
+    border-radius: 999px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    font-family: var(--mono);
+    color: var(--accent);
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-line);
+    text-decoration: none;
+  }
+  .prototype-link:hover,
+  .issue-link:hover,
+  .design-link:hover { border-color: var(--accent); text-decoration: underline; }
+
+  @keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+  [data-status="in-progress"] .status-badge::before {
+    animation: pulse-dot 1.4s ease-in-out infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    [data-status="in-progress"] .status-badge::before { animation: none; }
+  }
+
+  /* Save as PDF button */
+  .save-pdf-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .4rem 1rem;
+    font-size: .75rem;
+    font-weight: 600;
+    font-family: var(--mono);
+    color: var(--on-accent);
+    background: var(--accent);
+    border: 1px solid var(--accent);
+    border-radius: 4px;
+    cursor: pointer;
+    line-height: 1.4;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: filter .15s, box-shadow .15s;
+  }
+  .save-pdf-btn:hover { filter: brightness(1.12); }
+  .save-pdf-btn:active { filter: brightness(.92); }
+  .save-pdf-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { .save-pdf-btn { transition: none; } }
+
+  /* Theme toggle — a square sibling of Save as PDF, not a second label.
+     The comment here used to claim "same shape as Save as PDF" while
+     matching it on nothing: 44px tall against 32px, uppercase mono against
+     sentence case, plus .08em of extra tracking. The pair read as two
+     unrelated controls and the quieter one won an argument it should never
+     have entered.
+
+     The word is now a sun/moon icon, and the box is derived from the PDF
+     button rather than guessed — identical padding, and an icon of 1.4em at
+     the same .75rem font, which is exactly that button's line box. Both
+     resolve to 31.6px, so the toggle is a true square beside it.
+
+     The old min-width/min-height of 44px was a touch-target workaround. The
+     pointer: coarse block down by the print styles now gives every control
+     the same 44px hit area, so the base style no longer has to be
+     thumb-sized on a desktop where it will never be tapped. */
+  .theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: .4rem;
+    font-size: .75rem;
+    line-height: 1.4;
+    color: var(--ink-2);
+    background: var(--panel);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .theme-toggle .icon { width: 1.4em; height: 1.4em; }
+  .theme-toggle:hover { color: var(--accent); border-color: var(--accent-line); }
+  .theme-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* Meta row */
+  .plan-meta {
+    display: flex;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--rule);
+    font-variant-numeric: tabular-nums;
+    font-family: var(--mono);
+    font-size: .7rem;
+    color: var(--ink-2);
+  }
+  .plan-meta span {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+  }
+  .plan-meta .icon { opacity: .55; }
+
+  /* ── Layout ────────────────────────────────────────────────────── */
+  .layout {
+    display: grid;
+    grid-template-columns: 15rem minmax(0, 1fr);
+    gap: 3.5rem;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 2.5rem 1.5rem 5rem;
+    align-items: start;
+  }
+  /* 900, not 720: the sidebar now carries a step rail and is 15rem wide, so
+     between those two widths the main column was narrow enough to break a
+     copyable path across four lines. Collapse to one column sooner. */
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; padding: 1.5rem .75rem 4rem; gap: 0; }
+  }
+
+  /* ── Sidebar — table of contents ───────────────────────────────── */
+  .plan-nav {
+    position: sticky;
+    top: 1.5rem;
+    align-self: start;
+    overflow: hidden;
+  }
+  @media (max-width: 900px) {
+    .plan-nav {
+      position: static;
+      border-bottom: 1px solid var(--rule);
+      padding-bottom: 1.5rem;
+      margin-bottom: 2rem;
+    }
+  }
+  .nav-heading {
+    font-family: var(--mono);
+    font-size: .625rem;
+    font-weight: 600;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    padding: 0 1rem .6rem;
+    margin-bottom: .25rem;
+    border-bottom: 1px solid var(--rule);
+  }
+  .scroll-rail {
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 2px;
+    background: var(--rule);
+    border-radius: 1px;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  /* Scaled, not resized. This fill is rewritten on every scroll frame of a
+     document that routinely passes 9,000px, and animating the height property relaid
+     out the sidebar on each one. scaleY is compositor-only, and with the
+     handler throttled to one write per animation frame the growth is already
+     smooth — the old .1s transition only lagged the rail behind the
+     scrollbar. Nothing animates now, so there is no reduced-motion case: a
+     position indicator that tracks the scrollbar is not motion. */
+  .scroll-rail::after {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 100%;
+    transform: scaleY(calc(var(--scroll-pct, 0) / 100));
+    transform-origin: top center;
+    background: var(--accent);
+  }
+  .plan-nav ul { list-style: none; padding: 0; margin: 0; }
+  .plan-nav > ul > li > a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: .125rem 1rem .125rem 1.25rem;
+    font-size: .825rem;
+    color: var(--ink-2);
+    text-decoration: none;
+    gap: .5rem;
+    border-left: 2px solid transparent;
+    transition: color .12s, border-color .12s;
+  }
+  .plan-nav a:hover { color: var(--ink); border-left-color: var(--accent-line); }
+  .plan-nav a.active { color: var(--accent); font-weight: 600; border-left-color: var(--accent); }
+  .plan-nav a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .plan-nav .icon { opacity: .65; }
+  .plan-nav a.active .icon,
+  .plan-nav a:hover .icon { opacity: 1; }
+
+  /* ── Step rail — one link per step, the plan's real structure ───── */
+  .rail-steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--rule);
+    padding-top: .5rem;
+    margin-top: .75rem;
+  }
+  .rail-heading {
+    font-family: var(--mono);
+    font-size: .625rem;
+    font-weight: 600;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    padding: 0 1rem .45rem 1.25rem;
+  }
+  a.rail-step {
+    display: grid;
+    grid-template-columns: 1.6rem minmax(0, 1fr);
+    align-items: baseline;
+    gap: .35rem;
+    min-height: 30px;
+    padding: .3rem 1rem .3rem 1.25rem;
+    font-size: .78rem;
+    line-height: 1.35;
+    color: var(--ink-2);
+    text-decoration: none;
+    border-left: 2px solid var(--rule-soft);
+    transition: color .12s, border-color .12s;
+  }
+  @media (prefers-reduced-motion: reduce) { a.rail-step { transition: none; } }
+  a.rail-step .rail-no {
+    font-family: var(--mono);
+    font-size: .7rem;
+    color: var(--ink-3);
+  }
+  a.rail-step .rail-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  a.rail-step.done .rail-no { color: var(--moss); }
+  a.rail-step.done .rail-text { color: var(--ink-3); }
+  a.rail-step.active {
+    color: var(--ink);
+    font-weight: 600;
+    border-left-color: var(--accent);
+    background: linear-gradient(90deg, var(--accent-soft), transparent 75%);
+  }
+  a.rail-step.active .rail-no { color: var(--accent); }
+  /* Visually-hidden step state — the tick glyph alone tells a screen reader
+     nothing, so every rail link carries "step N of M[, done]" in text. */
+  .rail-state {
+    position: absolute;
+    width: 1px; height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  /* Once the sidebar stops being a sidebar the step list collapses into a
+     disclosure rather than disappearing — a phone reader keeps every jump
+     target. The element ships OPEN and the inline script closes it below the
+     breakpoint: a closed-by-default <details> would hide the whole rail on
+     desktop when scripting is off, and no-JS-on-mobile only costs some
+     scrolling. */
+  .rail-disclosure { margin-top: .75rem; }
+  .rail-disclosure > summary {
+    display: none;
+    font-family: var(--mono);
+    font-size: .7rem;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+    cursor: pointer;
+    list-style: none;
+    align-items: center;
+    gap: .4rem;
+    min-height: 44px;
+    padding: 0 1rem 0 1.25rem;
+  }
+  .rail-disclosure > summary::-webkit-details-marker { display: none; }
+  .rail-disclosure > summary::before { content: "▶"; font-size: .55em; }
+  .rail-disclosure[open] > summary::before { content: "▼"; }
+  @media (max-width: 900px) {
+    .rail-disclosure > summary { display: flex; }
+  }
+
+  /* ── Objective card — executive summary ────────────────────────── */
+  /* A lead statement, not a slab. The filled panel put a saturated block of
+     colour directly above the green Implement row, so the page opened on two
+     competing fills before a word of content. One accent rule carries the
+     same "this is the point" signal at a fraction of the noise. */
+  .objective-card {
+    background: transparent;
+    border: 0;
+    border-left: 2px solid var(--accent);
+    border-radius: 0;
+    padding: .1rem 0 .1rem 1.25rem;
+    margin-bottom: 2rem;
+    color: var(--ink);
+  }
+  .objective-card > p {
+    font-size: 1.15rem;
+    line-height: 1.5;
+    letter-spacing: -.011em;
+    color: var(--ink);
+    max-width: 62ch;
+    text-wrap: pretty;
+  }
+  .objective-card .section-label,
+  .plan-glance-label {
+    font-family: var(--mono);
+    font-size: .625rem;
+    font-weight: 600;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: .5rem;
+  }
+
+  /* ── At a glance — the plain-language register of the same goal, nested
+        inside #objective so the reader meets one summary, not two. ────── */
+  .plan-glance {
+    margin-top: 1rem;
+    padding-top: .85rem;
+    border-top: 1px solid var(--rule);
+    max-width: 66ch;
+  }
+  .plan-glance p { margin: 0; color: var(--ink-2); font-size: .92rem; line-height: 1.65; }
+
+  /* ── Progress bar ──────────────────────────────────────────────── */
+  .progress-wrap {
+    margin-bottom: 2.5rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--rule);
+  }
+  .progress-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: .6rem;
+    /* "11 / 13 done" is rewritten every time a box is ticked. Proportional
+       figures reflow the label under the reader's cursor as it counts. */
+    font-variant-numeric: tabular-nums;
+    font-family: var(--mono);
+    font-size: .65rem;
+    font-weight: 600;
+    color: var(--ink-2);
+    text-transform: uppercase;
+    letter-spacing: .16em;
+  }
+  .progress-bar-bg { height: 4px; background: var(--rule); border-radius: 999px; overflow: hidden; }
+  /* This one keeps its width transition, unlike the scroll rail above, and
+     the reasons are the pill and the no-JS render. scaleX on a 4px bar with
+     a 999px radius squashes the end caps into ellipses at low percentages,
+     and the server-rendered state is an inline width:N% so the bar is
+     correct with scripting off. It also animates once per checkbox tick
+     rather than once per scroll frame, so the layout cost is noise. */
+  .progress-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--accent);
+    transition: width .5s cubic-bezier(.4,0,.2,1);
+    width: 0%;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .progress-bar-fill { transition: none; }
+  }
+
+  /* ── Document sections ─────────────────────────────────────────── */
+  .section-card {
+    background: transparent;
+    border: none;
+    border-top: 1px solid var(--rule);
+    border-radius: 0;
+    padding: 2rem 0 1.25rem;
+    margin-bottom: 0;
+    box-shadow: none;
+  }
+  .section-card:first-of-type { border-top: none; }
+  .section-card h2 {
+    font-size: 1.05rem;
+    font-weight: 650;
+    letter-spacing: -.015em;
+    color: var(--ink);
+    margin-bottom: 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+  }
+  .section-card h2::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+  .section-card h2 .icon { opacity: .75; }
+  .section-card .section-intro {
+    font-size: .85rem;
+    color: var(--ink-2);
+    margin: -1rem 0 1.25rem;
+  }
+  .section-card p {
+    margin-bottom: .75rem;
+    /* Reading text sits in the primary ink. It was --ink-2, which set every
+       paragraph of the document one step back from the labels around it. */
+    color: var(--ink);
+    font-size: .975rem;
+    line-height: 1.68;
+    max-width: 68ch;
+  }
+  .section-card p.section-intro { font-family: var(--ui); font-size: .85rem; }
+  .section-card p strong.md { color: var(--ink); }
+  .section-card p:last-child { margin-bottom: 0; }
+  .section-card ul, .section-card ol {
+    padding-left: 1.4rem;
+    display: flex;
+    flex-direction: column;
+    gap: .4rem;
+  }
+
+  /* ── Steps ──────────────────────────────────────────────────────── */
+  .steps-list { display: flex; flex-direction: column; }
+
+  /* Records, not cards: a rule between steps, no box and no dotted
+     timeline. The sidebar rail is the page's one progress device now. */
+  .step-card {
+    background: transparent;
+    border: 0;
+    border-top: 1px solid var(--rule-soft);
+    border-radius: 0;
+    padding: 1.05rem 0;
+    box-shadow: none;
+    position: relative;
+    scroll-margin-top: 1.5rem;
+  }
+  .step-card:first-child { border-top: 0; }
+
+  .step-card-header { display: flex; align-items: flex-start; gap: .75rem; }
+  .step-number {
+    flex-shrink: 0;
+    width: 2rem;
+    font-variant-numeric: tabular-nums;
+    font-family: var(--mono);
+    color: var(--ink-3);
+    font-size: .8rem;
+    font-weight: 600;
+    padding-top: .12rem;
+  }
+  .step-card.completed .step-number { color: var(--moss); }
+  .step-body { flex: 1; min-width: 0; }
+  /* Emphasised body, not a heading. At 600 across a full-width line the
+     action out-shouted the section headings above it, and a plan of twelve
+     steps read as twelve headlines. */
+  .step-action {
+    /* 500, not 550: the system stack has no variable axis here, so 550 snaps
+       to semibold and the step reads as a heading again. */
+    font-weight: 500;
+    font-size: .95rem;
+    line-height: 1.6;
+    margin-bottom: .35rem;
+    display: flex;
+    align-items: baseline;
+    gap: .45rem;
+    flex-wrap: wrap;
+    color: var(--ink);
+  }
+  .step-chip {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: .58rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .12em;
+    padding: .12em .5em;
+    border-radius: 3px;
+    background: var(--sunk);
+    color: var(--ink-3);
+    border: 1px solid var(--rule);
+    vertical-align: middle;
+    user-select: none;
+    flex-shrink: 0;
+  }
+  .step-card.completed .step-chip {
+    background: var(--moss-soft);
+    color: var(--moss);
+    border-color: var(--moss-line);
+  }
+  .step-chip-text { flex: 1; }
+
+  /* Why and Verify are both always visible. Verify is the line a reader
+     needs WHILE executing the step — putting it behind a disclosure was the
+     single worst call in the previous shell. */
+  .step-note {
+    display: grid;
+    grid-template-columns: 4rem minmax(0, 1fr);
+    gap: .1rem .75rem;
+    margin-top: .5rem;
+    font-size: .85rem;
+    line-height: 1.6;
+    color: var(--ink-2);
+  }
+  .step-note > .step-note-label {
+    font-family: var(--mono);
+    font-size: .6rem;
+    font-weight: 600;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    padding-top: .25rem;
+  }
+  .step-verify > .step-note-label { color: var(--accent); }
+  @media (max-width: 560px) {
+    .step-note { grid-template-columns: 1fr; gap: .1rem; }
+  }
+
+  /* ── Acceptance criteria ───────────────────────────────────────── */
+  .criteria-list {
+    list-style: none; padding: 0;
+    display: flex; flex-direction: column; gap: .6rem;
+  }
+  .criteria-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: .75rem;
+    padding: .6rem .75rem;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--panel);
+    transition: background .12s;
+  }
+  .criteria-list li:has(input:checked) { background: var(--sunk); }
+  .criteria-list input[type="checkbox"] {
+    flex-shrink: 0;
+    width: 1rem; height: 1rem;
+    margin-top: .2rem;
+    accent-color: var(--moss);
+    cursor: pointer;
+  }
+  .criteria-list label { cursor: pointer; font-size: .9rem; }
+  .criteria-list input:checked + label { text-decoration: line-through; color: var(--ink-2); }
+
+  /* ── Completion checklist ────────────────────────────────────── */
+  .completion-checklist {
+    background: var(--panel);
+    border: 2px solid var(--signal);
+    border-radius: var(--radius);
+    padding: 1.25rem 1.5rem;
+    margin-top: 1rem;
+  }
+  .completion-checklist.all-complete { border-color: var(--moss); }
+  .completion-header {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin-bottom: 1rem;
+  }
+  .completion-badge {
+    font-size: .6rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    padding: .15rem .6rem;
+    border-radius: 999px;
+    background: var(--signal-soft);
+    color: var(--signal);
+    border: 1px solid var(--signal-line);
+  }
+  .completion-checklist.all-complete .completion-badge {
+    background: var(--moss-soft);
+    color: var(--moss);
+    border-color: var(--moss-line);
+  }
+  .completion-list {
+    list-style: none; padding: 0;
+    display: flex; flex-direction: column; gap: .6rem;
+  }
+  .completion-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: .75rem;
+    padding: .6rem .75rem;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--panel);
+    transition: background .12s;
+  }
+  .completion-list li:has(input:checked) { background: var(--sunk); }
+  .completion-list input[type="checkbox"] {
+    flex-shrink: 0;
+    width: 1rem; height: 1rem;
+    margin-top: .2rem;
+    accent-color: var(--moss);
+  }
+  .completion-list label { font-size: .9rem; }
+  .completion-list input:checked + label { text-decoration: line-through; color: var(--ink-2); }
+  @media (prefers-reduced-motion: reduce) {
+    .completion-list li { transition: none; }
+  }
+
+  /* ── Completion report ─────────────────────────────────────── */
+  .completion-report {
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--rule);
+  }
+  .report-heading {
+    font-size: .75rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+    margin-bottom: .75rem;
+  }
+  .report-empty {
+    font-style: italic;
+    color: var(--ink-3);
+    font-size: .875rem;
+  }
+  .report-list { margin: 0; padding: 0; }
+  .report-list dt {
+    font-weight: 600;
+    color: var(--ink);
+    font-size: .875rem;
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    margin-top: .75rem;
+  }
+  .report-list dt:first-child { margin-top: 0; }
+  .report-list dt::before {
+    content: "";
+    display: inline-block;
+    width: .5rem; height: .5rem;
+    border-radius: 50%;
+    background: var(--red);
+    flex-shrink: 0;
+  }
+  .report-list dd {
+    color: var(--ink-2);
+    font-size: .85rem;
+    margin-left: .9rem;
+    margin-top: .2rem;
+    margin-bottom: 0;
+  }
+
+  /* ── Next steps ────────────────────────────────────────────────── */
+  .next-steps-list { padding: 0; display: flex; flex-direction: column; gap: .75rem; }
+  .next-step-item {
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: var(--panel);
+  }
+  .next-step-item summary {
+    font-weight: 600;
+    font-size: .9rem;
+    padding: .75rem 1rem;
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    background: var(--panel);
+    user-select: none;
+    min-height: 44px;
+  }
+  .next-step-item summary::before { content: "▶"; font-size: .55em; color: var(--ink-3); transition: transform .2s; }
+  .next-step-item[open] summary::before { transform: rotate(90deg); }
+  .next-step-prompt { padding: .75rem 1rem 1rem; background: var(--sunk); border-top: 1px solid var(--rule); }
+  .next-step-prompt p { font-size: .8rem; color: var(--ink-2); margin-bottom: .5rem; }
+  .next-step-prompt pre { margin: 0; }
+  @media (prefers-reduced-motion: reduce) { .next-step-item summary::before { transition: none; } }
+
+  /* ── Copy prompt button ─────────────────────────────────────── */
+  .copy-prompt-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    margin-top: .6rem;
+    padding: .3rem .75rem;
+    font-size: .775rem;
+    font-weight: 500;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-line);
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: background .12s, color .12s, border-color .12s;
+    font-family: inherit;
+    line-height: 1.4;
+  }
+  .copy-prompt-btn:hover { background: var(--accent-soft); border-color: var(--accent); }
+  .copy-prompt-btn:active { background: var(--accent-line); }
+  .copy-prompt-btn.copied { color: var(--moss); background: var(--moss-soft); border-color: var(--moss-line); }
+  .copy-prompt-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media print { .copy-prompt-btn { display: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .copy-prompt-btn { transition: none; } }
+  /* Shared clipboard-failure state for every copy button */
+  .copy-failed { color: var(--red) !important; background: var(--red-bg) !important; border-color: var(--red-border) !important; white-space: normal; }
+
+  /* Wish list variant */
+  .wish-list-header {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    font-size: .68rem;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--purple);
+    margin: 1.5rem 0 .75rem;
+  }
+  .wish-list-header::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--wish-border);
+    opacity: .5;
+  }
+  .wish-item { border: 1px dashed var(--wish-border) !important; background: var(--wish-bg) !important; }
+  .wish-item summary { background: var(--wish-bg) !important; color: var(--purple); }
+  .wish-badge {
+    font-size: .6rem;
+    background: var(--purple-bg);
+    color: var(--purple);
+    padding: .1rem .5rem;
+    border-radius: 999px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    margin-left: auto;
+    border: 1px solid var(--purple-border);
+  }
+
+  /* ── Collapsible optional sections ─────────────────────────────── */
+  .optional-section {
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    margin-top: 1.5rem;
+    overflow: hidden;
+    background: var(--panel);
+  }
+  .optional-section > summary {
+    padding: .875rem 1.25rem;
+    font-weight: 600;
+    font-size: .9rem;
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    user-select: none;
+    min-height: 44px;
+  }
+  .optional-section > summary::before,
+  .plan-more-ways > summary::before { content: "▶"; font-size: .55em; color: var(--ink-3); transition: transform .2s; }
+  .optional-section[open] > summary::before,
+  .plan-more-ways[open] > summary::before { transform: rotate(90deg); }
+  .optional-body { padding: 0 1.25rem 1.25rem; border-top: 1px solid var(--rule); padding-top: 1rem; }
+  .unresolved-list { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 1rem; }
+  .unresolved-item summary { font-weight: 600; padding: .35rem 0; cursor: pointer; list-style: none; user-select: none; font-size: .9rem; }
+  .unresolved-prompt { margin-top: .5rem; }
+  @media (prefers-reduced-motion: reduce) { .optional-section > summary::before, .plan-more-ways > summary::before { transition: none; } }
+
+  /* ── More-ways drawer (goal / workflow / plan-source rows) ─────── */
+  .plan-more-ways {
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--panel);
+    margin: -.5rem 0 1.5rem;
+    font-size: .8rem;
+    overflow: hidden;
+  }
+  .plan-more-ways > summary {
+    padding: .55rem 1rem;
+    font-size: .78rem;
+    font-weight: 600;
+    color: var(--ink-2);
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    user-select: none;
+    min-height: 44px;
+  }
+  .plan-more-ways > summary:hover { color: var(--accent); }
+  .more-ways-hint { font-weight: 400; color: var(--ink-2); }
+  .plan-more-ways-body {
+    padding: .75rem 1rem 1rem;
+    border-top: 1px solid var(--rule);
+    display: flex;
+    flex-direction: column;
+    gap: .75rem;
+  }
+  @media print { .plan-more-ways { display: none !important; } }
+
+  /* ── Implement prompt ─────────────────────────────────────────── */
+  .plan-implement {
+    display: flex;
+    align-items: flex-start;
+    gap: .6rem;
+    margin-bottom: 1.5rem;
+    padding: .55rem .8rem;
+    /* Not moss: moss means "done" everywhere else on the page, so a green
+       call-to-action on an unstarted plan said the opposite of what it meant.
+       Not a tinted slab either — this prompt runs to eight wrapped lines of
+       monospace, and any fill that large outshouted the objective above it.
+       Neutral surface, accent only on the label. */
+    background: var(--sunk);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    font-size: .8rem;
+  }
+  .plan-implement-label {
+    font-family: var(--mono);
+    font-size: .62rem;
+    font-weight: 600;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    flex-shrink: 0;
+    margin-top: .2rem;
+  }
+  .plan-implement code {
+    font-family: var(--mono);
+    font-size: .82rem;
+    color: var(--ink);
+    flex: 1;
+    overflow-wrap: anywhere;
+  }
+  .copy-cmd-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    padding: .2rem .6rem;
+    font-size: .72rem;
+    font-weight: 500;
+    color: var(--ink-2);
+    background: var(--panel);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: background .12s, color .12s, border-color .12s;
+    font-family: inherit;
+    line-height: 1.4;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .copy-cmd-btn:hover { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-line); }
+  .copy-cmd-btn.copied { color: var(--moss); background: var(--moss-soft); border-color: var(--moss-line); }
+  .copy-cmd-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  [data-status="completed"] .copy-cmd-btn { display: none; }
+  @media print { .plan-implement { display: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .copy-cmd-btn { transition: none; } }
+
+  /* ── Plan source (file name + relative path — lives in the drawer) ── */
+  /* Borderless like its sibling drawer rows — the drawer body supplies the frame */
+  .plan-source {
+    display: flex;
+    flex-direction: column;
+    gap: .4rem;
+    margin: 0;
+    padding: .55rem .75rem;
+    font-size: .8rem;
+  }
+  .plan-source-row { display: flex; align-items: center; gap: .6rem; }
+  .plan-source-label {
+    font-size: .65rem;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+    flex-shrink: 0;
+    width: 2.4rem;
+  }
+  .plan-source code {
+    font-family: var(--mono);
+    font-size: .82rem;
+    color: var(--ink);
+    flex: 1;
+    overflow-wrap: anywhere;
+  }
+  .copy-src-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    padding: .2rem .6rem;
+    font-size: .72rem;
+    font-weight: 500;
+    color: var(--ink-2);
+    background: var(--panel);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: background .12s, color .12s, border-color .12s;
+    font-family: inherit;
+    line-height: 1.4;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .copy-src-btn:hover { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-line); }
+  .copy-src-btn.copied { color: var(--moss); background: var(--moss-soft); border-color: var(--moss-line); }
+  .copy-src-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media print { .copy-src-btn { display: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .copy-src-btn { transition: none; } }
+
+  /* ── Workflow prompt row (conditional — remove row when empty; lives in the drawer) ── */
+  .plan-workflow {
+    margin: 0;
+    font-size: .8rem;
+  }
+  .plan-workflow-label {
+    font-size: .7rem;
+    font-weight: 600;
+    color: var(--accent);
+    padding: .1rem 0;
+  }
+  .plan-workflow-inner {
+    display: flex;
+    align-items: flex-start;
+    gap: .6rem;
+    margin-top: .4rem;
+    padding: .45rem .75rem;
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-line);
+    border-radius: var(--radius);
+  }
+  .plan-workflow code {
+    font-family: var(--mono);
+    font-size: .82rem;
+    color: var(--ink);
+    flex: 1;
+    overflow-wrap: anywhere;
+  }
+  .copy-workflow-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    padding: .2rem .6rem;
+    font-size: .72rem;
+    font-weight: 500;
+    color: var(--ink-2);
+    background: var(--panel);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: background .12s, color .12s, border-color .12s;
+    font-family: inherit;
+    line-height: 1.4;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .copy-workflow-btn:hover { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-line); }
+  .copy-workflow-btn.copied { color: var(--moss); background: var(--moss-soft); border-color: var(--moss-line); }
+  .copy-workflow-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  [data-status="completed"] .plan-workflow { display: none; }
+  /* Redundant under .plan-more-ways' print hide; kept to mirror the test-pinned .plan-goal print rule */
+  @media print { .plan-workflow { display: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .copy-workflow-btn { transition: none; } }
+
+  /* ── Goal prompt row (outcome-driven — always present; lives in the drawer) ── */
+  .plan-goal {
+    margin: 0;
+    font-size: .8rem;
+  }
+  .plan-goal-label {
+    font-size: .7rem;
+    font-weight: 600;
+    color: var(--purple);
+    padding: .1rem 0;
+  }
+  .plan-goal-inner {
+    display: flex;
+    align-items: flex-start;
+    gap: .6rem;
+    margin-top: .4rem;
+    padding: .45rem .75rem;
+    background: var(--purple-bg);
+    border: 1px solid var(--purple-border);
+    border-radius: var(--radius);
+  }
+  .plan-goal code {
+    font-family: var(--mono);
+    font-size: .82rem;
+    color: var(--ink);
+    flex: 1;
+    overflow-wrap: anywhere;
+  }
+  .copy-goal-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    padding: .2rem .6rem;
+    font-size: .72rem;
+    font-weight: 500;
+    color: var(--ink-2);
+    background: var(--panel);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: background .12s, color .12s, border-color .12s;
+    font-family: inherit;
+    line-height: 1.4;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .copy-goal-btn:hover { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-line); }
+  .copy-goal-btn.copied { color: var(--moss); background: var(--moss-soft); border-color: var(--moss-line); }
+  .copy-goal-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  [data-status="completed"] .plan-goal { display: none; }
+  /* Redundant under .plan-more-ways' print hide, but pinned byte-for-byte by test-goal-prompt.sh check 4 */
+  @media print { .plan-goal { display: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .copy-goal-btn { transition: none; } }
+
+  /* ── Tests section ──────────────────────────────────────────────── */
+  .test-list {
+    display: flex;
+    flex-direction: column;
+    gap: .75rem;
+  }
+  .test-card {
+    background: var(--panel);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    padding: 1rem 1.25rem;
+    box-shadow: var(--shadow);
+  }
+  .test-card-header {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    margin-bottom: .5rem;
+    flex-wrap: wrap;
+  }
+  .test-badge {
+    display: inline-block;
+    font-size: .6rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    padding: .15em .55em;
+    border-radius: 999px;
+    flex-shrink: 0;
+  }
+  .test-badge-unit        { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-line); }
+  .test-badge-integration { background: var(--signal-soft);  color: var(--signal);  border: 1px solid var(--signal-line); }
+  .test-badge-e2e         { background: var(--purple-bg);  color: var(--purple);  border: 1px solid var(--purple-border); }
+  .test-badge-objective   { background: var(--moss-soft);  color: var(--moss);  border: 1px solid var(--moss-line); }
+  .test-card-title {
+    font-weight: 600;
+    font-size: .95rem;
+    color: var(--ink);
+    flex: 1;
+  }
+  .test-card-body { font-size: .875rem; color: var(--ink-2); }
+  .test-card-body p { margin-bottom: .4rem; }
+  .test-card-body p:last-child { margin-bottom: 0; }
+  .test-card-body code { font-size: .85em; }
+  .test-card-body strong { color: var(--ink); font-weight: 600; }
+  .test-tier-label {
+    font-size: .68rem;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+    margin-bottom: .75rem;
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+  }
+  .test-tier-label::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--rule);
+  }
+  .objective-test-card {
+    background: var(--moss-soft);
+    /* An even 1px rule, not a 4px tab on one edge. The fill, the border
+       tint, the Objective badge and the moss title already say "this is the
+       test that decides", three times over. */
+    border: 1px solid var(--moss-line);
+    border-radius: var(--radius);
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1rem;
+    box-shadow: var(--shadow);
+  }
+  .objective-test-card .test-card-header { margin-bottom: .6rem; }
+  .objective-test-card .test-card-title { color: var(--moss); }
+  .objective-test-card .test-card-body { color: var(--moss); }
+  .objective-test-card .test-card-body strong { color: var(--moss); }
+  /* ── Footer ────────────────────────────────────────────────────── */
+  .plan-footer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .4rem;
+    font-size: .75rem;
+    color: var(--ink-3);
+    margin-top: 3rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--rule);
+  }
+  .plan-footer .icon { opacity: .35; }
+
+  /* ── Browser surfaces ────────────────────────────────────────────
+     The parts nobody drew. A plan is a long read — this file is ~9,000px
+     tall — so the selection highlight and the scrollbar are two of the most
+     persistent elements on screen, and both shipped as OS defaults: a
+     system-blue highlight over a violet document, and a scrollbar belonging
+     to no palette here. Themed from existing tokens, so both palettes and
+     the toggle follow for free with no new names for the parity test to
+     police. Measured with the same checker as the token table: selected
+     text reads 10.8:1 (light) and 8.0:1 (dark); the thumb sits at 5.7:1 and
+     5.5:1 against paper, a target rather than a tint. ── */
+  ::selection {
+    background: var(--accent-line);
+    color: var(--ink);
+  }
+  html {
+    scrollbar-width: thin;
+    scrollbar-color: var(--ink-3) transparent;
+  }
+  ::-webkit-scrollbar { width: 11px; height: 11px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  /* Transparent border + content-box clip floats a 5px thumb inside an 11px
+     gutter, so it reads the same over paper, over --sunk code blocks, and
+     over any panel it crosses. */
+  ::-webkit-scrollbar-thumb {
+    background: var(--ink-3);
+    border: 3px solid transparent;
+    background-clip: content-box;
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover { background: var(--ink-2); }
+  /* Plan prose is dense with file paths; a default underline cuts straight
+     through every descender in them. */
+  a { text-underline-offset: .18em; text-decoration-thickness: .07em; }
+
+  /* ── Focus styles ───────────────────────────────────────────────── */
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* ── Touch targets ──────────────────────────────────────────────
+     The sidebar links and the theme toggle already commit to 44px; the rest
+     of the controls never got the same pass and measured 20-32px tall on a
+     phone. Finishing the decision rather than making a new one.
+
+     Buttons keep their drawn size — an invisible ::after centred on each one
+     stretches only the hit area, so the masthead does not grow a chunky
+     44px-tall back link. The step rail is a list, where taller rows are the
+     better touch design anyway, so that one takes the height for real.
+
+     Acceptance criteria are already fine: each 16px checkbox is paired with
+     a <label for> that measures 329x111, so the whole criterion is the
+     target. Nothing to add there. ── */
+  @media (pointer: coarse) {
+    .save-pdf-btn,
+    .plan-back-link,
+    .prototype-link,
+    .issue-link,
+    .design-link,
+    .copy-prompt-btn,
+    .copy-cmd-btn,
+    .copy-src-btn,
+    .copy-workflow-btn,
+    .copy-goal-btn { position: relative; }
+    .save-pdf-btn::after,
+    .plan-back-link::after,
+    .prototype-link::after,
+    .issue-link::after,
+    .design-link::after,
+    .copy-prompt-btn::after,
+    .copy-cmd-btn::after,
+    .copy-src-btn::after,
+    .copy-workflow-btn::after,
+    .copy-goal-btn::after {
+      content: "";
+      position: absolute;
+      left: 0; right: 0; top: 50%;
+      height: 44px;
+      transform: translateY(-50%);
+    }
+    a.rail-step { min-height: 44px; }
+    /* Square control, so this one needs the width too — the overlay above
+       only stretches height and inherits the button's own edges. */
+    .theme-toggle { position: relative; }
+    .theme-toggle::after {
+      content: "";
+      position: absolute;
+      left: 50%; top: 50%;
+      width: 44px; height: 44px;
+      transform: translate(-50%, -50%);
+    }
+  }
+
+  /* ── Print styles ───────────────────────────────────────────────── */
+  @media print {
+    .plan-nav, .scroll-rail, .progress-wrap, .save-pdf-btn, .theme-toggle { display: none !important; }
+    .layout { display: block !important; }
+    .step-card, .section-card { box-shadow: none !important; break-inside: avoid; }
+    .step-chip { display: none !important; }
+    a[href]::after { content: " (" attr(href) ")"; font-size: .8em; }
+  }
+
+  /* ═════════════════════════════════════════════════════════════════
+     OPT-IN VISUAL COMPONENTS
+     Pure-CSS / token-driven — no CDN, no external script. These rules
+     are always present (harmless when unused); the matching <body>
+     section blocks are kept only when a plan needs them and deleted
+     otherwise. See SKILL.md → "Visual Components".
+     ═════════════════════════════════════════════════════════════════ */
+
+  /* ── Files file-tree ────────────────────────────────────────────── */
+  .file-tree { font-family: var(--mono); font-size: .85rem; }
+  .file-tree-root { font-weight: 700; color: var(--ink); margin-bottom: .5rem; display: flex; align-items: center; gap: .35rem; }
+  .file-list, .file-list ul { list-style: none; padding-left: 1.25rem; margin: 0; border-left: 1px dashed var(--rule); }
+  .file-list li { padding: .2rem 0; display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; color: var(--ink-2); }
+  .file-list li.file-dir { color: var(--ink); font-weight: 600; }
+  /* The nested list is a CHILD of the bold directory row, so without this it
+     inherits the 600 and every file under a subdirectory renders bold. */
+  .file-list li.file-dir > ul { flex-basis: 100%; font-weight: 400; color: var(--ink-2); }
+  .file-badge { font-size: .6rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: .1em .45em; border-radius: 999px; }
+  .file-badge-new       { background: var(--moss-soft); color: var(--moss); border: 1px solid var(--moss-line); }
+  .file-badge-modified  { background: var(--signal-soft); color: var(--signal); border: 1px solid var(--signal-line); }
+  .file-badge-deleted   { background: var(--red-bg);   color: var(--red);   border: 1px solid var(--red-border); }
+  .file-badge-generated { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-line); }
+  .file-note { font-size: .75rem; font-weight: 400; color: var(--ink-3); font-style: italic; font-family: var(--ui); }
+
+  /* ── Flow / pipeline diagram ────────────────────────────────────── */
+  .pipeline { display: flex; flex-direction: column; align-items: center; gap: 0; margin: 0 auto; max-width: 580px; }
+  .pipeline-node { width: 100%; border: 1px solid var(--rule); border-radius: var(--radius); padding: .7rem 1.25rem; background: var(--panel); text-align: center; box-shadow: var(--shadow); }
+  .pipeline-label { font-size: .62rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; margin-bottom: .2rem; color: var(--accent); }
+  .pipeline-node code { font-size: .82rem; font-weight: 600; display: block; color: var(--ink); }
+  .pipeline-sub { font-size: .74rem; color: var(--ink-2); margin-top: .2rem; }
+  .pipeline-arrow { font-size: .85rem; color: var(--ink-3); padding: .25rem 0; }
+
+  /* ── Comparison grid (2–3 way) ──────────────────────────────────── */
+  .compare-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-top: 1rem; }
+  @media (max-width: 600px) { .compare-grid { grid-template-columns: 1fr; } }
+  .compare-header { font-size: .66rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: .35rem .75rem; border-radius: var(--radius) var(--radius) 0 0; text-align: center; }
+  .compare-col-add     .compare-header { background: var(--moss-soft);  color: var(--moss);  border: 1px solid var(--moss-line); }
+  .compare-col-neutral .compare-header { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-line); }
+  .compare-col-remove  .compare-header { background: var(--red-bg);    color: var(--red);    border: 1px solid var(--red-border); }
+  .compare-list { list-style: none; padding: .5rem .75rem; margin: 0; border: 1px solid var(--rule); border-top: none; border-radius: 0 0 var(--radius) var(--radius); background: var(--panel); }
+  .compare-list li { font-family: var(--mono); font-size: .78rem; color: var(--ink-2); padding: .15rem 0; }
+
+  /* ── Bar chart (value via inline --val) ─────────────────────────── */
+  .bar-chart { display: flex; flex-direction: column; gap: .55rem; }
+  .bar-row { display: grid; grid-template-columns: 9.5rem 1fr 3rem; align-items: center; gap: .75rem; }
+  @media (max-width: 520px) { .bar-row { grid-template-columns: 1fr; gap: .15rem; } }
+  .bar-label { font-size: .82rem; color: var(--ink); }
+  .bar-track { background: var(--rule); border-radius: 999px; height: .7rem; overflow: hidden; }
+  .bar-fill { height: 100%; width: var(--val, 0%); background: var(--accent); border-radius: 999px; }
+  .bar-fill.full { background: var(--moss); }
+  .bar-fill.zero { background: var(--ink-3); }
+  .bar-value { font-size: .78rem; font-weight: 600; color: var(--ink-2); white-space: nowrap; text-align: right; }
+
+  /* ── Data table ─────────────────────────────────────────────────── */
+  .plan-table { width: 100%; border-collapse: collapse; font-size: .85rem; margin-top: .5rem; }
+  .plan-table caption { text-align: left; font-size: .78rem; color: var(--ink-3); font-style: italic; margin-bottom: .5rem; }
+  .plan-table th, .plan-table td { text-align: left; padding: .5rem .75rem; border: 1px solid var(--rule); vertical-align: top; }
+  .plan-table thead th { background: var(--sunk); font-weight: 700; color: var(--ink-2); text-transform: uppercase; font-size: .66rem; letter-spacing: .05em; }
+  .plan-table tbody tr:nth-child(even) { background: var(--sunk); }
+  .plan-table code { font-size: .8em; }
+
+  /* Shared sub-heading used inside visual sections */
+  .diagram-subheading { font-size: .78rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); margin: 1.75rem 0 .75rem; }
+
+  /* ── Resources (images, screenshots & reference links) ──────────── */
+  .resource-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+  .resource-figure { margin: 0; border: 1px solid var(--rule); border-radius: var(--radius); overflow: hidden; background: var(--panel); box-shadow: var(--shadow); }
+  .resource-figure > a { display: block; line-height: 0; }
+  .resource-figure img { display: block; width: 100%; height: auto; background: var(--sunk); }
+  .resource-figure figcaption { font-size: .74rem; line-height: 1.5; color: var(--ink-2); padding: .5rem .75rem; border-top: 1px solid var(--rule); }
+  .resource-links { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: .1rem; }
+  .resource-links li { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem; padding: .4rem 0; border-bottom: 1px solid var(--rule); }
+  .resource-links li:last-child { border-bottom: none; }
+  .resource-links a { font-weight: 600; word-break: break-word; }
+  .resource-note { font-size: .78rem; color: var(--ink-3); font-style: italic; }
+
+  /* Was .5rem under a mono "IMPLEMENTATION PLAN" eyebrow that named the one
+     thing every document in this directory already is — the back-link says
+     Plans, the title says what this one does, and the meta row carries the
+     type. With the eyebrow gone the title needs that space back. */
+  .plan-back-nav { margin-bottom: 1.1rem; }
+  .plan-back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: .3125rem;
+    font-size: .8125rem;
+    color: var(--ink-2);
+    text-decoration: none;
+    transition: color .15s;
+  }
+  .plan-back-link:hover { color: var(--accent); }
+  .plan-back-link svg { width: 14px; height: 14px; flex-shrink: 0; }
+</style>
+<style id="plan-responsive-fix" data-version="1">
+/* plan-responsive-fix v1 — injected by scripts/retrofit-responsive-plans.mjs */
+body { overflow-wrap: anywhere; }
+main, nav, aside { min-width: 0; }
+.layout > *, .wrap > *, .compare-grid > * { min-width: 0; }
+pre { white-space: pre-wrap; max-width: 100%; }
+table { max-width: 100%; }
+img, video { max-width: 100%; height: auto; }
+@media (max-width: 600px) { .compare-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="ic-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m3.75 13.5 10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z"/>
+  </symbol>
+  <symbol id="ic-chart-bar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z"/>
+  </symbol>
+  <symbol id="ic-document-text" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"/>
+  </symbol>
+  <symbol id="ic-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M2.25 12.75V12A2.25 2.25 0 0 1 4.5 9.75h15A2.25 2.25 0 0 1 21.75 12v.75m-8.69-6.44-2.12-2.12a1.5 1.5 0 0 0-1.061-.44H4.5A2.25 2.25 0 0 0 2.25 6v12a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9a2.25 2.25 0 0 0-2.25-2.25h-5.379a1.5 1.5 0 0 1-1.06-.44Z"/>
+  </symbol>
+  <symbol id="ic-list-bullet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0ZM3.75 12h.007v.008H3.75V12Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm-.375 5.25h.007v.008H3.75v-.008Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z"/>
+  </symbol>
+  <symbol id="ic-check-circle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/>
+  </symbol>
+  <symbol id="ic-magnifying-glass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/>
+  </symbol>
+  <symbol id="ic-arrow-right-circle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m12.75 15 3-3m0 0-3-3m3 3h-7.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/>
+  </symbol>
+  <symbol id="ic-calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5"/>
+  </symbol>
+  <symbol id="ic-code-bracket" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M17.25 6.75 22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3-4.5 16.5"/>
+  </symbol>
+  <symbol id="ic-tag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9.568 3H5.25A2.25 2.25 0 0 0 3 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 0 0 5.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 0 0 9.568 3Z"/>
+    <path d="M6 6h.008v.008H6V6Z"/>
+  </symbol>
+  <symbol id="ic-sparkles" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456ZM16.894 20.567 16.5 21.75l-.394-1.183a2.25 2.25 0 0 0-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 0 0 1.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 0 0 1.423 1.423l1.183.394-1.183.394a2.25 2.25 0 0 0-1.423 1.423Z"/>
+  </symbol>
+  <symbol id="ic-question-mark-circle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 5.25h.008v.008H12v-.008Z"/>
+  </symbol>
+  <symbol id="ic-clipboard-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M11.35 3.836c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75 2.25 2.25 0 0 0-.1-.664m-5.8 0A2.251 2.251 0 0 1 13.5 2.25H15a2.25 2.25 0 0 1 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m8.9-4.414c.376.023.75.05 1.124.08 1.131.094 1.976 1.057 1.976 2.192V16.5A2.25 2.25 0 0 1 18 18.75h-2.25m-7.5-10.5H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V18.75m-7.5-10.5h6.375c.621 0 1.125.504 1.125 1.125v9.375m-8.25-3 1.5 1.5 3-3.75"/>
+  </symbol>
+  <symbol id="ic-beaker" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9.75 3.104v5.714a2.25 2.25 0 0 1-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 0 1 4.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8 15.3l-1.57.393A9.065 9.065 0 0 1 12 15a9.065 9.065 0 0 0-6.23-.693L5 14.5m14.8.8 1.402 1.402c1.232 1.232.65 3.318-1.067 3.611A48.309 48.309 0 0 1 12 21c-2.773 0-5.491-.235-8.135-.687-1.718-.293-2.3-2.379-1.067-3.61L5 14.5"/>
+  </symbol>
+  <symbol id="ic-photo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z"/>
+  </symbol>
+  <symbol id="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-4.773-4.227-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z"/>
+  </symbol>
+  <symbol id="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M21.752 15.002A9.718 9.718 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 3 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 0 0 9.002-5.998Z"/>
+  </symbol>
+</svg>
+
+<a href="#main" class="skip-link">Skip to content</a>
+
+<header class="plan-header">
+  <div class="plan-header-inner">
+    <div class="plan-back-nav">
+      <a href="./index.html" class="plan-back-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/></svg>
+        Plans
+      </a>
+    </div>
+    <div class="plan-header-top">
+      <h1 class="plan-title">Put OnCue videos On Air</h1>
+      <div class="plan-header-actions">
+        <button class="save-pdf-btn" type="button" onclick="savePDF()"
+                aria-label="Save this plan as PDF">Save as PDF</button>
+        <button class="theme-toggle" type="button" id="theme-toggle" onclick="toggleTheme(this)"
+                aria-pressed="false" aria-label="Use dark theme"><svg class="icon" aria-hidden="true"><use href="#ic-moon"/></svg></button>
+        <span class="effort-badge" aria-label="Effort level">High</span>
+        <a class="issue-link" href="https://github.com/shawn-sandy/oncue/issues/105"
+           aria-label="View the tracking issue for this plan">Issue #105</a>
+        <span class="status-badge">in-progress</span>
+      </div>
+    </div>
+    <div class="plan-meta">
+      <span><svg class="icon" aria-hidden="true"><use href="#ic-calendar"/></svg> 2026-12-15</span>
+      <span><svg class="icon" aria-hidden="true"><use href="#ic-code-bracket"/></svg> oncue</span>
+      <span><svg class="icon" aria-hidden="true"><use href="#ic-tag"/></svg> feature</span>
+      <span><svg class="icon" aria-hidden="true"><use href="#ic-bolt"/></svg> High effort</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+
+  <nav class="plan-nav" aria-label="Plan sections">
+    <div class="scroll-rail" aria-hidden="true"></div>
+    <div class="nav-heading">On this page</div>
+    <ul>
+      <li><a href="#objective"><svg class="icon" aria-hidden="true"><use href="#ic-bolt"/></svg> Objective</a></li>
+      <li><a href="#progress"><svg class="icon" aria-hidden="true"><use href="#ic-chart-bar"/></svg> Progress</a></li>
+      <li><a href="#context"><svg class="icon" aria-hidden="true"><use href="#ic-document-text"/></svg> Context</a></li>
+      <li><a href="#decisions"><svg class="icon" aria-hidden="true"><use href="#ic-sparkles"/></svg> Decisions</a></li>
+      <li><a href="#files"><svg class="icon" aria-hidden="true"><use href="#ic-folder"/></svg> Files that change</a></li>
+      <li><a href="#lanes"><svg class="icon" aria-hidden="true"><use href="#ic-code-bracket"/></svg> Lanes</a></li>
+      <li><a href="#steps"><svg class="icon" aria-hidden="true"><use href="#ic-list-bullet"/></svg> Steps</a></li>
+      <li><a href="#tests"><svg class="icon" aria-hidden="true"><use href="#ic-beaker"/></svg> Tests</a></li>
+      <li><a href="#criteria"><svg class="icon" aria-hidden="true"><use href="#ic-check-circle"/></svg> Definition of done</a></li>
+      <li><a href="#verification"><svg class="icon" aria-hidden="true"><use href="#ic-magnifying-glass"/></svg> Final check</a></li>
+      <li><a href="#completion"><svg class="icon" aria-hidden="true"><use href="#ic-clipboard-check"/></svg> Wrapping up</a></li>
+      <li><a href="#next-steps"><svg class="icon" aria-hidden="true"><use href="#ic-arrow-right-circle"/></svg> Next steps</a></li>
+    </ul>
+    <details class="rail-disclosure" open>
+      <summary>12 steps</summary>
+      <div class="rail-heading">Steps</div>
+      <ul class="rail-steps">
+        <li><a class="rail-step done" href="#step-1"><span class="rail-no">✓</span><span class="rail-text">Add failing cases to <code class="md">scripts/test/validate.test.mjs</code>. A fixture marketplace with a second plugin whose <code class="md">### 0.1.0 (date)</code> entry lives in <code class="md">plugins/&lt;name&gt;/CHANGELOG.md</code> passes. The same plugin with no entry fails.</span><span class="rail-state">step 1 of 12, done</span></a></li>
+        <li><a class="rail-step done" href="#step-2"><span class="rail-no">✓</span><span class="rail-text">Change the changelog check in <code class="md">scripts/validate.mjs</code> to read <code class="md">&lt;source&gt;/CHANGELOG.md</code> when that file exists and fall back to root <code class="md">README.md</code>.</span><span class="rail-state">step 2 of 12, done</span></a></li>
+        <li><a class="rail-step done" href="#step-3"><span class="rail-no">✓</span><span class="rail-text">Make <code class="md">scripts/release.sh</code> loop over <code class="md">.claude-plugin/marketplace.json</code> plugins. Tag <code class="md">oncue</code> as <code class="md">vX.Y.Z</code> (unchanged) and any other plugin as <code class="md">&lt;name&gt;-vX.Y.Z</code>, titled with its displayName and taking notes from that plugin&#39;s changelog. Keep the existing skip when the tag exists. In <code class="md">.github/workflows/release.yml</code>, widen the paths to <code class="md">plugins/*/.claude-plugin/plugin.json</code> and <code class="md">plugins/*/CHANGELOG.md</code>.</span><span class="rail-state">step 3 of 12, done</span></a></li>
+        <li><a class="rail-step done" href="#step-4"><span class="rail-no">✓</span><span class="rail-text">Create <code class="md">plugins/onair/.claude-plugin/plugin.json</code> with name <code class="md">onair</code>, displayName <code class="md">OnAir</code>, version <code class="md">0.1.0</code>, author Shawn Sandy, homepage and repository matching oncue&#39;s, and keywords youtube, instagram, publishing, captions.</span><span class="rail-state">step 4 of 12, done</span></a></li>
+        <li><a class="rail-step done" href="#step-5"><span class="rail-no">✓</span><span class="rail-text">Write <code class="md">scripts/test/onair-prepare.test.mjs</code> against a temp fixture video folder (<code class="md">short.json</code>, <code class="md">words.json</code>, <code class="md">music.json</code>, <code class="md">research.md</code>, a tiny <code class="md">short.mp4</code> stub, <code class="md">NOTES.md</code> from the new-project template). It asserts: - <code class="md">captions.srt</code> cue times match <code class="md">words.json</code> - <code class="md">copy.md</code> holds the title, the music credit and every research source URL, with <code class="md">#Shorts</code> on a vertical YouTube block - <code class="md">checks.json</code> flags a missing <code class="md">short.mp4</code> - <code class="md">log.mjs</code> writes log.json, ticks the NOTES.md Published line with URL and date, and refuses a second youtube entry without <code class="md">--force</code> - <code class="md">--check</code> exits non-zero before a log entry and 0 after</span><span class="rail-state">step 5 of 12, done</span></a></li>
+        <li><a class="rail-step done" href="#step-6"><span class="rail-no">✓</span><span class="rail-text">Write <code class="md">plugins/onair/skills/prepare/scripts/prepare.mjs</code> (<code class="md">// @ts-check</code>, <code class="md">node:</code> built-ins). - It reads the folder, groups <code class="md">words.json</code> into cues of at most 42 characters and about 3 seconds, and writes <code class="md">publish/captions.srt</code>. - It writes <code class="md">publish/copy.md</code>, with one block per platform. Each block carries the facts (title, credit, sources) and marked spots for the description and hashtags. - It writes <code class="md">publish/checks.json</code>: the file exists, the aspect comes from <code class="md">format</code>, and the duration comes from ffprobe when present. It flags a Reel outside 3-90 s or a vertical YouTube Short over 3 minutes.</span><span class="rail-state">step 6 of 12, done</span></a></li>
+        <li><a class="rail-step done" href="#step-7"><span class="rail-no">✓</span><span class="rail-text">Write <code class="md">plugins/onair/skills/prepare/scripts/log.mjs</code>. <code class="md">log.mjs &lt;folder&gt; &lt;platform&gt; --url &lt;u&gt; --visibility &lt;v&gt;</code> appends to <code class="md">publish/log.json</code> and rewrites the <code class="md">NOTES.md</code> <code class="md">Published:</code> line, one line per platform. It fills the project README Published cell for that video when the table row exists. <code class="md">--check &lt;folder&gt; &lt;platform&gt;</code> exits 0 only when the entry exists. It refuses duplicates without <code class="md">--force</code>.</span><span class="rail-state">step 7 of 12, done</span></a></li>
+        <li><a class="rail-step done" href="#step-8"><span class="rail-no">✓</span><span class="rail-text">Write <code class="md">plugins/onair/skills/prepare/SKILL.md</code>. It runs <code class="md">prepare.mjs</code>, drafts each platform&#39;s description and hashtags in <code class="md">copy.md</code> from <code class="md">story.md</code>, the narration and the facts, shows the kit, and waits for approval. Approval is recorded as <code class="md">Approved: &lt;date&gt;</code> at the top of <code class="md">copy.md</code>, and connectors refuse an unapproved kit.</span><span class="rail-state">step 8 of 12, done</span></a></li>
+        <li><a class="rail-step done" href="#step-9"><span class="rail-no">✓</span><span class="rail-text">Write <code class="md">plugins/onair/skills/setup/SKILL.md</code>. - It checks Node 22+, installs agent-browser if missing (<code class="md">npm install -g agent-browser</code>, <code class="md">agent-browser install</code>), and opens each platform&#39;s login page in a visible browser under the named session so Shawn signs in once, 2FA included. - Session state is saved under <code class="md">~/.onair/</code>. Confirm the exact session and state commands from <code class="md">agent-browser --help</code> while building. - It reports which platforms are logged in, and offers <code class="md">logout &lt;platform&gt;</code>, which deletes that session. - It states that OnAir runs only on this computer, and names the terms-of-service risk once.</span><span class="rail-state">step 9 of 12, done</span></a></li>
+        <li><a class="rail-step done" href="#step-10"><span class="rail-no">✓</span><span class="rail-text">Write <code class="md">plugins/onair/skills/youtube/SKILL.md</code> and <code class="md">references/studio-landmarks.md</code>. - Require an approved kit, and refuse if <code class="md">publish/log.json</code> already has youtube. - In the <code class="md">onair-youtube</code> session, open YouTube Studio&#39;s upload dialog, use agent-browser&#39;s <code class="md">upload</code> to attach <code class="md">short.mp4</code>, and fill the title and description from <code class="md">copy.md</code>. - Set &quot;not made for kids&quot; unless the kit says otherwise. Upload <code class="md">captions.srt</code> under Subtitles. Set the thumbnail from <code class="md">cover/cover-16x9.png</code> only for 16:9 videos. - Set visibility to Unlisted and save. Show the watch link and a summary, then ask Public or keep unlisted. No scheduling in 0.1.0. - Call <code class="md">log.mjs</code> with the final visibility. Stop and report at any step whose landmark is missing.</span><span class="rail-state">step 10 of 12, done</span></a></li>
+        <li><a class="rail-step done" href="#step-11"><span class="rail-no">✓</span><span class="rail-text">Write <code class="md">plugins/onair/skills/instagram/SKILL.md</code> and <code class="md">references/web-landmarks.md</code>. - Require an approved kit and a vertical video that passes checks, and refuse a duplicate. - In the <code class="md">onair-instagram</code> session, open Create, choose Reel, and attach <code class="md">short.mp4</code>. - Set the cover from <code class="md">cover/cover-9x16.png</code> or a frame, and paste the caption from <code class="md">copy.md</code>. - Stop before Share and show the filled post. Share only on yes, then read the post URL and call <code class="md">log.mjs</code>.</span><span class="rail-state">step 11 of 12, done</span></a></li>
+        <li><a class="rail-step done" href="#step-12"><span class="rail-no">✓</span><span class="rail-text">Add the <code class="md">onair</code> entry to <code class="md">.claude-plugin/marketplace.json</code> (<code class="md">source: ./plugins/onair</code>, description, category productivity, tags). Write <code class="md">plugins/onair/README.md</code>, covering what OnAir does, the skill order setup → prepare → youtube/instagram, local-only and terms risk, and logout. Write <code class="md">plugins/onair/CHANGELOG.md</code> with <code class="md">### 0.1.0 (2026-12-15)</code>. Update <code class="md">CLAUDE.md</code> for two plugins and per-plugin versioning and tags, and point root <code class="md">README.md</code> to OnAir.</span><span class="rail-state">step 12 of 12, done</span></a></li>
+      </ul>
+    </details>
+  </nav>
+
+  <main id="main">
+
+    <div class="objective-card" id="objective">
+      <div class="section-label">Objective</div>
+      <p>Shawn can take one finished OnCue video, right after making it, and get it onto YouTube or Instagram from one skill call, with captions, platform copy and credits filled in, and nothing going public until he says yes. Done when: running <code class="md">onair:youtube</code> on one finished video leaves the video uploaded to YouTube as Unlisted with its title, description and captions, and <code class="md">log.mjs --check &lt;folder&gt; youtube</code> exits 0 because the URL is recorded in <code class="md">publish/log.json</code> and the <code class="md">NOTES.md</code> Published line.</p>
+      <section class="plan-glance" aria-labelledby="plan-glance-label">
+        <div class="plan-glance-label" id="plan-glance-label">At a glance</div>
+        <p>OnCue makes the video; OnAir gets it out. A second plugin in this repo publishes one finished video at a time: it turns that video into a post kit and uploads it to YouTube or Instagram through a saved browser login, with a human yes before anything goes public.</p>
+      </section>
+    </div>
+
+    <div class="plan-implement">
+      <span class="plan-implement-label">Implement</span>
+      <code id="implement-cmd" aria-label="Implement prompt">Read and implement all steps in the plan at docs/plans/add-onair-plugin.md — Put OnCue videos On Air. Done when: running `onair:youtube` on one finished video leaves the video uploaded to YouTube as Unlisted with its title, description and captions, and `log.mjs --check &lt;folder&gt; youtube` exits 0 because the URL is recorded in `publish/log.json` and the `NOTES.md` Published line. Verify against the plan&#39;s Tests, Verification, and Acceptance Criteria before reporting done. If everything passed, mark completion in docs/plans/add-onair-plugin.md — tick each step&#39;s [x] marker and each criterion&#39;s - [x], set status: completed — and re-render the HTML from the spec. If any check failed, leave status: in-progress and say which, with the command you ran and what it printed. This plan is published at https://claude.ai/artifact/RnfyQEsxwJmqJDrFEWnCNB — after re-rendering, republish it to that same URL so the shared page matches the spec.</code>
+      <button class="copy-cmd-btn" type="button"
+              onclick="copyCmd(this)" aria-label="Copy implement prompt to clipboard">Copy</button>
+    </div>
+
+    <details class="plan-more-ways">
+      <summary>More ways to run this plan <span class="more-ways-hint">— goal &amp; workflow prompts, file path</span></summary>
+      <div class="plan-more-ways-body">
+
+        <div class="plan-goal">
+          <div class="plan-goal-label">Pursue as goal — optimize for the outcome, in parallel</div>
+          <div class="plan-goal-inner">
+            <code id="goal-cmd" aria-label="Goal prompt">/goal running `onair:youtube` on one finished video leaves the video uploaded to YouTube as Unlisted with its title, description and captions, and `log.mjs --check &lt;folder&gt; youtube` exits 0 because the URL is recorded in `publish/log.json` and the `NOTES.md` Published line. The plan at docs/plans/add-onair-plugin.md describes one approach — use it as reference, but optimize for the outcome. Fan out across parallel subagents where that serves the outcome. Verify against the plan&#39;s Tests, Verification, and Acceptance Criteria before reporting done. If everything passed, mark completion in docs/plans/add-onair-plugin.md — tick each step&#39;s [x] marker and each criterion&#39;s - [x], set status: completed — and re-render the HTML from the spec. If any check failed, leave status: in-progress and say which, with the command you ran and what it printed. This plan is published at https://claude.ai/artifact/RnfyQEsxwJmqJDrFEWnCNB — after re-rendering, republish it to that same URL so the shared page matches the spec. This goal is met in any of three end states: every check passed and the plan is marked completed; or the only checks left are blocked on something the user must do (a permission, a decision, an external system, a failure that predates this plan), the plan stays in-progress, and each blocker is named; or a check has failed three fix attempts in a row, the plan stays in-progress, and the failure and what was tried are named.</code>
+            <button class="copy-goal-btn" type="button"
+                    onclick="copyGoal(this)" aria-label="Copy goal prompt to clipboard">Copy</button>
+          </div>
+        </div>
+
+        <div class="plan-workflow">
+          <div class="plan-workflow-label">Run as workflow — launch parallel subagents</div>
+          <div class="plan-workflow-inner">
+            <code id="workflow-cmd" aria-label="Workflow prompt">Run a workflow to implement the plan at docs/plans/add-onair-plugin.md — Put OnCue videos On Air. Done when: running `onair:youtube` on one finished video leaves the video uploaded to YouTube as Unlisted with its title, description and captions, and `log.mjs --check &lt;folder&gt; youtube` exits 0 because the URL is recorded in `publish/log.json` and the `NOTES.md` Published line. Brief subagents with the plan file at docs/plans/add-onair-plugin.md. Reserve a final verification phase for the lead agent, not a subagent. Verify against the plan&#39;s Tests, Verification, and Acceptance Criteria before reporting done. If everything passed, mark completion in docs/plans/add-onair-plugin.md — tick each step&#39;s [x] marker and each criterion&#39;s - [x], set status: completed — and re-render the HTML from the spec. If any check failed, leave status: in-progress and say which, with the command you ran and what it printed. This plan is published at https://claude.ai/artifact/RnfyQEsxwJmqJDrFEWnCNB — after re-rendering, republish it to that same URL so the shared page matches the spec.</code>
+            <button class="copy-workflow-btn" type="button"
+                    onclick="copyWorkflow(this)" aria-label="Copy workflow prompt to clipboard">Copy</button>
+          </div>
+        </div>
+
+        <div class="plan-workflow plan-lane-brief">
+          <div class="plan-workflow-label">Copy worker brief — lane tooling</div>
+          <div class="plan-workflow-inner">
+            <code id="lane-brief-tooling" aria-label="Worker brief for lane tooling">You are implementing lane &quot;tooling&quot; of the plan at docs/plans/add-onair-plugin.md — Put OnCue videos On Air.
+You own ONLY these paths: scripts/validate.mjs, scripts/test/validate.test.mjs, scripts/release.sh, .github/workflows/release.yml. Do not create, edit, or delete any file outside them; if a step needs one, stop and report it.
+
+1. git checkout -b &lt;plan-branch&gt;--tooling &lt;plan-branch&gt;
+2. Implement these steps in order, exactly as written:
+   1. Add failing cases to `scripts/test/validate.test.mjs`. A fixture marketplace with a second plugin whose `### 0.1.0 (date)` entry lives in `plugins/&lt;name&gt;/CHANGELOG.md` passes. The same plugin with no entry fails. Why: multi-plugin releases must not need a shared root changelog. Verify: `node --test scripts/test/validate.test.mjs` fails on the new cases only.
+   2. Change the changelog check in `scripts/validate.mjs` to read `&lt;source&gt;/CHANGELOG.md` when that file exists and fall back to root `README.md`. Why: OnCue keeps its README changelog while OnAir gets its own. Verify: `node --test scripts/test/validate.test.mjs` passes, and `node scripts/validate.mjs` still passes on the current repo.
+   3. Make `scripts/release.sh` loop over `.claude-plugin/marketplace.json` plugins. Tag `oncue` as `vX.Y.Z` (unchanged) and any other plugin as `&lt;name&gt;-vX.Y.Z`, titled with its displayName and taking notes from that plugin&#39;s changelog. Keep the existing skip when the tag exists. In `.github/workflows/release.yml`, widen the paths to `plugins/*/.claude-plugin/plugin.json` and `plugins/*/CHANGELOG.md`. Why: releases keep working with two plugins without clashing tags. Verify: `DRY_RUN=true scripts/release.sh` in a checkout with `gh` prints &quot;already exists&quot; for the current oncue version and nothing for missing plugins.
+3. After each step run its Verify command and record pass or fail.
+4. Commit on your branch after the last step. Do not push. Do not edit docs/plans/add-onair-plugin.md.
+5. End with exactly this block:
+
+LANE REPORT
+lane: tooling
+branch: &lt;plan-branch&gt;--tooling
+steps_done: &lt;comma-separated step numbers&gt;
+verify: &lt;N: pass|fail, one per step&gt;
+files_changed: &lt;paths&gt;
+blocked: &lt;none | what and why&gt;</code>
+            <button class="copy-workflow-btn" type="button"
+                    onclick="copyPath(this, 'lane-brief-tooling')" aria-label="Copy worker brief — lane tooling">Copy</button>
+          </div>
+        </div>
+
+        <div class="plan-workflow plan-lane-brief">
+          <div class="plan-workflow-label">Copy worker brief — lane onair-core</div>
+          <div class="plan-workflow-inner">
+            <code id="lane-brief-onair-core" aria-label="Worker brief for lane onair-core">You are implementing lane &quot;onair-core&quot; of the plan at docs/plans/add-onair-plugin.md — Put OnCue videos On Air.
+You own ONLY these paths: plugins/onair/.claude-plugin/**, plugins/onair/skills/setup/**, plugins/onair/skills/prepare/**, scripts/test/onair-prepare.test.mjs. Do not create, edit, or delete any file outside them; if a step needs one, stop and report it.
+
+1. git checkout -b &lt;plan-branch&gt;--onair-core &lt;plan-branch&gt;
+2. Implement these steps in order, exactly as written:
+   4. Create `plugins/onair/.claude-plugin/plugin.json` with name `onair`, displayName `OnAir`, version `0.1.0`, author Shawn Sandy, homepage and repository matching oncue&#39;s, and keywords youtube, instagram, publishing, captions. Why: the validator and marketplace need a manifest. Verify: `node -e &quot;JSON.parse(require(&#39;fs&#39;).readFileSync(&#39;plugins/onair/.claude-plugin/plugin.json&#39;,&#39;utf8&#39;))&quot;` exits 0.
+   5. Write `scripts/test/onair-prepare.test.mjs` against a temp fixture video folder (`short.json`, `words.json`, `music.json`, `research.md`, a tiny `short.mp4` stub, `NOTES.md` from the new-project template). It asserts: - `captions.srt` cue times match `words.json` - `copy.md` holds the title, the music credit and every research source URL, with `#Shorts` on a vertical YouTube block - `checks.json` flags a missing `short.mp4` - `log.mjs` writes log.json, ticks the NOTES.md Published line with URL and date, and refuses a second youtube entry without `--force` - `--check` exits non-zero before a log entry and 0 after Why: the post kit and the log are the parts that can be proven without a live platform. Verify: `node --test scripts/test/onair-prepare.test.mjs` fails because the scripts do not exist.
+   6. Write `plugins/onair/skills/prepare/scripts/prepare.mjs` (`// @ts-check`, `node:` built-ins). - It reads the folder, groups `words.json` into cues of at most 42 characters and about 3 seconds, and writes `publish/captions.srt`. - It writes `publish/copy.md`, with one block per platform. Each block carries the facts (title, credit, sources) and marked spots for the description and hashtags. - It writes `publish/checks.json`: the file exists, the aspect comes from `format`, and the duration comes from ffprobe when present. It flags a Reel outside 3-90 s or a vertical YouTube Short over 3 minutes. Why: one deterministic kit both connectors read from. Verify: the prepare cases in `node --test scripts/test/onair-prepare.test.mjs` pass.
+   7. Write `plugins/onair/skills/prepare/scripts/log.mjs`. `log.mjs &lt;folder&gt; &lt;platform&gt; --url &lt;u&gt; --visibility &lt;v&gt;` appends to `publish/log.json` and rewrites the `NOTES.md` `Published:` line, one line per platform. It fills the project README Published cell for that video when the table row exists. `--check &lt;folder&gt; &lt;platform&gt;` exits 0 only when the entry exists. It refuses duplicates without `--force`. Why: nothing posts twice, and the status Shawn checks by hand is recorded. Verify: all cases in `node --test scripts/test/onair-prepare.test.mjs` pass.
+   8. Write `plugins/onair/skills/prepare/SKILL.md`. It runs `prepare.mjs`, drafts each platform&#39;s description and hashtags in `copy.md` from `story.md`, the narration and the facts, shows the kit, and waits for approval. Approval is recorded as `Approved: &lt;date&gt;` at the top of `copy.md`, and connectors refuse an unapproved kit. Why: copy is reviewed once and reused, so connectors never improvise text. Verify: `node scripts/validate.mjs` passes the `skill prepare` check.
+   9. Write `plugins/onair/skills/setup/SKILL.md`. - It checks Node 22+, installs agent-browser if missing (`npm install -g agent-browser`, `agent-browser install`), and opens each platform&#39;s login page in a visible browser under the named session so Shawn signs in once, 2FA included. - Session state is saved under `~/.onair/`. Confirm the exact session and state commands from `agent-browser --help` while building. - It reports which platforms are logged in, and offers `logout &lt;platform&gt;`, which deletes that session. - It states that OnAir runs only on this computer, and names the terms-of-service risk once. Why: logins and tool wording live in one place the validator allows. Verify: `node scripts/validate.mjs` passes `skill setup`. On Shawn&#39;s machine, a second run reports both platforms logged in without asking for a password.
+3. After each step run its Verify command and record pass or fail.
+4. Commit on your branch after the last step. Do not push. Do not edit docs/plans/add-onair-plugin.md.
+5. End with exactly this block:
+
+LANE REPORT
+lane: onair-core
+branch: &lt;plan-branch&gt;--onair-core
+steps_done: &lt;comma-separated step numbers&gt;
+verify: &lt;N: pass|fail, one per step&gt;
+files_changed: &lt;paths&gt;
+blocked: &lt;none | what and why&gt;</code>
+            <button class="copy-workflow-btn" type="button"
+                    onclick="copyPath(this, 'lane-brief-onair-core')" aria-label="Copy worker brief — lane onair-core">Copy</button>
+          </div>
+        </div>
+
+        <div class="plan-workflow plan-lane-brief">
+          <div class="plan-workflow-label">Copy worker brief — lane connectors</div>
+          <div class="plan-workflow-inner">
+            <code id="lane-brief-connectors" aria-label="Worker brief for lane connectors">You are implementing lane &quot;connectors&quot; of the plan at docs/plans/add-onair-plugin.md — Put OnCue videos On Air.
+You own ONLY these paths: plugins/onair/skills/youtube/**, plugins/onair/skills/instagram/**. Do not create, edit, or delete any file outside them; if a step needs one, stop and report it.
+
+1. git checkout -b &lt;plan-branch&gt;--connectors &lt;plan-branch&gt;
+2. Implement these steps in order, exactly as written:
+   10. Write `plugins/onair/skills/youtube/SKILL.md` and `references/studio-landmarks.md`. - Require an approved kit, and refuse if `publish/log.json` already has youtube. - In the `onair-youtube` session, open YouTube Studio&#39;s upload dialog, use agent-browser&#39;s `upload` to attach `short.mp4`, and fill the title and description from `copy.md`. - Set &quot;not made for kids&quot; unless the kit says otherwise. Upload `captions.srt` under Subtitles. Set the thumbnail from `cover/cover-16x9.png` only for 16:9 videos. - Set visibility to Unlisted and save. Show the watch link and a summary, then ask Public or keep unlisted. No scheduling in 0.1.0. - Call `log.mjs` with the final visibility. Stop and report at any step whose landmark is missing. Why: this is the Objective&#39;s path. Verify: on Shawn&#39;s computer, run it on a test video. Studio shows it Unlisted with the title, description and captions, and `log.mjs --check &lt;folder&gt; youtube` exits 0.
+   11. Write `plugins/onair/skills/instagram/SKILL.md` and `references/web-landmarks.md`. - Require an approved kit and a vertical video that passes checks, and refuse a duplicate. - In the `onair-instagram` session, open Create, choose Reel, and attach `short.mp4`. - Set the cover from `cover/cover-9x16.png` or a frame, and paste the caption from `copy.md`. - Stop before Share and show the filled post. Share only on yes, then read the post URL and call `log.mjs`. Why: second platform with the same gate. Verify: on Shawn&#39;s computer, a test run stops at Share with everything filled. Answering no leaves nothing posted and no log entry.
+3. After each step run its Verify command and record pass or fail.
+4. Commit on your branch after the last step. Do not push. Do not edit docs/plans/add-onair-plugin.md.
+5. End with exactly this block:
+
+LANE REPORT
+lane: connectors
+branch: &lt;plan-branch&gt;--connectors
+steps_done: &lt;comma-separated step numbers&gt;
+verify: &lt;N: pass|fail, one per step&gt;
+files_changed: &lt;paths&gt;
+blocked: &lt;none | what and why&gt;</code>
+            <button class="copy-workflow-btn" type="button"
+                    onclick="copyPath(this, 'lane-brief-connectors')" aria-label="Copy worker brief — lane connectors">Copy</button>
+          </div>
+        </div>
+
+        <div class="plan-source">
+          <div class="plan-source-row">
+            <span class="plan-source-label">File</span>
+            <code id="plan-file" aria-label="Plan file name">add-onair-plugin.html</code>
+            <button class="copy-src-btn" type="button"
+                    onclick="copyPath(this, 'plan-file')" aria-label="Copy plan file name to clipboard">Copy</button>
+          </div>
+          <div class="plan-source-row">
+            <span class="plan-source-label">Path</span>
+            <code id="plan-path" aria-label="Plan relative path">docs/plans/add-onair-plugin.html</code>
+            <button class="copy-src-btn" type="button"
+                    onclick="copyPath(this, 'plan-path')" aria-label="Copy plan relative path to clipboard">Copy</button>
+          </div>
+          <div class="plan-source-row">
+            <span class="plan-source-label">Spec</span>
+            <code id="plan-md" aria-label="Plan spec markdown path">docs/plans/add-onair-plugin.md</code>
+            <button class="copy-src-btn" type="button"
+                    onclick="copyPath(this, 'plan-md')" aria-label="Copy plan spec path to clipboard">Copy</button>
+          </div>
+        </div>
+
+      </div>
+    </details>
+
+    <div class="progress-wrap" id="progress">
+      <div class="progress-header">
+        <span>Definition of done</span>
+        <span id="progress-label">5 / 6 done</span>
+      </div>
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill has-progress" id="progress-bar"
+             role="progressbar" aria-valuenow="83" aria-valuemin="0" aria-valuemax="100"
+             aria-label="Plan progress" style="width:83%"></div>
+      </div>
+    </div>
+
+    <section class="section-card card-context" id="context" aria-labelledby="h-context">
+      <h2 id="h-context">
+        <svg class="icon" aria-hidden="true"><use href="#ic-document-text"/></svg>
+        Context
+      </h2>
+      <p class="section-intro">The story behind this plan — what prompted the work and why it matters now.</p>
+      <p>The engine stops at <code class="md">short.mp4</code>. Nothing in the repo uploads, writes a captions file or writes platform copy. The <code class="md">NOTES.md</code> <code class="md">Published:</code> line and the project README&#39;s Published column are scaffolded by <code class="md">new-project.mjs</code> but never filled. Every input a post needs is already in the video folder: <code class="md">short.mp4</code>, <code class="md">short.json</code> (<code class="md">title</code>, <code class="md">format</code>), <code class="md">words.json</code>, <code class="md">music.json</code> <code class="md">credit</code>, <code class="md">research.md</code> sources and <code class="md">cover/cover-*.png</code>.</p>
+      <p>Source: the converged proposal at <code class="md">docs/prompts/proposal-add-onair-plugin.md</code>.</p>
+      <p>Risks carried from the proposal:<br>- <strong class="md">Terms of service.</strong> YouTube&#39;s terms bar automated access without permission, and Meta&#39;s terms are similar. Mitigation: one human-paced upload at a time in a visible browser, and official-API connectors as a later phase.<br>- <strong class="md">Upload pages change without notice.</strong> A failed step stops and reports. A half-filled post is never shared.<br>- <strong class="md">Runs only on Shawn&#39;s computer.</strong> The cloud workspace cannot reach youtube.com or instagram.com.<br>- <strong class="md">Saved sessions act as credentials.</strong> They are stored in <code class="md">~/.onair/</code>, outside every repo.</p>
+    </section>
+
+    <section class="section-card card-decisions" id="decisions" aria-labelledby="h-decisions">
+      <h2 id="h-decisions">
+        <svg class="icon" aria-hidden="true"><use href="#ic-sparkles"/></svg>
+        Decisions
+      </h2>
+      <p class="section-intro">Choices already settled — read these before re-opening any of them.</p>
+      <ul class="decisions-list" style="padding-left:1.15rem;">
+        <li style="margin-bottom:.5rem;">OnAir publishes one video at a time. Every skill takes a single video, named by its number, name or folder (<code class="md">projects/&lt;project&gt;/videos/NNN-F-slug/</code>), the same way <code class="md">oncue:update</code> finds a video. Publishing a whole folder of videos at once is a later option, not part of this plan.</li>
+        <li style="margin-bottom:.5rem;">One connector skill per platform, called by name; YouTube and Instagram first.</li>
+        <li style="margin-bottom:.5rem;">Connectors drive the platform&#39;s web upload page with agent-browser on a saved named session (<code class="md">onair-youtube</code>, <code class="md">onair-instagram</code>). There are no fixed Playwright scripts, so a connector is prose steps plus a page-landmarks reference.</li>
+        <li style="margin-bottom:.5rem;">Never public without a yes: YouTube uploads as Unlisted until approved (decided 2026-12-15, over Private, so the link can be watched and shared for review); Instagram stops before Share.</li>
+        <li style="margin-bottom:.5rem;">The plugin is <code class="md">plugins/onair</code>, displayName OnAir, and its skills are invoked as <code class="md">onair:&lt;skill&gt;</code>.</li>
+        <li style="margin-bottom:.5rem;">Captions: an SRT built from <code class="md">words.json</code> goes to YouTube; Reels rely on Instagram&#39;s auto-captions.</li>
+        <li style="margin-bottom:.5rem;">Each plugin keeps its own changelog. OnCue keeps <code class="md">vX.Y.Z</code> tags and its README changelog. OnAir uses <code class="md">plugins/onair/CHANGELOG.md</code> and <code class="md">onair-vX.Y.Z</code> tags.</li>
+        <li style="margin-bottom:.5rem;">Scripts are <code class="md">// @ts-check</code> <code class="md">.mjs</code>, Node 22, <code class="md">node:</code> built-ins only, matching <code class="md">record.mjs</code> and <code class="md">validate.mjs</code>.</li>
+        <li style="margin-bottom:.5rem;">Post now only in 0.1.0; scheduling is a later follow-up. OnAir starts at 0.1.0 while connectors are experimental.</li>
+        <li style="margin-bottom:.5rem;">Wording the validator rejects outside a <code class="md">setup</code> skill (host and tool names) lives in <code class="md">onair:setup</code>.</li>
+        <li style="margin-bottom:.5rem;">Not red-green-verify phased: lanes carry the shape, and each lane writes its tests before the code they cover.</li>
+      </ul>
+    </section>
+
+    <section class="section-card card-files" id="files" aria-labelledby="h-files">
+      <h2 id="h-files">
+        <svg class="icon" aria-hidden="true"><use href="#ic-folder"/></svg>
+        Files that change
+      </h2>
+      <p class="section-intro">Every file this plan touches, and what happens to each one.</p>
+      <div class="file-tree">
+        <div class="file-tree-root"><svg class="icon" aria-hidden="true"><use href="#ic-folder"/></svg> oncue/</div>
+        <ul class="file-list">
+          <li><code>scripts/validate.mjs</code> <span class="file-badge file-badge-modified">modified</span> <span class="file-note">read each plugin&#39;s changelog from <code class="md">&lt;source&gt;/CHANGELOG.md</code> when it exists, else root <code class="md">README.md</code></span></li>
+          <li><code>scripts/test/validate.test.mjs</code> <span class="file-badge file-badge-modified">modified</span> <span class="file-note">cases for a second plugin with its own changelog</span></li>
+          <li><code>scripts/release.sh</code> <span class="file-badge file-badge-modified">modified</span> <span class="file-note">release every marketplace plugin; <code class="md">vX.Y.Z</code> for oncue, <code class="md">&lt;name&gt;-vX.Y.Z</code> for others</span></li>
+          <li><code>.github/workflows/release.yml</code> <span class="file-badge file-badge-modified">modified</span> <span class="file-note">trigger on any <code class="md">plugins/*/.claude-plugin/plugin.json</code> or <code class="md">plugins/*/CHANGELOG.md</code></span></li>
+          <li><code>plugins/onair/.claude-plugin/plugin.json</code> <span class="file-badge file-badge-new">new</span> <span class="file-note">name, displayName, version 0.1.0, author, keywords</span></li>
+          <li><code>plugins/onair/skills/setup/SKILL.md</code> <span class="file-badge file-badge-new">new</span> <span class="file-note">install agent-browser, log in per platform, status, logout</span></li>
+          <li><code>plugins/onair/skills/prepare/SKILL.md</code> <span class="file-badge file-badge-new">new</span> <span class="file-note">build and approve the post kit</span></li>
+          <li class="file-dir"><svg class="icon" aria-hidden="true"><use href="#ic-folder"/></svg> plugins/onair/skills/prepare/scripts/
+            <ul class="file-list">
+            <li><code>prepare.mjs</code> <span class="file-badge file-badge-new">new</span> <span class="file-note">writes <code class="md">publish/captions.srt</code>, <code class="md">publish/copy.md</code>, <code class="md">publish/checks.json</code></span></li>
+            <li><code>log.mjs</code> <span class="file-badge file-badge-new">new</span> <span class="file-note">records a confirmed post; <code class="md">--check</code> mode</span></li>
+            </ul>
+          </li>
+          <li><code>scripts/test/onair-prepare.test.mjs</code> <span class="file-badge file-badge-new">new</span> <span class="file-note">fixture-folder tests for prepare.mjs and log.mjs</span></li>
+          <li><code>plugins/onair/skills/youtube/SKILL.md</code> <span class="file-badge file-badge-new">new</span> <span class="file-note">YouTube Studio connector</span></li>
+          <li><code>plugins/onair/skills/youtube/references/studio-landmarks.md</code> <span class="file-badge file-badge-new">new</span> <span class="file-note">page landmarks per upload step</span></li>
+          <li><code>plugins/onair/skills/instagram/SKILL.md</code> <span class="file-badge file-badge-new">new</span> <span class="file-note">Instagram Reel connector</span></li>
+          <li><code>plugins/onair/skills/instagram/references/web-landmarks.md</code> <span class="file-badge file-badge-new">new</span> <span class="file-note">page landmarks per create step</span></li>
+          <li><code>.claude-plugin/marketplace.json</code> <span class="file-badge file-badge-modified">modified</span> <span class="file-note">add the <code class="md">onair</code> entry</span></li>
+          <li><code>plugins/onair/README.md</code> <span class="file-badge file-badge-new">new</span> <span class="file-note">what OnAir does, setup, risks</span></li>
+          <li><code>plugins/onair/CHANGELOG.md</code> <span class="file-badge file-badge-new">new</span> <span class="file-note"><code class="md">### 0.1.0 (date)</code> entry</span></li>
+          <li><code>CLAUDE.md</code> <span class="file-badge file-badge-modified">modified</span> <span class="file-note">two plugins, per-plugin versioning and tags</span></li>
+          <li><code>README.md</code> <span class="file-badge file-badge-modified">modified</span> <span class="file-note">point to OnAir</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section-card card-lanes" id="lanes" aria-labelledby="h-lanes">
+      <h2 id="h-lanes">
+        <svg class="icon" aria-hidden="true"><use href="#ic-code-bracket"/></svg>
+        Lanes
+      </h2>
+      <p class="section-intro">Independent groups of steps, each with the paths it owns — one worker per lane, merged back in dependency order.</p>
+      <ul class="lanes-list" style="list-style:none;padding-left:0;margin:0;">
+        <li class="lane-item" style="margin-bottom:.9rem;">
+          <span class="step-chip lane-chip">lane tooling</span> <span style="color:var(--ink-2);font-size:.85rem;">steps 1–3</span>
+          <div class="lane-label" style="font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-3);margin-top:.35rem;">Owns</div>
+          <ul class="lane-owns" style="padding-left:1.15rem;margin:.2rem 0;">
+            <li><code>scripts/validate.mjs</code></li>
+            <li><code>scripts/test/validate.test.mjs</code></li>
+            <li><code>scripts/release.sh</code></li>
+            <li><code>.github/workflows/release.yml</code></li>
+          </ul>
+        </li>
+        <li class="lane-item" style="margin-bottom:.9rem;">
+          <span class="step-chip lane-chip">lane onair-core</span> <span style="color:var(--ink-2);font-size:.85rem;">steps 4–9</span>
+          <div class="lane-label" style="font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-3);margin-top:.35rem;">Owns</div>
+          <ul class="lane-owns" style="padding-left:1.15rem;margin:.2rem 0;">
+            <li><code>plugins/onair/.claude-plugin/**</code></li>
+            <li><code>plugins/onair/skills/setup/**</code></li>
+            <li><code>plugins/onair/skills/prepare/**</code></li>
+            <li><code>scripts/test/onair-prepare.test.mjs</code></li>
+          </ul>
+        </li>
+        <li class="lane-item" style="margin-bottom:.9rem;">
+          <span class="step-chip lane-chip">lane connectors</span> <span style="color:var(--ink-2);font-size:.85rem;">steps 10–11</span>
+          <div class="lane-label" style="font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-3);margin-top:.35rem;">Owns</div>
+          <ul class="lane-owns" style="padding-left:1.15rem;margin:.2rem 0;">
+            <li><code>plugins/onair/skills/youtube/**</code></li>
+            <li><code>plugins/onair/skills/instagram/**</code></li>
+          </ul>
+          <div class="lane-label" style="font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-3);margin-top:.35rem;">After</div>
+          <ul class="lane-after" style="padding-left:1.15rem;margin:.2rem 0;">
+            <li><code>onair-core</code></li>
+          </ul>
+        </li>
+        <li class="lane-item" style="margin-bottom:.9rem;">
+          <span class="step-chip lane-chip">lane lead</span> <span style="color:var(--ink-2);font-size:.85rem;">step 12</span>
+          <div class="lane-label" style="font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-3);margin-top:.35rem;">Runs in the main session — owns the shared files</div>
+          <div class="lane-label" style="font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-3);margin-top:.35rem;">After</div>
+          <ul class="lane-after" style="padding-left:1.15rem;margin:.2rem 0;">
+            <li><code>tooling</code></li>
+            <li><code>onair-core</code></li>
+            <li><code>connectors</code></li>
+          </ul>
+        </li>
+      </ul>
+    </section>
+
+    <section class="section-card card-steps" id="steps" aria-labelledby="h-steps">
+      <h2 id="h-steps">
+        <svg class="icon" aria-hidden="true"><use href="#ic-list-bullet"/></svg>
+        Steps
+      </h2>
+      <p class="section-intro">The step-by-step work, in order — each step says what to do, why it matters, and how to check it worked.</p>
+      <div class="steps-list">
+
+        <div class="step-card completed" id="step-1">
+          <div class="step-card-header">
+            <div class="step-number">1</div>
+            <div class="step-body">
+              <div class="step-action">
+                <span class="step-chip">done</span>
+                <span class="step-chip lane-chip">lane tooling</span>
+                <span class="step-chip-text">Add failing cases to <code class="md">scripts/test/validate.test.mjs</code>. A fixture marketplace with a second plugin whose <code class="md">### 0.1.0 (date)</code> entry lives in <code class="md">plugins/&lt;name&gt;/CHANGELOG.md</code> passes. The same plugin with no entry fails.</span>
+              </div>
+              <div class="step-note step-why-note">
+                <span class="step-note-label">Why</span>
+                <div class="step-why">multi-plugin releases must not need a shared root changelog.</div>
+              </div>
+              <div class="step-note step-verify">
+                <span class="step-note-label">Verify</span>
+                <div class="verify-body"><code class="md">node --test scripts/test/validate.test.mjs</code> fails on the new cases only.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="step-card completed" id="step-2">
+          <div class="step-card-header">
+            <div class="step-number">2</div>
+            <div class="step-body">
+              <div class="step-action">
+                <span class="step-chip">done</span>
+                <span class="step-chip lane-chip">lane tooling</span>
+                <span class="step-chip-text">Change the changelog check in <code class="md">scripts/validate.mjs</code> to read <code class="md">&lt;source&gt;/CHANGELOG.md</code> when that file exists and fall back to root <code class="md">README.md</code>.</span>
+              </div>
+              <div class="step-note step-why-note">
+                <span class="step-note-label">Why</span>
+                <div class="step-why">OnCue keeps its README changelog while OnAir gets its own.</div>
+              </div>
+              <div class="step-note step-verify">
+                <span class="step-note-label">Verify</span>
+                <div class="verify-body"><code class="md">node --test scripts/test/validate.test.mjs</code> passes, and <code class="md">node scripts/validate.mjs</code> still passes on the current repo.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="step-card completed" id="step-3">
+          <div class="step-card-header">
+            <div class="step-number">3</div>
+            <div class="step-body">
+              <div class="step-action">
+                <span class="step-chip">done</span>
+                <span class="step-chip lane-chip">lane tooling</span>
+                <span class="step-chip-text">Make <code class="md">scripts/release.sh</code> loop over <code class="md">.claude-plugin/marketplace.json</code> plugins. Tag <code class="md">oncue</code> as <code class="md">vX.Y.Z</code> (unchanged) and any other plugin as <code class="md">&lt;name&gt;-vX.Y.Z</code>, titled with its displayName and taking notes from that plugin&#39;s changelog. Keep the existing skip when the tag exists. In <code class="md">.github/workflows/release.yml</code>, widen the paths to <code class="md">plugins/*/.claude-plugin/plugin.json</code> and <code class="md">plugins/*/CHANGELOG.md</code>.</span>
+              </div>
+              <div class="step-note step-why-note">
+                <span class="step-note-label">Why</span>
+                <div class="step-why">releases keep working with two plugins without clashing tags.</div>
+              </div>
+              <div class="step-note step-verify">
+                <span class="step-note-label">Verify</span>
+                <div class="verify-body"><code class="md">DRY_RUN=true scripts/release.sh</code> in a checkout with <code class="md">gh</code> prints &quot;already exists&quot; for the current oncue version and nothing for missing plugins.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="step-card completed" id="step-4">
+          <div class="step-card-header">
+            <div class="step-number">4</div>
+            <div class="step-body">
+              <div class="step-action">
+                <span class="step-chip">done</span>
+                <span class="step-chip lane-chip">lane onair-core</span>
+                <span class="step-chip-text">Create <code class="md">plugins/onair/.claude-plugin/plugin.json</code> with name <code class="md">onair</code>, displayName <code class="md">OnAir</code>, version <code class="md">0.1.0</code>, author Shawn Sandy, homepage and repository matching oncue&#39;s, and keywords youtube, instagram, publishing, captions.</span>
+              </div>
+              <div class="step-note step-why-note">
+                <span class="step-note-label">Why</span>
+                <div class="step-why">the validator and marketplace need a manifest.</div>
+              </div>
+              <div class="step-note step-verify">
+                <span class="step-note-label">Verify</span>
+                <div class="verify-body"><code class="md">node -e &quot;JSON.parse(require(&#39;fs&#39;).readFileSync(&#39;plugins/onair/.claude-plugin/plugin.json&#39;,&#39;utf8&#39;))&quot;</code> exits 0.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="step-card completed" id="step-5">
+          <div class="step-card-header">
+            <div class="step-number">5</div>
+            <div class="step-body">
+              <div class="step-action">
+                <span class="step-chip">done</span>
+                <span class="step-chip lane-chip">lane onair-core</span>
+                <span class="step-chip-text">Write <code class="md">scripts/test/onair-prepare.test.mjs</code> against a temp fixture video folder (<code class="md">short.json</code>, <code class="md">words.json</code>, <code class="md">music.json</code>, <code class="md">research.md</code>, a tiny <code class="md">short.mp4</code> stub, <code class="md">NOTES.md</code> from the new-project template). It asserts: - <code class="md">captions.srt</code> cue times match <code class="md">words.json</code> - <code class="md">copy.md</code> holds the title, the music credit and every research source URL, with <code class="md">#Shorts</code> on a vertical YouTube block - <code class="md">checks.json</code> flags a missing <code class="md">short.mp4</code> - <code class="md">log.mjs</code> writes log.json, ticks the NOTES.md Published line with URL and date, and refuses a second youtube entry without <code class="md">--force</code> - <code class="md">--check</code> exits non-zero before a log entry and 0 after</span>
+              </div>
+              <div class="step-note step-why-note">
+                <span class="step-note-label">Why</span>
+                <div class="step-why">the post kit and the log are the parts that can be proven without a live platform.</div>
+              </div>
+              <div class="step-note step-verify">
+                <span class="step-note-label">Verify</span>
+                <div class="verify-body"><code class="md">node --test scripts/test/onair-prepare.test.mjs</code> fails because the scripts do not exist.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="step-card completed" id="step-6">
+          <div class="step-card-header">
+            <div class="step-number">6</div>
+            <div class="step-body">
+              <div class="step-action">
+                <span class="step-chip">done</span>
+                <span class="step-chip lane-chip">lane onair-core</span>
+                <span class="step-chip-text">Write <code class="md">plugins/onair/skills/prepare/scripts/prepare.mjs</code> (<code class="md">// @ts-check</code>, <code class="md">node:</code> built-ins). - It reads the folder, groups <code class="md">words.json</code> into cues of at most 42 characters and about 3 seconds, and writes <code class="md">publish/captions.srt</code>. - It writes <code class="md">publish/copy.md</code>, with one block per platform. Each block carries the facts (title, credit, sources) and marked spots for the description and hashtags. - It writes <code class="md">publish/checks.json</code>: the file exists, the aspect comes from <code class="md">format</code>, and the duration comes from ffprobe when present. It flags a Reel outside 3-90 s or a vertical YouTube Short over 3 minutes.</span>
+              </div>
+              <div class="step-note step-why-note">
+                <span class="step-note-label">Why</span>
+                <div class="step-why">one deterministic kit both connectors read from.</div>
+              </div>
+              <div class="step-note step-verify">
+                <span class="step-note-label">Verify</span>
+                <div class="verify-body">the prepare cases in <code class="md">node --test scripts/test/onair-prepare.test.mjs</code> pass.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="step-card completed" id="step-7">
+          <div class="step-card-header">
+            <div class="step-number">7</div>
+            <div class="step-body">
+              <div class="step-action">
+                <span class="step-chip">done</span>
+                <span class="step-chip lane-chip">lane onair-core</span>
+                <span class="step-chip-text">Write <code class="md">plugins/onair/skills/prepare/scripts/log.mjs</code>. <code class="md">log.mjs &lt;folder&gt; &lt;platform&gt; --url &lt;u&gt; --visibility &lt;v&gt;</code> appends to <code class="md">publish/log.json</code> and rewrites the <code class="md">NOTES.md</code> <code class="md">Published:</code> line, one line per platform. It fills the project README Published cell for that video when the table row exists. <code class="md">--check &lt;folder&gt; &lt;platform&gt;</code> exits 0 only when the entry exists. It refuses duplicates without <code class="md">--force</code>.</span>
+              </div>
+              <div class="step-note step-why-note">
+                <span class="step-note-label">Why</span>
+                <div class="step-why">nothing posts twice, and the status Shawn checks by hand is recorded.</div>
+              </div>
+              <div class="step-note step-verify">
+                <span class="step-note-label">Verify</span>
+                <div class="verify-body">all cases in <code class="md">node --test scripts/test/onair-prepare.test.mjs</code> pass.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="step-card completed" id="step-8">
+          <div class="step-card-header">
+            <div class="step-number">8</div>
+            <div class="step-body">
+              <div class="step-action">
+                <span class="step-chip">done</span>
+                <span class="step-chip lane-chip">lane onair-core</span>
+                <span class="step-chip-text">Write <code class="md">plugins/onair/skills/prepare/SKILL.md</code>. It runs <code class="md">prepare.mjs</code>, drafts each platform&#39;s description and hashtags in <code class="md">copy.md</code> from <code class="md">story.md</code>, the narration and the facts, shows the kit, and waits for approval. Approval is recorded as <code class="md">Approved: &lt;date&gt;</code> at the top of <code class="md">copy.md</code>, and connectors refuse an unapproved kit.</span>
+              </div>
+              <div class="step-note step-why-note">
+                <span class="step-note-label">Why</span>
+                <div class="step-why">copy is reviewed once and reused, so connectors never improvise text.</div>
+              </div>
+              <div class="step-note step-verify">
+                <span class="step-note-label">Verify</span>
+                <div class="verify-body"><code class="md">node scripts/validate.mjs</code> passes the <code class="md">skill prepare</code> check.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="step-card completed" id="step-9">
+          <div class="step-card-header">
+            <div class="step-number">9</div>
+            <div class="step-body">
+              <div class="step-action">
+                <span class="step-chip">done</span>
+                <span class="step-chip lane-chip">lane onair-core</span>
+                <span class="step-chip-text">Write <code class="md">plugins/onair/skills/setup/SKILL.md</code>. - It checks Node 22+, installs agent-browser if missing (<code class="md">npm install -g agent-browser</code>, <code class="md">agent-browser install</code>), and opens each platform&#39;s login page in a visible browser under the named session so Shawn signs in once, 2FA included. - Session state is saved under <code class="md">~/.onair/</code>. Confirm the exact session and state commands from <code class="md">agent-browser --help</code> while building. - It reports which platforms are logged in, and offers <code class="md">logout &lt;platform&gt;</code>, which deletes that session. - It states that OnAir runs only on this computer, and names the terms-of-service risk once.</span>
+              </div>
+              <div class="step-note step-why-note">
+                <span class="step-note-label">Why</span>
+                <div class="step-why">logins and tool wording live in one place the validator allows.</div>
+              </div>
+              <div class="step-note step-verify">
+                <span class="step-note-label">Verify</span>
+                <div class="verify-body"><code class="md">node scripts/validate.mjs</code> passes <code class="md">skill setup</code>. On Shawn&#39;s machine, a second run reports both platforms logged in without asking for a password.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="step-card completed" id="step-10">
+          <div class="step-card-header">
+            <div class="step-number">10</div>
+            <div class="step-body">
+              <div class="step-action">
+                <span class="step-chip">done</span>
+                <span class="step-chip lane-chip">lane connectors</span>
+                <span class="step-chip-text">Write <code class="md">plugins/onair/skills/youtube/SKILL.md</code> and <code class="md">references/studio-landmarks.md</code>. - Require an approved kit, and refuse if <code class="md">publish/log.json</code> already has youtube. - In the <code class="md">onair-youtube</code> session, open YouTube Studio&#39;s upload dialog, use agent-browser&#39;s <code class="md">upload</code> to attach <code class="md">short.mp4</code>, and fill the title and description from <code class="md">copy.md</code>. - Set &quot;not made for kids&quot; unless the kit says otherwise. Upload <code class="md">captions.srt</code> under Subtitles. Set the thumbnail from <code class="md">cover/cover-16x9.png</code> only for 16:9 videos. - Set visibility to Unlisted and save. Show the watch link and a summary, then ask Public or keep unlisted. No scheduling in 0.1.0. - Call <code class="md">log.mjs</code> with the final visibility. Stop and report at any step whose landmark is missing.</span>
+              </div>
+              <div class="step-note step-why-note">
+                <span class="step-note-label">Why</span>
+                <div class="step-why">this is the Objective&#39;s path.</div>
+              </div>
+              <div class="step-note step-verify">
+                <span class="step-note-label">Verify</span>
+                <div class="verify-body">on Shawn&#39;s computer, run it on a test video. Studio shows it Unlisted with the title, description and captions, and <code class="md">log.mjs --check &lt;folder&gt; youtube</code> exits 0.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="step-card completed" id="step-11">
+          <div class="step-card-header">
+            <div class="step-number">11</div>
+            <div class="step-body">
+              <div class="step-action">
+                <span class="step-chip">done</span>
+                <span class="step-chip lane-chip">lane connectors</span>
+                <span class="step-chip-text">Write <code class="md">plugins/onair/skills/instagram/SKILL.md</code> and <code class="md">references/web-landmarks.md</code>. - Require an approved kit and a vertical video that passes checks, and refuse a duplicate. - In the <code class="md">onair-instagram</code> session, open Create, choose Reel, and attach <code class="md">short.mp4</code>. - Set the cover from <code class="md">cover/cover-9x16.png</code> or a frame, and paste the caption from <code class="md">copy.md</code>. - Stop before Share and show the filled post. Share only on yes, then read the post URL and call <code class="md">log.mjs</code>.</span>
+              </div>
+              <div class="step-note step-why-note">
+                <span class="step-note-label">Why</span>
+                <div class="step-why">second platform with the same gate.</div>
+              </div>
+              <div class="step-note step-verify">
+                <span class="step-note-label">Verify</span>
+                <div class="verify-body">on Shawn&#39;s computer, a test run stops at Share with everything filled. Answering no leaves nothing posted and no log entry.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="step-card completed" id="step-12">
+          <div class="step-card-header">
+            <div class="step-number">12</div>
+            <div class="step-body">
+              <div class="step-action">
+                <span class="step-chip">done</span>
+                <span class="step-chip lane-chip">lane lead</span>
+                <span class="step-chip-text">Add the <code class="md">onair</code> entry to <code class="md">.claude-plugin/marketplace.json</code> (<code class="md">source: ./plugins/onair</code>, description, category productivity, tags). Write <code class="md">plugins/onair/README.md</code>, covering what OnAir does, the skill order setup → prepare → youtube/instagram, local-only and terms risk, and logout. Write <code class="md">plugins/onair/CHANGELOG.md</code> with <code class="md">### 0.1.0 (2026-12-15)</code>. Update <code class="md">CLAUDE.md</code> for two plugins and per-plugin versioning and tags, and point root <code class="md">README.md</code> to OnAir.</span>
+              </div>
+              <div class="step-note step-why-note">
+                <span class="step-note-label">Why</span>
+                <div class="step-why">the plugin becomes installable as <code class="md">onair@oncue</code> and the docs match the repo.</div>
+              </div>
+              <div class="step-note step-verify">
+                <span class="step-note-label">Verify</span>
+                <div class="verify-body"><code class="md">npm run validate</code> passes with both plugins, and <code class="md">claude plugin validate .</code> passes where the CLI is installed.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <section class="section-card card-tests" id="tests" aria-labelledby="h-tests">
+      <h2 id="h-tests">
+        <svg class="icon" aria-hidden="true"><use href="#ic-beaker"/></svg>
+        Tests
+      </h2>
+      <p class="section-intro">The tests that prove the change does what it promises.</p>
+      <div class="test-tier-label">Tier 1 — This plan changes application code</div>
+      <div class="objective-test-card">Objective: a YouTube upload is recorded and unlisted. File: plugins/onair/skills/prepare/scripts/log.mjs; Type: smoke; Asserts: after <code class="md">onair:youtube</code> runs on a finished video folder, the video is Unlisted on YouTube with title, description and captions, and its URL is in publish/log.json and the NOTES.md Published line; Run: node plugins/onair/skills/prepare/scripts/log.mjs --check projects/test/videos/001-s-onair-test youtube</div>
+      <div class="test-list">
+        <div class="test-card">Unit: post kit and publish log. File: scripts/test/onair-prepare.test.mjs; Targets: prepare.mjs, log.mjs; Key cases: SRT cue timing from words.json, copy.md carries title + credit + sources, #Shorts on vertical, missing short.mp4 flagged, duplicate refused, --check before and after</div>
+        <div class="test-card">Integration: multi-plugin validator. File: scripts/test/validate.test.mjs; Targets: validate.mjs changelog check; Key cases: per-plugin CHANGELOG.md entry passes, missing entry fails, oncue README entry still passes</div>
+      </div>
+    </section>
+
+    <section class="section-card card-criteria" id="criteria" aria-labelledby="h-criteria">
+      <h2 id="h-criteria">
+        <svg class="icon" aria-hidden="true"><use href="#ic-check-circle"/></svg>
+        Definition of done
+      </h2>
+      <p class="section-intro">The plan counts as done when every statement below is true — check each one off as you verify it.</p>
+      <ul class="criteria-list" id="criteria-list">
+        <li>
+          <input type="checkbox" id="ac1" checked>
+          <label for="ac1"><code class="md">npm run validate</code> passes with both <code class="md">oncue</code> and <code class="md">onair</code> in the marketplace</label>
+        </li>
+        <li>
+          <input type="checkbox" id="ac2" checked>
+          <label for="ac2"><code class="md">prepare.mjs</code> on a finished video folder writes captions.srt whose cues match words.json, and copy.md containing the title, music credit and research sources</label>
+        </li>
+        <li>
+          <input type="checkbox" id="ac3" checked>
+          <label for="ac3"><code class="md">onair:youtube</code> leaves the video Unlisted with title, description and captions, and posts nothing public without a yes</label>
+        </li>
+        <li>
+          <input type="checkbox" id="ac4">
+          <label for="ac4"><code class="md">onair:instagram</code> fills a Reel and shares nothing without a yes (not run live: Shawn said to skip Instagram on 2026-12-15; the skill and its landmarks are written but untested against instagram.com)</label>
+        </li>
+        <li>
+          <input type="checkbox" id="ac5" checked>
+          <label for="ac5">After a confirmed post, NOTES.md and publish/log.json carry the URL and date, and a second run for the same platform is refused</label>
+        </li>
+        <li>
+          <input type="checkbox" id="ac6" checked>
+          <label for="ac6"><code class="md">DRY_RUN=true scripts/release.sh</code> plans <code class="md">onair-v0.1.0</code> and leaves oncue&#39;s <code class="md">vX.Y.Z</code> tags unchanged</label>
+        </li>
+      </ul>
+      <span id="criteria-status" aria-live="polite" aria-atomic="true"
+            style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden;"></span>
+    </section>
+
+    <section class="section-card card-verification" id="verification" aria-labelledby="h-verification">
+      <h2 id="h-verification">
+        <svg class="icon" aria-hidden="true"><use href="#ic-magnifying-glass"/></svg>
+        Final check
+      </h2>
+      <p class="section-intro">One last pass to confirm the whole change works end to end.</p>
+      <p>On Shawn&#39;s computer, after installing both plugins from the local marketplace:<br>1. Run <code class="md">onair:setup</code> and log in to YouTube and Instagram.<br>2. Pick a finished test video, run <code class="md">onair:prepare</code>, and approve the kit.<br>3. Run <code class="md">onair:youtube</code>. Check YouTube Studio shows the video Unlisted with title, description and captions.<br>4. Run <code class="md">log.mjs --check</code> and confirm it exits 0.<br>5. Run <code class="md">onair:instagram</code> and answer no at Share. Confirm nothing posted and no log entry.<br>6. In the repo, <code class="md">npm run validate</code> and <code class="md">DRY_RUN=true scripts/release.sh</code> behave as the criteria state.</p>
+    </section>
+
+    <section class="section-card card-completion" id="completion" aria-labelledby="h-completion">
+      <h2 id="h-completion">
+        <svg class="icon" aria-hidden="true"><use href="#ic-clipboard-check"/></svg>
+        Wrapping up
+      </h2>
+      <p class="section-intro">Three gates that must all pass before this plan is marked completed.</p>
+      <div class="completion-checklist" id="completion-checklist">
+        <div class="completion-header">
+          <span class="completion-badge" id="completion-badge">Required</span>
+        </div>
+        <ul class="completion-list" id="completion-list">
+          <li>
+            <input type="checkbox" id="cc1" disabled checked>
+            <label for="cc1">All step TODOs marked as done</label>
+          </li>
+          <li>
+            <input type="checkbox" id="cc2" disabled>
+            <label for="cc2">All acceptance criteria verified and checked off</label>
+          </li>
+          <li>
+            <input type="checkbox" id="cc3" disabled>
+            <label for="cc3">Plan status updated to completed</label>
+          </li>
+        </ul>
+        <div class="completion-report" id="completion-report">
+          <h3 class="report-heading">Completion Report</h3>
+          <dl class="report-list">
+            <dt>Instagram live check</dt>
+            <dd>not run. Shawn said to skip Instagram on 2026-12-15, and the built-in browser is signed out of instagram.com. The skill and its landmarks are written but untested against the site, so that criterion stays open and the plan stays in-progress.</dd>
+            <dt>Setup with agent-browser logins</dt>
+            <dd>not run. Shawn asked for the session&#39;s built-in browser instead of the agent-browser window, so step 9&#39;s second-run check and Verification step 1 were not exercised.</dd>
+            <dt>Live YouTube run</dt>
+            <dd>passed on video <code class="md">004-s-write-the-story-first</code> (a 56.7 s vertical Short), uploaded through YouTube Studio in the built-in browser. Studio showed it Unlisted with the approved title and description and a Published subtitle track, and <code class="md">log.mjs --check</code> exited 0.</dd>
+            <dt>Older project layout</dt>
+            <dd>that video lives in <code class="md">scripts/</code>, <code class="md">audio/</code> and <code class="md">renders/</code> with <code class="md">CHECKLIST.md</code> in place of <code class="md">NOTES.md</code>, so <code class="md">log.mjs</code> gained a tested <code class="md">CHECKLIST.md</code> fallback and the kit was built in a scratch folder and copied beside <code class="md">short.json</code>.</dd>
+            <dt>Picking the file</dt>
+            <dd>the built-in browser attaches at most 10.4 MB, so Shawn picked the file in the upload dialog. The connector now reads the dialog&#39;s Filename back before filling anything.</dd>
+            <dt>Skill invocation</dt>
+            <dd>the skills were followed by hand in this session, not invoked from an installed copy of the plugin.</dd>
+            <dt>Repo checks</dt>
+            <dd><code class="md">npm run validate</code> passed with both plugins (97 tests), and <code class="md">DRY_RUN=true scripts/release.sh</code> printed <code class="md">v2.31.0 already exists</code> and <code class="md">Would create release onair-v0.1.0</code>.</dd>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-card card-next-steps" id="next-steps" aria-labelledby="h-next-steps">
+      <h2 id="h-next-steps">
+        <svg class="icon" aria-hidden="true"><use href="#ic-arrow-right-circle"/></svg>
+        Next steps
+      </h2>
+      <p class="section-intro">Follow-up ideas that came up along the way — none of them are required to finish this plan.</p>
+      <div class="next-steps-list">
+        <details class="next-step-item">
+          <summary>Publish a whole folder of videos at once</summary>
+          <div class="next-step-prompt">
+            <p>A later option. It runs the one-video flow for each unpublished video in a project, with one approval per video.</p>
+            <p>Paste this prompt into Claude to execute this follow-up:</p>
+            <pre>Add batch publishing to OnAir (plugins/onair in shawn-sandy/oncue): given a project folder, list its videos whose publish/log.json has no entry for the chosen platform, run onair:prepare and the platform connector on each one in turn, and ask for approval per video. Reuse log.mjs so nothing posts twice.</pre>
+            <button class="copy-prompt-btn" type="button"
+                    onclick="copyPrompt(this)" aria-label="Copy prompt to clipboard">Copy prompt</button>
+          </div>
+        </details>
+
+        <details class="next-step-item">
+          <summary>API research spike: cost, quotas, approvals and existing API tools</summary>
+          <div class="next-step-prompt">
+            <p>Phase 7 of the proposal. Decide build vs. use before writing API connectors.</p>
+            <p>Paste this prompt into Claude to execute this follow-up:</p>
+            <pre>Research official-API publishing for OnAir (shawn-sandy/oncue, plugins/onair): YouTube Data API (videos.insert 100/day bucket, captions.insert 400 units, private-until-audit), Instagram Graph API via Facebook Login for Business (resumable upload, 100 posts/24h), plus unified APIs (Buffer, Upload-Post, Ayrshare). Compare cost, approval time and effort, and recommend whether to build onair:youtube-api / onair:instagram-api or adopt an existing tool. Write the result as a proposal with /plan-agent:build-proposal.</pre>
+            <button class="copy-prompt-btn" type="button"
+                    onclick="copyPrompt(this)" aria-label="Copy prompt to clipboard">Copy prompt</button>
+          </div>
+        </details>
+
+        <details class="next-step-item">
+          <summary>LinkedIn, Facebook and X connectors, one skill each</summary>
+          <div class="next-step-prompt">
+            <p>Paste this prompt into Claude to execute this follow-up:</p>
+            <pre>Add onair:linkedin, onair:facebook and onair:x to plugins/onair following the youtube and instagram connector pattern: approved kit required, named agent-browser session, stop before posting, log.mjs after a yes. Extend prepare.mjs copy.md blocks for each platform.</pre>
+            <button class="copy-prompt-btn" type="button"
+                    onclick="copyPrompt(this)" aria-label="Copy prompt to clipboard">Copy prompt</button>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <footer class="plan-footer">
+      <svg class="icon" aria-hidden="true"><use href="#ic-sparkles"/></svg>
+      Generated by plan-agent · 2026-12-15 · oncue
+    </footer>
+
+  </main>
+</div><!-- /.layout -->
+
+<script>
+/* ── Theme toggle ───────────────────────────────────────────── */
+/* The <head> script has already applied any stored choice. This only has to
+   resolve what is currently on screen, flip it, and remember the answer. */
+function resolvedTheme() {
+  var set = document.documentElement.getAttribute('data-theme');
+  if (set === 'dark' || set === 'light') return set;
+  return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+    ? 'dark' : 'light';
+}
+
+function syncThemeButton(btn) {
+  if (!btn) return;
+  var dark = resolvedTheme() === 'dark';
+  btn.setAttribute('aria-pressed', dark ? 'true' : 'false');
+  btn.setAttribute('aria-label', dark ? 'Use light theme' : 'Use dark theme');
+  /* The icon names the destination, not the current state — a sun while dark
+     means "go light", which is what aria-label has always said. Swap the
+     symbol reference; never innerHTML, so nothing here can inject markup. */
+  var use = btn.querySelector('use');
+  if (use) use.setAttribute('href', dark ? '#ic-sun' : '#ic-moon');
+}
+
+function toggleTheme(btn) {
+  var next = resolvedTheme() === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  try { localStorage.setItem('plan-theme', next); } catch (e) { /* not persisted */ }
+  syncThemeButton(btn || document.getElementById('theme-toggle'));
+}
+
+/* ── Save as PDF (native browser print dialog) ──────────────── */
+function savePDF() {
+  window.print();
+}
+
+/* ── Build rich implementation prompt from DOM ──────────────── */
+function buildImplementPrompt() {
+  var cmdEl = document.getElementById('implement-cmd');
+  var status = document.documentElement.getAttribute('data-status') || 'todo';
+  var stepCards = Array.prototype.slice.call(document.querySelectorAll('.step-card'));
+  var criteriaItems = Array.prototype.slice.call(document.querySelectorAll('#criteria-list li'));
+
+  var totalSteps = stepCards.length;
+  var doneSteps = stepCards.filter(function(c) { return c.classList.contains('completed'); }).length;
+  var totalCriteria = criteriaItems.length;
+  var checkedCriteria = criteriaItems.filter(function(li) {
+    var cb = li.querySelector('input[type="checkbox"]');
+    return cb && cb.checked;
+  }).length;
+
+  var planPathMeta = document.querySelector('meta[name="plan-path"]');
+  var planPath = (planPathMeta && planPathMeta.getAttribute('content')) || '<plan-file>';
+  var mdMeta = document.querySelector('meta[name="plan-md"]');
+  var specPath = (mdMeta && mdMeta.getAttribute('content')) || planPath.replace(/\.html$/, '.md');
+
+  var lines = [];
+  lines.push(cmdEl ? cmdEl.textContent.trim() : 'Implement the plan');
+  lines.push('');
+  lines.push('Status: ' + status + ' (' + doneSteps + '/' + totalSteps + ' steps done, ' + checkedCriteria + '/' + totalCriteria + ' criteria met)');
+  lines.push('');
+  lines.push('Instructions:');
+  lines.push('1. Read the plan spec at ' + specPath + ' (Markdown — the source of truth; the sibling HTML at ' + planPath + ' is a rendered view of it).');
+  lines.push('2. Implement every step still marked todo; after completing each step, mark it done by adding its [x] marker in the spec (e.g. "3. [x] ...").');
+  lines.push('3. When all steps are done, verify each acceptance criterion and flip its bullet to "- [x]" in the spec.');
+  lines.push('4. Run the objective test\'s Run command from the plan\'s Tests section, then walk the Verification section end-to-end and confirm the stated objective actually works — on failure, fix and re-verify before continuing; never mark the plan done on a failing check.');
+  lines.push('5. Set "status: completed" in the spec frontmatter only once every step is marked, every criterion is checked, and verification passes.');
+  lines.push('6. Re-render the sibling HTML from the spec so it shows every step and criterion complete (the plan-agent render hook does this on save; otherwise run the bundled build-plan-html.mjs renderer) — never edit the HTML by hand.');
+
+  return lines.join('\n');
+}
+
+/* ── Shared clipboard helper ────────────────────────────────── */
+/* All copy buttons delegate here. `restoreLabel` is the button's   */
+/* idle text. On failure (Clipboard API rejects AND execCommand     */
+/* fails) the button shows a visible error so the user knows to      */
+/* select manually — never a silent no-op.                          */
+function clipboardCopy(text, btn, restoreLabel) {
+  function show(labelText, cls, delay) {
+    if (btn._copyTimer) clearTimeout(btn._copyTimer);
+    btn.textContent = labelText;
+    btn.classList.remove('copied', 'copy-failed');
+    if (cls) btn.classList.add(cls);
+    btn._copyTimer = setTimeout(function () {
+      btn.textContent = restoreLabel;
+      btn.classList.remove('copied', 'copy-failed');
+      btn._copyTimer = null;
+    }, delay);
+  }
+  function flash() { show('Copied ✓', 'copied', 2000); }
+  function fail()  { show('Copy failed — select manually', 'copy-failed', 4000); }
+  function fallback() {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:fixed;left:-9999px;top:-9999px;opacity:0';
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    if (ok) flash(); else fail();
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(flash).catch(fallback);
+  } else {
+    fallback();
+  }
+}
+
+/* ── Copy implement prompt ──────────────────────────────────── */
+function copyCmd(btn) {
+  clipboardCopy(buildImplementPrompt(), btn, 'Copy');
+}
+
+/* ── Copy workflow prompt (element absent when plan has no workflow) ── */
+function copyWorkflow(btn) {
+  var code = document.getElementById('workflow-cmd');
+  if (!code) return;
+  clipboardCopy(code.textContent, btn, 'Copy');
+}
+
+/* ── Copy goal prompt ──────────────────────────────────────── */
+function copyGoal(btn) {
+  var code = document.getElementById('goal-cmd');
+  if (!code) return;
+  clipboardCopy(code.textContent, btn, 'Copy');
+}
+
+/* ── Copy plan file name / relative path ────────────────────── */
+function copyPath(btn, id) {
+  var el = document.getElementById(id);
+  if (!el) return;
+  clipboardCopy(el.textContent.trim(), btn, 'Copy');
+}
+
+/* ── Copy prompt button (global — required by inline onclick) ── */
+function copyPrompt(btn) {
+  var pre = btn.previousElementSibling;
+  if (!pre || pre.tagName !== 'PRE') {
+    pre = btn.parentElement && btn.parentElement.querySelector('pre');
+  }
+  if (!pre) return;
+  clipboardCopy(pre.textContent, btn, 'Copy prompt');
+}
+
+(function () {
+  'use strict';
+
+  /* ── Progress bar — state from HTML attributes ──────────────── */
+  /* State lives in the HTML itself: a criterion is done iff its       */
+  /* <input> carries the `checked` attribute, which the browser        */
+  /* renders natively on load. Toggling a box syncs the attribute so   */
+  /* the live DOM (and any saved copy of this file) stays the single   */
+  /* portable source of truth — no browser-only storage layer.         */
+  var bar        = document.getElementById('progress-bar');
+  var label      = document.getElementById('progress-label');
+  var liveRegion = document.getElementById('criteria-status');
+  var checkboxes = Array.prototype.slice.call(
+    document.querySelectorAll('#criteria-list input[type="checkbox"]')
+  );
+  var total = checkboxes.length;
+
+  function updateProgress() {
+    var done = checkboxes.filter(function (cb) { return cb.checked; }).length;
+    var pct  = total ? Math.round(done / total * 100) : 0;
+    if (bar) {
+      bar.style.width = pct + '%';
+      bar.setAttribute('aria-valuenow', pct);
+      if (pct > 0) bar.classList.add('has-progress');
+      else         bar.classList.remove('has-progress');
+    }
+    if (label) label.textContent = done + ' / ' + total + ' done';
+  }
+
+  checkboxes.forEach(function (cb, i) {
+    cb.addEventListener('change', function () {
+      cb.toggleAttribute('checked', cb.checked);
+      updateProgress();
+      if (liveRegion) {
+        liveRegion.textContent = 'Criterion ' + (i + 1) +
+          ' marked as ' + (cb.checked ? 'complete' : 'incomplete');
+      }
+    });
+  });
+
+  updateProgress();
+
+  /* ── Completion checklist auto-update ──────────────────────── */
+  var ccCheckboxes = Array.prototype.slice.call(
+    document.querySelectorAll('#completion-list input[type="checkbox"]')
+  );
+  var completionCard = document.getElementById('completion-checklist');
+
+  function updateCompletion() {
+    var stepCards = document.querySelectorAll('.step-card');
+    var allStepsDone = stepCards.length > 0 &&
+      Array.prototype.slice.call(stepCards).every(function(c) {
+        return c.classList.contains('completed');
+      });
+    if (ccCheckboxes[0]) ccCheckboxes[0].checked = allStepsDone;
+
+    var allCriteriaChecked = total > 0 &&
+      checkboxes.every(function(cb) { return cb.checked; });
+    if (ccCheckboxes[1]) ccCheckboxes[1].checked = allCriteriaChecked;
+
+    var metaStatus = document.querySelector('meta[name="plan-status"]');
+    var statusIsCompleted =
+      document.documentElement.getAttribute('data-status') === 'completed' &&
+      (!metaStatus || metaStatus.getAttribute('content') === 'completed');
+    if (ccCheckboxes[2]) ccCheckboxes[2].checked = statusIsCompleted;
+
+    var allComplete = allStepsDone && allCriteriaChecked && statusIsCompleted;
+    if (completionCard) {
+      if (allComplete) completionCard.classList.add('all-complete');
+      else completionCard.classList.remove('all-complete');
+    }
+  }
+
+  updateCompletion();
+
+  checkboxes.forEach(function(cb) {
+    cb.addEventListener('change', updateCompletion);
+  });
+
+  if ('MutationObserver' in window) {
+    new MutationObserver(updateCompletion).observe(
+      document.documentElement, { attributes: true, attributeFilter: ['data-status'] }
+    );
+  }
+
+  /* ── Scroll rail ─────────────────────────────────────────────── */
+  /* One style write per animation frame. The listener used to write on every
+     scroll event, which on a trackpad is several per frame and each one read
+     scrollHeight — a forced layout on the scroll hot path. */
+  var rail = document.querySelector('.scroll-rail');
+  if (rail) {
+    var raf = window.requestAnimationFrame
+      ? window.requestAnimationFrame.bind(window)
+      : function (fn) { return setTimeout(fn, 16); };
+    var railQueued = false;
+    function writeRail() {
+      railQueued = false;
+      var maxY = document.documentElement.scrollHeight - window.innerHeight;
+      var pct  = maxY > 0 ? (window.scrollY / maxY * 100).toFixed(1) : 0;
+      rail.style.setProperty('--scroll-pct', pct);
+    }
+    function updateRail() {
+      if (railQueued) return;
+      railQueued = true;
+      raf(writeRail);
+    }
+    window.addEventListener('scroll', updateRail, { passive: true });
+    writeRail();
+  }
+
+  /* ── Step rail disclosure ────────────────────────────────────── */
+  /* Ships open so the rail is present with scripting off; below the layout
+     breakpoint it collapses, where an always-open list would push the plan
+     itself off the first screen. */
+  var railBox = document.querySelector('.rail-disclosure');
+  if (railBox && window.matchMedia) {
+    var narrow = window.matchMedia('(max-width: 900px)');
+    var syncRail = function (mq) { railBox.open = !mq.matches; };
+    syncRail(narrow);
+    if (narrow.addEventListener) narrow.addEventListener('change', syncRail);
+    else if (narrow.addListener) narrow.addListener(syncRail);
+  }
+
+  /* ── Theme button ────────────────────────────────────────────── */
+  syncThemeButton(document.getElementById('theme-toggle'));
+
+  /* ── Scroll spy ──────────────────────────────────────────────── */
+  /* Track which targets are on screen rather than reacting only to
+     entries that ARE intersecting: with one link per step, a stale
+     "you are here" marker left behind after scrolling past the last
+     target is worse than no marker at all. */
+  var navLinks = Array.prototype.slice.call(
+    document.querySelectorAll('.plan-nav a[href^="#"]')
+  );
+  if (navLinks.length && 'IntersectionObserver' in window) {
+    var targets = navLinks
+      .map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); })
+      .filter(Boolean);
+    var visible = [];
+    var setActive = function (id) {
+      navLinks.forEach(function (a) {
+        var isActive = id !== null && a.getAttribute('href') === '#' + id;
+        a.classList.toggle('active', isActive);
+        if (isActive) a.setAttribute('aria-current', 'true');
+        else          a.removeAttribute('aria-current');
+      });
+    };
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        var at = visible.indexOf(entry.target);
+        if (entry.isIntersecting) { if (at === -1) visible.push(entry.target); }
+        else if (at !== -1) { visible.splice(at, 1); }
+      });
+      if (visible.length === 0) { setActive(null); return; }
+      /* Document order, not intersection order — the observer fires in
+         whatever order the entries arrive. */
+      var first = null;
+      targets.forEach(function (el) {
+        if (first === null && visible.indexOf(el) !== -1) first = el;
+      });
+      setActive(first ? first.id : null);
+    }, { threshold: 0, rootMargin: '-20% 0px -70% 0px' });
+    targets.forEach(function (el) { observer.observe(el); });
+  }
+})();
+</script>
+</body>
+</html>

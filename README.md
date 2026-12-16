@@ -254,6 +254,10 @@ The skill evals in `plugins/oncue/evals/` run real Claude sessions against fixed
 
 The plugin version lives only in `plugins/oncue/.claude-plugin/plugin.json`.
 
+## Publishing with OnAir
+
+OnCue stops at `short.mp4`. A second plugin in this repository, [OnAir](plugins/onair/README.md), publishes a finished video: it builds a post kit (captions, platform copy, credits) and uploads to YouTube as Unlisted or fills an Instagram Reel, with a yes from you before anything goes public. Install it with `/plugin install onair@oncue`. It has its own [changelog](plugins/onair/CHANGELOG.md) and `onair-vX.Y.Z` tags.
+
 ## Visual storyboard editing
 
 Ask “design my storyboard” or “open a visual storyboard editor for this Short.” Explicit surface choices come first, followed by an existing project editor. Otherwise the workflow defaults to Sites in ChatGPT, local HTML in Codex, or a Design canvas in Claude, only when the corresponding capabilities are available. Missing capabilities fall back to local HTML or a beat table and JSON, with the limitation stated. Planning-only requests do not create an editor.
@@ -270,9 +274,14 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.31.1 (2026-12-14)
+### 2.32.1 (2026-12-16)
 
 - `check` now parses an html beat's markup instead of matching it against patterns, and allows only listed elements and attributes (layout, text, tables and static SVG). An event handler is refused however it is separated from the tag, `srcset` is refused, and `src` and SVG `href` values may not hide a remote address behind character references or backslashes. The video page is written from the checked markup, so it holds exactly what `check` allowed. An exported SVG's `xmlns` and URLs written as text, which the old patterns refused, are now allowed.
+
+### 2.32.0 (2026-12-16)
+
+- New explainer story shape, OnCue's home shape for "explain X" requests: one idea made simple and still accurate. The idea is the main character, so no named person is needed. It opens on a hook whose angle fits the request (why it matters, how to, a tip, or the question people actually ask), recorded as `explainer_hook`, and ends on a takeaway the reader could repeat to a friend. Only those two are fixed: the middle is chosen per idea from a piece pool (plain picture, how it works, real example, why it matters, common mistake, tip), with plain words, terms defined on first use and any comparison's limit named. Requests to explain something rank it first in the interview; the inform purpose lists it first and document suggests it when steps need a reason. The storyboard keeps the hook, the chosen pieces in order, and the takeaway on its own beat.
+- New `story-baseline-explainer` eval.
 
 ### 2.31.0 (2026-12-14)
 
