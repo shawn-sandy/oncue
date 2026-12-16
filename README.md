@@ -278,7 +278,7 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.38.0 (2026-12-16)
+### 2.39.0 (2026-12-16)
 
 - New collect-videos skill: "collect my videos" or "save my videos before I delete worktrees" sweeps every checkout and worktree under a folder (`~/repos` by default), shows a table of the finished renders it found and copies them into the video library only on a yes.
 - `save-videos.mjs` now finds two more finished layouts: `projects/<project>/renders/<name>.mp4`, saved as `<repository>/<project>/<name>.mp4`, and `<folder>/<folder>.mp4`, saved as `<repository>/<path in the repository>/<folder>.mp4`. It skips `previous/`, `preview-*.mp4`, `short-silent.mp4` and `clean.mp4` as well as `build/` and `node_modules/`, and a render already anywhere in the library, byte for byte, is not copied again.
