@@ -275,11 +275,16 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.32.0 (2026-12-15)
+### 2.33.0 (2026-12-16)
 
 - New series skill: make videos that look, sound and read alike. "Start a series from 005" writes a guide at `projects/<project>/series/<slug>.md`, copying the look, cover layout, art style (`brand.art`), voice, sound effects and music from the finished video's files, and marking anything missing as "Not recorded". "Add an episode to <series> about <topic>" finds the guide by name (several or no matches list every series and ask), makes the next numbered video folder, and runs the stage skills by the guide, stopping for the story, the beats, the cover pick, the music pick and any spend beyond the guide's cost per episode. Every episode gets a new cover picture in the series art style; art is never reused.
 - The update skill re-runs the wash when it re-renders a series episode that uses it.
 - `series/scripts/wash.mjs` lays a faint wash of the episode's cover art behind every beat after the opening: it crops the art around `art.focus` to the video's frame (art that is not square is filled to a square first, never stretched), lightens it to a strength such as 0.07 and multiplies it over the render from beat 2 on, keeping the audio.
+
+### 2.32.0 (2026-12-16)
+
+- New explainer story shape, OnCue's home shape for "explain X" requests: one idea made simple and still accurate. The idea is the main character, so no named person is needed. It opens on a hook whose angle fits the request (why it matters, how to, a tip, or the question people actually ask), recorded as `explainer_hook`, and ends on a takeaway the reader could repeat to a friend. Only those two are fixed: the middle is chosen per idea from a piece pool (plain picture, how it works, real example, why it matters, common mistake, tip), with plain words, terms defined on first use and any comparison's limit named. Requests to explain something rank it first in the interview; the inform purpose lists it first and document suggests it when steps need a reason. The storyboard keeps the hook, the chosen pieces in order, and the takeaway on its own beat.
+- New `story-baseline-explainer` eval.
 
 ### 2.31.0 (2026-12-14)
 
