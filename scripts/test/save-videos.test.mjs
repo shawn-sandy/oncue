@@ -348,3 +348,13 @@ test("a symlinked cover is not followed", { skip: process.platform === "win32" }
   assert.equal(run(src).status, 0);
   assert.ok(!existsSync(join(dest, "p/001-s-a/cover-9x16.png")));
 }));
+
+test("a symlinked cover folder is not followed", { skip: process.platform === "win32" }, () => inTemp((src, dest, run) => {
+  const v = join(src, "projects/p/videos/001-s-a");
+  makeVideo(v);
+  mkdirSync(join(src, "elsewhere"));
+  writeFileSync(join(src, "elsewhere/cover-9x16.png"), "secret");
+  symlinkSync(join(src, "elsewhere"), join(v, "cover"));
+  assert.equal(run(src).status, 0);
+  assert.ok(!existsSync(join(dest, "p/001-s-a/cover-9x16.png")));
+}));

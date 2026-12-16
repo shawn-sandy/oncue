@@ -26,7 +26,7 @@
  */
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, extname, join, relative, resolve, sep } from "node:path";
 
@@ -100,9 +100,13 @@ function isShort(render) { return basename(render) === "short.mp4" && existsSync
 function coversOf(render) {
   if (!isShort(render)) return [];
   const dir = join(dirname(render), "cover");
-  // Regular files only, as find() keeps: a symlinked cover could copy a file from outside the checkout.
-  try { return readdirSync(dir, { withFileTypes: true }).filter((e) => e.isFile() && /^cover-[\w-]+\.(png|mp4)$/.test(e.name)).map((e) => join(dir, e.name)).sort(); }
-  catch { return []; }
+  // A real folder of regular files only, as find() keeps: a symlinked cover or cover/ could copy
+  // files from outside the checkout.
+  // ponytail: a swap to a symlink between this check and the copy is not caught; open with O_NOFOLLOW if that matters.
+  try {
+    if (!lstatSync(dir).isDirectory()) return [];
+    return readdirSync(dir, { withFileTypes: true }).filter((e) => e.isFile() && /^cover-[\w-]+\.(png|mp4)$/.test(e.name)).map((e) => join(dir, e.name)).sort();
+  } catch { return []; }
 }
 
 /** @param {Date} d */
