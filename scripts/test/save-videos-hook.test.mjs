@@ -6,10 +6,10 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const hook = fileURLToPath(new URL("../../plugins/oncue/skills/animate-short/scripts/save-videos-hook.mjs", import.meta.url));
-const { worthSaving } = await import(hook);
+const { worthSaving } = await import(pathToFileURL(hook).href);
 
 /** @param {(dir: string, dest: string, run: (input: object | string, env?: object, script?: string) => import("node:child_process").SpawnSyncReturns<string>) => void} fn */
 function inTemp(fn) {
