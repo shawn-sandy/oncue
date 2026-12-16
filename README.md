@@ -278,10 +278,14 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.41.1 (2026-12-16)
+### 2.42.1 (2026-12-16)
 
 - Importing a `.pptx` deck now works on Windows: paths inside the file are built with forward slashes.
 - A series guide written on Windows records its `Reference:` folder with forward slashes, the same as on macOS and Linux.
+
+### 2.42.0 (2026-12-16)
+
+- Story skill: every published story page is built from one template, `story/references/story-page.html`, in the OnCue site's look: black ink on white paper, a Georgia headline, DM Sans for reading, DM Mono labels, and rust only on links and buttons. It has a light and dark mode toggle that remembers the reader's choice where the browser allows storage. Stories no longer take a project's look.
 
 ### 2.41.0 (2026-12-16)
 
