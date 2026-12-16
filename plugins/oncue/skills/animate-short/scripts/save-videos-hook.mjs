@@ -1,0 +1,108 @@
+#!/usr/bin/env node
+// @ts-check
+/**
+ * Claude Code Stop hook: after each turn, copy any new finished render under the session's working
+ * folder into the video library with save-videos.mjs --copy, so a video is saved before its worktree
+ * can be deleted. Reads the hook input ({ cwd }) on stdin.
+ *
+ * Quiet and never in the way: it prints nothing unless it saved a video, then one line per video as
+ * {"systemMessage"}. Every error is appended to $CLAUDE_PLUGIN_DATA/save-videos.log (the temp folder
+ * outside Claude Code) and it always exits 0.
+ *
+ * Cheap when there is nothing new to save: it looks only inside a git checkout (never the home folder
+ * or a checkout the home folder itself is), and runs the sweep only when the .mp4 files outside the
+ * folders the sweep skips differ, by path, size or time, from those of its last clean run here. A
+ * sweep that takes over a minute ($ONCUE_SAVE_TIMEOUT_MS) is stopped and logged.
+ */
+import { spawnSync } from "node:child_process";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
+import { dirname, extname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+// Same folders save-videos.mjs skips.
+const SKIP = new Set(["node_modules", ".git", "build", "previous", "oncue-engine"]);
+
+/** @param {string} dir @returns {string[]} "path size mtime" of every .mp4 under dir, outside the skipped folders */
+function mp4s(dir) {
+  let entries;
+  try { entries = readdirSync(dir, { withFileTypes: true }); } catch { return []; }
+  return entries.flatMap((e) => {
+    const path = join(dir, e.name);
+    if (e.isDirectory()) return SKIP.has(e.name) ? [] : mp4s(path);
+    if (!e.isFile() || extname(e.name) !== ".mp4") return [];
+    try { const s = statSync(path); return [`${path} ${s.size} ${s.mtimeMs}`]; } catch { return []; }
+  });
+}
+
+/** Inside a git checkout? Climbs to the checkout's root but never to the home folder, so a session in
+ * ~ or ~/repos, or in ~/Downloads when ~ is a dotfiles checkout, never sweeps everything below it.
+ * @param {string} dir */
+function inCheckout(dir) {
+  const home = resolve(homedir());
+  for (let d = dir; d !== home; d = dirname(d)) {
+    if (existsSync(join(d, ".git"))) return true;
+    if (d === dirname(d)) return false;
+  }
+  return false;
+}
+
+/** Anything to save here? Only in a git checkout with at least one .mp4 outside the skipped folders.
+ * @param {string} cwd */
+export function worthSaving(cwd) {
+  const dir = resolve(cwd);
+  return existsSync(dir) && inCheckout(dir) && mp4s(dir).length > 0;
+}
+
+const dataDir = () => process.env.CLAUDE_PLUGIN_DATA || tmpdir();
+const seenFile = () => join(dataDir(), process.env.CLAUDE_PLUGIN_DATA ? "save-videos-seen.json" : "oncue-save-videos-seen.json");
+
+/** @returns {Record<string, string>} folder -> the .mp4 list of its last clean sweep */
+function readSeen() {
+  try { return JSON.parse(readFileSync(seenFile(), "utf8")); } catch { return {}; }
+}
+
+/** @param {string} message */
+function log(message) {
+  try {
+    const dir = dataDir();
+    mkdirSync(dir, { recursive: true });
+    appendFileSync(join(dir, process.env.CLAUDE_PLUGIN_DATA ? "save-videos.log" : "oncue-save-videos.log"), `${new Date().toISOString()} ${message.trim()}\n`);
+  } catch { /* nowhere to log: stay quiet */ }
+}
+
+function main() {
+  /** @type {string} */
+  let cwd;
+  try { cwd = JSON.parse(readFileSync(0, "utf8")).cwd || process.cwd(); }
+  catch (e) { log(`bad hook input: ${/** @type {Error} */ (e).message}`); return; }
+  const dir = resolve(cwd);
+  if (!existsSync(dir) || !inCheckout(dir)) return;
+  const found = mp4s(dir).sort().join("\n");
+  const seen = readSeen();
+  if (!found || seen[dir] === found) return;
+  const script = join(dirname(fileURLToPath(import.meta.url)), "save-videos.mjs");
+  const ms = Number(process.env.ONCUE_SAVE_TIMEOUT_MS);
+  const timeout = Number.isFinite(ms) && ms > 0 ? ms : 60_000;
+  const r = spawnSync(process.execPath, [script, dir, "--copy"], { encoding: "utf8", timeout });
+  // "no short.mp4 beside a short.json ..." only means the .mp4 here is not a finished render.
+  const errors = (r.stderr || "").split("\n").filter((l) => l && !l.startsWith("no short.mp4 beside"));
+  if (r.error) errors.push(r.signal ? `sweep timed out after ${timeout} ms: ${r.error.message}` : r.error.message);
+  if (errors.length) log(`${dir}\n${errors.join("\n")}`);
+  // A timed-out sweep is recorded too, so the next turn does not wait on the same stuck lock again:
+  // it runs again once the .mp4 files change. Other errors retry on the next turn.
+  if (!errors.length || r.signal) {
+    try {
+      mkdirSync(dataDir(), { recursive: true });
+      writeFileSync(seenFile(), JSON.stringify({ ...readSeen(), [dir]: found }));
+    } catch (e) { log(`could not record the sweep: ${/** @type {Error} */ (e).message}`); }
+  }
+  const saved = (r.stdout || "").split("\n").filter((l) => l.startsWith("saved: ")).map((l) => `OnCue ${l}`);
+  if (saved.length) process.stdout.write(JSON.stringify({ systemMessage: saved.join("\n") }));
+}
+
+// realpath: Node resolves import.meta.url through symlinks, argv[1] keeps the path as launched.
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try { main(); } catch (e) { log(`hook failed: ${/** @type {Error} */ (e).stack}`); }
+  process.exitCode = 0;
+}
