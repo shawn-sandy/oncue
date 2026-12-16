@@ -4,6 +4,5 @@ import capture from "../../dist/capture.js";
 
 /** @returns {Promise<import("playwright").Browser>} */
 export async function launchBrowser() {
-  const { chromium } = await import("playwright");
-  return chromium.launch(capture.launchOptions());
+  return capture.launchBrowser();
 }

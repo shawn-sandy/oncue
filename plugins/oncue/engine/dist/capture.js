@@ -36,6 +36,9 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.MUSIC = void 0;
 exports.launchOptions = launchOptions;
 exports.loadPlaywright = loadPlaywright;
+exports.chromiumCandidates = chromiumCandidates;
+exports.launchChromium = launchChromium;
+exports.launchBrowser = launchBrowser;
 exports.capturePages = capturePages;
 exports.captureInOrder = captureInOrder;
 exports.videoName = videoName;
@@ -67,6 +70,53 @@ async function loadPlaywright() {
         throw new Error("Playwright is not installed. Run npm install --save-dev playwright in the engine folder, then use ONCUE_CHROMIUM_PATH for an installed Chromium or run npx playwright install chromium.");
     }
 }
+/** Find existing browser executables on the session PATH; never install or download a browser here. */
+function chromiumCandidates(env = process.env) {
+    const names = process.platform === "win32" ? ["chromium.exe", "chrome.exe"] : ["chromium", "chromium-browser", "google-chrome", "google-chrome-stable"];
+    const paths = (env.PATH ?? env.Path ?? "").split(node_path_1.delimiter).filter(Boolean);
+    const candidates = new Set();
+    for (const dir of paths)
+        for (const name of names) {
+            const file = (0, node_path_1.resolve)(dir, name);
+            try {
+                (0, node_fs_1.accessSync)(file, node_fs_1.constants.X_OK);
+                if ((0, node_fs_1.statSync)(file).isFile())
+                    candidates.add(file);
+            }
+            catch { /* absent or not executable */ }
+        }
+    return [...candidates];
+}
+/** Preserve Playwright's matched default first. Only a missing default binary permits automatic fallback. */
+async function launchChromium(chromium, env = process.env, webgl = false) {
+    const opts = launchOptions(env, webgl);
+    try {
+        return await chromium.launch(opts);
+    }
+    catch (error) {
+        if (opts.executablePath) {
+            throw new Error(`ONCUE_CHROMIUM_PATH="${opts.executablePath}" could not launch. Fix the path or unset the override: ${String(error)}`, { cause: error });
+        }
+        // Other failures (permissions, crashes, incompatible launch flags) are not missing-browser errors.
+        if (!/Executable doesn't exist at/i.test(String(error)))
+            throw error;
+        const failures = [];
+        for (const executablePath of chromiumCandidates(env)) {
+            try {
+                return await chromium.launch({ ...opts, executablePath });
+            }
+            catch (e) {
+                failures.push(`${executablePath}: ${String(e).split("\n")[0]}`);
+            }
+        }
+        throw new Error(`No launchable Chromium found: Playwright's browser is missing.${failures.length ? " Tried " + failures.join("; ") + "." : " No executable found on PATH."} Set ONCUE_CHROMIUM_PATH to a verified installed browser, or install Playwright Chromium where permitted. Text planning and decks do not require Chromium.`, { cause: error });
+    }
+}
+/** Shared launch route for stills, video, covers and diagram screenshots. */
+async function launchBrowser(webgl = false) {
+    const { chromium } = await loadPlaywright();
+    return launchChromium(chromium, process.env, webgl);
+}
 /**
  * How many browser pages draw video frames at once. renderAt(t) is a pure function of time, so any page can draw any
  * frame; Chromium's raster can still carry a trace of the frame drawn just before, at most a few brightness levels.
@@ -95,8 +145,7 @@ async function captureInOrder(frames, pages, shoot, write) {
     }
 }
 async function open(scenesHtml, tl, size, count = 1) {
-    const { chromium } = await loadPlaywright();
-    const browser = await chromium.launch(launchOptions(process.env, (0, node_fs_1.readFileSync)(scenesHtml, "utf8").includes('<script type="module" src="backdrop.mjs">')));
+    const browser = await launchBrowser((0, node_fs_1.readFileSync)(scenesHtml, "utf8").includes('<script type="module" src="backdrop.mjs">'));
     const boot = async () => {
         const page = await browser.newPage({ viewport: size, deviceScaleFactor: 1 });
         const errors = [];
@@ -225,11 +274,15 @@ async function renderVideo(scenesHtml, tl, size, out, audio, fps = 30, music = n
 async function renderStills(scenesHtml, tl, size, dir, times) {
     const { pages: [page], fit, close } = await open(scenesHtml, tl, size);
     const files = [];
-    for (const t of times) {
-        const f = (0, node_path_1.join)(dir, `frame-${t.toFixed(2)}s.png`);
-        (0, node_fs_1.writeFileSync)(f, await shot(page, t, size, "png"));
-        files.push(f);
+    try {
+        for (const t of times) {
+            const f = (0, node_path_1.join)(dir, `frame-${t.toFixed(2)}s.png`);
+            (0, node_fs_1.writeFileSync)(f, await shot(page, t, size, "png"));
+            files.push(f);
+        }
+        return { files, fit };
     }
-    await close();
-    return { files, fit };
+    finally {
+        await close();
+    }
 }

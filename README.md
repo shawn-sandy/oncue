@@ -244,6 +244,7 @@ To work on the engine, run `npm install` and then `npm run build` in its folder.
 ## Development
 
 ```bash
+npm ci                    # install the marketplace validator dependency
 npm run validate          # manifests, skill requirements/wording, recursive links, validator fixtures, Claude validation
 npm run engine:typecheck  # strict TypeScript check of the engine
 npm run engine:test       # node:test suites; the browser ones skip without Chromium, as in CI
@@ -273,6 +274,12 @@ The editor previews supported layouts approximately. It does not support arbitra
 In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` in the working folder, or else the most recently changed `short.json` up to four folders below it, skipping `node_modules`, `build`, `dist` and hidden folders). A pane opens beside the chat with the spec's format, all ten theme keys, and the brand name, logo, colours and fonts. A pick or an Enter writes that one field back to `short.json` and runs the engine's `check`; Render stills runs `stills`, with `words.json` and `voiceover.mp3` when both sit beside the spec. The beats are listed by kind only: narration, beat order and cue words are neither shown nor edited. Each edit replaces the file in one step, so nothing reads it half written. If the file changed since the pane read it, the edit is refused and the pane reloads. That check is not atomic: a change that lands between the check and the write is overwritten. The pane runs the plugin's own engine; set the `enginePath` option in `/config` to use another copy, such as a workspace engine from new-project. An installed plugin's engine has no packages of its own, so when a run fails for a missing package and `oncue-engine/` in the working folder has its packages installed, the pane offers a Use workspace engine button: pressing it runs the same command again with that engine, and later runs keep it.
 
 ## Changelog
+
+### 2.32.1 (2026-12-16)
+
+- Corrected invalid YAML in the explainer-video skill description. Marketplace validation now parses strict YAML for every skill in both plugins, retaining the metadata and host-independence checks.
+- Stills, animated video, story covers and diagram screenshots share default-first Chromium selection. If Playwright's matched executable is absent, try existing browsers on PATH; explicit overrides remain authoritative. No automatic downloads or changes to account settings.
+- Preserve the story shape catalog and review gates, and keep text planning, decks and supplied-audio workflows independent of optional browser and voice services.
 
 ### 2.32.0 (2026-12-16)
 
