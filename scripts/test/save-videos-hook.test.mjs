@@ -185,3 +185,14 @@ test("a render still being written is not saved until it has settled", () => inT
   const done = run({ cwd: repo }, settle);
   assert.match(JSON.parse(done.stdout).systemMessage, /saved/);
 }));
+
+test("a cover made after the video was saved starts a sweep", () => inTemp((dir, dest, run) => {
+  const repo = repoWithVideo(dir);
+  run({ cwd: repo });
+  const cover = join(repo, "projects/p/videos/001-s-a/cover");
+  mkdirSync(cover);
+  writeFileSync(join(cover, "cover-9x16.png"), "tall");
+  const r = run({ cwd: repo });
+  assert.match(r.stdout, /cover-9x16\.png/);
+  assert.ok(existsSync(join(dest, "p/001-s-a/cover-9x16.png")));
+}));

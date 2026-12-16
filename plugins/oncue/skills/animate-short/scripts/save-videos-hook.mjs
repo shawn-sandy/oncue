@@ -10,8 +10,8 @@
  * outside Claude Code) and it always exits 0.
  *
  * Cheap when there is nothing new to save: it looks only inside a git checkout (never the home folder
- * or a checkout the home folder itself is), and runs the sweep only when the .mp4 files outside the
- * folders the sweep skips differ, by path, size or time, from those of its last clean run here. A
+ * or a checkout the home folder itself is), and runs the sweep only when the .mp4 files and cover
+ * PNGs outside the folders the sweep skips differ, by path, size or time, from those of its last clean run here. A
  * sweep that takes over a minute ($ONCUE_SAVE_TIMEOUT_MS) is stopped and logged.
  *
  * Never mid-render: the engine's ffmpeg writes short.mp4 in place, often in the background, so while
@@ -22,20 +22,22 @@
 import { spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { dirname, extname, join, resolve } from "node:path";
+import { basename, dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 // Same folders save-videos.mjs skips.
 const SKIP = new Set(["node_modules", ".git", "build", "previous", "oncue-engine"]);
 
-/** @param {string} dir @returns {string[]} "path size mtime" of every .mp4 under dir, outside the skipped folders */
+/** @param {string} dir @returns {string[]} "path size mtime" of every .mp4 under dir, and every
+ * cover-<format>.png in a cover/ folder (a cover made after its video was saved), outside the skipped folders */
 function mp4s(dir) {
   let entries;
   try { entries = readdirSync(dir, { withFileTypes: true }); } catch { return []; }
   return entries.flatMap((e) => {
     const path = join(dir, e.name);
     if (e.isDirectory()) return SKIP.has(e.name) ? [] : mp4s(path);
-    if (!e.isFile() || extname(e.name) !== ".mp4") return [];
+    const cover = basename(dir) === "cover" && /^cover-[\w-]+\.png$/.test(e.name);
+    if (!e.isFile() || (extname(e.name) !== ".mp4" && !cover)) return [];
     try { const s = statSync(path); return [`${path} ${s.size} ${s.mtimeMs}`]; } catch { return []; }
   });
 }
