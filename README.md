@@ -277,6 +277,10 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
+### 2.35.0 (2026-12-16)
+
+- `/oncue:setup` now creates a `CLAUDE.md` in the project root, naming the engine folder, the `short.json` spec and the OnCue skills, and asks for links to your design system, brand guide, Figma files and voice guide. It writes only the links you give. An existing `CLAUDE.md` gets an `## OnCue` section appended and is never rewritten; one that already has the section keeps every link it has, and only gains the links you give.
+
 ### 2.34.0 (2026-12-16)
 
 - New codecast skill: a video of a pull request. `codecast/scripts/digest.mjs` reads the pull request through the GitHub REST API with `gh` (description, diff, inline review threads, reviews, the commits made after the first review, checks), saves `pr.json`, `pr.diff` and `review.json` beside `short.json`, and writes `code-digest.json`: the few changes that matter, ranked by review discussion and size (tests, prose and version bumps count less), each as a code snippet with real line numbers. Bot reviews and comments, and any thread a bot started, are left out; people appear as initials only; lock files, generated and minified files and snapshots are skipped with a reason; anything that looks like a private key, token, password or credentialed URL is masked everywhere and listed so the developer can remove and rotate it.
