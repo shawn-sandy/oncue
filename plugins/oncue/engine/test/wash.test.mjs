@@ -103,3 +103,18 @@ test("every deck slide takes the wash as its background, in portrait and landsca
   const zip = await JSZip.loadAsync(readFileSync(join(plain.dir, "deck.pptx")));
   assert.doesNotMatch(await zip.file("ppt/slides/slide2.xml")?.async("string") ?? "", /<a:blipFill/);
 });
+
+test("the wash takes grayscale art and a custom format whose stage is not whole pixels", async () => {
+  const loaded = spec.loadSpec(project({ wash: "faint" }));
+  const stories = cover.storyCovers(loaded);
+  const art = join(loaded.dir, stories[0].loaded.cover.art.src);
+  writeFileSync(art, await sharp({ create: { width: 64, height: 64, channels: 3, background: "#404040" } }).grayscale().toColourspace("b-w").png().toBuffer());
+  assert.equal((await sharp(art).metadata()).channels, 1);
+  const png = await cover.washPng(stories, loaded.spec.brand.colors.ground, 0.07, { width: 1080, height: 1920.24 });
+  assert.ok(png);
+  const meta = await sharp(png).metadata();
+  assert.deepEqual([meta.width, meta.height, meta.channels], [1080, 1920, 3]);
+  const odd = spec.loadSpec(project({ wash: "faint" }, true, { width: 1000, height: 1778 }));
+  await assert.doesNotReject(scenes.writeScenes(odd, join(odd.dir, "out"), engine));
+  await assert.doesNotReject(deck.writeDeck(odd, join(odd.dir, "deck.pptx")));
+});

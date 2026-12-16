@@ -433,11 +433,14 @@ export function loadCoverBrand(file: string): CoverBrand {
  * the art's focus, as one opaque PNG. The video puts it under every beat (cards and opaque beats stand over it) and the
  * deck uses it as each slide's background, so both show the same picture. Null when the spec has no story cover.
  */
-export async function washPng(stories: StoryCover[], ground: string, opacity: number, size: Size): Promise<Buffer | null> {
+export async function washPng(stories: StoryCover[], ground: string, opacity: number, stage: Size): Promise<Buffer | null> {
   const story = stories[0];
   if (!story || opacity <= 0) return null;
+  // sharp takes whole pixels; a custom format can give a fractional stage, and the layer stretches to it anyway.
+  const size = { width: Math.round(stage.width), height: Math.round(stage.height) };
   const { cover, dir } = story.loaded;
-  const src = sharp(resolve(dir, cover.art.src)).autoOrient();
+  // sRGB throughout, so grayscale art has the three bands the blend below expects.
+  const src = sharp(resolve(dir, cover.art.src)).autoOrient().pipelineColourspace("srgb");
   const meta = await src.metadata();
   const { width: aw, height: ah } = meta.autoOrient;
   // Scaled to cover the frame, then cut around the focus point, kept inside the picture.
