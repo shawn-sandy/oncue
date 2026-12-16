@@ -278,9 +278,13 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.39.1 (2026-12-16)
+### 2.40.1 (2026-12-16)
 
 - `check` now parses an html beat's markup instead of matching it against patterns, and allows only listed elements and attributes (layout, text, tables and static SVG). An event handler is refused however it is separated from the tag, `srcset` is refused, and `src` and SVG `href` values may not hide a remote address behind character references or backslashes. The video page is written from the checked markup, so it holds exactly what `check` allowed. An exported SVG's `xmlns` and URLs written as text, which the old patterns refused, are now allowed.
+
+### 2.40.0 (2026-12-16)
+
+- Finished videos now save themselves. A Stop hook in the plugin's `hooks/hooks.json` runs after every Claude turn and copies any new finished render under the session's working folder into the video library (`$ONCUE_VIDEOS` or `~/Movies/OnCue`) with `save-videos.mjs --copy`, so a render is saved before its worktree can be deleted, with no sweep to remember. It fires on Stop rather than SessionEnd because a worktree's files are certainly still there at the end of a turn. It looks only inside a git checkout, never the home folder or a checkout the home folder itself is, and runs the sweep only when the `.mp4` files outside `node_modules/`, `build/` and the other skipped folders have changed since its last run there, so a turn with nothing new to save costs about the start of a Node process. While any `.mp4` there changed in the last minute (`$ONCUE_SAVE_SETTLE_MS`), as a render still being written in the background does, it waits for a later turn, so it never saves a half-written video. A sweep is stopped after a minute (`$ONCUE_SAVE_TIMEOUT_MS`). It prints nothing unless it saved a video, then one line per video; it never blocks a turn, always exits 0 and appends any error to `save-videos.log` in the plugin's data folder.
 
 ### 2.39.0 (2026-12-16)
 
