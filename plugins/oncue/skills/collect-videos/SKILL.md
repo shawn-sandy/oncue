@@ -28,6 +28,8 @@ Finished renders are gitignored, so deleting a worktree or clone loses them. Thi
 - `projects/<project>/renders/<name>.mp4`, saved as `<repository>/<project>/<name>.mp4`
 - `<folder>/<folder>.mp4`, saved as `<repository>/<path in the repository>/<folder>.mp4`
 
+A `short.mp4` beside a `short.json` brings its cover along: every `cover/cover-<format>.png` and `cover-<format>.mp4` loop from the [cover](../cover/SKILL.md) skill is saved into the same library folder, so each video's folder holds everything needed to publish it. A cover made after the video was saved is saved on the next run; a changed cover keeps the earlier one beside it, stamped like a render. That folder also gets `video.md`, rewritten on each `--copy` run: front matter with `title` (from `short.json`), `source` (the video's folder), `video`, `covers`, and when recorded `story_url` (from `story.md` or `NOTES.md`), `review_url` (the storyboard review page in `NOTES.md`) and `production_record`, then the same as a short list of links. Renders in the other two layouts get no cover and no `video.md`.
+
 Never collected: anything under `build/`, `previous/` or `node_modules/`, and `preview-*.mp4`, `short-silent.mp4` and `clean.mp4`.
 
 The repository name comes from the shared git folder, so every worktree of a repository saves to the same place. When a different render already has the name, the newest keeps it and the other is kept beside it as `<name>-<YYYYMMDD-HHMMSS>.mp4`, stamped with its render time. Folder names over 40 characters are cut to their first 33 plus a dash and a 6-character hash.

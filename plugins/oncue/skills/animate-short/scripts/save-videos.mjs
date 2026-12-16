@@ -17,10 +17,16 @@
  * A render whose bytes are anywhere in the library already is skipped. Otherwise the newest render
  * keeps the plain name and every other one is kept beside it as <name>-<YYYYMMDD-HHMMSS>.mp4,
  * stamped with its render time.
+ *
+ * A short.mp4 beside a short.json also brings its cover: every cover/cover-<format>.png and .mp4
+ * is saved into the video's library folder the same way, checked against that folder only, so a
+ * cover made after the video was saved is saved on the next run. With --copy the folder also gets
+ * video.md, rewritten each run: the title, source folder, video and cover file names, and the
+ * story, review page and production record links from story.md and NOTES.md, as front matter.
  */
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, utimesSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, extname, join, relative, resolve, sep } from "node:path";
 
@@ -86,6 +92,18 @@ function place(file) {
  * @param {string} name */
 const short = (name) => name.length <= 40 ? name : `${name.slice(0, 33)}-${createHash("sha256").update(name).digest("hex").slice(0, 6)}`;
 
+/** A short.mp4 beside a short.json: the renders that bring a cover and get a video.md. @param {string} render */
+function isShort(render) { return basename(render) === "short.mp4" && existsSync(join(dirname(render), "short.json")); }
+
+/** The cover files of a short.mp4 render: cover/cover-<format>.png and .mp4 beside it.
+ * @param {string} render */
+function coversOf(render) {
+  if (!isShort(render)) return [];
+  const dir = join(dirname(render), "cover");
+  try { return readdirSync(dir).filter((n) => /^cover-[\w-]+\.(png|mp4)$/.test(n)).sort().map((n) => join(dir, n)); }
+  catch { return []; }
+}
+
 /** @param {Date} d */
 const stamp = (d) => d.toISOString().replace(/\.\d+Z$/, "").replace(/[-:]/g, "").replace("T", "-");
 
@@ -99,9 +117,9 @@ if (!files.length) {
   process.exit(1);
 }
 
-/** @param {string} dir @returns {string[]} every .mp4 under dir */
-const mp4s = (dir) => !existsSync(dir) ? [] : readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
-  e.isDirectory() ? (e.name === ".lock" ? [] : mp4s(join(dir, e.name))) : extname(e.name) === ".mp4" ? [join(dir, e.name)] : []);
+/** @param {string} dir @param {string} [ext] @returns {string[]} every file with ext (default .mp4) under dir */
+const mp4s = (dir, ext = ".mp4") => !existsSync(dir) ? [] : readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+  e.isDirectory() ? (e.name === ".lock" ? [] : mp4s(join(dir, e.name), ext)) : extname(e.name) === ext ? [join(dir, e.name)] : []);
 
 /** A file among `among` with the same bytes as `from`, compared by size first. A candidate that
  * cannot be read (gone, or no permission) is not a match; an unreadable `from` throws.
@@ -116,11 +134,11 @@ function sameAs(from, among) {
   return fits.find((f) => safe(() => readFileSync(f).equals(bytes)));
 }
 
-/** A name in dir that does not exist yet: <stem>-<stamp>.mp4, then <stem>-<stamp>-2.mp4 and so on.
- * @param {string} dir @param {string} stem @param {Date} time */
-function freeName(dir, stem, time) {
+/** A name in dir that does not exist yet: <stem>-<stamp><ext>, then <stem>-<stamp>-2<ext> and so on.
+ * @param {string} dir @param {string} stem @param {Date} time @param {string} ext */
+function freeName(dir, stem, time, ext) {
   for (let n = 1; ; n++) {
-    const name = join(dir, `${stem}-${stamp(time)}${n > 1 ? `-${n}` : ""}.mp4`);
+    const name = join(dir, `${stem}-${stamp(time)}${n > 1 ? `-${n}` : ""}${ext}`);
     if (!existsSync(name)) return name;
   }
 }
@@ -157,13 +175,25 @@ const library = mp4s(dest);
 const planned = new Map();
 let failed = false;
 const rows = files.flatMap((from) => {
-  try { return [plan(from)]; }
+  try {
+    const video = plan(from);
+    // Only into the video's own folder: not where identical bytes were found under another name.
+    if (!ownFolder(video)) return [video];
+    const covers = coversOf(from).map((c) => {
+      const to = join(dirname(video.to), basename(c));
+      return { action: sameAs(c, [to]) ? "in library" : "copy", from: c, to };
+    });
+    return [video, ...covers];
+  }
   catch (e) {
     failed = true;
     console.error(`failed ${from}: ${/** @type {Error} */ (e).message}`);
     return [];
   }
 });
+/** Is the video's library copy in the folder place() gives it? @param {{ from: string, to: string }} row */
+function ownFolder(row) { return dirname(row.to) === join(dest, ...place(row.from).split(sep).filter(Boolean).map(short)); }
+
 /** @param {string} from */
 function plan(from) {
   const have = sameAs(from, library);
@@ -191,10 +221,11 @@ for (const r of rows) if (r.action !== "copy") console.log(`already saved: ${r.t
 for (const { from, to } of todo) {
   try {
     const outDir = dirname(to);
-    const stem = basename(to, ".mp4");
+    const ext = extname(to);
+    const stem = basename(to, ext);
     mkdirSync(outDir, { recursive: true });
     locked(outDir, () => {
-      const same = sameAs(from, mp4s(outDir));
+      const same = sameAs(from, mp4s(outDir, ext));
       if (same) {
         console.log(`already saved: ${same}`);
         return;
@@ -203,11 +234,11 @@ for (const { from, to } of todo) {
         copy(from, to);
         console.log(`saved: ${to}`);
       } else if (statSync(from).mtimeMs >= statSync(to).mtimeMs) {
-        renameSync(to, freeName(outDir, stem, statSync(to).mtime));
+        renameSync(to, freeName(outDir, stem, statSync(to).mtime, ext));
         copy(from, to);
         console.log(`saved: ${to} (the earlier copy is kept beside it)`);
       } else {
-        const older = freeName(outDir, stem, statSync(from).mtime);
+        const older = freeName(outDir, stem, statSync(from).mtime, ext);
         copy(from, older);
         console.log(`saved: ${older} (an older render; ${to} is newer)`);
       }
@@ -215,6 +246,62 @@ for (const { from, to } of todo) {
   } catch (e) {
     failed = true;
     console.error(`failed ${from}: ${/** @type {Error} */ (e).message}`);
+  }
+}
+
+/** The first value after "<label>:" in text, unless it is a blank (______) or a YAML comment.
+ * @param {string} text @param {string} label */
+function field(text, label) {
+  const v = text.match(new RegExp(`${label}:[ \\t]*(\\S+)`, "i"))?.[1];
+  return v && !/^[#_]/.test(v) ? v : undefined;
+}
+
+/** video.md for a short.mp4 render saved as `to`: front matter a publish step can read, then links.
+ * @param {string} from @param {string} to */
+function videoMd(from, to) {
+  const src = dirname(from);
+  const read = (/** @type {string} */ f) => { try { return readFileSync(join(src, f), "utf8"); } catch { return ""; } };
+  let title = basename(src);
+  try { title = JSON.parse(read("short.json")).title || title; } catch { /* no title: the folder name */ }
+  const notes = read("NOTES.md"), story = read("story.md");
+  const links = {
+    story_url: field(story, "story_url") ?? field(notes, "Story URL"),
+    review_url: field(notes, "Review page URL") ?? field(notes, "Review URL"),
+    production_record: field(notes, "Production record"),
+  };
+  const covers = coversOf(from).map((c) => basename(c));
+  const q = JSON.stringify;
+  return [
+    "---",
+    `title: ${q(title)}`,
+    `source: ${q(src)}`,
+    `video: ${basename(to)}`,
+    ...(covers.length ? ["covers:", ...covers.map((c) => `  - ${c}`)] : []),
+    ...Object.entries(links).flatMap(([k, v]) => v ? [`${k}: ${q(v)}`] : []),
+    "---",
+    "",
+    `# ${title}`,
+    "",
+    `- Video: [${basename(to)}](${basename(to)})`,
+    ...covers.map((c) => `- Cover: [${c}](${c})`),
+    ...(links.story_url ? [`- Story: ${links.story_url}`] : []),
+    ...(links.review_url ? [`- Storyboard review: ${links.review_url}`] : []),
+    ...(links.production_record ? [`- Production record: ${links.production_record}`] : []),
+    `- Source: \`${src}\``,
+    "",
+  ].join("\n");
+}
+
+// video.md beside each saved short.mp4, so the library folder says what it holds and where it came from.
+for (const r of rows) {
+  if (!isShort(r.from) || extname(r.to) !== ".mp4" || !ownFolder(r)) continue;
+  try {
+    const md = join(dirname(r.to), "video.md");
+    const text = videoMd(r.from, r.to);
+    locked(dirname(r.to), () => { if (!existsSync(md) || readFileSync(md, "utf8") !== text) writeFileSync(md, text); });
+  } catch (e) {
+    failed = true;
+    console.error(`failed video.md for ${r.from}: ${/** @type {Error} */ (e).message}`);
   }
 }
 if (failed) process.exitCode = 1;

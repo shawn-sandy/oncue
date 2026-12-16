@@ -56,7 +56,7 @@ test("a second run of an unchanged video copies nothing", () => inTemp((src, des
   run(src);
   const r = run(src);
   assert.match(r.stdout, /already saved/);
-  assert.deepEqual(readdirSync(join(dest, "p/001-s-a")), ["short.mp4"]);
+  assert.deepEqual(readdirSync(join(dest, "p/001-s-a")).sort(), ["short.mp4", "video.md"]);
 }));
 
 test("a new render keeps the earlier saved copy beside it", () => inTemp((src, dest, run) => {
@@ -66,7 +66,7 @@ test("a new render keeps the earlier saved copy beside it", () => inTemp((src, d
   writeFileSync(join(v, "short.mp4"), "take two, longer");
   const r = run(src);
   assert.equal(r.status, 0, r.stderr);
-  const files = readdirSync(join(dest, "p/001-s-a")).sort();
+  const files = readdirSync(join(dest, "p/001-s-a")).filter((f) => f.endsWith(".mp4")).sort();
   assert.equal(files.length, 2);
   assert.equal(readFileSync(join(dest, "p/001-s-a/short.mp4"), "utf8"), "take two, longer");
   const old = files.find((f) => f !== "short.mp4") ?? "";
@@ -81,7 +81,7 @@ test("a target with no final video says so and exits 1", () => inTemp((src, _des
 }));
 
 /** Read every file in a library video folder, by name. @param {string} dir */
-const contents = (dir) => readdirSync(dir).sort().map((f) => readFileSync(join(dir, f), "utf8"));
+const contents = (dir) => readdirSync(dir).filter((f) => f.endsWith(".mp4")).sort().map((f) => readFileSync(join(dir, f), "utf8"));
 
 test("same-named videos saved in one run are all kept, the newest render as short.mp4", () => inTemp((src, dest, run) => {
   ["a", "b", "c"].forEach((w, i) => {
@@ -115,7 +115,7 @@ test("an identical video with a newer timestamp is not copied again", () => inTe
   const later = new Date(Date.now() + 60_000);
   utimesSync(join(v, "short.mp4"), later, later);
   assert.match(run(src).stdout, /already saved/);
-  assert.deepEqual(readdirSync(join(dest, "p/001-s-a")), ["short.mp4"]);
+  assert.deepEqual(readdirSync(join(dest, "p/001-s-a")).sort(), ["short.mp4", "video.md"]);
 }));
 
 test("an unreadable folder is skipped and the rest are still saved", { skip: process.platform === "win32" || process.getuid?.() === 0 }, () => inTemp((src, dest, run) => {
@@ -272,4 +272,69 @@ test("an unreadable render or library file of the same size does not stop the re
     assert.match(r.stderr, /failed .*001-s-a/);
     assert.equal(readFileSync(join(dest, "src/p/002-s-b.mp4"), "utf8"), "bbbb");
   } finally { chmodSync(join(dest, "other/locked.mp4"), 0o644); }
+}));
+
+/** A project video with a cover rendered beside it and its links in NOTES.md and story.md. @param {string} src */
+function videoWithCover(src) {
+  const v = join(src, "projects/p/videos/001-s-a");
+  makeVideo(v);
+  writeFileSync(join(v, "short.json"), JSON.stringify({ title: "Why: \"plans\" matter" }));
+  mkdirSync(join(v, "cover"));
+  writeFileSync(join(v, "cover/cover-9x16.png"), "tall");
+  writeFileSync(join(v, "cover/cover-16x9.png"), "wide");
+  writeFileSync(join(v, "NOTES.md"), "- Review page URL: https://claude.ai/review-1\n- [ ] Story: `story.md` approved. Story URL: ______\nProduction record: build/production.md\n");
+  writeFileSync(join(v, "story.md"), "---\nstory_url: https://claude.ai/story-1\n---\n");
+  return v;
+}
+
+test("a video's covers are saved beside it with a video.md of its files and links", () => inTemp((src, dest, run) => {
+  const v = videoWithCover(src);
+  const r = run(src);
+  assert.equal(r.status, 0, r.stderr);
+  const out = join(dest, "p/001-s-a");
+  assert.equal(readFileSync(join(out, "cover-9x16.png"), "utf8"), "tall");
+  assert.equal(readFileSync(join(out, "cover-16x9.png"), "utf8"), "wide");
+  const md = readFileSync(join(out, "video.md"), "utf8");
+  assert.match(md, /^title: "Why: \\"plans\\" matter"$/m);
+  assert.match(md, /^video: short\.mp4$/m);
+  assert.match(md, /^ {2}- cover-16x9\.png$/m);
+  assert.match(md, /^ {2}- cover-9x16\.png$/m);
+  assert.match(md, /^story_url: "https:\/\/claude\.ai\/story-1"$/m);
+  assert.match(md, /^review_url: "https:\/\/claude\.ai\/review-1"$/m);
+  assert.match(md, /^production_record: "build\/production\.md"$/m);
+  assert.ok(md.includes(`source: ${JSON.stringify(v)}`));
+}));
+
+test("a cover made after the video was saved is saved on the next run", () => inTemp((src, dest, run) => {
+  const v = join(src, "projects/p/videos/001-s-a");
+  makeVideo(v);
+  run(src);
+  assert.doesNotMatch(readFileSync(join(dest, "p/001-s-a/video.md"), "utf8"), /covers:/);
+  mkdirSync(join(v, "cover"));
+  writeFileSync(join(v, "cover/cover-9x16.png"), "tall");
+  const r = run(src);
+  assert.match(r.stdout, /^saved: .*cover-9x16\.png$/m);
+  assert.doesNotMatch(r.stdout, /^saved: .*short\.mp4$/m);
+  assert.equal(readFileSync(join(dest, "p/001-s-a/cover-9x16.png"), "utf8"), "tall");
+  assert.match(readFileSync(join(dest, "p/001-s-a/video.md"), "utf8"), /^ {2}- cover-9x16\.png$/m);
+}));
+
+test("a changed cover keeps the earlier saved copy beside it, and an unchanged one is not copied again", () => inTemp((src, dest, run) => {
+  const v = videoWithCover(src);
+  run(src);
+  writeFileSync(join(v, "cover/cover-9x16.png"), "tall v2");
+  const r = run(src);
+  assert.doesNotMatch(r.stdout, /^saved: .*cover-16x9\.png/m);
+  const out = join(dest, "p/001-s-a");
+  assert.equal(readFileSync(join(out, "cover-9x16.png"), "utf8"), "tall v2");
+  const kept = readdirSync(out).filter((n) => /^cover-9x16-\d{8}-\d{6}\.png$/.test(n));
+  assert.equal(kept.length, 1);
+  assert.equal(readFileSync(join(out, /** @type {string} */ (kept[0])), "utf8"), "tall");
+}));
+
+test("a dry run lists covers and writes nothing", () => inTemp((src, dest, _run, dry) => {
+  videoWithCover(src);
+  const r = dry(src);
+  assert.match(r.stdout, /^copy +.*cover\/cover-9x16\.png +p\/001-s-a\/cover-9x16\.png$/m);
+  assert.ok(!existsSync(dest));
 }));
