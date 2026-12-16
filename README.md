@@ -169,6 +169,7 @@ Each stage is its own skill, so you can stop after any of them or start from an 
 | [music](plugins/oncue/skills/music/SKILL.md) | "add music to this Short", "find a calm track for the video" | Three CC0 or CC BY tracks from Openverse that fit the story's tone and run at least as long as the video; the one you pick is downloaded with its credit line and mixed under the voiceover, lowered while the narrator speaks |
 | [foley](plugins/oncue/skills/foley/SKILL.md) | "add sound effects", "put a whoosh on the scene changes" | A small kit rendered with earshot on your CPU (a whoosh, tick, pop, title hit and success sound), placed by the engine on every scene change and cue word, over the voiceover and any music |
 | [record](plugins/oncue/skills/record/SKILL.md) | "make a production record", "credits sheet for this video" | One page for a finished video: the original request, story, every beat with its time, voiceover, sound effects, music and credit line, and notes, built from the files beside `short.json` |
+| [collect-videos](plugins/oncue/skills/collect-videos/SKILL.md) | "collect my videos", "save my videos before I delete worktrees" | Every finished render in every checkout and worktree under a folder, listed in a dry-run table, then copied into the video library on your yes; renders already there, byte for byte, are skipped |
 | [vertical-deck](plugins/oncue/skills/vertical-deck/SKILL.md) | "make the 9:16 slides" or "make a 16:9 deck" | An editable .pptx, voiceover in the speaker notes |
 | [animate-short](plugins/oncue/skills/animate-short/SKILL.md) | "render it, and animate the slides" | The final MP4, or a silent preview before audio exists |
 
@@ -276,6 +277,12 @@ The editor previews supported layouts approximately. It does not support arbitra
 In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` in the working folder, or else the most recently changed `short.json` up to four folders below it, skipping `node_modules`, `build`, `dist` and hidden folders). A pane opens beside the chat with the spec's format, all eleven theme keys, and the brand name, logo, colours and fonts. A pick or an Enter writes that one field back to `short.json` and runs the engine's `check`; Render stills runs `stills`, with `words.json` and `voiceover.mp3` when both sit beside the spec. The beats are listed by kind only: narration, beat order and cue words are neither shown nor edited. Each edit replaces the file in one step, so nothing reads it half written. If the file changed since the pane read it, the edit is refused and the pane reloads. That check is not atomic: a change that lands between the check and the write is overwritten. The pane runs the plugin's own engine; set the `enginePath` option in `/config` to use another copy, such as a workspace engine from new-project. An installed plugin's engine has no packages of its own, so when a run fails for a missing package and `oncue-engine/` in the working folder has its packages installed, the pane offers a Use workspace engine button: pressing it runs the same command again with that engine, and later runs keep it.
 
 ## Changelog
+
+### 2.39.0 (2026-12-16)
+
+- New collect-videos skill: "collect my videos" or "save my videos before I delete worktrees" sweeps every checkout and worktree under a folder (`~/repos` by default), shows a table of the finished renders it found and copies them into the video library only on a yes.
+- `save-videos.mjs` now finds two more finished layouts: `projects/<project>/renders/<name>.mp4`, saved as `<repository>/<project>/<name>.mp4`, and `<folder>/<folder>.mp4`, saved as `<repository>/<path in the repository>/<folder>.mp4`. It skips `previous/`, `preview-*.mp4`, `short-silent.mp4` and `clean.mp4` as well as `build/` and `node_modules/`, and a render already anywhere in the library, byte for byte, is not copied again.
+- `save-videos.mjs` is a dry run unless given `--copy`: it prints the table and copies nothing. animate-short passes `--copy` after every final render, so saving still needs no question.
 
 ### 2.37.0 (2026-12-16)
 
