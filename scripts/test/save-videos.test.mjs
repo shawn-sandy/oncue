@@ -2,7 +2,7 @@
 /** Run the save-videos script against disposable folders. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -156,3 +156,18 @@ test("library folder names are at most 40 characters and stay unique", () => inT
   for (const n of names) assert.ok(n.length <= 40, `${n} is ${n.length} characters`);
   assert.deepEqual(names.map((n) => readFileSync(join(dest, "p", n, "short.mp4"), "utf8")).sort(), ["one", "short", "two"]);
 }));
+
+test("saves running at the same time into one library folder lose nothing", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "oncue-save-videos-"));
+  try {
+    const dest = join(dir, "dest");
+    const runs = Array.from({ length: 8 }, (_, i) => {
+      const src = join(dir, `w${i}`);
+      makeVideo(join(src, "projects/p/videos/launch"), `render-${i}`);
+      return new Promise((done) => spawn(process.execPath, [script, src], { env: { ...process.env, ONCUE_VIDEOS: dest }, stdio: "ignore" }).on("exit", done));
+    });
+    assert.deepEqual(await Promise.all(runs), Array(8).fill(0));
+    const out = join(dest, "p/launch");
+    assert.deepEqual(contents(out).sort(), Array.from({ length: 8 }, (_, i) => `render-${i}`).sort());
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

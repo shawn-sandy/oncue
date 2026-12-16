@@ -11,7 +11,7 @@
  */
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, utimesSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, utimesSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join, resolve, sep } from "node:path";
 
@@ -87,28 +87,47 @@ function copy(from, to) {
   utimesSync(to, atime, mtime);
 }
 
+/** Run fn holding outDir/.lock, so saves from several sessions into one video folder take turns.
+ * mkdir is atomic: only one process creates the lock. A lock older than 10 minutes is left over
+ * from a crashed run and is taken over.
+ * @param {string} outDir @param {() => void} fn */
+function locked(outDir, fn) {
+  const lock = join(outDir, ".lock");
+  for (;;) {
+    try { mkdirSync(lock); break; }
+    catch (e) {
+      if (/** @type {NodeJS.ErrnoException} */ (e).code !== "EEXIST") throw e;
+      try { if (Date.now() - statSync(lock).mtimeMs > 600_000) rmSync(lock, { recursive: true, force: true }); } catch { /* released meanwhile */ }
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
+    }
+  }
+  try { fn(); } finally { rmSync(lock, { recursive: true, force: true }); }
+}
+
 for (const folder of folders) {
   const from = join(folder, "short.mp4");
   const outDir = join(dest, ...place(folder).split(sep).filter(Boolean).map(short));
   const to = join(outDir, "short.mp4");
   mkdirSync(outDir, { recursive: true });
-  const src = statSync(from);
-  const bytes = readFileSync(from);
-  const same = readdirSync(outDir).find((f) => /^short.*\.mp4$/.test(f) && statSync(join(outDir, f)).size === src.size && readFileSync(join(outDir, f)).equals(bytes));
-  if (same) {
-    console.log(`already saved: ${join(outDir, same)}`);
-    continue;
-  }
-  if (!existsSync(to)) {
-    copy(from, to);
-    console.log(`saved: ${to}`);
-  } else if (src.mtimeMs >= statSync(to).mtimeMs) {
-    renameSync(to, freeName(outDir, statSync(to).mtime));
-    copy(from, to);
-    console.log(`saved: ${to} (the earlier copy is kept beside it)`);
-  } else {
-    const older = freeName(outDir, src.mtime);
-    copy(from, older);
-    console.log(`saved: ${older} (an older render; ${to} is newer)`);
-  }
+  locked(outDir, () => {
+    const src = statSync(from);
+    const bytes = readFileSync(from);
+    const same = readdirSync(outDir).find((f) => /^short.*\.mp4$/.test(f) && statSync(join(outDir, f)).size === src.size && readFileSync(join(outDir, f)).equals(bytes));
+    if (same) {
+      console.log(`already saved: ${join(outDir, same)}`);
+      return;
+    }
+    if (!existsSync(to)) {
+      copy(from, to);
+      console.log(`saved: ${to}`);
+    } else if (src.mtimeMs >= statSync(to).mtimeMs) {
+      renameSync(to, freeName(outDir, statSync(to).mtime));
+      copy(from, to);
+      console.log(`saved: ${to} (the earlier copy is kept beside it)`);
+    } else {
+      const older = freeName(outDir, src.mtime);
+      copy(from, older);
+      console.log(`saved: ${older} (an older render; ${to} is newer)`);
+    }
+  });
 }
