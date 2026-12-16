@@ -48,7 +48,7 @@ import timeline from "../dist/timeline.js";
 
 /** Why a WebGL browser cannot launch, or "". */
 async function noBrowser() {
-  try { const b = await (await import("playwright")).chromium.launch(capture.launchOptions(process.env, true)); await b.close(); return ""; }
+  try { const b = await capture.launchBrowser(true); await b.close(); return ""; }
   catch (e) { return `Chromium can't launch: ${String(e).split("\n")[0]}`; }
 }
 
