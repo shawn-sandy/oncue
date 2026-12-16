@@ -279,7 +279,7 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ### 2.37.0 (2026-12-16)
 
-- Renders now outlive the checkout. After every final render, animate-short (and update) copies `short.mp4` to one video library outside the repository, `$ONCUE_VIDEOS` or `~/Movies/OnCue` by default, as `<project>/<video>/short.mp4` in a new-project workspace and `<repository>/<path in the repository>/short.mp4` elsewhere, the same from every worktree. A video already saved there is skipped, and nothing is overwritten: `short.mp4` is the newest render and every other render is kept beside it, stamped with its render time. Point the new `save-videos.mjs` script at a workspace, a repository or `.claude/worktrees/` to save every final render under it before a worktree is deleted. Previews in `build/` are never saved.
+- Renders now outlive the checkout. After every final render, animate-short (and update) copies `short.mp4` to one video library outside the repository, `$ONCUE_VIDEOS` or `~/Movies/OnCue` by default, as `<project>/<video>/short.mp4` in a new-project workspace and `<repository>/<path in the repository>/short.mp4` elsewhere, the same from every worktree. A folder name over 40 characters is cut to its first 33 plus a dash and a 6-character hash, so it stays short and unique. A video already saved there is skipped, and nothing is overwritten: `short.mp4` is the newest render and every other render is kept beside it, stamped with its render time. Point the new `save-videos.mjs` script at a workspace, a repository or `.claude/worktrees/` to save every final render under it before a worktree is deleted. Previews in `build/` are never saved.
 
 ### 2.36.0 (2026-12-16)
 

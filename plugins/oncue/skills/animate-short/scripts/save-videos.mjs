@@ -10,6 +10,7 @@
  * beside it as short-<YYYYMMDD-HHMMSS>.mp4, stamped with its render time. Nothing is ever overwritten.
  */
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, utimesSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join, resolve, sep } from "node:path";
@@ -51,6 +52,11 @@ function place(folder) {
   }
 }
 
+/** A folder name of at most 40 characters: a longer one keeps its first 33 and adds "-" and a
+ * 6-character hash of the whole name, so two long names that start alike stay apart.
+ * @param {string} name */
+const short = (name) => name.length <= 40 ? name : `${name.slice(0, 33)}-${createHash("sha256").update(name).digest("hex").slice(0, 6)}`;
+
 /** @param {Date} d */
 const stamp = (d) => d.toISOString().replace(/\.\d+Z$/, "").replace(/[-:]/g, "").replace("T", "-");
 
@@ -83,7 +89,7 @@ function copy(from, to) {
 
 for (const folder of folders) {
   const from = join(folder, "short.mp4");
-  const outDir = join(dest, place(folder));
+  const outDir = join(dest, ...place(folder).split(sep).filter(Boolean).map(short));
   const to = join(outDir, "short.mp4");
   mkdirSync(outDir, { recursive: true });
   const src = statSync(from);

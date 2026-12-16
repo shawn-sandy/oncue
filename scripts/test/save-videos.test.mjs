@@ -143,3 +143,16 @@ test("in a git repository, a video is saved by its path in the repository", () =
   assert.equal(readFileSync(join(dest, "src/a/launch/short.mp4"), "utf8"), "first");
   assert.equal(readFileSync(join(dest, "src/b/launch/short.mp4"), "utf8"), "second");
 }));
+
+test("library folder names are at most 40 characters and stay unique", () => inTemp((src, dest, run) => {
+  const long = "a-very-long-video-folder-name-that-goes-on-and-on";
+  makeVideo(join(src, "projects/p/videos", `${long}-one`), "one");
+  makeVideo(join(src, "projects/p/videos", `${long}-two`), "two");
+  makeVideo(join(src, "projects/p/videos/001-s-short"), "short");
+  assert.equal(run(src).status, 0);
+  const names = readdirSync(join(dest, "p")).sort();
+  assert.equal(names.length, 3);
+  assert.ok(names.includes("001-s-short"), "short names are kept as they are");
+  for (const n of names) assert.ok(n.length <= 40, `${n} is ${n.length} characters`);
+  assert.deepEqual(names.map((n) => readFileSync(join(dest, "p", n, "short.mp4"), "utf8")).sort(), ["one", "short", "two"]);
+}));
