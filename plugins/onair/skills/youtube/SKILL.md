@@ -27,10 +27,10 @@ Read the `## YouTube` block of `copy.md`: the `Title:` line, the `Made for kids:
 **Which channel.** The project folder is the parent of the video's `videos/` folder (in an older project, whose video folder is `scripts/<video>/`, the folder holding `scripts/`). Read `onair.json` there:
 
 ```json
-{ "youtube": { "channel": "Built on cue", "profile": "built-on-cue" } }
+{ "youtube": { "channel": "Built on cue", "handle": "@BuiltOnCue", "profile": "built-on-cue" } }
 ```
 
-- `channel` is the channel name as Studio shows it. `profile` is optional and names the saved login (see setup); without it the login is the default `youtube` one.
+- `channel` is the channel name as Studio shows it. `handle` is optional and unique, so it is matched first when present. `profile` is optional and names the saved login (see setup); without it the login is the default `youtube` one.
 - **No `onair.json`, or no `youtube.channel`:** ask the person once which YouTube channel this project publishes to (and, if it is on a different Google account from the default login, the profile name). Then offer to save the answer as `onair.json` in the project folder, so the next video is not asked. Write the file only on a yes, and keep any other keys in it.
 - A file that is not valid JSON is not a missing one: show the error and stop.
 
@@ -41,7 +41,7 @@ Read the `## YouTube` block of `copy.md`: the `Title:` line, the `Made for kids:
 
 A sign-in page instead of the dashboard means the login is missing or expired: hand off to setup and stop. Never type a password or a code.
 
-**Right channel.** The dashboard text does not name the channel: open the `Account` button and read the first row (name and `@handle`), then compare with the config (name or `@handle`). On a mismatch, `Switch account`, and choose the configured channel; read the dashboard again. If the channel is not in the list, stop and say which channels the login does offer. Never upload to a channel other than the configured one, and never create or edit a channel.
+**Right channel.** The dashboard text does not name the channel: open the `Account` button and read the first row (name and `@handle`), then compare with the config (the `handle` if set, else the name). On a mismatch, `Switch account`, and choose the configured channel; read the dashboard again. If the channel is not in the list, stop and say which channels the login does offer. Never upload to a channel other than the configured one, and never create or edit a channel.
 
 ## 3. Upload and fill
 

@@ -89,7 +89,7 @@ Then remove `~/.onair/youtube` (or `~/.onair/instagram`). Name the folder and ge
    - **Not found:** report it with the channels the login does offer, and ask whether to save the name anyway or try another. Save only on a yes.
    - **Signed out, or no saved login for that profile:** say so, point to `login youtube`, and treat the channel as unchecked.
 3. Read the project's `onair.json` if it exists. Invalid JSON is an error to show, not a file to overwrite.
-4. Set `youtube.channel` (and `youtube.profile` when given), keep every other key, write the file, and show the result.
+4. Set `youtube.channel`, `youtube.handle` (the `@handle` read from Studio when the channel was found; leave it out when unchecked) and `youtube.profile` when given, keep every other key, write the file, and show the result.
 5. When a profile was named and `~/.onair/youtube-<profile>` does not exist, say that the login still needs setting up, and offer `login youtube` with that profile.
 6. **Always report the outcome:** one line saying the channel was found, not found or unchecked (and why), what was written to `onair.json` or that nothing was, and the channels the login offers.
 

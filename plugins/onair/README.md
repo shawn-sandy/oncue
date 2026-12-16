@@ -36,7 +36,7 @@ OnAir reads the files OnCue leaves in a video folder: `short.mp4`, `short.json` 
 
 - **Terms of service.** YouTube's terms bar automated access without permission, and Meta's are similar. OnAir keeps to one human-paced upload at a time in a visible browser; the risk is yours to accept.
 - **Upload pages change.** A step whose page landmark is missing stops and reports. A half-filled post is never shared.
-- **Publishing to a specific channel.** Add `onair.json` to a project folder (beside `videos/`): `{ "youtube": { "channel": "Your channel name", "profile": "optional-login-name" } }`. The youtube skill uploads only to that channel, switching to it when the login is on another. With no file it asks which channel once and offers to save the answer. Or run `/onair:setup channel youtube "Your channel name"` to write the file for you.
+- **Publishing to a specific channel.** Add `onair.json` to a project folder (beside `videos/`): `{ "youtube": { "channel": "Your channel name", "handle": "@yourhandle", "profile": "optional-login-name" } }`. The youtube skill uploads only to that channel, switching to it when the login is on another. With no file it asks which channel once and offers to save the answer. Or run `/onair:setup channel youtube "Your channel name"` to write the file for you.
 - **Saved logins act as credentials.** agent-browser profiles are kept in `~/.onair/`, outside every repo. Never copy or commit that folder.
 
 ## Log out
