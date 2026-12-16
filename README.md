@@ -278,9 +278,14 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.40.1 (2026-12-16)
+### 2.41.1 (2026-12-16)
 
 - `check` now parses an html beat's markup instead of matching it against patterns, and allows only listed elements and attributes (layout, text, tables and static SVG). An event handler is refused however it is separated from the tag, `srcset` is refused, and `src` and SVG `href` values may not hide a remote address behind character references or backslashes. The video page is written from the checked markup, so it holds exactly what `check` allowed. An exported SVG's `xmlns` and URLs written as text, which the old patterns refused, are now allowed.
+
+### 2.41.0 (2026-12-16)
+
+- Series skill: the faint cover background is now `theme.wash`, drawn by the engine, instead of `series/scripts/wash.mjs` multiplying the cover over the finished render. It no longer tints the cards, survives a re-render, and shows in the stills and the deck. `wash.mjs` is removed. A new guide records the reference video's `theme.wash`, and a guide that gives a strength such as 0.07 maps to `faint`.
+- Update skill: a series episode re-renders straight to `short.mp4`; there is no wash step to run again. An older episode whose guide uses the background but whose `short.json` has no `theme.wash` gets it set from the guide first, so a re-render keeps the background.
 
 ### 2.40.0 (2026-12-16)
 
