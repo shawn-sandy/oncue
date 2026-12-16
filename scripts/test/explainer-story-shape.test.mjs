@@ -46,3 +46,11 @@ test('the hook angle can be why it matters, how to, a tip or a question', () => 
   assert.match(format, /explainer_hook: +# explainer only: why-it-matters \| how-to \| tip \| question/);
   assert.match(skill, /Do not spend an interview question on it/);
 });
+
+test('inform and document purposes yield to the explainer where they would conflict', () => {
+  const documentPurpose = read('story/references/purposes/document.md');
+  assert.match(inform, /The explainer shape is the exception/);
+  assert.match(inform, /For the explainer shape, the ending is its takeaway sentence/);
+  assert.match(documentPurpose, /With the explainer shape there is no main character/);
+  assert.match(documentPurpose, /For the explainer shape, the takeaway sentence names the thing/);
+});
