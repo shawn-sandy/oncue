@@ -7,10 +7,15 @@
  *   <section class="scene">                one per voiceover line, in order
  *   data-cue="name"                        timeline cue that triggers the element ("line" = first word)
  *   data-delay="0.2"                       seconds after the cue (default 0)
- *   data-fx="up|pop|left|right|fade|drawY|drawX|type|draw|write|pulse"
+ *   data-fx="up|pop|left|right|fade|drawY|drawX|type|draw|write|pulse|key|grow|collapse|dim"
  *                                          draw: strokes an SVG shape (or every shape inside an <svg>) end to end
  *                                          write: reveals a handwritten label left to right, like a pen
  *                                          pulse: already shown; swells and settles back on its cue (emphasis, not an entrance)
+ *                                          key: types a code line out character by character without touching its markup, so
+ *                                            its highlighting stays; data-len is its length in characters, data-from the
+ *                                            indent shown at once; a block caret (.caret) rides at --n characters
+ *                                          grow / collapse: a code row opens to its full height, or folds shut and fades
+ *                                          dim: fades to 40% (the lines a code beat's spotlight is not on)
  *   data-dur="0.5"                         entrance length in seconds
  *   data-spot                              glow for ~1.4s after entering, then settle
  *   data-spin="-0.6"                       turns slowly with time, the value scaling speed and direction (1 when empty)
@@ -28,7 +33,7 @@
 interface SceneTimingB { start: number; end: number; cues: Record<string, number> }
 interface TimelineB { lead: number; duration: number; scenes: SceneTimingB[] }
 
-type Fx = "up" | "pop" | "left" | "right" | "fade" | "drawY" | "drawX" | "type" | "draw" | "write" | "pulse";
+type Fx = "up" | "pop" | "left" | "right" | "fade" | "drawY" | "drawX" | "type" | "draw" | "write" | "pulse" | "key" | "grow" | "collapse" | "dim";
 
 interface Anim {
   el: HTMLElement;
@@ -63,7 +68,9 @@ const easeOut = (x: number): number => 1 - Math.pow(1 - x, 3);
 const easeInOut = (x: number): number => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 const backOut = (x: number): number => { const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
 
-const FX_SET: ReadonlySet<string> = new Set(["up", "pop", "left", "right", "fade", "drawY", "drawX", "type", "draw", "write", "pulse"]);
+const FX_SET: ReadonlySet<string> = new Set(["up", "pop", "left", "right", "fade", "drawY", "drawX", "type", "draw", "write", "pulse", "key", "grow", "collapse", "dim"]);
+/** A code row's height in its own em, as scenes.ts lays it out. */
+const ROW = 1.6;
 /** Shapes a draw element strokes: itself when it is one, else every one inside it. */
 const SHAPES = "path,line,polyline,polygon,circle,ellipse,rect";
 /** Peak blur in design px for theme.transition "blur", at the very end of the outgoing scene and start of the incoming one. */
@@ -205,6 +212,20 @@ function setup(tl: TimelineB): (t: number) => void {
             s.opacity = t >= a.at ? "1" : "0";
             s.clipPath = p >= 1 ? "none" : `inset(-40% ${((1 - p) * 100).toFixed(2)}% -40% -10%)`;
             break;
+          case "key": {
+            // Monospace, so n characters are n ch wide: the clip reveals them and the caret covers the next cell.
+            const len = Number(a.el.dataset["len"] ?? 0), from = Math.min(len, Number(a.el.dataset["from"] ?? 0));
+            const n = t < a.at ? 0 : Math.min(len, from + Math.floor((len - from) * p));
+            const typing = t >= a.at && n < len;
+            s.opacity = t >= a.at ? "1" : "0";
+            s.clipPath = n >= len ? "none" : `inset(-0.4em calc(100% - ${n + 1}ch) -0.4em -0.3em)`;
+            s.setProperty("--n", String(n));
+            s.setProperty("--caret", typing ? "1" : "0");
+            break;
+          }
+          case "grow": s.height = `${(ROW * e).toFixed(4)}em`; s.opacity = String(clamp01(p * 3)); break;
+          case "collapse": { const k = easeInOut(p); s.height = `${(ROW * (1 - k)).toFixed(4)}em`; s.opacity = String(1 - k); break; }
+          case "dim": s.opacity = String(1 - 0.6 * e); break;
           case "type": {
             const n = Math.max(0, Math.floor((t - a.at) / 0.045));
             const shown = a.text.slice(0, n);
