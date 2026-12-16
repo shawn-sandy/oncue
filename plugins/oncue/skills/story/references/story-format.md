@@ -111,7 +111,7 @@ Leave out Open questions when there are none. Keep Facts used even when it is sh
 
 ## The published page
 
-One self-contained page a teammate can read in a minute and comment on:
+One self-contained page a teammate can read in a minute and comment on. Build it from [the story page template](story-page.html): fill its placeholders from `story.md` and keep its CSS, layout and script unchanged, so every story looks the same. The template lays out:
 
 - A header with the title, then the shape, purpose, tone, the video's target length, the word count and status as small labels. Show `approved` with its date.
 - The Logline, set apart, directly under the header.
@@ -120,7 +120,7 @@ One self-contained page a teammate can read in a minute and comment on:
 - The script prompt after the ask, in its own block with a "Copy prompt" button, as below.
 - Who it's for, Facts used (with links) and Open questions below, quieter than the story. Mark each `[YOUR FACT]` so it cannot be missed.
 
-Use the project's look when it has one (DESIGN.md, or the `brand` of an earlier Short). Keep the title of the page the same across republishes so the URL and its comments stay with the story.
+Keep the title of the page the same across republishes so the URL and its comments stay with the story.
 
 ## The script prompt
 
