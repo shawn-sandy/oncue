@@ -72,7 +72,7 @@ As [animate-short](../animate-short/SKILL.md) does, with the chosen take:
 
 1. `stills` with `--words` and `--audio`, then open the review page by step 2 of [preview](../preview/SKILL.md), at the same URL when it was published. Pass on any `warning:` lines.
 2. `deck --out <folder>/deck.pptx`, only when a `deck.pptx` existed before this update.
-3. `video --out <folder>/short.mp4` in the background, reporting progress at milestones; then verify it as animate-short step 4 does. For an episode whose series guide uses the faint cover background, render to `build/clean.mp4` and run the wash as section 4 of the [series](../series/SKILL.md) skill says.
+3. `video --out <folder>/short.mp4` in the background, reporting progress at milestones; then verify and save it as animate-short step 4 does. For an episode whose series guide uses the faint cover background, render to `build/clean.mp4` and run the wash as section 4 of the [series](../series/SKILL.md) skill says.
 
 ## 7. Record the update
 
