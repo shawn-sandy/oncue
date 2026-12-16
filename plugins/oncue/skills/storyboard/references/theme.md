@@ -87,6 +87,7 @@ Apply every row whose words the person used. When two rows set the same key, pic
 | technical, dense, dashboard | `radius: "sharp"`, `density: "compact"`, `stroke: "hairline"` |
 | editorial, calm, minimal | `background: "flat"` or `"subtle"`, `density: "airy"`, `header: "logo"` or `"none"`, `stroke: "hairline"` |
 | bold, loud | `type: "large"`, `weight: "heavy"` |
+| match the cover, the cover behind every beat, a faint picture background | `wash: "faint"`, or `"light"` for more; needs a hook with `storyCover` (the cover skill sets both) |
 | 3D cards, cards that flip, swing or tip in | `transition: "3d"` (video only) |
 | subtle 3D, quiet depth, a calm 3D background | `backdrop: "drift"` (video only, longer render time) |
 | 3D, depth, cinematic, space, more motion, less flat | `backdrop: "space"` (video only, longer render time) |

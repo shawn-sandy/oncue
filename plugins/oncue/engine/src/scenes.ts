@@ -6,7 +6,7 @@
 import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { extname, join, resolve } from "node:path";
 import sharp from "sharp";
-import { coverCamera, storyCovers, type StoryCover } from "./cover";
+import { coverCamera, storyCovers, washPng, type StoryCover } from "./cover";
 import { KEY_MAX, KEY_RATE } from "./cues";
 import { highlight, languageOf } from "./highlight";
 import { iconSvg } from "./icons";
@@ -277,6 +277,11 @@ export async function writeScenes(loaded: LoadedSpec, outDir: string, engineRoot
   const r = (v: number): string => px(v * L.radius), t = (v: number): string => px(v * L.type), d = (v: number): string => px(v * L.density);
   const o = (v: number): string => String(Math.round(v * L.background * 1000) / 1000);
   const brandRow = L.header === "none" ? "" : `<div class="brand"><img src="logo.png" alt="">${L.header === "brand" ? esc(spec.brand.name) : ""}</div>`;
+  // theme.wash: the story cover's art in the ground, under the glows and the backdrop; cards and opaque beats stand over it.
+  const washFile = join(outDir, "images", "wash.png");
+  const wash = await washPng(stories, c.ground, L.wash, stage);
+  if (wash) writeFileSync(washFile, wash); else rmSync(washFile, { force: true });
+  const washDiv = wash ? `<div class="oc-wash"></div>` : "";
   const blobs = L.background ? `<div class="oc-blob oc-blob-1"></div><div class="oc-blob oc-blob-2"></div><div class="oc-blob oc-blob-3"></div>` : "";
   const sceneHtml = spec.lines.map((l, i) =>
     `<!-- ${i + 1} · ${l.scene.kind} -->\n<section class="scene${l.scene.kind === "html" ? " is-html" : l.scene.kind === "picture" ? " is-picture" : ""}${stage.wide ? ` is-${WIDE[l.scene.kind]}` : ""}">${l.scene.kind === "hook" || l.scene.kind === "cta" || l.scene.kind === "html" || l.scene.kind === "picture" ? "" : brandRow}\n${body(l.scene, c, i, spec.brand.name, stories.find((x) => x.beat === i), stage.wide)}\n</section>`).join("\n\n");
@@ -296,6 +301,7 @@ ${faces.join("\n")}
 :root{--ground:${c.ground};--ground-rgb:${rgb(c.ground)};--card:${c.card};--chip:${c.chip};--rule:${c.rule};--ink:${c.ink};--muted:${c.muted};--accent:${c.accent};--hl:${c.highlight};--hl-rgb:${rgb(c.highlight)};--you:${c.you};--panel:${c.panel};--panel-ink:${c.panelInk};--panel-muted:${c.panelMuted};--panel-rule:${c.panelRule}}
 *{box-sizing:border-box}html,body{margin:0;background:var(--ground);overflow:hidden}
 #stage{position:relative;width:${stage.width}px;height:${stage.height}px;overflow:hidden;background:var(--ground);font-family:"Sans",sans-serif;color:var(--ink);transform:scale(${stage.scale});transform-origin:0 0}
+.oc-wash{position:absolute;inset:0;background:url(images/wash.png) 0 0/100% 100% no-repeat}
 .oc-blob{position:absolute;border-radius:50%;filter:blur(90px);opacity:${o(0.55)}}
 .oc-blob-1{width:900px;height:900px;left:-300px;top:-200px;background:var(--panel)}
 .oc-blob-2{width:760px;height:760px;right:-320px;top:700px;background:var(--chip)}
@@ -525,7 +531,7 @@ ${sq}.poster:not(.s-poster) .pz-rings{scale:.55}` : ""}
 .wide &.is-side .logo-xl,.wide &.is-side .logo-lg{width:320px;height:320px}
 }
 </style></head>
-<body><div id="stage"${stage.wide ? ' class="wide"' : ""}${backdrop ? ` data-backdrop="${look(spec).backdrop}"` : ""}${L.transition !== "fade" ? ` data-transition="${L.transition}"` : ""}>${blobs}<div id="progress"></div>
+<body><div id="stage"${stage.wide ? ' class="wide"' : ""}${backdrop ? ` data-backdrop="${look(spec).backdrop}"` : ""}${L.transition !== "fade" ? ` data-transition="${L.transition}"` : ""}>${washDiv}${blobs}<div id="progress"></div>
 ${sceneHtml}
 </div><script src="render.js"></script>${backdrop ? '<script type="module" src="backdrop.mjs"></script>' : ""}</body></html>`;
   const file = join(outDir, "scenes.html");

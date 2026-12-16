@@ -24,7 +24,8 @@ const art_1 = require("./art");
 const html_fragment_1 = require("./html-fragment");
 /**
  * Each theme value and what it sets. radius, type, density and background are multipliers on the design px: radius
- * on card corners, type on font sizes, density on gaps and paddings, background on the glow's opacity. stroke is the
+ * on card corners, type on font sizes, density on gaps and paddings, background on the glow's opacity. wash is the
+ * opacity of the story cover's art laid into the ground behind every beat (it needs a hook with storyCover). stroke is the
  * card border and panel rule width in px, and weight the heading font weight. DEFAULTS is the look of a spec that
  * leaves a key out: flat, hairline, soft corners and semibold headings.
  */
@@ -35,10 +36,12 @@ exports.SCALES = {
     background: { glow: 1, subtle: 0.4, flat: 0 },
     stroke: { bold: { border: 2, rule: 3 }, hairline: { border: 1, rule: 2 } },
     weight: { heavy: 800, semibold: 600 },
+    /** The story cover's art, washed into the ground behind every card: its opacity over the ground colour. */
+    wash: { none: 0, faint: 0.07, light: 0.12 },
 };
 /** The value each unset theme key takes. */
 exports.DEFAULTS = {
-    radius: "soft", type: "regular", density: "regular", background: "flat", stroke: "hairline", weight: "semibold", header: "brand", backdrop: "none", transition: "fade",
+    radius: "soft", type: "regular", density: "regular", background: "flat", stroke: "hairline", weight: "semibold", wash: "none", header: "brand", backdrop: "none", transition: "fade",
 };
 /** What content scenes show above the kicker: logo and name, logo only, or nothing. */
 exports.HEADERS = ["brand", "logo", "none"];
@@ -58,6 +61,7 @@ function look(spec) {
     return {
         radius: exports.SCALES.radius[t.radius ?? exports.DEFAULTS.radius], type: exports.SCALES.type[t.type ?? exports.DEFAULTS.type],
         density: exports.SCALES.density[t.density ?? exports.DEFAULTS.density], background: exports.SCALES.background[t.background ?? exports.DEFAULTS.background],
+        wash: exports.SCALES.wash[t.wash ?? exports.DEFAULTS.wash],
         stroke: exports.SCALES.stroke[t.stroke ?? exports.DEFAULTS.stroke], weight: exports.SCALES.weight[t.weight ?? exports.DEFAULTS.weight],
         header: t.header ?? exports.DEFAULTS.header, backdrop: t.backdrop ?? exports.DEFAULTS.backdrop, transition: t.transition ?? exports.DEFAULTS.transition,
     };
@@ -465,6 +469,9 @@ function loadSpec(file) {
         if (l.scene.kind === "code")
             checkCode(l.scene, `lines[${i}].scene`);
     });
+    // The wash is the story cover's art, so it needs a hook that opens on one.
+    if ((spec.theme?.wash ?? "none") !== "none" && !spec.lines.some((l) => l.scene.kind === "hook" && l.scene.storyCover !== undefined))
+        fail("theme.wash", "needs a hook beat with storyCover: the wash is the story cover's art");
     const htmlCss = htmlStyleCss(spec, dir);
     return { spec, dir, logoPath: (0, node_path_1.resolve)(dir, b.logo), ...(htmlCss === undefined ? {} : { htmlCss }) };
 }
