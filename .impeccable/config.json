@@ -125,6 +125,15 @@
         "value": "inter",
         "createdAt": "2026-12-06T04:35:39.610Z",
         "reason": "Claude decided: the canvas mocks Claude Code's own pane font as a stand-in; user chose the Claude Code look over a brand"
+      },
+      {
+        "rule": "all-caps-body",
+        "value": "*",
+        "files": [
+          "plugins/oncue/skills/story/references/story-page.html"
+        ],
+        "createdAt": "2026-12-16T23:08:05.492Z",
+        "reason": "Claude: uppercase is only on short DM Mono labels (section names, meta row, status), the label role in the OnCue site DESIGN.md; story text is sentence case"
       }
     ]
   }
