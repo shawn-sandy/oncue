@@ -244,6 +244,7 @@ To work on the engine, run `npm install` and then `npm run build` in its folder.
 ## Development
 
 ```bash
+npm ci                    # install the marketplace validator dependency
 npm run validate          # manifests, skill requirements/wording, recursive links, validator fixtures, Claude validation
 npm run engine:typecheck  # strict TypeScript check of the engine
 npm run engine:test       # node:test suites; the browser ones skip without Chromium, as in CI
@@ -277,6 +278,12 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 ### 2.33.0 (2026-12-16)
 
 - `/oncue:setup` now creates a `CLAUDE.md` in the project root, naming the engine folder, the `short.json` spec and the OnCue skills, and asks for links to your design system, brand guide, Figma files and voice guide. It writes only the links you give. An existing `CLAUDE.md` gets an `## OnCue` section appended and is never rewritten; one that already has the section keeps every link it has, and only gains the links you give.
+
+### 2.32.1 (2026-12-16)
+
+- Corrected invalid YAML in the explainer-video skill description. Marketplace validation now parses strict YAML for every skill in both plugins, retaining the metadata and host-independence checks.
+- Stills, animated video, story covers and diagram screenshots share default-first Chromium selection. If Playwright's matched executable is absent, try existing browsers on PATH; explicit overrides remain authoritative. No automatic downloads or changes to account settings.
+- Preserve the story shape catalog and review gates, and keep text planning, decks and supplied-audio workflows independent of optional browser and voice services.
 
 ### 2.32.0 (2026-12-16)
 

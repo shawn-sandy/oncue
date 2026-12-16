@@ -13,7 +13,7 @@ import { tmpdir } from "node:os";
 import { dirname, extname, join, resolve } from "node:path";
 import sharp from "sharp";
 import { checkArt as checkArtDirection, type Art } from "./art";
-import { launchOptions, loadPlaywright, type Size } from "./capture";
+import { launchBrowser, type Size } from "./capture";
 import { esc, fontFile, rich } from "./markup";
 import { CAMERA_AMOUNTS, contrast, loadSpec, type Brand, type CameraAmount, type LoadedSpec, type Rich } from "./spec";
 
@@ -313,36 +313,37 @@ export async function renderCover(loaded: LoadedCover, outDir: string, engineRoo
   const seconds = loaded.cover.motion?.seconds ?? 6;
   mkdirSync(outDir, { recursive: true });
   const pagesDir = mkdtempSync(join(tmpdir(), "oncue-cover-"));
-  const { chromium } = await loadPlaywright();
-  const browser = await chromium.launch(launchOptions());
-  const results: CoverResult[] = [];
   try {
-    for (const format of formats) {
-      const size = COVER_FORMATS[format], slug = format.replace(":", "x");
-      const file = writeCoverPage(loaded, format, pagesDir, engineRoot);
-      const page = await browser.newPage({ viewport: size, deviceScaleFactor: 1 });
-      await page.goto("file://" + file);
-      await page.waitForFunction(() => { const w = window as unknown as CoverWindow; return w.ready === true || w.bootError !== undefined; }, undefined, { timeout: 15000 });
-      const boot = await page.evaluate(() => (window as unknown as CoverWindow).bootError);
-      if (boot) throw new Error(`Cover page ${format} failed to start: ${boot}`);
-      const fit = await page.evaluate(() => (window as unknown as CoverWindow).FIT ?? { scale: 1, fits: true });
-      const png = join(outDir, `cover-${slug}.png`);
-      await page.evaluate(() => (window as unknown as CoverWindow).renderAt(0));
-      writeFileSync(png, await page.screenshot({ type: "png", clip: { x: 0, y: 0, ...size } }));
-      const result: CoverResult = { format, png, ...fit };
-      if (opts.motion) {
-        const mp4 = join(outDir, `cover-${slug}.mp4`);
-        await encodeLoop(mp4, Math.round(seconds * fps), fps, async (i) => {
-          await page.evaluate((t: number) => (window as unknown as CoverWindow).renderAt(t), i / fps);
-          return page.screenshot({ type: "jpeg", quality: 92, clip: { x: 0, y: 0, ...size } });
-        });
-        result.mp4 = mp4;
+    const browser = await launchBrowser();
+    const results: CoverResult[] = [];
+    try {
+      for (const format of formats) {
+        const size = COVER_FORMATS[format], slug = format.replace(":", "x");
+        const file = writeCoverPage(loaded, format, pagesDir, engineRoot);
+        const page = await browser.newPage({ viewport: size, deviceScaleFactor: 1 });
+        await page.goto("file://" + file);
+        await page.waitForFunction(() => { const w = window as unknown as CoverWindow; return w.ready === true || w.bootError !== undefined; }, undefined, { timeout: 15000 });
+        const boot = await page.evaluate(() => (window as unknown as CoverWindow).bootError);
+        if (boot) throw new Error(`Cover page ${format} failed to start: ${boot}`);
+        const fit = await page.evaluate(() => (window as unknown as CoverWindow).FIT ?? { scale: 1, fits: true });
+        const png = join(outDir, `cover-${slug}.png`);
+        await page.evaluate(() => (window as unknown as CoverWindow).renderAt(0));
+        writeFileSync(png, await page.screenshot({ type: "png", clip: { x: 0, y: 0, ...size } }));
+        const result: CoverResult = { format, png, ...fit };
+        if (opts.motion) {
+          const mp4 = join(outDir, `cover-${slug}.mp4`);
+          await encodeLoop(mp4, Math.round(seconds * fps), fps, async (i) => {
+            await page.evaluate((t: number) => (window as unknown as CoverWindow).renderAt(t), i / fps);
+            return page.screenshot({ type: "jpeg", quality: 92, clip: { x: 0, y: 0, ...size } });
+          });
+          result.mp4 = mp4;
+        }
+        await page.close();
+        results.push(result);
       }
-      await page.close();
-      results.push(result);
-    }
-  } finally { await browser.close(); rmSync(pagesDir, { recursive: true, force: true }); }
-  return results;
+      return results;
+    } finally { await browser.close(); }
+  } finally { rmSync(pagesDir, { recursive: true, force: true }); }
 }
 
 /**

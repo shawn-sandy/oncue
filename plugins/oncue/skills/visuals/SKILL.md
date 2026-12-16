@@ -38,14 +38,13 @@ Use the first source that fits:
 
    ```bash
    node - "/absolute/path/to/diagram.svg" "/absolute/path/to/images/beat-03.png" 1080 1080 <<'NODE'
-   const { chromium } = require("playwright");
-   const { launchOptions } = require("./dist/capture.js");
+   const { launchBrowser } = require("./dist/capture.js");
    const { pathToFileURL } = require("node:url");
    const { mkdirSync } = require("node:fs");
    const { dirname } = require("node:path");
    const [input, output, width, height] = process.argv.slice(2);
    (async () => {
-     const browser = await chromium.launch(launchOptions());
+     const browser = await launchBrowser();
      try {
        const page = await browser.newPage({ viewport: { width: Number(width), height: Number(height) } });
        await page.goto(pathToFileURL(input).href);

@@ -3,9 +3,9 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { delimiter, dirname, basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 
@@ -23,6 +23,7 @@ before(async () => {
     await (await chromium.launch({ executablePath: browserPath })).close();
   } catch (error) {
     unavailable = `Browser prerequisite: ${String(error).split("\n")[0]}`;
+    if (process.env.ONCUE_REQUIRE_BROWSER === "1") throw new Error(unavailable, { cause: error });
   }
 });
 
@@ -45,6 +46,10 @@ test("CLI stills uses an explicit browser even when Playwright's default cache i
   const run = spawnSync(process.execPath, ["dist/cli.js", "stills", join(folder, "short.json")], {
     cwd: engine, encoding: "utf8", env: { ...process.env, ONCUE_CHROMIUM_PATH: browserPath, PLAYWRIGHT_BROWSERS_PATH: join(dir, "empty-cache") },
   });
+  await assertRendered(run);
+});
+
+async function assertRendered(run) {
   assert.equal(run.status, 0, run.stderr);
   const png = run.stdout.trim().split("\n")[0];
   const { data, info } = await sharp(png).removeAlpha().raw().toBuffer({ resolveWithObject: true });
@@ -54,6 +59,22 @@ test("CLI stills uses an explicit browser even when Playwright's default cache i
     if (Math.abs(data[i] - 0x33) < 8 && Math.abs(data[i + 1] - 0x66) < 8 && Math.abs(data[i + 2] - 0x99) < 8) blue++;
   }
   assert.ok(blue > 100_000, `picture missing: ${blue} blue pixels`);
+}
+
+test("CLI stills automatically discovers a real Chromium on PATH when the default cache is absent", async (t) => {
+  if (unavailable) { t.skip(unavailable); return; }
+  const folder = await fixture("automatic");
+  let browserDir = dirname(browserPath);
+  const recognized = process.platform === "win32" ? ["chromium.exe", "chrome.exe"] : ["chromium", "chromium-browser", "google-chrome", "google-chrome-stable"];
+  if (!recognized.includes(basename(browserPath))) {
+    browserDir = join(dir, "path-browser");
+    mkdirSync(browserDir);
+    symlinkSync(browserPath, join(browserDir, recognized[0]));
+  }
+  const env = { ...process.env, PATH: [browserDir, process.env.PATH].filter(Boolean).join(delimiter), PLAYWRIGHT_BROWSERS_PATH: join(dir, "empty-auto-cache") };
+  delete env.ONCUE_CHROMIUM_PATH;
+  const run = spawnSync(process.execPath, ["dist/cli.js", "stills", join(folder, "short.json")], { cwd: engine, encoding: "utf8", env });
+  await assertRendered(run);
 });
 
 test("CLI stills rejects an invalid explicit browser without falling back", async (t) => {
