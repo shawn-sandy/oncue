@@ -29,6 +29,7 @@ const THEME: Record<string, readonly string[]> = {
   background: ['flat', 'glow', 'subtle'],
   stroke: ['hairline', 'bold'],
   weight: ['semibold', 'heavy'],
+  wash: ['none', 'faint', 'light'],
   header: ['brand', 'logo', 'none'],
   backdrop: ['none', 'space', 'calm', 'drift'],
   transition: ['fade', 'blur', '3d'],

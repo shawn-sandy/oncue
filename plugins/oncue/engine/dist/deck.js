@@ -78,6 +78,8 @@ async function writeDeck(loaded, outFile) {
     // stroke: hairline outlines the deck's bordered shapes at 0.75pt; bold leaves them as before. weight is video only.
     const hairline = L.stroke.border === spec_1.SCALES.stroke.hairline.border;
     const stories = (0, cover_1.storyCovers)(loaded);
+    // theme.wash: every slide's background is the story cover's art in the ground, as in the video; the hook's cover slide draws over it.
+    const wash = await (0, cover_1.washPng)(stories, c.ground, L.wash, (0, spec_1.stageFor)(spec.format));
     const pres = new pptxgenjs_1.default();
     pres.defineLayout({ name: "SHORT", width: W, height: H });
     pres.layout = "SHORT";
@@ -340,7 +342,7 @@ async function writeDeck(loaded, outFile) {
     };
     for (const line of spec.lines) {
         const s = pres.addSlide();
-        s.background = { color: hex(c.ground) };
+        s.background = wash ? { data: `image/png;base64,${wash.toString("base64")}` } : { color: hex(c.ground) };
         const sc = line.scene;
         const arr = spec_1.WIDE[sc.kind];
         const { head: hb, titleSize, body } = contentBoxes(W, H, wide, arr);

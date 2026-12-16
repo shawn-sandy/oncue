@@ -6,7 +6,7 @@
 import { resolve } from "node:path";
 import PptxGenJS from "pptxgenjs";
 import sharp from "sharp";
-import { storyCovers, type StoryCover } from "./cover";
+import { storyCovers, washPng, type StoryCover } from "./cover";
 import { iconPng } from "./icons";
 import type { Arrangement, Colors, Format, LoadedSpec, Rich, Scene } from "./spec";
 import { look, runs, SCALES, stageFor, WIDE } from "./spec";
@@ -81,6 +81,8 @@ export async function writeDeck(loaded: LoadedSpec, outFile: string): Promise<st
   const hairline = L.stroke.border === SCALES.stroke.hairline.border;
 
   const stories = storyCovers(loaded);
+  // theme.wash: every slide's background is the story cover's art in the ground, as in the video; the hook's cover slide draws over it.
+  const wash = await washPng(stories, c.ground, L.wash, stageFor(spec.format));
   const pres = new PptxGenJS();
   pres.defineLayout({ name: "SHORT", width: W, height: H });
   pres.layout = "SHORT";
@@ -333,7 +335,7 @@ export async function writeDeck(loaded: LoadedSpec, outFile: string): Promise<st
 
   for (const line of spec.lines) {
     const s = pres.addSlide();
-    s.background = { color: hex(c.ground) };
+    s.background = wash ? { data: `image/png;base64,${wash.toString("base64")}` } : { color: hex(c.ground) };
     const sc = line.scene;
     const arr = WIDE[sc.kind];
     const { head: hb, titleSize, body } = contentBoxes(W, H, wide, arr);
