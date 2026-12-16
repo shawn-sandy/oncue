@@ -250,3 +250,26 @@ test("a video saved anywhere in the library already is not copied again", () => 
   assert.equal(run(src).status, 0);
   assert.deepEqual(tree(dest), ["elsewhere/old-name.mp4"]);
 }));
+
+test("short.mp4 counts in the renders and folder-named layouts without a short.json", () => inTemp((src, dest, run) => {
+  assert.equal(spawnSync("git", ["init", "-q", src]).status, 0);
+  put(join(src, "projects/p/renders/short.mp4"), "renders short");
+  put(join(src, "clips/short/short.mp4"), "folder short");
+  const r = run(src);
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(tree(dest), ["src/clips/short/short.mp4", "src/p/short.mp4"]);
+}));
+
+test("an unreadable render or library file of the same size does not stop the rest", { skip: process.platform === "win32" || process.getuid?.() === 0 }, () => inTemp((src, dest, run) => {
+  put(join(src, "projects/p/renders/001-s-a.mp4"), "aaaa");
+  put(join(src, "projects/p/renders/002-s-b.mp4"), "bbbb");
+  put(join(dest, "other/locked.mp4"), "cccc");
+  chmodSync(join(src, "projects/p/renders/001-s-a.mp4"), 0);
+  chmodSync(join(dest, "other/locked.mp4"), 0);
+  try {
+    const r = run(src);
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /failed .*001-s-a/);
+    assert.equal(readFileSync(join(dest, "src/p/002-s-b.mp4"), "utf8"), "bbbb");
+  } finally { chmodSync(join(dest, "other/locked.mp4"), 0o644); }
+}));
