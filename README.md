@@ -153,6 +153,7 @@ Each stage is its own skill, so you can stop after any of them or start from an 
 | [explainer-video](plugins/oncue/skills/explainer-video/SKILL.md) | "make an explainer short about our CLI" | The whole pipeline, with check-ins at the beats and the voice |
 | [update](plugins/oncue/skills/update/SKILL.md) | "update 03", "update the pricing short", "update video 12 voice" | A voiced or rendered video found by its number or name, then re-rendered or given new beats or a new voice; narration edited after recording is named before rendering, and old outputs are kept in `previous/<date>/` |
 | [series](plugins/oncue/skills/series/SKILL.md) | "start a series from 005", "add an episode to Built on cue about pricing" | A series guide written from a finished video, with its look, cover and art style, voice, sound effects and music copied from that video's files; then each new episode built from the guide, with a new cover picture in the series art style and an optional faint wash of that cover behind every beat |
+| [codecast](plugins/oncue/skills/codecast/SKILL.md) | "make a video of PR 42", "explain this pull request as a Short" | A pull request read with the GitHub CLI and boiled down to the changes that matter (bots left out, reviewers as initials, secrets masked and flagged), told in the code walkthrough shape, with each change as a code beat: the removed lines fold away and the new lines type themselves in |
 | [story](plugins/oncue/skills/story/SKILL.md) | "write a story about the storyboard editor", "write an energetic story that documents voiceover", "apply the feedback", "write a script for this story" | `story.md`: a 250 to 400 word narrative or a concise character-free direct promo brief, shaped by a purpose (inform, document, announce, promote) and a tone (energetic, calm, playful), published as a page for team comments with a prompt to copy for scripting it later |
 | [research](plugins/oncue/skills/research/SKILL.md) | "suggest three Shorts about this tool", "fact-check the storyboard", "make beat 2 punchier" | `research.md` with ranked topics, sourced facts and visual ideas; narration rewrites shown before and after, applied only on your approval and never to recorded lines without naming the re-record cost |
 | [deck-to-video](plugins/oncue/skills/deck-to-video/SKILL.md) | "make a narrated video from my deck.pptx" | An MP4 of your own slides, narrated from the speaker notes, with the original file unchanged |
@@ -276,10 +277,16 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.33.1 (2026-12-16)
+### 2.34.1 (2026-12-16)
 
 - Importing a `.pptx` deck now works on Windows: paths inside the file are built with forward slashes.
 - A series guide written on Windows records its `Reference:` folder with forward slashes, the same as on macOS and Linux.
+
+### 2.34.0 (2026-12-16)
+
+- New codecast skill: a video of a pull request. `codecast/scripts/digest.mjs` reads the pull request through the GitHub REST API with `gh` (description, diff, inline review threads, reviews, the commits made after the first review, checks), saves `pr.json`, `pr.diff` and `review.json` beside `short.json`, and writes `code-digest.json`: the few changes that matter, ranked by review discussion and size (tests, prose and version bumps count less), each as a code snippet with real line numbers. Bot reviews and comments, and any thread a bot started, are left out; people appear as initials only; lock files, generated and minified files and snapshots are skipped with a reason; anything that looks like a private key, token, password or credentialed URL is masked everywhere and listed so the developer can remove and rotate it.
+- New code walkthrough story shape: the change is the main character, from the problem through each change, the reviewer's pushback and the code's answer, to the result and the pull request number. The digest is its only source of facts.
+- Engine: new `code` scene kind, an editor card with a file tab, line numbers and built-in syntax highlighting. On `codeCue` removed lines tint red, are struck through and fold away, and added lines open and type themselves out character by character with a block caret, keeping their highlighting, then tint green. A snippet with no diff types every line in. `focus` lines get the spotlight on `focusCue` while the rest dim; `review` pins a comment as an initials badge on its line and a card under the editor. Code is set at 40 px down to 28 px, never smaller; longer lines are cut with an ellipsis. `check` and the render warn when a beat's typing would run past it. The deck draws the change as a still diff. Foley ticks when the code starts and pops on the review.
 
 ### 2.33.0 (2026-12-16)
 
