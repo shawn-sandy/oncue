@@ -188,7 +188,7 @@ test("a folder that fails to save is reported and the rest are still saved", { s
 const put = (path, body) => { mkdirSync(join(path, ".."), { recursive: true }); writeFileSync(path, body); };
 /** Every file under dir, relative and sorted. @param {string} dir @returns {string[]} */
 const tree = (dir) => !existsSync(dir) ? [] : readdirSync(dir, { recursive: true, withFileTypes: true })
-  .filter((d) => d.isFile()).map((d) => join(d.parentPath, d.name).slice(dir.length + 1)).sort();
+  .filter((d) => d.isFile()).map((d) => join(d.parentPath, d.name).slice(dir.length + 1).replaceAll("\\", "/")).sort();
 
 test("saves projects/<project>/renders/<name>.mp4 as <repo>/<project>/<name>.mp4", () => inTemp((src, dest, run) => {
   assert.equal(spawnSync("git", ["init", "-q", src]).status, 0);
@@ -229,7 +229,7 @@ test("a dry run prints a table and copies nothing", () => inTemp((src, dest, _ru
   const r = dry(src);
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, /^copy\s+.*001-s-a\.mp4/m);
-  assert.match(r.stdout, /^copy\s+.*002-s-b\/short\.mp4/m);
+  assert.match(r.stdout, /^copy\s+.*002-s-b[\\/]short\.mp4/m);
   assert.match(r.stdout, /2 to copy/);
   assert.ok(!existsSync(dest), "nothing should be copied");
 }));
