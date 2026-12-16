@@ -152,6 +152,7 @@ Each stage is its own skill, so you can stop after any of them or start from an 
 | [new-project](plugins/oncue/skills/new-project/SKILL.md) | "set up a video project for Gleaner", "start the next short in this project" | A media workspace, a project folder and a numbered folder per video, with every file of a video beside its `short.json`, one shared engine and builds and renders gitignored |
 | [explainer-video](plugins/oncue/skills/explainer-video/SKILL.md) | "make an explainer short about our CLI" | The whole pipeline, with check-ins at the beats and the voice |
 | [update](plugins/oncue/skills/update/SKILL.md) | "update 03", "update the pricing short", "update video 12 voice" | A voiced or rendered video found by its number or name, then re-rendered or given new beats or a new voice; narration edited after recording is named before rendering, and old outputs are kept in `previous/<date>/` |
+| [series](plugins/oncue/skills/series/SKILL.md) | "start a series from 005", "add an episode to Built on cue about pricing" | A series guide written from a finished video, with its look, cover and art style, voice, sound effects and music copied from that video's files; then each new episode built from the guide, with a new cover picture in the series art style and an optional faint wash of that cover behind every beat |
 | [story](plugins/oncue/skills/story/SKILL.md) | "write a story about the storyboard editor", "write an energetic story that documents voiceover", "apply the feedback", "write a script for this story" | `story.md`: a 250 to 400 word narrative or a concise character-free direct promo brief, shaped by a purpose (inform, document, announce, promote) and a tone (energetic, calm, playful), published as a page for team comments with a prompt to copy for scripting it later |
 | [research](plugins/oncue/skills/research/SKILL.md) | "suggest three Shorts about this tool", "fact-check the storyboard", "make beat 2 punchier" | `research.md` with ranked topics, sourced facts and visual ideas; narration rewrites shown before and after, applied only on your approval and never to recorded lines without naming the re-record cost |
 | [deck-to-video](plugins/oncue/skills/deck-to-video/SKILL.md) | "make a narrated video from my deck.pptx" | An MP4 of your own slides, narrated from the speaker notes, with the original file unchanged |
@@ -275,9 +276,15 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.33.0 (2026-12-16)
+### 2.34.0 (2026-12-16)
 
 - `/oncue:setup` now creates a `CLAUDE.md` in the project root, naming the engine folder, the `short.json` spec and the OnCue skills, and asks for links to your design system, brand guide, Figma files and voice guide. It writes only the links you give. An existing `CLAUDE.md` gets an `## OnCue` section appended and is never rewritten; one that already has the section keeps every link it has, and only gains the links you give.
+
+### 2.33.0 (2026-12-16)
+
+- New series skill: make videos that look, sound and read alike. "Start a series from 005" writes a guide at `projects/<project>/series/<slug>.md`, copying the look, cover layout, art style (`brand.art`), voice, sound effects and music from the finished video's files, and marking anything missing as "Not recorded". "Add an episode to <series> about <topic>" finds the guide by name (several or no matches list every series and ask), makes the next numbered video folder, and runs the stage skills by the guide, stopping for the story, the beats, the cover pick, the music pick and any spend beyond the guide's cost per episode. Every episode gets a new cover picture in the series art style; art is never reused.
+- The update skill re-runs the wash when it re-renders a series episode that uses it.
+- `series/scripts/wash.mjs` lays a faint wash of the episode's cover art behind every beat after the opening: it crops the art around `art.focus` to the video's frame (art that is not square is filled to a square first, never stretched), lightens it to a strength such as 0.07 and multiplies it over the render from beat 2 on, keeping the audio.
 
 ### 2.32.1 (2026-12-16)
 
