@@ -244,6 +244,7 @@ To work on the engine, run `npm install` and then `npm run build` in its folder.
 ## Development
 
 ```bash
+npm ci                    # install the marketplace validator dependency
 npm run validate          # manifests, skill requirements/wording, recursive links, validator fixtures, Claude validation
 npm run engine:typecheck  # strict TypeScript check of the engine
 npm run engine:test       # node:test suites; the browser ones skip without Chromium, as in CI
@@ -274,9 +275,15 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.32.1 (2026-12-16)
+### 2.32.2 (2026-12-16)
 
 - `check` now parses an html beat's markup instead of matching it against patterns, and allows only listed elements and attributes (layout, text, tables and static SVG). An event handler is refused however it is separated from the tag, `srcset` is refused, and `src` and SVG `href` values may not hide a remote address behind character references or backslashes. The video page is written from the checked markup, so it holds exactly what `check` allowed. An exported SVG's `xmlns` and URLs written as text, which the old patterns refused, are now allowed.
+
+### 2.32.1 (2026-12-16)
+
+- Corrected invalid YAML in the explainer-video skill description. Marketplace validation now parses strict YAML for every skill in both plugins, retaining the metadata and host-independence checks.
+- Stills, animated video, story covers and diagram screenshots share default-first Chromium selection. If Playwright's matched executable is absent, try existing browsers on PATH; explicit overrides remain authoritative. No automatic downloads or changes to account settings.
+- Preserve the story shape catalog and review gates, and keep text planning, decks and supplied-audio workflows independent of optional browser and voice services.
 
 ### 2.32.0 (2026-12-16)
 
