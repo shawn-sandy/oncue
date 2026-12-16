@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.plain = exports.WIDE = exports.CAMERA_AMOUNTS = exports.CAMERA_MOVES = exports.COVER_STYLES = exports.HTML_STYLES = exports.TRANSITIONS = exports.BACKDROPS = exports.HEADERS = exports.DEFAULTS = exports.SCALES = void 0;
+exports.plain = exports.WIDE = exports.MAX_CODE_LINES = exports.CAMERA_AMOUNTS = exports.CAMERA_MOVES = exports.COVER_STYLES = exports.HTML_STYLES = exports.TRANSITIONS = exports.BACKDROPS = exports.HEADERS = exports.DEFAULTS = exports.SCALES = void 0;
 exports.look = look;
 exports.checkFormat = checkFormat;
 exports.stageFor = stageFor;
@@ -66,7 +66,8 @@ exports.COVER_STYLES = ["poster", "blueprint", "burst", "split", "orbit"];
 exports.CAMERA_MOVES = ["in", "out", "left", "right", "up", "down", "still"];
 /** How far the camera travels: subtle (6% zoom), medium (12%, the default) or strong (20%). */
 exports.CAMERA_AMOUNTS = { subtle: 0.06, medium: 0.12, strong: 0.2 };
-const KINDS = new Set(["hook", "list", "card", "chat", "steps", "grid", "media", "image", "picture", "html", "cta"]);
+exports.MAX_CODE_LINES = 16;
+const KINDS = new Set(["hook", "list", "card", "chat", "steps", "grid", "media", "image", "picture", "code", "html", "cta"]);
 const HEX = /^#[0-9a-fA-F]{6}$/;
 function fail(path, msg) { throw new Error(`short.json ${path}: ${msg}`); }
 function str(v, path) { if (typeof v !== "string" || !v.trim())
@@ -95,7 +96,7 @@ function stageFor(format) {
     return { wide, width: format.width / scale, height: format.height / scale, scale };
 }
 exports.WIDE = {
-    hook: "stack", list: "side", card: "side", chat: "side", steps: "side", grid: "top", media: "top", image: "side", picture: "top", html: "side", cta: "stack",
+    hook: "stack", list: "side", card: "side", chat: "side", steps: "side", grid: "top", media: "top", image: "side", picture: "top", code: "side", html: "side", cta: "stack",
 };
 /** What an html beat may not contain: anything that runs code, loads from the network, or animates by itself (capture steps time frame by frame). */
 const HTML_BANNED = /<\s*(script|style|link|iframe|object|embed|base|meta|form)\b|(?<![\w-])on[a-z]+\s*=|\b(?:https?:)?\/\/[\w-]+\.|javascript:/i;
@@ -201,6 +202,7 @@ const NEEDS = {
     cta: { text: ["headline"], opt: ["sub", "follow"], part: ["pill", ["icon", "text"]] },
     image: { text: ["kicker", "title"], opt: ["caption"] },
     picture: { text: [], opt: ["kicker", "title", "caption"] },
+    code: { text: ["kicker", "title", "file"], opt: ["lang", "caption"], list: { at: "code", text: [], nonEmpty: true }, part: ["review", ["initials", "text"]] },
 };
 /** A plain object, not null or an array. */
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
@@ -260,6 +262,43 @@ function checkCamera(c, path) {
         fail(`${path}.move`, `must be one of ${exports.CAMERA_MOVES.join(", ")}`);
     if (c.amount !== undefined && !Object.keys(exports.CAMERA_AMOUNTS).includes(String(c.amount)))
         fail(`${path}.amount`, `must be one of ${Object.keys(exports.CAMERA_AMOUNTS).join(", ")}`);
+}
+/** A code beat's lines and review, beyond the fields NEEDS checks: ops, line numbers, focus, size and the review's line. */
+function checkCode(sc, path) {
+    if (sc.code.length > exports.MAX_CODE_LINES)
+        fail(`${path}.code`, `has ${sc.code.length} lines; keep a code beat to ${exports.MAX_CODE_LINES} or fewer and split a bigger change across beats`);
+    sc.code.forEach((l, i) => {
+        const at = `${path}.code[${i}]`;
+        if (typeof l.text !== "string")
+            fail(`${at}.text`, "must be a string (an empty one is a blank line)");
+        if (/[\r\n]/.test(l.text))
+            fail(`${at}.text`, "must be one line; give each line its own entry");
+        for (const k of Object.keys(l))
+            if (!["text", "op", "n", "focus"].includes(k))
+                fail(`${at}.${k}`, "is not a code line field; use text, op, n and focus");
+        if (l.op !== undefined && l.op !== "add" && l.op !== "del")
+            fail(`${at}.op`, 'must be "add" or "del" (leave it out for an unchanged line)');
+        if (l.n !== undefined && (typeof l.n !== "number" || !Number.isInteger(l.n) || l.n < 1))
+            fail(`${at}.n`, "must be a whole line number, 1 or more");
+        if (l.focus !== undefined && typeof l.focus !== "boolean")
+            fail(`${at}.focus`, "must be true or false");
+    });
+    if (sc.focusCue != null && !sc.code.some((l) => l.focus))
+        fail(`${path}.focusCue`, "needs at least one line with focus: true");
+    const r = sc.review;
+    if (r != null) {
+        if (!/^[A-Za-z0-9]{1,3}$/.test(r.initials))
+            fail(`${path}.review.initials`, 'must be 1 to 3 letters or digits, such as "JD"; reviewers show as initials only');
+        if (r.line !== undefined) {
+            const numbered = sc.code.some((l) => l.n !== undefined);
+            const found = numbered ? sc.code.some((l) => l.n === r.line) : Number.isInteger(r.line) && r.line >= 1 && r.line <= sc.code.length;
+            if (!found)
+                fail(`${path}.review.line`, numbered ? `${r.line} is not the n of any line in code` : `must be a position from 1 to ${sc.code.length}`);
+            const target = numbered ? sc.code.find((l) => l.n === r.line) : sc.code[r.line - 1];
+            if (target?.op === "del")
+                fail(`${path}.review.line`, "points at a removed line, which folds away; pin the comment to a line that stays");
+        }
+    }
 }
 /** Optional text: absent or null, or a string (an empty one renders as nothing). */
 function optStr(v, path) { if (v != null && typeof v !== "string")
@@ -418,6 +457,8 @@ function loadSpec(file) {
             str(l.scene.alt, `${at}.alt`);
         }
         checkScene(l.scene, l.scene.kind, `lines[${i}].scene`);
+        if (l.scene.kind === "code")
+            checkCode(l.scene, `lines[${i}].scene`);
     });
     const htmlCss = htmlStyleCss(spec, dir);
     return { spec, dir, logoPath: (0, node_path_1.resolve)(dir, b.logo), ...(htmlCss === undefined ? {} : { htmlCss }) };

@@ -4,7 +4,7 @@
  */
 import { readFileSync } from "node:fs";
 import type { Spec } from "./spec";
-import { slots } from "./cues";
+import { slots, typingSeconds } from "./cues";
 
 export interface Word { text: string; type?: string; start: number; end: number }
 export interface SceneTiming { start: number; end: number; cues: Record<string, number> }
@@ -251,6 +251,13 @@ export function buildTimeline(spec: Spec, words: Word[], audioSeconds: number): 
     return { start, end: duration, cues };
   });
   scenes.forEach((sc, i) => { if (i + 1 < scenes.length) sc.end = scenes[i + 1]!.start; });
+  // A code beat whose typing outlasts it would hand over with its code half typed.
+  scenes.forEach((sc, i) => {
+    const scene = spec.lines[i]!.scene, at = sc.cues["code"];
+    if (scene.kind !== "code" || at === undefined) return;
+    const over = at + typingSeconds(scene) - (sc.end - 0.3);
+    if (over > 0) warnings.push(`scene ${i + 1} code: the typing runs ${over.toFixed(1)} s past the beat; move codeCue earlier, add narration after it, or show fewer added lines`);
+  });
   return { lead: LEAD, tail: TAIL, duration, scenes, warnings };
 }
 
