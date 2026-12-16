@@ -2,7 +2,7 @@
 name: setup
 description: Get OnAir ready to publish. Check Node and agent-browser, install agent-browser when it is missing, sign in to YouTube and Instagram once in a visible browser so the login is saved on this computer, report which platforms are signed in, and sign a platform out. Use when the user has just installed OnAir, asks to set up, check or log in to OnAir, asks why a connector says it is signed out, or wants to log out of YouTube or Instagram.
 compatibility: 'Runs only on the person''s own computer, with a desktop to show a browser window. Node.js 22+ and npm to install agent-browser. A cloud workspace cannot reach youtube.com or instagram.com.'
-argument-hint: '[status | login youtube|instagram | logout youtube|instagram | channel youtube <name> [profile]]'
+argument-hint: '[status | login youtube|instagram [profile] | logout youtube|instagram [profile] | channel youtube <name> [profile]]'
 ---
 
 # Setup
@@ -81,14 +81,14 @@ Then remove `~/.onair/youtube` (or `~/.onair/instagram`). Name the folder and ge
 
 ## 6. Set the channel
 
-`channel youtube <name> [profile]` records which YouTube channel this project publishes to. The project folder is the one holding `videos/`; work from the current folder up to find it, and ask if there is none.
+`channel youtube <name> [profile]` records which YouTube channel this project publishes to. The project folder is the one holding `videos/` (or `scripts/`, in an older project); work from the current folder up to find it, and ask if there is none.
 
 1. No name given: ask which channel, as Studio shows its name, and whether it is on a different Google account from the default login (then ask for a profile name).
 2. **Check the channel exists.** Open `https://studio.youtube.com` read-only, in the built-in browser or in agent-browser with the profile's session (default `onair-youtube`), as in step 4. Read the channel name the dashboard shows and, from the avatar menu's `Switch account`, the channels this login offers. Click nothing else, switch nothing, upload nothing.
    - **Found** (the name matches the dashboard or one listed channel, ignoring case): go on.
    - **Not found:** report it with the channels the login does offer, and ask whether to save the name anyway or try another. Save only on a yes.
    - **Signed out, or no saved login for that profile:** say so, point to `login youtube`, and treat the channel as unchecked.
-3. Read `onair.json` there if it exists. Invalid JSON is an error to show, not a file to overwrite.
+3. Read the project's `onair.json` if it exists. Invalid JSON is an error to show, not a file to overwrite.
 4. Set `youtube.channel` (and `youtube.profile` when given), keep every other key, write the file, and show the result.
 5. When a profile was named and `~/.onair/youtube-<profile>` does not exist, say that the login still needs setting up, and offer `login youtube` with that profile.
 6. **Always report the outcome:** one line saying the channel was found, not found or unchecked (and why), what was written to `onair.json` or that nothing was, and the channels the login offers.

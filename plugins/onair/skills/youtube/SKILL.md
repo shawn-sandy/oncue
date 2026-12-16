@@ -24,7 +24,7 @@ Read the `## YouTube` block of `copy.md`: the `Title:` line, the `Made for kids:
 
 ## 2. Pick the channel, open Studio, signed in
 
-**Which channel.** The project folder is the parent of the video's `videos/` folder. Read `onair.json` there:
+**Which channel.** The project folder is the parent of the video's `videos/` folder (in an older project, whose video folder is `scripts/<video>/`, the folder holding `scripts/`). Read `onair.json` there:
 
 ```json
 { "youtube": { "channel": "Built on cue", "profile": "built-on-cue" } }
