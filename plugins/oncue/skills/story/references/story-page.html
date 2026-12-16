@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <!--
   OnCue story page template. Fill every {{placeholder}} from story.md, escaping & < > " ' in
-  every value. Repeat the marked <p>, <li> and <span> lines once per item; drop a block whose
-  source section is empty, except the script prompt. Keep the CSS and script as they are:
+  every value. Repeat the marked <p> and <li> lines once per item. Drop Open questions when
+  there are none; every other block stays. Keep the CSS and script as they are:
   every story uses this look, in the style of the OnCue site.
 -->
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -48,13 +48,13 @@ button:hover{background:color-mix(in srgb,var(--rust) 85%,#000)}
 mark{background:var(--flag);color:var(--ink);border-radius:4px;padding:2px 8px;font:400 12px var(--mono);letter-spacing:.06em;text-transform:uppercase}
 footer{border-top:1px solid var(--rule);padding:24px 0 48px}
 </style></head><body>
-<div class="bar"><div class="w"><span class="lab">OnCue story</span><div class="end"><span class="st">{{status: Draft | Approved <date>}}</span><button id="th" type="button">Dark mode</button></div></div></div>
+<div class="bar"><div class="w"><span class="lab">OnCue story</span><div class="end"><span class="st">{{status: Draft | In review | Approved <date>}}</span><button id="th" type="button">Dark mode</button></div></div></div>
 <main class="w">
 <header>
 <span class="lab">{{shape}} · {{purpose}} · {{tone}}</span>
 <h1>{{title}}</h1>
 <p class="log">{{logline}}</p>
-<div class="meta"><span>{{target_seconds}} s {{Short | video}}</span><span>{{words}} words</span><span>{{status: Draft | Approved <date>}}</span></div>
+<div class="meta"><span>{{target_seconds}} s {{Short | video}}</span><span>{{words}} words</span></div>
 </header>
 <div class="story">
 <p>{{story paragraph}}</p>
@@ -76,17 +76,17 @@ footer{border-top:1px solid var(--rule);padding:24px 0 48px}
 <h2>Facts used</h2>
 <ul>
 <li>{{fact}} Source: {{source, linked when it has a URL}}.</li>
-<li><mark>Your fact</mark> {{an open [YOUR FACT]}}</li>
 </ul>
 </section>
 <section class="notes">
 <h2>Open questions</h2>
 <ul>
 <li>{{question}}</li>
+<li><mark>Your fact</mark> {{a [YOUR FACT]: what is missing}}</li>
 </ul>
 </section>
 </main>
 <footer><div class="w"><span class="lab">Made with OnCue</span></div></footer>
 <script>{const b=document.getElementById('cp'),m=document.getElementById('msg'),p=document.getElementById('pr');b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(p.textContent);m.textContent='Prompt copied.'}catch(_){const r=document.createRange();r.selectNodeContents(p);const s=getSelection();s.removeAllRanges();s.addRange(r);m.textContent='Copy was blocked; the prompt is selected, copy it by hand.'}})}
-{const d=document.documentElement,t=document.getElementById('th'),k='oncue-story-theme',q=matchMedia('(prefers-color-scheme: dark)');let v=null;try{v=localStorage.getItem(k)}catch(_){}const now=()=>d.dataset.theme||(q.matches?'dark':'light'),show=()=>{const o=now()==='dark'?'light':'dark';t.textContent=o==='dark'?'Dark mode':'Light mode';t.setAttribute('aria-label','Switch to '+o+' mode')};if(v==='light'||v==='dark')d.dataset.theme=v;show();q.addEventListener('change',show);t.addEventListener('click',()=>{const o=now()==='dark'?'light':'dark';d.dataset.theme=o;try{localStorage.setItem(k,o)}catch(_){}show()})}</script>
+{const d=document.documentElement,t=document.getElementById('th'),k='oncue-story-theme',q=matchMedia('(prefers-color-scheme: dark)');let v=null;try{v=localStorage.getItem(k)}catch(_){}const now=()=>/^(light|dark)$/.test(d.dataset.theme||'')?d.dataset.theme:(q.matches?'dark':'light'),show=()=>{const o=now()==='dark'?'light':'dark';t.textContent=o==='dark'?'Dark mode':'Light mode';t.setAttribute('aria-label','Switch to '+o+' mode')};if(v==='light'||v==='dark')d.dataset.theme=v;show();q.addEventListener('change',show);new MutationObserver(show).observe(d,{attributes:true,attributeFilter:['data-theme']});t.addEventListener('click',()=>{const o=now()==='dark'?'light':'dark';d.dataset.theme=o;try{localStorage.setItem(k,o)}catch(_){}show()})}</script>
 </body></html>
