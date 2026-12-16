@@ -10,13 +10,15 @@ import { fileURLToPath } from "node:url";
 
 const script = fileURLToPath(new URL("../../plugins/oncue/skills/animate-short/scripts/save-videos.mjs", import.meta.url));
 
-/** @param {(src: string, dest: string, run: (target: string) => import("node:child_process").SpawnSyncReturns<string>) => void} fn */
+/** run passes --copy; dry runs the script with no flag.
+ * @param {(src: string, dest: string, run: (target: string) => import("node:child_process").SpawnSyncReturns<string>, dry: (target: string) => import("node:child_process").SpawnSyncReturns<string>) => void} fn */
 function inTemp(fn) {
   const dir = mkdtempSync(join(tmpdir(), "oncue-save-videos-"));
   const src = join(dir, "src"), dest = join(dir, "dest");
   mkdirSync(src);
   try {
-    fn(src, dest, (target) => spawnSync(process.execPath, [script, target], { encoding: "utf8", env: { ...process.env, ONCUE_VIDEOS: dest } }));
+    const go = (/** @type {string[]} */ ...args) => spawnSync(process.execPath, [script, ...args], { encoding: "utf8", env: { ...process.env, ONCUE_VIDEOS: dest } });
+    fn(src, dest, (target) => go(target, "--copy"), (target) => go(target));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
@@ -164,7 +166,7 @@ test("saves running at the same time into one library folder lose nothing", asyn
     const runs = Array.from({ length: 8 }, (_, i) => {
       const src = join(dir, `w${i}`);
       makeVideo(join(src, "projects/p/videos/launch"), `render-${i}`);
-      return new Promise((done) => spawn(process.execPath, [script, src], { env: { ...process.env, ONCUE_VIDEOS: dest }, stdio: "ignore" }).on("exit", done));
+      return new Promise((done) => spawn(process.execPath, [script, src, "--copy"], { env: { ...process.env, ONCUE_VIDEOS: dest }, stdio: "ignore" }).on("exit", done));
     });
     assert.deepEqual(await Promise.all(runs), Array(8).fill(0));
     const out = join(dest, "p/launch");
@@ -180,4 +182,94 @@ test("a folder that fails to save is reported and the rest are still saved", { s
   assert.equal(r.status, 1);
   assert.match(r.stderr, /failed .*001-s-a/);
   assert.equal(readFileSync(join(dest, "p/002-s-b/short.mp4"), "utf8"), "fine");
+}));
+
+/** @param {string} path @param {string} body */
+const put = (path, body) => { mkdirSync(join(path, ".."), { recursive: true }); writeFileSync(path, body); };
+/** Every file under dir, relative and sorted. @param {string} dir @returns {string[]} */
+const tree = (dir) => !existsSync(dir) ? [] : readdirSync(dir, { recursive: true, withFileTypes: true })
+  .filter((d) => d.isFile()).map((d) => join(d.parentPath, d.name).slice(dir.length + 1)).sort();
+
+test("saves projects/<project>/renders/<name>.mp4 as <repo>/<project>/<name>.mp4", () => inTemp((src, dest, run) => {
+  assert.equal(spawnSync("git", ["init", "-q", src]).status, 0);
+  put(join(src, "projects/gleaner/renders/001-s-what.mp4"), "gleaner-001");
+  const r = run(src);
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(tree(dest), ["src/gleaner/001-s-what.mp4"]);
+}));
+
+test("saves <folder>/<folder>.mp4 as <repo>/<path in repo>/<folder>.mp4", () => inTemp((src, dest, run) => {
+  assert.equal(spawnSync("git", ["init", "-q", src]).status, 0);
+  put(join(src, "video/promo-deck/promo-deck.mp4"), "deck");
+  const r = run(src);
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(tree(dest), ["src/video/promo-deck/promo-deck.mp4"]);
+}));
+
+test("the new layouts skip build/, previous/, node_modules/, previews, silent and clean renders", () => inTemp((src, dest, run) => {
+  assert.equal(spawnSync("git", ["init", "-q", src]).status, 0);
+  put(join(src, "projects/p/renders/001-s-keep.mp4"), "keep");
+  put(join(src, "projects/p/renders/preview-1.mp4"), "preview");
+  put(join(src, "projects/p/renders/short-silent.mp4"), "silent");
+  put(join(src, "projects/p/renders/clean.mp4"), "clean");
+  put(join(src, "projects/p/renders/build/x.mp4"), "build");
+  put(join(src, "clean/clean.mp4"), "clean folder");
+  put(join(src, "deck/build/build.mp4"), "build folder");
+  put(join(src, "deck/previous/previous.mp4"), "previous folder");
+  put(join(src, "node_modules/pkg/pkg.mp4"), "dependency");
+  put(join(src, "loose/other.mp4"), "not a finished layout");
+  const r = run(src);
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(tree(dest), ["src/p/001-s-keep.mp4"]);
+}));
+
+test("a dry run prints a table and copies nothing", () => inTemp((src, dest, _run, dry) => {
+  put(join(src, "projects/p/renders/001-s-a.mp4"), "a");
+  makeVideo(join(src, "projects/p/videos/002-s-b"), "b");
+  const r = dry(src);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /^copy\s+.*001-s-a\.mp4/m);
+  assert.match(r.stdout, /^copy\s+.*002-s-b\/short\.mp4/m);
+  assert.match(r.stdout, /2 to copy/);
+  assert.ok(!existsSync(dest), "nothing should be copied");
+}));
+
+test("--copy copies, then a dry run has nothing left to copy", () => inTemp((src, dest, run, dry) => {
+  put(join(src, "projects/p/renders/001-s-a.mp4"), "a");
+  assert.equal(run(src).status, 0);
+  assert.deepEqual(tree(dest), ["src/p/001-s-a.mp4"]);
+  const again = dry(src);
+  assert.match(again.stdout, /^0 to copy/m);
+  assert.match(again.stdout, /^in library\s/m);
+}));
+
+test("a video saved anywhere in the library already is not copied again", () => inTemp((src, dest, run) => {
+  put(join(dest, "elsewhere/old-name.mp4"), "same bytes");
+  put(join(src, "projects/p/renders/001-s-a.mp4"), "same bytes");
+  makeVideo(join(src, "projects/p/videos/002-s-b"), "same bytes");
+  assert.equal(run(src).status, 0);
+  assert.deepEqual(tree(dest), ["elsewhere/old-name.mp4"]);
+}));
+
+test("short.mp4 counts in the renders and folder-named layouts without a short.json", () => inTemp((src, dest, run) => {
+  assert.equal(spawnSync("git", ["init", "-q", src]).status, 0);
+  put(join(src, "projects/p/renders/short.mp4"), "renders short");
+  put(join(src, "clips/short/short.mp4"), "folder short");
+  const r = run(src);
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(tree(dest), ["src/clips/short/short.mp4", "src/p/short.mp4"]);
+}));
+
+test("an unreadable render or library file of the same size does not stop the rest", { skip: process.platform === "win32" || process.getuid?.() === 0 }, () => inTemp((src, dest, run) => {
+  put(join(src, "projects/p/renders/001-s-a.mp4"), "aaaa");
+  put(join(src, "projects/p/renders/002-s-b.mp4"), "bbbb");
+  put(join(dest, "other/locked.mp4"), "cccc");
+  chmodSync(join(src, "projects/p/renders/001-s-a.mp4"), 0);
+  chmodSync(join(dest, "other/locked.mp4"), 0);
+  try {
+    const r = run(src);
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /failed .*001-s-a/);
+    assert.equal(readFileSync(join(dest, "src/p/002-s-b.mp4"), "utf8"), "bbbb");
+  } finally { chmodSync(join(dest, "other/locked.mp4"), 0o644); }
 }));

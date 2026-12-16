@@ -169,6 +169,7 @@ Each stage is its own skill, so you can stop after any of them or start from an 
 | [music](plugins/oncue/skills/music/SKILL.md) | "add music to this Short", "find a calm track for the video" | Three CC0 or CC BY tracks from Openverse that fit the story's tone and run at least as long as the video; the one you pick is downloaded with its credit line and mixed under the voiceover, lowered while the narrator speaks |
 | [foley](plugins/oncue/skills/foley/SKILL.md) | "add sound effects", "put a whoosh on the scene changes" | A small kit rendered with earshot on your CPU (a whoosh, tick, pop, title hit and success sound), placed by the engine on every scene change and cue word, over the voiceover and any music |
 | [record](plugins/oncue/skills/record/SKILL.md) | "make a production record", "credits sheet for this video" | One page for a finished video: the original request, story, every beat with its time, voiceover, sound effects, music and credit line, and notes, built from the files beside `short.json` |
+| [collect-videos](plugins/oncue/skills/collect-videos/SKILL.md) | "collect my videos", "save my videos before I delete worktrees" | Every finished render in every checkout and worktree under a folder, listed in a dry-run table, then copied into the video library on your yes; renders already there, byte for byte, are skipped |
 | [vertical-deck](plugins/oncue/skills/vertical-deck/SKILL.md) | "make the 9:16 slides" or "make a 16:9 deck" | An editable .pptx, voiceover in the speaker notes |
 | [animate-short](plugins/oncue/skills/animate-short/SKILL.md) | "render it, and animate the slides" | The final MP4, or a silent preview before audio exists |
 
@@ -277,10 +278,20 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.38.0 (2026-12-16)
+### 2.41.0 (2026-12-16)
 
 - Series skill: the faint cover background is now `theme.wash`, drawn by the engine, instead of `series/scripts/wash.mjs` multiplying the cover over the finished render. It no longer tints the cards, survives a re-render, and shows in the stills and the deck. `wash.mjs` is removed. A new guide records the reference video's `theme.wash`, and a guide that gives a strength such as 0.07 maps to `faint`.
 - Update skill: a series episode re-renders straight to `short.mp4`; there is no wash step to run again. An older episode whose guide uses the background but whose `short.json` has no `theme.wash` gets it set from the guide first, so a re-render keeps the background.
+
+### 2.40.0 (2026-12-16)
+
+- Finished videos now save themselves. A Stop hook in the plugin's `hooks/hooks.json` runs after every Claude turn and copies any new finished render under the session's working folder into the video library (`$ONCUE_VIDEOS` or `~/Movies/OnCue`) with `save-videos.mjs --copy`, so a render is saved before its worktree can be deleted, with no sweep to remember. It fires on Stop rather than SessionEnd because a worktree's files are certainly still there at the end of a turn. It looks only inside a git checkout, never the home folder or a checkout the home folder itself is, and runs the sweep only when the `.mp4` files outside `node_modules/`, `build/` and the other skipped folders have changed since its last run there, so a turn with nothing new to save costs about the start of a Node process. While any `.mp4` there changed in the last minute (`$ONCUE_SAVE_SETTLE_MS`), as a render still being written in the background does, it waits for a later turn, so it never saves a half-written video. A sweep is stopped after a minute (`$ONCUE_SAVE_TIMEOUT_MS`). It prints nothing unless it saved a video, then one line per video; it never blocks a turn, always exits 0 and appends any error to `save-videos.log` in the plugin's data folder.
+
+### 2.39.0 (2026-12-16)
+
+- New collect-videos skill: "collect my videos" or "save my videos before I delete worktrees" sweeps every checkout and worktree under a folder (`~/repos` by default), shows a table of the finished renders it found and copies them into the video library only on a yes.
+- `save-videos.mjs` now finds two more finished layouts: `projects/<project>/renders/<name>.mp4`, saved as `<repository>/<project>/<name>.mp4`, and `<folder>/<folder>.mp4`, saved as `<repository>/<path in the repository>/<folder>.mp4`. It skips `previous/`, `preview-*.mp4`, `short-silent.mp4` and `clean.mp4` as well as `build/` and `node_modules/`, and a render already anywhere in the library, byte for byte, is not copied again.
+- `save-videos.mjs` is a dry run unless given `--copy`: it prints the table and copies nothing. animate-short passes `--copy` after every final render, so saving still needs no question.
 
 ### 2.37.0 (2026-12-16)
 
