@@ -278,10 +278,14 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.39.1 (2026-12-16)
+### 2.40.1 (2026-12-16)
 
 - Importing a `.pptx` deck now works on Windows: paths inside the file are built with forward slashes.
 - A series guide written on Windows records its `Reference:` folder with forward slashes, the same as on macOS and Linux.
+
+### 2.40.0 (2026-12-16)
+
+- Finished videos now save themselves. A Stop hook in the plugin's `hooks/hooks.json` runs after every Claude turn and copies any new finished render under the session's working folder into the video library (`$ONCUE_VIDEOS` or `~/Movies/OnCue`) with `save-videos.mjs --copy`, so a render is saved before its worktree can be deleted, with no sweep to remember. It fires on Stop rather than SessionEnd because a worktree's files are certainly still there at the end of a turn. It looks only inside a git checkout, never the home folder or a checkout the home folder itself is, and runs the sweep only when the `.mp4` files outside `node_modules/`, `build/` and the other skipped folders have changed since its last run there, so a turn with nothing new to save costs about the start of a Node process. While any `.mp4` there changed in the last minute (`$ONCUE_SAVE_SETTLE_MS`), as a render still being written in the background does, it waits for a later turn, so it never saves a half-written video. A sweep is stopped after a minute (`$ONCUE_SAVE_TIMEOUT_MS`). It prints nothing unless it saved a video, then one line per video; it never blocks a turn, always exits 0 and appends any error to `save-videos.log` in the plugin's data folder.
 
 ### 2.39.0 (2026-12-16)
 
