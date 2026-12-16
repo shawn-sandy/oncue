@@ -277,6 +277,10 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
+### 2.37.0 (2026-12-16)
+
+- Renders now outlive the checkout. After every final render, animate-short (and update) copies `short.mp4` to one video library outside the repository, `$ONCUE_VIDEOS` or `~/Movies/OnCue` by default, as `<project>/<video>/short.mp4`. A video already saved there is skipped, and nothing is overwritten: `short.mp4` is the newest render and every other render is kept beside it, stamped with its render time. Point the new `save-videos.mjs` script at a workspace, a repository or `.claude/worktrees/` to save every final render under it before a worktree is deleted. Previews in `build/` are never saved.
+
 ### 2.36.0 (2026-12-16)
 
 - New `theme.wash` (`none` by default, `faint`, `light`): the story cover's art laid into the ground behind every beat, at 7% or 12% over the ground colour and cropped around the cover's `art.focus`. Cards, panels and full-frame beats stand over it, so the cards stay clean and the cover carries through the whole video. It is drawn by the engine, so it survives every re-render and shows in the stills and the deck, where it is every slide's background. It needs a hook with `storyCover`, and `check` says so otherwise. The `/oncue-settings` pane lists it.
