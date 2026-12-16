@@ -24,6 +24,7 @@ Run the whole pipeline. Each stage has its own skill; this one sets up the engin
 | Sound effects (optional, any time) | [foley](../foley/SKILL.md) | `foley.json` and `foley/*.wav`: a whoosh, tick, pop, title hit and success sound rendered with earshot; placed on scene changes and cue words with `video --foley` |
 | 3. Deck | [vertical-deck](../vertical-deck/SKILL.md) | `deck.pptx`, 9:16 or 16:9, voiceover in the speaker notes |
 | 4. Video | [animate-short](../animate-short/SKILL.md) | after the design review, `short.mp4` at the spec's size (1080×1920, 1920×1080 or custom), every element entering on its word |
+| Series episode | [series](../series/SKILL.md) | A new episode of a named series: the series guide's look, cover style, voice, sound and music, with a new cover picture; or a new series guide from a finished video |
 | Update an existing video | [update](../update/SKILL.md) | A voiced or rendered video, found by its number or name, re-rendered or with new beats or a new voice; old outputs kept in `previous/<date>/` |
 
 This skill finishes a video that has not been rendered; [update](../update/SKILL.md) changes one that has been voiced or rendered.

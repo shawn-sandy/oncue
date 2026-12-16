@@ -7,7 +7,9 @@ import { resolve } from "node:path";
 import PptxGenJS from "pptxgenjs";
 import sharp from "sharp";
 import { storyCovers, washPng, type StoryCover } from "./cover";
+import { highlight, languageOf, type TokenKind } from "./highlight";
 import { iconPng } from "./icons";
+import { codeLayout } from "./scenes";
 import type { Arrangement, Colors, Format, LoadedSpec, Rich, Scene } from "./spec";
 import { look, runs, SCALES, stageFor, WIDE } from "./spec";
 
@@ -306,6 +308,45 @@ export async function writeDeck(loaded: LoadedSpec, outFile: string): Promise<st
         if (scene.kicker && scene.title) { text(s, scene.kicker.toUpperCase(), { x: M, y, w: tw, h: 0.35, fontSize: 13, bold: true, color: lift, charSpacing: 2, fontFace: mono }); y += 0.42; }
         if (scene.title) { const h = wide ? 0.8 : 1.15; text(s, onDark(scene.title, { color: "FFFFFF" }), { x: M, y, w: tw, h, fontSize: wide ? 28 : 30, bold: true, fontFace: head, valign: "top" }); y += h + 0.05; }
         if (scene.caption) text(s, onDark(scene.caption, { color: "FFFFFF" }), { x: M, y, w: tw, h: Math.max(0.5, by + bandH - y), fontSize: 16, valign: "top" });
+        return;
+      }
+      case "code": {
+        // The change as a still diff: removed lines struck through on a red band, added lines on a green one, the
+        // focus line ruled in the highlight colour, highlighted like the video, then the review and the caption.
+        const { texts } = codeLayout(scene, wide);
+        const toks = highlight(texts, languageOf(scene.file, scene.lang));
+        const tone: Record<TokenKind, Record<string, unknown>> = {
+          kw: { color: hex(c.accent) }, str: { color: hex(c.highlight) }, num: { color: hex(c.highlight) }, com: { color: hex(c.muted), italic: true },
+          fn: { bold: true }, type: { color: hex(c.accent) }, plain: {},
+        };
+        const rvH = scene.review ? 0.75 : 0, capH = scene.caption ? 0.5 : 0, barH = 0.4;
+        const n = scene.code.length, edH = Math.min(bh - rvH - capH - (rvH ? 0.15 : 0), barH + 0.2 + n * 0.32);
+        const digits = Math.max(1, ...scene.code.map((l) => String(l.n ?? "").length));
+        // Mono type advances 0.6 em: the longest line (with its gutter) sets the largest size that stays on the card.
+        const cols = Math.max(...texts.map((t) => t.length)) + digits + 3;
+        const rowH = (edH - barH - 0.2) / n, size = Math.max(6, Math.min(13, rowH * 40, ((CW - 0.25) * 72) / (cols * 0.6) / L.type));
+        card(s, M, top, CW, edH, c.card, "editor", undefined, true);
+        s.addShape(pres.ShapeType.rect, { x: M, y: top, w: CW, h: barH, fill: { color: hex(c.chip) }, line: { color: hex(c.chip), width: 0 }, objectName: "editor-bar" });
+        text(s, scene.file, { x: M + 0.2, y: top, w: CW - 0.4, h: barH, fontSize: 11, fontFace: mono, valign: "middle" });
+        scene.code.forEach((l, i) => {
+          const y = top + barH + 0.1 + i * rowH;
+          if (l.op || l.focus) s.addShape(pres.ShapeType.rect, { x: M, y, w: CW, h: rowH,
+            fill: { color: l.op === "add" ? "2EA043" : l.op === "del" ? "E5534B" : hex(c.highlight), transparency: 82 }, line: { color: "FFFFFF", width: 0, transparency: 100 }, objectName: `code-${l.op ?? "focus"}-${i}` });
+          const sign = l.op === "add" ? "+" : l.op === "del" ? "−" : " ";
+          const gutter: TextRun = { text: `${String(l.n ?? "").padStart(digits)} ${sign} `, options: { color: l.op === "add" ? "2EA043" : l.op === "del" ? "E5534B" : hex(c.muted) } };
+          const body = toks[i]!.map((k): TextRun => ({ text: k.text, options: { ...tone[k.kind], ...(l.op === "del" ? { strike: "sngStrike" } : {}) } }));
+          text(s, [gutter, ...body], { x: M + 0.1, y, w: CW - 0.2, h: rowH, fontSize: size, fontFace: mono, valign: "middle", fit: "none", wrap: false });
+        });
+        let y = top + edH + 0.15;
+        if (scene.review) {
+          card(s, M, y, CW, rvH, c.card, "review", undefined, true);
+          s.addShape(pres.ShapeType.ellipse, { x: M + 0.15, y: y + 0.12, w: 0.5, h: 0.5, fill: { color: hex(c.accent) }, line: { color: hex(c.accent), width: 0 }, objectName: "review-initials" });
+          text(s, scene.review.initials.toUpperCase(), { x: M + 0.15, y: y + 0.12, w: 0.5, h: 0.5, fontSize: 12, bold: true, color: hex(c.ground), align: "center", valign: "middle" });
+          text(s, [{ text: scene.review.text }, ...(scene.review.line !== undefined ? [{ text: `  L${scene.review.line}`, options: { color: hex(c.accent), fontFace: mono } }] : [])],
+            { x: M + 0.8, y, w: CW - 0.95, h: rvH, fontSize: 13, valign: "middle" });
+          y += rvH + 0.1;
+        }
+        if (scene.caption) text(s, rt(scene.caption, { color: hex(c.muted) }), { x: M, y, w: CW, h: capH - 0.05, fontSize: 15, valign: "middle" });
         return;
       }
       case "html": {

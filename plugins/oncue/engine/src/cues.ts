@@ -1,5 +1,22 @@
 /** The animated slots in each scene kind, with their cue ids. Shared by the timeline and the scene builder. */
-import type { Cue, Scene } from "./spec";
+import type { CodeScene, Cue, Scene } from "./spec";
+
+/** A code beat's typing: seconds per character, and the most its typing may take before it speeds up to fit. */
+export const KEY_RATE = 0.032, KEY_MAX = 4;
+
+/**
+ * Seconds from a code beat's code cue until its last line is typed: the removals' fold, then every typed line in turn
+ * (scenes.ts lays the same timings out). Lines a frame cuts with an ellipsis type a little faster than this says.
+ */
+export function typingSeconds(scene: CodeScene): number {
+  const hasOps = scene.code.some((l) => l.op);
+  const typed = scene.code.filter((l) => (hasOps ? l.op === "add" : true));
+  const lens = typed.map((l) => { const t = l.text.replace(/\t/g, "  ").trimEnd(); return t.length - (t.length - t.trimStart().length); });
+  const chars = lens.reduce((a, b) => a + b, 0);
+  const rate = chars * KEY_RATE > KEY_MAX ? KEY_MAX / chars : KEY_RATE;
+  const lead = hasOps && scene.code.some((l) => l.op === "del") ? 0.6 : 0;
+  return lead + lens.reduce((t, n) => t + (n ? Math.max(0.12, n * rate) + 0.08 : hasOps ? 0.1 : 0), 0);
+}
 
 export interface Slot { id: string; cue?: Cue | undefined }
 
@@ -18,6 +35,7 @@ export function slots(scene: Scene): Slot[] {
     case "media": return [{ id: "media", cue: scene.mediaCue }, ...scene.moments.map((m, i) => ({ id: `moment${i}`, cue: m.cue }))];
     case "image": return [{ id: "image", cue: scene.imageCue }, { id: "caption", cue: scene.captionCue }];
     case "picture": return [{ id: "camera", cue: scene.camera?.cue }, { id: "title", cue: scene.titleCue }, { id: "caption", cue: scene.captionCue }];
+    case "code": return [{ id: "code", cue: scene.codeCue }, { id: "focus", cue: scene.focusCue }, { id: "review", cue: scene.review?.cue }, { id: "caption", cue: scene.captionCue }];
     case "html": return Object.entries(scene.cues ?? {}).map(([id, cue]) => ({ id, cue }));
     case "cta": return [{ id: "sub", cue: scene.subCue }, { id: "pill", cue: scene.pill?.cue }, { id: "follow", cue: scene.followCue }];
   }
