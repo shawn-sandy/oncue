@@ -427,3 +427,32 @@ export function loadCoverBrand(file: string): CoverBrand {
   if (!existsSync(short)) fail("brand", "is required when no short.json sits beside cover.json (a standalone cover names its own brand: name, logo, colors.ground, colors.ink, colors.accent, fonts.sans)");
   return coverBrand(loadSpec(short).spec.brand);
 }
+
+/**
+ * theme.wash: the first story cover's art laid into the ground colour at `opacity`, cropped to width × height around
+ * the art's focus, as one opaque PNG. The video puts it under every beat (cards and opaque beats stand over it) and the
+ * deck uses it as each slide's background, so both show the same picture. Null when the spec has no story cover.
+ */
+export async function washPng(stories: StoryCover[], ground: string, opacity: number, stage: Size): Promise<Buffer | null> {
+  const story = stories[0];
+  if (!story || opacity <= 0) return null;
+  // sharp takes whole pixels; a custom format can give a fractional stage, and the layer stretches to it anyway.
+  const size = { width: Math.round(stage.width), height: Math.round(stage.height) };
+  const { cover, dir } = story.loaded;
+  // sRGB throughout, so grayscale art has the three bands the blend below expects.
+  const src = sharp(resolve(dir, cover.art.src)).autoOrient().pipelineColourspace("srgb");
+  const meta = await src.metadata();
+  const { width: aw, height: ah } = meta.autoOrient;
+  // Scaled to cover the frame, then cut around the focus point, kept inside the picture.
+  const s = Math.max(size.width / aw, size.height / ah);
+  const sw = Math.max(size.width, Math.round(aw * s)), sh = Math.max(size.height, Math.round(ah * s));
+  const [fx, fy] = cover.art.focus ?? [0.5, 0.5];
+  const left = Math.min(sw - size.width, Math.max(0, Math.round(fx * sw - size.width / 2)));
+  const top = Math.min(sh - size.height, Math.max(0, Math.round(fy * sh - size.height / 2)));
+  const g = [1, 3, 5].map((i) => parseInt(ground.slice(i, i + 2), 16));
+  // out = art × opacity + ground × (1 − opacity), channel by channel; transparency in the art falls back to the ground.
+  return src.resize(sw, sh).extract({ left, top, width: size.width, height: size.height })
+    .flatten({ background: ground }).removeAlpha()
+    .linear([opacity, opacity, opacity], g.map((v) => v * (1 - opacity)))
+    .png().toBuffer();
+}
