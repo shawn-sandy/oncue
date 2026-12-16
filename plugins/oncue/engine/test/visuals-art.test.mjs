@@ -147,7 +147,7 @@ test("--write replaces only that beat's scene, keeps every vo, and check accepts
 
 let browser = /** @type {import("playwright").Browser | undefined} */ (undefined);
 let unavailable = "";
-before(async () => { try { browser = await (await import("playwright")).chromium.launch(capture.launchOptions()); } catch (e) { unavailable = `Chromium can't launch: ${String(e).split("\n")[0]}`; } });
+before(async () => { try { browser = await capture.launchBrowser(); } catch (e) { unavailable = `Chromium can't launch: ${String(e).split("\n")[0]}`; } });
 after(async () => { await browser?.close(); });
 
 /** A copy of the sample with beat 1 turned into art, in a folder of its own. @param {{ width: number, height: number }} [format] */

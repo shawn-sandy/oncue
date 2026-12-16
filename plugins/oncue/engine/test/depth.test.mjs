@@ -57,7 +57,7 @@ test("3d and drift tag the stage, and drift ships the backdrop files", async () 
 let browser = /** @type {import("playwright").Browser | undefined} */ (undefined);
 let unavailable = "";
 // With the WebGL flags, as capture uses for a backdrop: three's modules load from file:// only with file access.
-before(async () => { try { browser = await (await import("playwright")).chromium.launch(capture.launchOptions(process.env, true)); } catch (e) { unavailable = `Chromium can't launch: ${String(e).split("\n")[0]}`; } });
+before(async () => { try { browser = await capture.launchBrowser(true); } catch (e) { unavailable = `Chromium can't launch: ${String(e).split("\n")[0]}`; } });
 after(async () => { await browser?.close(); });
 
 /** Scene 1 (the list) runs 3 to 6 s and its first item enters on "item0" at 4 s. */
