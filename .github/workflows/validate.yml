@@ -1,5 +1,5 @@
 # Validate manifests and skills, and type-check and test the engine, on every pull request and push to main.
-# The browser tests skip here (Playwright is installed without a browser); run them locally.
+# The browser tests skip on Linux (Playwright is installed without a browser); the Windows job runs them.
 name: Validate
 
 on:
@@ -28,6 +28,7 @@ jobs:
   windows:
     if: github.event_name == 'pull_request'  # not again after merging
     runs-on: windows-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
         with:
@@ -35,6 +36,10 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+      # ffmpeg and Chromium, so the video rendering tests run here instead of skipping.
+      - run: choco install ffmpeg -y --no-progress
       - run: npm run validate
       - run: npm run engine:typecheck
+      - run: npx playwright install chromium
+        working-directory: plugins/oncue/engine
       - run: npm run engine:test
