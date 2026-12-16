@@ -274,6 +274,11 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
+### 2.32.0 (2026-12-16)
+
+- New explainer story shape, OnCue's home shape for "explain X" requests: one idea made simple and still accurate. The idea is the main character, so no named person is needed. It opens on a hook whose angle fits the request (why it matters, how to, a tip, or the question people actually ask), recorded as `explainer_hook`, and ends on a takeaway the reader could repeat to a friend. Only those two are fixed: the middle is chosen per idea from a piece pool (plain picture, how it works, real example, why it matters, common mistake, tip), with plain words, terms defined on first use and any comparison's limit named. Requests to explain something rank it first in the interview; the inform purpose lists it first and document suggests it when steps need a reason. The storyboard keeps the hook, the chosen pieces in order, and the takeaway on its own beat.
+- New `story-baseline-explainer` eval.
+
 ### 2.31.0 (2026-12-14)
 
 - New `brand.art`: one art style per project for every generated picture (picture beats, art beats and story covers). Pick from `editorial-photo`, `flat-vector`, `clean-3d`, `line-art` or `print`, then add your own direction in `notes` and your own exclusions in `avoid`. It is saved with the brand, so every video and cover in a project shares it, and it round-trips through DESIGN.md's `oncue` block.

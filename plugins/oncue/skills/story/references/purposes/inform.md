@@ -8,7 +8,7 @@ One idea, discovered by the person in the story, not explained by a narrator. Th
 
 ## Shapes that often suit it
 
-Problem and fix, mystery, outsider's view, quiet win, two paths, vlog. Any shape works when it carries the idea.
+Explainer, problem and fix, mystery, outsider's view, quiet win, two paths, vlog. Any shape works when it carries the idea.
 
 ## The ending
 

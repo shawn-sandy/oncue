@@ -8,7 +8,7 @@ The main path, shown as things the person does. Three steps is right; four is th
 
 ## Shapes that often suit it
 
-Mentor and learner, first time through, problem and fix, told backwards. Any shape works when the steps stay clear and in order.
+Mentor and learner, first time through, explainer (when the steps need a reason behind them), problem and fix, told backwards. Any shape works when the steps stay clear and in order.
 
 ## The ending
 
