@@ -36,8 +36,8 @@ Read the `## YouTube` block of `copy.md`: the `Title:` line, the `Made for kids:
 
 **Which browser.** Use one for the whole upload:
 
-- **The session's built-in browser**, when it has one and `https://studio.youtube.com` opens to the channel dashboard there.
-- **Otherwise agent-browser** on the `onair-youtube` session, or `onair-youtube-<profile>` when the config names a profile; the setup skill (`../setup/SKILL.md`) has the open command.
+- **The config names a `profile`:** use agent-browser on `onair-youtube-<profile>`, never the built-in browser, which may be signed in to a different Google account. The setup skill (`../setup/SKILL.md`) has the open command.
+- **No profile:** the session's built-in browser, when it has one and `https://studio.youtube.com` opens to the channel dashboard there; otherwise agent-browser on the `onair-youtube` session.
 
 A sign-in page instead of the dashboard means the login is missing or expired: hand off to setup and stop. Never type a password or a code.
 
