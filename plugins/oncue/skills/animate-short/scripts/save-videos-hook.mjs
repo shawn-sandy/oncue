@@ -13,6 +13,11 @@
  * or a checkout the home folder itself is), and runs the sweep only when the .mp4 files outside the
  * folders the sweep skips differ, by path, size or time, from those of its last clean run here. A
  * sweep that takes over a minute ($ONCUE_SAVE_TIMEOUT_MS) is stopped and logged.
+ *
+ * Never mid-render: the engine's ffmpeg writes short.mp4 in place, often in the background, so while
+ * any .mp4 here changed in the last minute ($ONCUE_SAVE_SETTLE_MS) the turn is skipped and nothing is
+ * recorded; a later turn saves it once it has settled.
+ * ponytail: a render that stalls over a minute mid-file could still be saved; publish renders atomically in the engine if that bites.
  */
 import { spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from "node:fs";
@@ -54,6 +59,13 @@ export function worthSaving(cwd) {
   return existsSync(dir) && inCheckout(dir) && mp4s(dir).length > 0;
 }
 
+/** A millisecond setting from the environment, or def when unset or not a number of at least min.
+ * @param {string} name @param {number} def @param {number} min */
+function envMs(name, def, min) {
+  const ms = Number(process.env[name] ?? "");
+  return process.env[name] !== undefined && process.env[name] !== "" && Number.isFinite(ms) && ms >= min ? ms : def;
+}
+
 const dataDir = () => process.env.CLAUDE_PLUGIN_DATA || tmpdir();
 const seenFile = () => join(dataDir(), process.env.CLAUDE_PLUGIN_DATA ? "save-videos-seen.json" : "oncue-save-videos-seen.json");
 
@@ -81,9 +93,10 @@ function main() {
   const found = mp4s(dir).sort().join("\n");
   const seen = readSeen();
   if (!found || seen[dir] === found) return;
+  const settle = envMs("ONCUE_SAVE_SETTLE_MS", 60_000, 0);
+  if (settle > 0 && found.split("\n").some((line) => Date.now() - Number(line.slice(line.lastIndexOf(" ") + 1)) < settle)) return;
   const script = join(dirname(fileURLToPath(import.meta.url)), "save-videos.mjs");
-  const ms = Number(process.env.ONCUE_SAVE_TIMEOUT_MS);
-  const timeout = Number.isFinite(ms) && ms > 0 ? ms : 60_000;
+  const timeout = envMs("ONCUE_SAVE_TIMEOUT_MS", 60_000, 1);
   const r = spawnSync(process.execPath, [script, dir, "--copy"], { encoding: "utf8", timeout });
   // "no short.mp4 beside a short.json ..." only means the .mp4 here is not a finished render.
   const errors = (r.stderr || "").split("\n").filter((l) => l && !l.startsWith("no short.mp4 beside"));

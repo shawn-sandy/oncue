@@ -19,7 +19,8 @@ function inTemp(fn) {
     const run = (/** @type {object | string} */ input, env = {}, script = hook) => spawnSync(process.execPath, [script], {
       input: typeof input === "string" ? input : JSON.stringify(input),
       encoding: "utf8",
-      env: { ...process.env, ONCUE_VIDEOS: dest, CLAUDE_PLUGIN_DATA: dir, ...env },
+      // Settle 0: these files were all just written, and the hook waits for a render to settle.
+      env: { ...process.env, ONCUE_VIDEOS: dest, CLAUDE_PLUGIN_DATA: dir, ONCUE_SAVE_SETTLE_MS: "0", ...env },
     });
     fn(dir, dest, run);
   } finally { rmSync(dir, { recursive: true, force: true }); }
@@ -61,7 +62,7 @@ test("a session in the home folder never sweeps it, even when home is a checkout
   const repo = repoWithVideo(dir);
   const r = spawnSync(process.execPath, [hook], {
     input: JSON.stringify({ cwd: repo }), encoding: "utf8",
-    env: { ...process.env, HOME: repo, ONCUE_VIDEOS: dest, CLAUDE_PLUGIN_DATA: dir },
+    env: { ...process.env, HOME: repo, ONCUE_VIDEOS: dest, CLAUDE_PLUGIN_DATA: dir, ONCUE_SAVE_SETTLE_MS: "0" },
   });
   assert.equal(r.status, 0);
   assert.equal(r.stdout, "");
@@ -165,8 +166,22 @@ test("a home folder that is a git checkout does not make its subfolders checkout
   writeFileSync(join(video, "short.mp4"), "x");
   const r = spawnSync(process.execPath, [hook], {
     input: JSON.stringify({ cwd: join(home, "Downloads") }), encoding: "utf8",
-    env: { ...process.env, HOME: home, ONCUE_VIDEOS: dest, CLAUDE_PLUGIN_DATA: dir },
+    env: { ...process.env, HOME: home, ONCUE_VIDEOS: dest, CLAUDE_PLUGIN_DATA: dir, ONCUE_SAVE_SETTLE_MS: "0" },
   });
   assert.equal(r.status, 0);
   assert.ok(!existsSync(dest), "nothing should be saved");
+}));
+
+test("a render still being written is not saved until it has settled", () => inTemp((dir, dest, run) => {
+  const repo = repoWithVideo(dir);
+  const settle = { ONCUE_SAVE_SETTLE_MS: "60000" };
+  const writing = run({ cwd: repo }, settle);
+  assert.equal(writing.status, 0);
+  assert.equal(writing.stdout, "");
+  assert.ok(!existsSync(dest), "a render written seconds ago may be unfinished");
+  const render = join(repo, "projects/p/videos/001-s-a/short.mp4");
+  const before = new Date(Date.now() - 120_000);
+  utimesSync(render, before, before);
+  const done = run({ cwd: repo }, settle);
+  assert.match(JSON.parse(done.stdout).systemMessage, /saved/);
 }));
