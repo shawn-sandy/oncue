@@ -100,7 +100,8 @@ function isShort(render) { return basename(render) === "short.mp4" && existsSync
 function coversOf(render) {
   if (!isShort(render)) return [];
   const dir = join(dirname(render), "cover");
-  try { return readdirSync(dir).filter((n) => /^cover-[\w-]+\.(png|mp4)$/.test(n)).sort().map((n) => join(dir, n)); }
+  // Regular files only, as find() keeps: a symlinked cover could copy a file from outside the checkout.
+  try { return readdirSync(dir, { withFileTypes: true }).filter((e) => e.isFile() && /^cover-[\w-]+\.(png|mp4)$/.test(e.name)).map((e) => join(dir, e.name)).sort(); }
   catch { return []; }
 }
 

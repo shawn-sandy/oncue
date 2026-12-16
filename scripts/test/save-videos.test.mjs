@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -337,4 +337,14 @@ test("a dry run lists covers and writes nothing", () => inTemp((src, dest, _run,
   const r = dry(src);
   assert.match(r.stdout, /^copy +.*cover\/cover-9x16\.png +p\/001-s-a\/cover-9x16\.png$/m);
   assert.ok(!existsSync(dest));
+}));
+
+test("a symlinked cover is not followed", { skip: process.platform === "win32" }, () => inTemp((src, dest, run) => {
+  const v = join(src, "projects/p/videos/001-s-a");
+  makeVideo(v);
+  mkdirSync(join(v, "cover"));
+  writeFileSync(join(src, "secret.txt"), "secret");
+  symlinkSync(join(src, "secret.txt"), join(v, "cover/cover-9x16.png"));
+  assert.equal(run(src).status, 0);
+  assert.ok(!existsSync(join(dest, "p/001-s-a/cover-9x16.png")));
 }));
