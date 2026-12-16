@@ -1,0 +1,33 @@
+---
+name: collect-videos
+description: Find finished video renders in every repository checkout and worktree under a folder and copy them into one video library, $ONCUE_VIDEOS or ~/Movies/OnCue, before worktrees are deleted. Shows a dry-run table first and copies only on a yes. Use when the user says "collect my videos", "save my videos before I delete worktrees" or "find videos in my worktrees".
+compatibility: 'Node.js 22+ and read access to the folder to scan; write access to the video library to copy. git (optional) names each repository so every worktree saves to one folder.'
+argument-hint: '[folder to scan, default ~/repos]'
+---
+
+# Collect videos
+
+Finished renders are gitignored, so deleting a worktree or clone loses them. This sweep copies every finished render under a folder into the video library animate-short already saves to: `$ONCUE_VIDEOS`, default `~/Movies/OnCue`. It never moves, deletes or overwrites a file.
+
+## Steps
+
+1. Dry run. Scan the folder the person names; with none, `~/repos`:
+
+   ```bash
+   node <skills folder>/animate-short/scripts/save-videos.mjs <folder>
+   ```
+
+   Without `--copy` it copies nothing: it prints a table of every finished render it found and where it would go.
+
+2. Show the table as printed. `copy` rows are new. `in library` rows match a file already somewhere in the library, byte for byte, and `duplicate` rows match another render in this run; both are skipped.
+3. Ask before copying. Only on a clear yes, run the same command with `--copy` and report the `saved:` lines. With 0 to copy, say every render is already saved and stop.
+
+## What counts as finished
+
+- `short.mp4` beside a `short.json`, saved as `<project>/<video>/short.mp4` in a [new-project](../new-project/SKILL.md) workspace and as `<repository>/<path in the repository>/short.mp4` elsewhere
+- `projects/<project>/renders/<name>.mp4`, saved as `<repository>/<project>/<name>.mp4`
+- `<folder>/<folder>.mp4`, saved as `<repository>/<path in the repository>/<folder>.mp4`
+
+Never collected: anything under `build/`, `previous/` or `node_modules/`, and `preview-*.mp4`, `short-silent.mp4` and `clean.mp4`.
+
+The repository name comes from the shared git folder, so every worktree of a repository saves to the same place. When a different render already has the name, the newest keeps it and the other is kept beside it as `<name>-<YYYYMMDD-HHMMSS>.mp4`, stamped with its render time. Folder names over 40 characters are cut to their first 33 plus a dash and a 6-character hash.
