@@ -2,7 +2,7 @@
 name: setup
 description: Get OnAir ready to publish. Check Node and agent-browser, install agent-browser when it is missing, sign in to YouTube and Instagram once in a visible browser so the login is saved on this computer, report which platforms are signed in, and sign a platform out. Use when the user has just installed OnAir, asks to set up, check or log in to OnAir, asks why a connector says it is signed out, or wants to log out of YouTube or Instagram.
 compatibility: 'Runs only on the person''s own computer, with a desktop to show a browser window. Node.js 22+ and npm to install agent-browser. A cloud workspace cannot reach youtube.com or instagram.com.'
-argument-hint: '[status | login youtube|instagram | logout youtube|instagram]'
+argument-hint: '[status | login youtube|instagram | logout youtube|instagram | channel youtube <name> [profile]]'
 ---
 
 # Setup
@@ -78,6 +78,17 @@ agent-browser --session onair-youtube close
 ```
 
 Then remove `~/.onair/youtube` (or `~/.onair/instagram`). Name the folder and get a yes first: deleting it is the logout, and it cannot be undone. Never delete `~/.onair` itself or anything outside it.
+
+## 6. Set the channel
+
+`channel youtube <name> [profile]` records which YouTube channel this project publishes to. The project folder is the one holding `videos/`; work from the current folder up to find it, and ask if there is none.
+
+1. No name given: ask which channel, as Studio shows its name, and whether it is on a different Google account from the default login (then ask for a profile name).
+2. Read `onair.json` there if it exists. Invalid JSON is an error to show, not a file to overwrite.
+3. Set `youtube.channel` (and `youtube.profile` when given), keep every other key, write the file, and show the result.
+4. When a profile was named and `~/.onair/youtube-<profile>` does not exist, say that the login still needs setting up, and offer `login youtube` with that profile.
+
+Do not open a browser or check that the channel exists; the youtube skill checks it at upload time.
 
 ## What this skill does not do
 
