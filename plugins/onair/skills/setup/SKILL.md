@@ -46,6 +46,8 @@ mkdir -p ~/.onair && chmod 700 ~/.onair
 agent-browser --session onair-youtube --profile ~/.onair/youtube --headed --args "--disable-blink-features=AutomationControlled" open https://studio.youtube.com
 ```
 
+**More than one Google account.** A project can name its own login in `onair.json` (`"profile": "built-on-cue"`). That login is session `onair-youtube-built-on-cue` with profile folder `~/.onair/youtube-built-on-cue`; set it up and log it out exactly like the default one, with those names in place. Channels that sit under one Google account need no extra login: the youtube skill switches between them.
+
 Later commands in the same session need only `--session onair-youtube`. The connectors open their session with this same command, so the `--args` value lives here: it stops Google's sign-in page from refusing the browser as "not secure".
 
 ## A built-in browser instead

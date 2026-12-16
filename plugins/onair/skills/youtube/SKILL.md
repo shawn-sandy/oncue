@@ -22,14 +22,26 @@ Find the one video as [prepare](../prepare/SKILL.md) section 1 does. Then check,
 
 Read the `## YouTube` block of `copy.md`: the `Title:` line, the `Made for kids:` line, the text under `### Description` and the line under `### Hashtags`. The description to paste is the description text, a blank line, then the hashtags. Paste it exactly; write nothing new here.
 
-## 2. Open Studio, signed in
+## 2. Pick the channel, open Studio, signed in
 
-Use one browser for the whole upload:
+**Which channel.** The project folder is the parent of the video's `videos/` folder. Read `onair.json` there:
+
+```json
+{ "youtube": { "channel": "Built on cue", "profile": "built-on-cue" } }
+```
+
+- `channel` is the channel name as Studio shows it. `profile` is optional and names the saved login (see setup); without it the login is the default `youtube` one.
+- **No `onair.json`, or no `youtube.channel`:** ask the person once which YouTube channel this project publishes to (and, if it is on a different Google account from the default login, the profile name). Then offer to save the answer as `onair.json` in the project folder, so the next video is not asked. Write the file only on a yes, and keep any other keys in it.
+- A file that is not valid JSON is not a missing one: show the error and stop.
+
+**Which browser.** Use one for the whole upload:
 
 - **The session's built-in browser**, when it has one and `https://studio.youtube.com` opens to the channel dashboard there.
-- **Otherwise agent-browser** on the saved `onair-youtube` session; the setup skill (`../setup/SKILL.md`) has the open command.
+- **Otherwise agent-browser** on the `onair-youtube` session, or `onair-youtube-<profile>` when the config names a profile; the setup skill (`../setup/SKILL.md`) has the open command.
 
-A sign-in page instead of the dashboard means the login is missing or expired: hand off to setup and stop. Never type a password or a code. Say which channel the dashboard names before uploading, so a wrong account is caught here.
+A sign-in page instead of the dashboard means the login is missing or expired: hand off to setup and stop. Never type a password or a code.
+
+**Right channel.** Read the channel name the dashboard shows and compare it with the config. On a mismatch, open the avatar menu, `Switch account`, and choose the configured channel; read the dashboard again. If the channel is not in the list, stop and say which channels the login does offer. Never upload to a channel other than the configured one, and never create or edit a channel.
 
 ## 3. Upload and fill
 

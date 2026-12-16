@@ -1,5 +1,10 @@
 # Changelog
 
+### 0.2.0 (2026-12-16)
+
+- `youtube` reads `onair.json` in the project folder to pick the channel, switches to it in Studio when the login is on another, and asks (offering to save the answer) when there is no config. Optional `profile` selects a separate saved login for a different Google account.
+- `setup` documents named logins (`~/.onair/youtube-<profile>`).
+
 ### 0.1.0 (2026-12-15)
 
 - First release, experimental. Four skills: `setup`, `prepare`, `youtube` and `instagram`.
