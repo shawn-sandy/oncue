@@ -58,6 +58,14 @@ The output is H.264 with AAC audio at the spec's size, starting 0.3s before the 
 
 Probe the file (`ffprobe` for the spec's `format` size, 30fps, an audio stream) and grab a frame from each scene with `ffmpeg -ss <t> -frames:v 1` to confirm the encoded video, not only the stills. Then send it, and save a copy to the folder the person named when this session can write there.
 
+**Save it outside the checkout.** `short.mp4` is gitignored, so it is lost with a deleted worktree or clone. After every final render, copy it to the person's video library:
+
+```bash
+node <skill folder>/scripts/save-videos.mjs <folder>
+```
+
+It saves to `$ONCUE_VIDEOS` (default `~/Movies/OnCue`) as `<project>/<video>/short.mp4` for a [new-project](../new-project/SKILL.md) workspace's `projects/<project>/videos/<video>/`, and otherwise as `<repository>/<path in the repository>/short.mp4`, the same from every worktree. A folder name over 40 characters is cut to its first 33 plus a dash and a 6-character hash, so it stays short and unique. A video already saved there is skipped. Nothing is overwritten: `short.mp4` is always the newest render, and every other render of that video is kept beside it as `short-<YYYYMMDD-HHMMSS>.mp4`, stamped with its render time. Say the saved path. Previews in `build/` are never saved. Given a folder above the videos (a workspace, a repository, or the folder that holds its worktrees), it saves every final render under it: offer that before a worktree is deleted. Never upload a render to a file-sharing connector to keep it; their attachment limits are far below a video's size.
+
 Say what is in it in a sentence or two, and offer one next step: burned-in captions (most Shorts are watched muted; the word timings are already there), a different take, or edits to the copy.
 
 ## What the animation does

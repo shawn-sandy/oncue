@@ -22,14 +22,26 @@ Find the one video as [prepare](../prepare/SKILL.md) section 1 does. Then check,
 
 Read the `## YouTube` block of `copy.md`: the `Title:` line, the `Made for kids:` line, the text under `### Description` and the line under `### Hashtags`. The description to paste is the description text, a blank line, then the hashtags. Paste it exactly; write nothing new here.
 
-## 2. Open Studio, signed in
+## 2. Pick the channel, open Studio, signed in
 
-Use one browser for the whole upload:
+**Which channel.** The project folder is the parent of the video's `videos/` folder (in an older project, whose video folder is `scripts/<video>/`, the folder holding `scripts/`). Read `onair.json` there:
 
-- **The session's built-in browser**, when it has one and `https://studio.youtube.com` opens to the channel dashboard there.
-- **Otherwise agent-browser** on the saved `onair-youtube` session; the setup skill (`../setup/SKILL.md`) has the open command.
+```json
+{ "youtube": { "channel": "Built on cue", "handle": "@BuiltOnCue", "profile": "built-on-cue" } }
+```
 
-A sign-in page instead of the dashboard means the login is missing or expired: hand off to setup and stop. Never type a password or a code. Say which channel the dashboard names before uploading, so a wrong account is caught here.
+- `channel` is the channel name as Studio shows it. `handle` is optional and unique, so it is matched first when present. `profile` is optional and names the saved login (see setup); without it the login is the default `youtube` one.
+- **No `onair.json`, or no `youtube.channel`:** ask the person once which YouTube channel this project publishes to (and, if it is on a different Google account from the default login, the profile name). Then offer to save the answer as `onair.json` in the project folder, so the next video is not asked. Write the file only on a yes, and keep any other keys in it.
+- A file that is not valid JSON is not a missing one: show the error and stop.
+
+**Which browser.** Use one for the whole upload:
+
+- **The config names a `profile`:** use agent-browser on `onair-youtube-<profile>`, never the built-in browser, which may be signed in to a different Google account. The setup skill (`../setup/SKILL.md`) has the open command.
+- **No profile:** the session's built-in browser, when it has one and `https://studio.youtube.com` opens to the channel dashboard there; otherwise agent-browser on the `onair-youtube` session.
+
+A sign-in page instead of the dashboard means the login is missing or expired: hand off to setup and stop. Never type a password or a code.
+
+**Right channel.** The dashboard text does not name the channel: open the `Account` button and read the first row (name and `@handle`), then compare with the config (the `handle` if set, else the name). On a mismatch, `Switch account`, and choose the configured channel; read the dashboard again. If the channel is not in the list, stop and say which channels the login does offer. Never upload to a channel other than the configured one, and never create or edit a channel.
 
 ## 3. Upload and fill
 
