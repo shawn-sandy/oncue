@@ -169,6 +169,7 @@ Each stage is its own skill, so you can stop after any of them or start from an 
 | [music](plugins/oncue/skills/music/SKILL.md) | "add music to this Short", "find a calm track for the video" | Three CC0 or CC BY tracks from Openverse that fit the story's tone and run at least as long as the video; the one you pick is downloaded with its credit line and mixed under the voiceover, lowered while the narrator speaks |
 | [foley](plugins/oncue/skills/foley/SKILL.md) | "add sound effects", "put a whoosh on the scene changes" | A small kit rendered with earshot on your CPU (a whoosh, tick, pop, title hit and success sound), placed by the engine on every scene change and cue word, over the voiceover and any music |
 | [record](plugins/oncue/skills/record/SKILL.md) | "make a production record", "credits sheet for this video" | One page for a finished video: the original request, story, every beat with its time, voiceover, sound effects, music and credit line, and notes, built from the files beside `short.json` |
+| [collect-videos](plugins/oncue/skills/collect-videos/SKILL.md) | "collect my videos", "save my videos before I delete worktrees" | Every finished render in every checkout and worktree under a folder, listed in a dry-run table, then copied into the video library on your yes; renders already there, byte for byte, are skipped |
 | [vertical-deck](plugins/oncue/skills/vertical-deck/SKILL.md) | "make the 9:16 slides" or "make a 16:9 deck" | An editable .pptx, voiceover in the speaker notes |
 | [animate-short](plugins/oncue/skills/animate-short/SKILL.md) | "render it, and animate the slides" | The final MP4, or a silent preview before audio exists |
 
@@ -277,10 +278,16 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.37.1 (2026-12-16)
+### 2.39.1 (2026-12-16)
 
 - Importing a `.pptx` deck now works on Windows: paths inside the file are built with forward slashes.
 - A series guide written on Windows records its `Reference:` folder with forward slashes, the same as on macOS and Linux.
+
+### 2.39.0 (2026-12-16)
+
+- New collect-videos skill: "collect my videos" or "save my videos before I delete worktrees" sweeps every checkout and worktree under a folder (`~/repos` by default), shows a table of the finished renders it found and copies them into the video library only on a yes.
+- `save-videos.mjs` now finds two more finished layouts: `projects/<project>/renders/<name>.mp4`, saved as `<repository>/<project>/<name>.mp4`, and `<folder>/<folder>.mp4`, saved as `<repository>/<path in the repository>/<folder>.mp4`. It skips `previous/`, `preview-*.mp4`, `short-silent.mp4` and `clean.mp4` as well as `build/` and `node_modules/`, and a render already anywhere in the library, byte for byte, is not copied again.
+- `save-videos.mjs` is a dry run unless given `--copy`: it prints the table and copies nothing. animate-short passes `--copy` after every final render, so saving still needs no question.
 
 ### 2.37.0 (2026-12-16)
 
