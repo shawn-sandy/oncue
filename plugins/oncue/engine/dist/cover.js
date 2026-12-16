@@ -311,41 +311,44 @@ async function renderCover(loaded, outDir, engineRoot, opts = {}) {
     const seconds = loaded.cover.motion?.seconds ?? 6;
     (0, node_fs_1.mkdirSync)(outDir, { recursive: true });
     const pagesDir = (0, node_fs_1.mkdtempSync)((0, node_path_1.join)((0, node_os_1.tmpdir)(), "oncue-cover-"));
-    const { chromium } = await (0, capture_1.loadPlaywright)();
-    const browser = await chromium.launch((0, capture_1.launchOptions)());
-    const results = [];
     try {
-        for (const format of formats) {
-            const size = exports.COVER_FORMATS[format], slug = format.replace(":", "x");
-            const file = writeCoverPage(loaded, format, pagesDir, engineRoot);
-            const page = await browser.newPage({ viewport: size, deviceScaleFactor: 1 });
-            await page.goto("file://" + file);
-            await page.waitForFunction(() => { const w = window; return w.ready === true || w.bootError !== undefined; }, undefined, { timeout: 15000 });
-            const boot = await page.evaluate(() => window.bootError);
-            if (boot)
-                throw new Error(`Cover page ${format} failed to start: ${boot}`);
-            const fit = await page.evaluate(() => window.FIT ?? { scale: 1, fits: true });
-            const png = (0, node_path_1.join)(outDir, `cover-${slug}.png`);
-            await page.evaluate(() => window.renderAt(0));
-            (0, node_fs_1.writeFileSync)(png, await page.screenshot({ type: "png", clip: { x: 0, y: 0, ...size } }));
-            const result = { format, png, ...fit };
-            if (opts.motion) {
-                const mp4 = (0, node_path_1.join)(outDir, `cover-${slug}.mp4`);
-                await encodeLoop(mp4, Math.round(seconds * fps), fps, async (i) => {
-                    await page.evaluate((t) => window.renderAt(t), i / fps);
-                    return page.screenshot({ type: "jpeg", quality: 92, clip: { x: 0, y: 0, ...size } });
-                });
-                result.mp4 = mp4;
+        const browser = await (0, capture_1.launchBrowser)();
+        const results = [];
+        try {
+            for (const format of formats) {
+                const size = exports.COVER_FORMATS[format], slug = format.replace(":", "x");
+                const file = writeCoverPage(loaded, format, pagesDir, engineRoot);
+                const page = await browser.newPage({ viewport: size, deviceScaleFactor: 1 });
+                await page.goto("file://" + file);
+                await page.waitForFunction(() => { const w = window; return w.ready === true || w.bootError !== undefined; }, undefined, { timeout: 15000 });
+                const boot = await page.evaluate(() => window.bootError);
+                if (boot)
+                    throw new Error(`Cover page ${format} failed to start: ${boot}`);
+                const fit = await page.evaluate(() => window.FIT ?? { scale: 1, fits: true });
+                const png = (0, node_path_1.join)(outDir, `cover-${slug}.png`);
+                await page.evaluate(() => window.renderAt(0));
+                (0, node_fs_1.writeFileSync)(png, await page.screenshot({ type: "png", clip: { x: 0, y: 0, ...size } }));
+                const result = { format, png, ...fit };
+                if (opts.motion) {
+                    const mp4 = (0, node_path_1.join)(outDir, `cover-${slug}.mp4`);
+                    await encodeLoop(mp4, Math.round(seconds * fps), fps, async (i) => {
+                        await page.evaluate((t) => window.renderAt(t), i / fps);
+                        return page.screenshot({ type: "jpeg", quality: 92, clip: { x: 0, y: 0, ...size } });
+                    });
+                    result.mp4 = mp4;
+                }
+                await page.close();
+                results.push(result);
             }
-            await page.close();
-            results.push(result);
+            return results;
+        }
+        finally {
+            await browser.close();
         }
     }
     finally {
-        await browser.close();
         (0, node_fs_1.rmSync)(pagesDir, { recursive: true, force: true });
     }
-    return results;
 }
 /**
  * Pipes frames 0..frames-1 to ffmpeg as one silent H.264 file; frame `frames` would equal frame 0, so the loop joins cleanly.

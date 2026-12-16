@@ -125,7 +125,7 @@ for (const [w, h] of [[1080, 1920], [1920, 1080]]) {
 // Browser
 let browser = /** @type {import("playwright").Browser | undefined} */ (undefined);
 let unavailable = "";
-before(async () => { try { browser = await (await import("playwright")).chromium.launch(capture.launchOptions()); } catch (e) { unavailable = `Chromium can't launch: ${String(e).split("\n")[0]}`; } });
+before(async () => { try { browser = await capture.launchBrowser(); } catch (e) { unavailable = `Chromium can't launch: ${String(e).split("\n")[0]}`; } });
 after(async () => { await browser?.close(); });
 
 /** Beat 2 runs 3 to 6 s; beat 3 runs 6 to 9 s and its camera starts on its cue at 7 s. */

@@ -3,31 +3,33 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 /**
  * `changelog` adds a second plugin, onair 0.1.0, with that text as its own CHANGELOG.md.
- * @param {{ compatibility?: string, body?: string, refs?: Record<string, string>, name?: string, readme?: string, changelog?: string }} options
+ * @param {{ compatibility?: string, description?: string, secondDescription?: string, body?: string, refs?: Record<string, string>, name?: string, readme?: string, changelog?: string }} options
  */
-function validate({ compatibility = "compatibility: 'Node.js 22+.'", body = "Use supplied material.", refs = {}, name = "storyboard", readme = "Fixture\n\n## Changelog\n\n### 1.0.0 (2026-01-01)\n\n- First.\n", changelog } = {}) {
+function validate({ description = "description: Test this workflow.", secondDescription = "description: Test this workflow.", compatibility = "compatibility: 'Node.js 22+.'", body = "Use supplied material.", refs = {}, name = "storyboard", readme = "Fixture\n\n## Changelog\n\n### 1.0.0 (2026-01-01)\n\n- First.\n", changelog } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "oncue-validator-"));
   /** @param {string} path @param {string} text */
   const write = (path, text) => { const file = join(dir, path); mkdirSync(join(file, ".."), { recursive: true }); writeFileSync(file, text); };
   try {
     mkdirSync(join(dir, "scripts"));
+    symlinkSync(fileURLToPath(new URL("../../node_modules", import.meta.url)), join(dir, "node_modules"), "junction");
     copyFileSync(new URL("../validate.mjs", import.meta.url), join(dir, "scripts", "validate.mjs"));
     const plugins = [{ name: "oncue", source: "./plugins/oncue" }];
     if (changelog !== undefined) {
       plugins.push({ name: "onair", source: "./plugins/onair" });
       write("plugins/onair/.claude-plugin/plugin.json", JSON.stringify({ name: "onair", version: "0.1.0", description: "Fixture", author: { name: "Test" } }));
-      write("plugins/onair/skills/publish/SKILL.md", "---\nname: publish\ndescription: Test this workflow.\ncompatibility: 'Node.js 22+.'\n---\n\nUse supplied material.\n");
+      write("plugins/onair/skills/publish/SKILL.md", `---\nname: publish\n${secondDescription}\ncompatibility: 'Node.js 22+.'\n---\n\nUse supplied material.\n`);
       write("plugins/onair/CHANGELOG.md", changelog);
     }
     write(".claude-plugin/marketplace.json", JSON.stringify({ name: "test", description: "Fixture", owner: { name: "Test" }, plugins }));
     write("plugins/oncue/.claude-plugin/plugin.json", JSON.stringify({ name: "oncue", version: "1.0.0", description: "Fixture", author: { name: "Test" } }));
-    write(`plugins/oncue/skills/${name}/SKILL.md`, `---\nname: ${name}\ndescription: Test this workflow.\n${compatibility}\n---\n\n${body}\n`);
+    write(`plugins/oncue/skills/${name}/SKILL.md`, `---\nname: ${name}\n${description}\n${compatibility}\n---\n\n${body}\n`);
     for (const [path, text] of Object.entries(refs)) write(`plugins/oncue/skills/${name}/references/${path}`, text);
     write("README.md", readme);
     // Isolate the optional external CLI: these fixtures test this script, not Claude installation.
@@ -60,7 +62,7 @@ for (const [label, compatibility] of [
   test(`rejects ${label} compatibility`, () => {
     const run = validate({ compatibility });
     assert.notEqual(run.status, 0);
-    assert.match(run.stderr, /compatibility/);
+    assert.match(run.stderr, /compatibility|invalid YAML frontmatter/);
   });
 }
 
@@ -122,4 +124,26 @@ test("a plugin's CHANGELOG.md without its version's entry fails, naming the vers
   assert.notEqual(run.status, 0);
   assert.match(run.stderr, /0\.1\.0/);
   assert.match(run.stderr, /CHANGELOG\.md/);
+});
+
+test("strict YAML rejects the unquoted description colon that broke plugin import", () => {
+  const bad = validate({ description: "description: Engine commands: review first." });
+  assert.notEqual(bad.status, 0);
+  assert.match(bad.stderr, /invalid YAML frontmatter/);
+  const good = validate({ description: "description: 'Engine commands: review first.'" });
+  assert.equal(good.status, 0, good.stderr);
+});
+
+for (const description of ["description: [text]", "description: false", "description: null", "description: First\ndescription: Second", 'description: "bad \\q escape"']) {
+  test(`rejects invalid or mistyped description: ${description}`, () => {
+    const r = validate({ description });
+    assert.notEqual(r.status, 0);
+    assert.match(r.stderr, /description|invalid YAML frontmatter/);
+  });
+}
+
+test("validates YAML in every marketplace plugin, not only OnCue", () => {
+  const r = validate({ changelog: "### 0.1.0 (2026-01-01)\n", secondDescription: "description: Broken: metadata" });
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /skill publish: invalid YAML frontmatter/);
 });

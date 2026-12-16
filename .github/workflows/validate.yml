@@ -1,5 +1,5 @@
 # Validate manifests and skills, and type-check and test the engine, on every pull request and push to main.
-# The browser tests skip on Linux (Playwright is installed without a browser); the Windows job runs them.
+# Install Chromium so CI cannot silently skip the required browser smoke tests.
 name: Validate
 
 on:
@@ -20,9 +20,22 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+      - run: npm ci
       - run: npm run validate
       - run: npm run engine:typecheck
-      - run: npm run engine:test
+      - name: Install Chromium for rendering verification
+        working-directory: plugins/oncue/engine
+        run: npx playwright install --with-deps chromium
+      - name: Install FFmpeg for video verification
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          ffmpeg -version
+          ffprobe -version
+      - name: Test engine including required browser smoke tests
+        run: npm run engine:test
+        env:
+          ONCUE_REQUIRE_BROWSER: "1"
 
   # The same checks on Windows. A separate job, not a matrix, so the `validate` check keeps its name.
   windows:
@@ -38,8 +51,11 @@ jobs:
           node-version: 22
       # ffmpeg and Chromium, so the video rendering tests run here instead of skipping.
       - run: choco install ffmpeg -y --no-progress
+      - run: npm ci
       - run: npm run validate
       - run: npm run engine:typecheck
       - run: npx playwright install chromium
         working-directory: plugins/oncue/engine
       - run: npm run engine:test
+        env:
+          ONCUE_REQUIRE_BROWSER: "1"
