@@ -42,8 +42,7 @@ const isRenders = (dir) => basename(dir) === "renders" && basename(dirname(dirna
 /** @param {string} dir @param {string} name @param {string[]} names */
 function finished(dir, name, names) {
   if (extname(name) !== ".mp4" || JUNK(name)) return false;
-  if (name === "short.mp4") return names.includes("short.json");
-  return isRenders(dir) || name === `${basename(dir)}.mp4`;
+  return (name === "short.mp4" && names.includes("short.json")) || isRenders(dir) || name === `${basename(dir)}.mp4`;
 }
 
 /** @param {string} dir @returns {string[]} finished renders under dir */
@@ -104,14 +103,17 @@ if (!files.length) {
 const mp4s = (dir) => !existsSync(dir) ? [] : readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
   e.isDirectory() ? (e.name === ".lock" ? [] : mp4s(join(dir, e.name))) : extname(e.name) === ".mp4" ? [join(dir, e.name)] : []);
 
-/** A file among `among` with the same bytes as `from`, compared by size first.
+/** A file among `among` with the same bytes as `from`, compared by size first. A candidate that
+ * cannot be read (gone, or no permission) is not a match; an unreadable `from` throws.
  * @param {string} from @param {string[]} among */
 function sameAs(from, among) {
   const size = statSync(from).size;
-  const fits = among.filter((f) => existsSync(f) && statSync(f).size === size);
+  /** @param {() => boolean} test */
+  const safe = (test) => { try { return test(); } catch { return false; } };
+  const fits = among.filter((f) => safe(() => statSync(f).size === size));
   if (!fits.length) return undefined;
   const bytes = readFileSync(from);
-  return fits.find((f) => readFileSync(f).equals(bytes));
+  return fits.find((f) => safe(() => readFileSync(f).equals(bytes)));
 }
 
 /** A name in dir that does not exist yet: <stem>-<stamp>.mp4, then <stem>-<stamp>-2.mp4 and so on.
@@ -153,7 +155,17 @@ function locked(outDir, fn) {
 const library = mp4s(dest);
 /** @type {Map<string, string>} planned copy: source file -> library path */
 const planned = new Map();
-const rows = files.map((from) => {
+let failed = false;
+const rows = files.flatMap((from) => {
+  try { return [plan(from)]; }
+  catch (e) {
+    failed = true;
+    console.error(`failed ${from}: ${/** @type {Error} */ (e).message}`);
+    return [];
+  }
+});
+/** @param {string} from */
+function plan(from) {
   const have = sameAs(from, library);
   if (have) return { action: "in library", from, to: have };
   const twin = sameAs(from, [...planned.keys()]);
@@ -161,7 +173,7 @@ const rows = files.map((from) => {
   const to = join(dest, ...place(from).split(sep).filter(Boolean).map(short), basename(from));
   planned.set(from, to);
   return { action: "copy", from, to };
-});
+}
 
 const root = resolve(target);
 const table = rows.map((r) => [r.action, relative(root, r.from) || basename(r.from), relative(dest, r.to)]);
@@ -172,11 +184,10 @@ const todo = rows.filter((r) => r.action === "copy");
 console.log(`\n${todo.length} to copy, ${rows.length - todo.length} already in the library or identical to another render.`);
 if (!doCopy) {
   if (todo.length) console.log("Dry run: nothing copied. Run again with --copy to copy.");
-  process.exit(0);
+  process.exit(failed ? 1 : 0);
 }
 
 for (const r of rows) if (r.action !== "copy") console.log(`already saved: ${r.to}`);
-let failed = false;
 for (const { from, to } of todo) {
   try {
     const outDir = dirname(to);
