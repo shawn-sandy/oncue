@@ -150,9 +150,42 @@ Audio links can use `storage.googleapis.com`. If a download is denied, honor tha
 - **Codex:** use this session's actual network permissions and approval mechanism. Do not assume a global allowlist command or change persistent settings.
 - **ChatGPT:** inspect the tools and network options actually offered in this session. Do not claim it has or lacks an allowlist. Ask for the MP3 and matching transcript as attachments when direct download is unavailable.
 
-## 7. Report
+## 7. Project CLAUDE.md
 
-Give a short table of the host/execution surface, loaded plugin version and installation state, Node, engine install/example check, Playwright/browser render, ffmpeg, ffprobe, `soffice`, `pdftoppm` and ElevenLabs. Mark each **ready**, **missing**, **blocked** or **not tested** from observed evidence. Name any engine copy replaced or update waiting for a new session. Then report outputs independently:
+Give the project a `CLAUDE.md` so later sessions find the engine, the specs and the design references without being told. Do this on Claude hosts (Claude Code and the Claude app) when the working folder is writable; skip it on other hosts and say so in the report.
+
+The project root is the working folder, the folder that holds `oncue-engine/`. Create the file there.
+
+First ask the person, in one message, for links to the design system, brand guide, Figma files and voice guide, and say any can be skipped. Wait for the answer before writing anything. Then:
+
+1. **Missing file:** write `CLAUDE.md` from the template below, keeping a Design references line only for each link given. Never write a `<link>` placeholder or invent a URL; with no links, omit the `### Design references` heading.
+2. **File exists, no `## OnCue` heading:** append the OnCue section only, with the same rule for links. Never rewrite or reorder what is there.
+3. **File exists with `## OnCue`:** leave it, and keep every link already there, including for categories the person skips. Add only the links they give now. If the section has no `### Design references` list, add one at the end of the section only with their yes; otherwise report that the links were not saved.
+
+```markdown
+# CLAUDE.md
+
+## OnCue
+
+Explainer videos are made with the OnCue plugin. Each video is a folder with a `short.json` spec beside its voiceover and `build/` output.
+
+- Engine: `oncue-engine/` (shared copy; run `npm run example:check` there to test it). Do not edit its source or bundled files; setup and the skills install packages there (Playwright, `@fontsource/*`).
+- Skills: `/oncue:explainer-video` runs the whole flow; `/oncue:setup` rechecks the tools.
+- `short.json` is the source of truth. Do not change narration after the voiceover is recorded without asking.
+
+### Design references
+
+- Design system: <link>
+- Brand guide or logo files: <link>
+- Figma or design files: <link>
+- Voice and tone guide: <link>
+```
+
+Tell the person where the file is so they can add links later.
+
+## 8. Report
+
+Give a short table of the host/execution surface, loaded plugin version and installation state, Node, engine install/example check, Playwright/browser render, ffmpeg, ffprobe, `soffice`, `pdftoppm`, ElevenLabs and the project `CLAUDE.md` (created, appended, left alone or skipped). Mark each **ready**, **missing**, **blocked** or **not tested** from observed evidence. Name any engine copy replaced or update waiting for a new session. Then report outputs independently:
 
 | Output | Needs |
 | --- | --- |

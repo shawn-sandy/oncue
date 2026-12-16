@@ -133,6 +133,21 @@ export interface Camera { move?: CameraMove; amount?: CameraAmount; cue?: Cue }
  * kicker and title also head the deck slide.
  */
 export interface PictureScene { kind: "picture"; src: string; alt: string; camera?: Camera; kicker?: string; title?: Rich; titleCue?: Cue; caption?: Rich; captionCue?: Cue }
+/**
+ * One line of a code beat. op "add" types itself in on the code cue, "del" is struck through and folds away, and a
+ * line with no op is context that stays put. n is its line number in the file, shown in the gutter. focus puts the
+ * spotlight on it at focusCue and dims the other lines.
+ */
+export interface CodeLine { text: string; op?: "add" | "del"; n?: number; focus?: boolean }
+/** A review comment pinned to a code line: the reviewer as initials only (never a name or a face), the comment paraphrased. line is a gutter number (n) or, when no line has one, a 1-based position. */
+export interface CodeReview { initials: string; text: string; line?: number; cue?: Cue }
+/**
+ * Code in an editor card that types itself out: a diff when lines carry ops (removed lines fold away, added ones type in
+ * over them), or the whole snippet typed in when none do. file names the editor tab and picks the highlighting, unless
+ * lang does. Keep it short: at most MAX_CODE_LINES lines; a bigger change is several beats.
+ */
+export interface CodeScene { kind: "code"; kicker: string; title: Rich; file: string; lang?: string; code: CodeLine[]; codeCue?: Cue; focusCue?: Cue; review?: CodeReview; caption?: Rich; captionCue?: Cue }
+export const MAX_CODE_LINES = 16;
 export interface CtaScene { kind: "cta"; headline: Rich; sub?: Rich; subCue?: Cue; pill?: { icon: string; text: string; cue?: Cue }; follow?: Rich; followCue?: Cue }
 
 /**
@@ -142,7 +157,7 @@ export interface CtaScene { kind: "cta"; headline: Rich; sub?: Rich; subCue?: Cu
  */
 export interface HtmlScene { kind: "html"; kicker: string; title: Rich; html: string; css?: string; cues?: Record<string, Cue>; points?: string[] }
 
-export type Scene = HookScene | ListScene | CardScene | ChatScene | StepsScene | GridScene | MediaScene | ImageScene | PictureScene | HtmlScene | CtaScene;
+export type Scene = HookScene | ListScene | CardScene | ChatScene | StepsScene | GridScene | MediaScene | ImageScene | PictureScene | CodeScene | HtmlScene | CtaScene;
 export type SceneKind = Scene["kind"];
 
 export interface Line {
@@ -171,7 +186,7 @@ export interface Spec {
 /** htmlCss is the html beats' style kit, read and checked by loadSpec; absent when the spec has no html beat and sets no htmlStyle. */
 export interface LoadedSpec { spec: Spec; dir: string; logoPath: string; htmlCss?: string }
 
-const KINDS: ReadonlySet<string> = new Set<SceneKind>(["hook", "list", "card", "chat", "steps", "grid", "media", "image", "picture", "html", "cta"]);
+const KINDS: ReadonlySet<string> = new Set<SceneKind>(["hook", "list", "card", "chat", "steps", "grid", "media", "image", "picture", "code", "html", "cta"]);
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
 function fail(path: string, msg: string): never { throw new Error(`short.json ${path}: ${msg}`); }
@@ -206,7 +221,7 @@ export function stageFor(format: Format): Stage {
  */
 export type Arrangement = "side" | "top" | "stack";
 export const WIDE: { [K in SceneKind]: K extends "hook" | "cta" ? "stack" | "side" : "side" | "top" } = {
-  hook: "stack", list: "side", card: "side", chat: "side", steps: "side", grid: "top", media: "top", image: "side", picture: "top", html: "side", cta: "stack",
+  hook: "stack", list: "side", card: "side", chat: "side", steps: "side", grid: "top", media: "top", image: "side", picture: "top", code: "side", html: "side", cta: "stack",
 };
 
 const CSS_BANNED = /@import|@keyframes|image-set|file:|\bsrc\s*\(|\b(?:animation|transition)(?:-[a-z]+)?\s*:|\b(?:https?:)?\/\/[\w-]+\.|expression\s*\(|url\(\s*(?!['"]?(?:data:|#))/i;
@@ -308,6 +323,7 @@ const NEEDS: Partial<Record<SceneKind, Needs>> = {
   cta: { text: ["headline"], opt: ["sub", "follow"], part: ["pill", ["icon", "text"]] },
   image: { text: ["kicker", "title"], opt: ["caption"] },
   picture: { text: [], opt: ["kicker", "title", "caption"] },
+  code: { text: ["kicker", "title", "file"], opt: ["lang", "caption"], list: { at: "code", text: [], nonEmpty: true }, part: ["review", ["initials", "text"]] },
 };
 /** A plain object, not null or an array. */
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
@@ -353,6 +369,32 @@ function checkCamera(c: unknown, path: string): void {
   for (const k of Object.keys(c)) if (k !== "move" && k !== "amount" && k !== "cue") fail(`${path}.${k}`, "is not a camera setting; use move, amount and cue");
   if (c.move !== undefined && !(CAMERA_MOVES as readonly unknown[]).includes(c.move)) fail(`${path}.move`, `must be one of ${CAMERA_MOVES.join(", ")}`);
   if (c.amount !== undefined && !Object.keys(CAMERA_AMOUNTS).includes(String(c.amount))) fail(`${path}.amount`, `must be one of ${Object.keys(CAMERA_AMOUNTS).join(", ")}`);
+}
+
+/** A code beat's lines and review, beyond the fields NEEDS checks: ops, line numbers, focus, size and the review's line. */
+function checkCode(sc: CodeScene, path: string): void {
+  if (sc.code.length > MAX_CODE_LINES) fail(`${path}.code`, `has ${sc.code.length} lines; keep a code beat to ${MAX_CODE_LINES} or fewer and split a bigger change across beats`);
+  sc.code.forEach((l, i) => {
+    const at = `${path}.code[${i}]`;
+    if (typeof l.text !== "string") fail(`${at}.text`, "must be a string (an empty one is a blank line)");
+    if (/[\r\n]/.test(l.text)) fail(`${at}.text`, "must be one line; give each line its own entry");
+    for (const k of Object.keys(l)) if (!["text", "op", "n", "focus"].includes(k)) fail(`${at}.${k}`, "is not a code line field; use text, op, n and focus");
+    if (l.op !== undefined && l.op !== "add" && l.op !== "del") fail(`${at}.op`, 'must be "add" or "del" (leave it out for an unchanged line)');
+    if (l.n !== undefined && (typeof l.n !== "number" || !Number.isInteger(l.n) || l.n < 1)) fail(`${at}.n`, "must be a whole line number, 1 or more");
+    if (l.focus !== undefined && typeof l.focus !== "boolean") fail(`${at}.focus`, "must be true or false");
+  });
+  if (sc.focusCue != null && !sc.code.some((l) => l.focus)) fail(`${path}.focusCue`, "needs at least one line with focus: true");
+  const r = sc.review;
+  if (r != null) {
+    if (!/^[A-Za-z0-9]{1,3}$/.test(r.initials)) fail(`${path}.review.initials`, 'must be 1 to 3 letters or digits, such as "JD"; reviewers show as initials only');
+    if (r.line !== undefined) {
+      const numbered = sc.code.some((l) => l.n !== undefined);
+      const found = numbered ? sc.code.some((l) => l.n === r.line) : Number.isInteger(r.line) && r.line >= 1 && r.line <= sc.code.length;
+      if (!found) fail(`${path}.review.line`, numbered ? `${r.line} is not the n of any line in code` : `must be a position from 1 to ${sc.code.length}`);
+      const target = numbered ? sc.code.find((l) => l.n === r.line) : sc.code[r.line - 1];
+      if (target?.op === "del") fail(`${path}.review.line`, "points at a removed line, which folds away; pin the comment to a line that stays");
+    }
+  }
 }
 
 /** Optional text: absent or null, or a string (an empty one renders as nothing). */
@@ -472,6 +514,7 @@ export function loadSpec(file: string): LoadedSpec {
       str(l.scene.alt, `${at}.alt`);
     }
     checkScene(l.scene as unknown as Record<string, unknown>, l.scene.kind, `lines[${i}].scene`);
+    if (l.scene.kind === "code") checkCode(l.scene, `lines[${i}].scene`);
   });
   const htmlCss = htmlStyleCss(spec, dir);
   return { spec, dir, logoPath: resolve(dir, b.logo), ...(htmlCss === undefined ? {} : { htmlCss }) };
