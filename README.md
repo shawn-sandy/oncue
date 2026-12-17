@@ -278,9 +278,13 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.44.1 (2026-12-16)
+### 2.45.1 (2026-12-16)
 
 - `check` now parses an html beat's markup instead of matching it against patterns, and allows only listed elements and attributes (layout, text, tables and static SVG). An event handler is refused however it is separated from the tag, `srcset` is refused, and `src` and SVG `href` values may not hide a remote address behind character references or backslashes. The video page is written from the checked markup, so it holds exactly what `check` allowed. An exported SVG's `xmlns` and URLs written as text, which the old patterns refused, are now allowed.
+
+### 2.45.0 (2026-12-16)
+
+- A render in the `projects/<project>/renders/<name>.mp4` layout now brings its cover when `projects/<project>/scripts/<name>/short.json` exists. `save-videos.mjs` saves that folder's `cover/cover-<format>.png` and `.mp4` files beside the render as `<repository>/<project>/<name>-cover-<format>.png`, because one library folder holds every render of the project, and writes `<name>.md`, the same index a `short.mp4` gets as `video.md`. The same rules apply: regular files only, checked against that folder, and a changed cover keeps the earlier one beside it. Renders already saved keep their paths, and the Stop hook picks up a cover added later. The publish inputs are still saved only beside a `short.mp4`.
 
 ### 2.44.0 (2026-12-16)
 
