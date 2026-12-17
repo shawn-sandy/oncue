@@ -284,10 +284,17 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.50.1 (2026-12-17)
+### 2.51.1 (2026-12-17)
 
 - Importing a `.pptx` deck now works on Windows: paths inside the file are built with forward slashes.
 - A series guide written on Windows records its `Reference:` folder with forward slashes, the same as on macOS and Linux.
+
+### 2.51.0 (2026-12-17)
+
+- codecast masks and reports a PGP private key block. Before, `-----BEGIN PGP PRIVATE KEY BLOCK-----` did not match, so the whole key could reach the on-screen code.
+- codecast shows `@logins` in the description, reviews, review threads and commit messages as initials, and `code-digest.json` no longer records the pull request's branch name.
+- A secret in a review, a review thread, the title or a commit message is now listed in `secrets`, not only masked.
+- codecast masks more secrets: any value after a credential key in a `.env`, YAML, INI, TOML or similar config file, quoted or not, a quoted value of a few words with a digit in it, and GitLab (`glpat-`), Hugging Face (`hf_`) and Slack app (`xapp-`) tokens.
 
 ### 2.50.0 (2026-12-17)
 

@@ -268,3 +268,70 @@ test("the skill keeps the brief's rules: initials only, secrets masked and flagg
   assert.match(skill, /one change per beat/i);
   assert.match(skill, /walkthrough/);
 });
+
+test("a PGP private key block is masked on every line and reported", () => {
+  const begin = ["-----BEGIN PGP PRIVATE", "KEY BLOCK-----"].join(" ");
+  const end = ["-----END PGP PRIVATE", "KEY BLOCK-----"].join(" ");
+  const diff = `diff --git a/k.asc b/k.asc
+new file mode 100644
+--- /dev/null
++++ b/k.asc
+@@ -0,0 +1,4 @@
++${begin}
++lQOYBGXabcdefghijklmnopqrst
++QWERTYqwertyuiopasdfghjkl
++${end}
+`;
+  const d = buildDigest({ pr: PR, diff, review: [] });
+  const text = JSON.stringify(d.changes);
+  for (const part of ["lQOY", "QWERTY", "PGP"]) assert.ok(!text.includes(part), `${part} leaked`);
+  assert.deepEqual(d.secrets, [{ file: "k.asc", line: 1, kind: "private key" }]);
+  assert.deepEqual(redact(`${begin}\nlQOYBGX\n${end}`).kinds, ["private key"]);
+});
+
+test("@logins in the description, reviews, threads and commits become initials, and the branch name is left out", async () => {
+  const pr = { ...PR, headRefName: "jane-doe/secret-feature", body: "Thanks @octo-cat for the idea.",
+    reviews: [{ author: { login: "janeDoe" }, body: "cc @john-smith, see the email at jane@example.com", state: "COMMENTED", submittedAt: "2026-11-30T10:00:00Z" }],
+    commits: [{ oid: "1234567890", messageHeadline: "Apply @octo-cat's suggestion", committedDate: "2026-11-30T12:00:00Z" }] };
+  const review = [{ id: 9, path: "src/charts/palette.ts", line: 13, body: "Ask @john-smith", user: { login: "janeDoe", type: "User" }, created_at: "2026-11-30T10:00:00Z" }];
+  const d = buildDigest({ pr, diff: DIFF, review });
+  const text = JSON.stringify(d);
+  for (const name of ["octo-cat", "john-smith", "jane-doe/", "secret-feature"]) assert.ok(!text.includes(name), `${name} leaked`);
+  assert.match(d.why, /Thanks OC for/);
+  assert.match(d.discussion[0]?.text ?? "", /cc JS, see the email at jane@example\.com/, "an email address is not a mention");
+  assert.equal(d.followUps[0]?.message, "Apply OC's suggestion");
+  const { unmention } = await import("../../plugins/oncue/skills/codecast/scripts/digest.mjs");
+  assert.equal(unmention("@alice_corp and -@bob-x, not @types/node"), "AC and -BX, not @types/node");
+});
+
+test("a secret in review text, a thread or a commit is reported, not only masked", () => {
+  const token = `ghp_${"a".repeat(36)}`;
+  const pr = { ...PR, body: "Plain.", title: "Plain",
+    reviews: [{ author: { login: "janeDoe" }, body: `Use ${token} for now`, state: "COMMENTED", submittedAt: "2026-11-30T10:00:00Z" }],
+    commits: [{ oid: "1234567890", messageHeadline: `Rotate ${STRIPE}`, committedDate: "2026-11-30T12:00:00Z" }] };
+  const review = [{ id: 9, path: "src/charts/palette.ts", line: 13, body: `It was ${token}`, user: { login: "janeDoe", type: "User" }, created_at: "2026-11-30T10:00:00Z" }];
+  const d = buildDigest({ pr, diff: DIFF, review });
+  assert.ok(!JSON.stringify(d).includes(token.slice(4)), "masked everywhere");
+  const kinds = d.secrets.filter((s) => s.file !== "src/config.ts").map((s) => s.kind).sort();
+  assert.deepEqual(kinds, ["GitHub token", "GitHub token", "Stripe key"], JSON.stringify(d.secrets));
+});
+
+test("common secret formats are masked: config values without digits or with symbols, spaced quoted values, GitLab, Hugging Face and Slack app tokens", () => {
+  for (const [line, file] of [["DB_PASSWORD=Sup3r$ecret!Pass", ".env"], ["PASSWORD=correcthorsebatterystaple", ".env.local"],
+    ["  password: correcthorsebattery", "config/db.yml"], ['password = "hunter 2 long pass"', "app.py"],
+    [`see ${["glpat", "abcdefghij1234567890"].join("-")}`, "README.md"], [`HF=${["hf", "abcdefghijklmnopqrstuvwxyz12345678"].join("_")}`, "notes.txt"],
+    [["xapp", "1", "A0123456789", "abcdef0123456789"].join("-"), "x.ts"]]) {
+    const r = redact(line, file);
+    assert.ok(r.kinds.length > 0 && r.text.includes(MASK), `${file}: ${line} -> ${r.text}`);
+    for (const word of ["Sup3r", "correcthorse", "hunter 2", "abcdefghij", "abcdef0123"]) assert.ok(!r.text.includes(word), `${word} left in ${r.text}`);
+  }
+  for (const [fine, file] of [["password: getPassword()", "src/app.ts"], ["token = someVariable", "src/app.ts"], ["password: ${DB_PASSWORD}", "compose.yml"]])
+    assert.deepEqual(redact(fine, file).kinds, [], `${file}: ${fine}`);
+  for (const [line, file] of [['password: "correct horse battery staple"', "config/db.yml"], [`see ${["glpat", "abcdefghij123456789-"].join("-")} now`, "README.md"]]) {
+    const r = redact(line, file);
+    assert.ok(r.kinds.length === 1 && !/horse|abcdefghij/.test(r.text) && r.text.endsWith(line.endsWith('"') ? '"' : " now"), `${file}: ${line} -> ${r.text}`);
+  }
+  assert.deepEqual(redact('password: "${DB_PASSWORD}"', "compose.yml").kinds, [], "an interpolated config value is not a secret");
+  for (const prose of ['password: "Password must be at least 8 chars"', '// token: "expired token, retry"'])
+    assert.deepEqual(redact(prose, "src/app.ts").kinds, [], prose);
+});
