@@ -1,5 +1,5 @@
 ---
-status: todo
+status: completed
 type: feature
 created: 2026-12-17
 effort: high
@@ -47,14 +47,14 @@ Risks: camera maths drifting from the ring overlay (mitigate: rings live in the 
 
 ## Steps
 
-1. Add `ScreenScene` to `spec.ts`: `{ kind: "screen", kicker, title, src, alt, screenCue?, focus: ScreenFocus[] (1–6), blur?: [x,y,w,h][], caption?, captionCue? }` with `ScreenFocus = { box: [x,y,w,h], cue: Cue, mark?: "ring" | "tap" | "none", move?: "zoom" | "scroll", zoom?: "fit" | number, label? }`. Validate in `loadSpec`: PNG or JPEG like `image`, every box inside the picture's real size, focus cue words present in the beat's `vo` (same rule as other cues). Why: a storyboard can name regions on a real screenshot and `check` catches a bad box before any render. Verify: `npm run engine:test` passes new cases for an out-of-bounds box, a missing cue word and a valid spec.
-2. Copy the screenshot in `scenes.ts` with sharp, applying each `blur` box (Gaussian, strong enough to make text unreadable) before resizing, and write the `screen` markup: one camera layer holding the `<img>` and an SVG overlay sized to the picture, one ring path per focus, a transparent `.scene` background so `theme.wash` shows. Why: the screenshot reaches every output already blurred and the wash is never covered. Verify: `stills` on the example shows the blur in `build/` frames and the wash around the screen.
-3. In `render.ts`, drive the camera from the focus list: before the first focus cue the whole screenshot fits the area under the title; on each focus cue it eases (about 0.6 s) to a scale and offset that fit that box with margin; a `scroll` focus keeps the current scale and slides the picture vertically (about 0.8 s, eased like a page scroll) until the box sits in the area, and a screenshot taller than the area starts at its top rather than fitted whole (`zoom: "fit"`, or a fixed factor), capped so the box never exceeds the area; the ring draws 0.2 s after the move settles; `tap` adds a ripple. Keep it a pure function of time. Why: the control each line names is large and marked when the narrator says it. Verify: `stills --at` on each focus cue time shows the box filling the area and its ring drawn; two runs produce identical frames.
-4. In `deck.ts`, render a `screen` beat as the picture cropped to its last focus box with margin, the ring drawn as a shape, title and caption as on `image` slides. Why: the deck stays a faithful still of the video. Verify: `npm run example:deck` on the screen example opens with the crop and ring in place.
-5. Add a fit-guard warning in `scenes.ts`: when `theme.wash` is set and an html beat's frame or any element covering 90% or more of the frame paints an opaque background, print `warning: scene N (html) covers the cover wash`. Why: the 011 test hid the wash without any signal. Verify: a test spec with an opaque `.st-frame` prints the warning; one with a transparent frame does not.
-6. Document it: a `screen` row in `storyboard/references/spec.md` with fields, limits and an example; in `visuals/SKILL.md`, route a real app screen to a `screen` beat, explain measuring boxes in the screenshot's pixels, and require `blur` for emails, names and tokens. Add the example under `engine/examples/screen/`. Why: the skills pick `screen` without being told. Verify: `npm run validate` passes and the spec row matches `spec.ts`.
-7. Rebuild Serve513 episode 011's beats 2 to 6 as `screen` beats from the four uncropped screenshots (beat 3 zooms to the top Back; beat 5 scrolls down the Confirm screen to the bottom Back on "scrolls") on a scratch copy (not committed to media-projects) and render the video. Why: proves the objective on the case that motivated it. Verify: frames at each ring time show the Back button at a third or more of the frame width, ringed, with the wash visible; no beat is `html`.
-8. Bump `plugin.json` to the next minor version, add the changelog entry to `README.md`, run `npm run build` in the engine and commit `dist/`. Why: skills run without a build and the release workflow needs the entry. Verify: `npm run validate`, `npm run engine:typecheck` and `npm run engine:test` all pass.
+1. [x] Add `ScreenScene` to `spec.ts`: `{ kind: "screen", kicker, title, src, alt, screenCue?, focus: ScreenFocus[] (1–6), blur?: [x,y,w,h][], caption?, captionCue? }` with `ScreenFocus = { box: [x,y,w,h], cue: Cue, mark?: "ring" | "tap" | "none", move?: "zoom" | "scroll", zoom?: "fit" | number, label? }`. Validate in `loadSpec`: PNG or JPEG like `image`, every box inside the picture's real size, focus cue words present in the beat's `vo` (same rule as other cues). Why: a storyboard can name regions on a real screenshot and `check` catches a bad box before any render. Verify: `npm run engine:test` passes new cases for an out-of-bounds box, a missing cue word and a valid spec.
+2. [x] Copy the screenshot in `scenes.ts` with sharp, applying each `blur` box (Gaussian, strong enough to make text unreadable) before resizing, and write the `screen` markup: one camera layer holding the `<img>` and an SVG overlay sized to the picture, one ring path per focus, a transparent `.scene` background so `theme.wash` shows. Why: the screenshot reaches every output already blurred and the wash is never covered. Verify: `stills` on the example shows the blur in `build/` frames and the wash around the screen.
+3. [x] In `render.ts`, drive the camera from the focus list: before the first focus cue the whole screenshot fits the area under the title; on each focus cue it eases (about 0.6 s) to a scale and offset that fit that box with margin; a `scroll` focus keeps the current scale and slides the picture vertically (about 0.8 s, eased like a page scroll) until the box sits in the area, and a screenshot taller than the area starts at its top rather than fitted whole (`zoom: "fit"`, or a fixed factor), capped so the box never exceeds the area; the ring draws 0.2 s after the move settles; `tap` adds a ripple. Keep it a pure function of time. Why: the control each line names is large and marked when the narrator says it. Verify: `stills --at` on each focus cue time shows the box filling the area and its ring drawn; two runs produce identical frames.
+4. [x] In `deck.ts`, render a `screen` beat as the picture cropped to its last focus box with margin, the ring drawn as a shape, title and caption as on `image` slides. Why: the deck stays a faithful still of the video. Verify: `npm run example:deck` on the screen example opens with the crop and ring in place.
+5. [x] Add a fit-guard warning in `scenes.ts`: when `theme.wash` is set and an html beat's frame or any element covering 90% or more of the frame paints an opaque background, print `warning: scene N (html) covers the cover wash`. Why: the 011 test hid the wash without any signal. Verify: a test spec with an opaque `.st-frame` prints the warning; one with a transparent frame does not.
+6. [x] Document it: a `screen` row in `storyboard/references/spec.md` with fields, limits and an example; in `visuals/SKILL.md`, route a real app screen to a `screen` beat, explain measuring boxes in the screenshot's pixels, and require `blur` for emails, names and tokens. Add the example under `engine/examples/screen/`. Why: the skills pick `screen` without being told. Verify: `npm run validate` passes and the spec row matches `spec.ts`.
+7. [x] Rebuild Serve513 episode 011's beats 2 to 6 as `screen` beats from the four uncropped screenshots (beat 3 zooms to the top Back; beat 5 scrolls down the Confirm screen to the bottom Back on "scrolls") on a scratch copy (not committed to media-projects) and render the video. Why: proves the objective on the case that motivated it. Verify: frames at each ring time show the Back button at a third or more of the frame width, ringed, with the wash visible; no beat is `html`.
+8. [x] Bump `plugin.json` to the next minor version, add the changelog entry to `README.md`, run `npm run build` in the engine and commit `dist/`. Why: skills run without a build and the release workflow needs the entry. Verify: `npm run validate`, `npm run engine:typecheck` and `npm run engine:test` all pass.
 
 ## Tests
 
@@ -66,14 +66,14 @@ Tier 1 — This plan changes application code
 
 ## Acceptance Criteria
 
-- [ ] A `screen` beat with a wide desktop screenshot shows its first focus region at a third or more of a 9:16 frame's width when that cue lands, with a ring drawn round it.
-- [ ] A `scroll` focus on a control below the visible part of a tall screenshot slides the page up on its cue word until the control is in view, without changing the zoom.
-- [ ] Before the first focus cue the whole screenshot is visible, so the viewer sees where the control sits.
-- [ ] A box outside the picture, or a focus cue word missing from the beat's narration, fails `check` with a message naming the field.
-- [ ] Pixels inside a `blur` box are unreadable in the stills, the video and the deck.
-- [ ] `theme.wash` shows around `screen` beats, and an html beat that covers it prints a warning.
-- [ ] The deck's slide for a `screen` beat shows the last focus region with its ring.
-- [ ] Existing example specs render unchanged.
+- [x] A `screen` beat with a wide desktop screenshot shows its first focus region at a third or more of a 9:16 frame's width when that cue lands, with a ring drawn round it.
+- [x] A `scroll` focus on a control below the visible part of a tall screenshot slides the page up on its cue word until the control is in view, without changing the zoom.
+- [x] Before the first focus cue the whole screenshot is visible, so the viewer sees where the control sits.
+- [x] A box outside the picture, or a focus cue word missing from the beat's narration, fails `check` with a message naming the field.
+- [x] Pixels inside a `blur` box are unreadable in the stills, the video and the deck.
+- [x] `theme.wash` shows around `screen` beats, and an html beat that covers it prints a warning.
+- [x] The deck's slide for a `screen` beat shows the last focus region with its ring.
+- [x] Existing example specs render unchanged.
 
 ## Verification
 

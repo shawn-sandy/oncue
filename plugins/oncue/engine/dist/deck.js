@@ -17,6 +17,7 @@ const cover_1 = require("./cover");
 const highlight_1 = require("./highlight");
 const icons_1 = require("./icons");
 const scenes_1 = require("./scenes");
+const screen_1 = require("./screen");
 const spec_1 = require("./spec");
 const M = 0.5;
 const hex = (c) => c.replace("#", "");
@@ -281,6 +282,28 @@ async function writeDeck(loaded, outFile) {
                 const png = meta.format === "png", upright = (0, sharp_1.default)(file).autoOrient();
                 const bytes = await (png ? upright.png() : upright.jpeg({ quality: 95 })).toBuffer();
                 s.addImage({ data: `image/${png ? "png" : "jpeg"};base64,${bytes.toString("base64")}`, x: M + (CW - w) / 2, y: top + (fh - h) / 2, w, h, altText: scene.alt });
+                if (scene.caption)
+                    text(s, rt(scene.caption, { color: hex(c.muted) }), { x: M, y: top + fh + 0.1, w: CW, h: ch - 0.1, fontSize: 15, valign: "middle" });
+                return;
+            }
+            case "screen": {
+                // The video's last frame as a still: the picture (blur boxes already blurred) cropped to where the camera
+                // ends, by the same maths, with that focus's ring as a shape. Sharp writes no metadata into the crop.
+                const { bytes, size, png } = await (0, scenes_1.screenPicture)((0, node_path_1.resolve)(loaded.dir, scene.src), scene.blur);
+                const ch = scene.caption ? 0.5 : 0, fh = bh - ch, last = scene.focus.at(-1);
+                const v = (0, screen_1.screenViews)(size.width, size.height, CW, fh, scene.focus).at(-1);
+                // The part of the picture inside the area, in picture px, and where it sits on the slide, in inches.
+                const left = Math.round(Math.max(0, -v.x / v.k)), up = Math.round(Math.max(0, -v.y / v.k));
+                const width = Math.min(size.width - left, Math.round(Math.min(size.width, CW / v.k))), height = Math.min(size.height - up, Math.round(Math.min(size.height, fh / v.k)));
+                const crop = (0, sharp_1.default)(bytes).extract({ left, top: up, width, height });
+                const data = (await (png ? crop.png() : crop.jpeg({ quality: 95 })).toBuffer()).toString("base64");
+                const x0 = M + Math.max(0, v.x), y0 = top + Math.max(0, v.y);
+                s.addImage({ data: `image/${png ? "png" : "jpeg"};base64,${data}`, x: x0, y: y0, w: width * v.k, h: height * v.k, altText: scene.alt });
+                if ((last.mark ?? "ring") !== "none") {
+                    const [bx, by, bw, bhh] = last.box, pad = Math.max(4, 0.12 * Math.min(bw, bhh));
+                    s.addShape(pres.ShapeType.roundRect, { x: x0 + (bx - pad - left) * v.k, y: y0 + (by - pad - up) * v.k, w: (bw + 2 * pad) * v.k, h: (bhh + 2 * pad) * v.k,
+                        fill: { color: "FFFFFF", transparency: 100 }, line: { color: hex(c.accent), width: 3 }, rectRadius: Math.min(0.2, ((0.35 * Math.min(bw, bhh) + pad) * v.k)), objectName: `ring${last.label ? `: ${last.label}` : ""}` });
+                }
                 if (scene.caption)
                     text(s, rt(scene.caption, { color: hex(c.muted) }), { x: M, y: top + fh + 0.1, w: CW, h: ch - 0.1, fontSize: 15, valign: "middle" });
                 return;

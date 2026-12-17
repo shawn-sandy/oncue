@@ -122,6 +122,22 @@ export interface GridScene { kind: "grid"; kicker: string; title: Rich; tiles: {
 export interface MediaScene { kind: "media"; kicker: string; title: Rich; mediaCue?: Cue; moments: { time: string; label: string; cue?: Cue }[] }
 /** A picture (PNG or JPEG, path relative to short.json) framed under the title (beside it in the landscape layout), letterboxed on the card colour. */
 export interface ImageScene { kind: "image"; kicker: string; title: Rich; src: string; alt: string; imageCue?: Cue; caption?: Rich; captionCue?: Cue }
+/** A rectangle on a screenshot, in the picture's own pixels: [x, y, width, height] from its top-left corner. */
+export type ScreenBox = [number, number, number, number];
+/**
+ * One stop of a screen beat's camera. On cue's word the camera goes to box: move "zoom" (the default) pushes in until
+ * the box spans half the area (zoom "fit", the default) or to zoom times the starting size; "scroll" keeps the
+ * size and slides the picture up or down, like a page scrolling. mark draws a ring round the box once the camera
+ * settles (the default), a ring and a tap ripple, or nothing. label is the control's name, for the deck's notes.
+ */
+export interface ScreenFocus { box: ScreenBox; cue: Cue; mark?: "ring" | "tap" | "none"; move?: "zoom" | "scroll"; zoom?: "fit" | number; label?: string }
+/**
+ * A real screenshot of an app (PNG or JPEG, path relative to short.json) under the title. It starts whole, at the
+ * area's width, then goes to each focus on its cue word. blur boxes are blurred when the engine copies the picture,
+ * so no output ever holds the pixels under them. The frame around the picture is clear, so theme.wash shows.
+ */
+export interface ScreenScene { kind: "screen"; kicker: string; title: Rich; src: string; alt: string; screenCue?: Cue; focus: ScreenFocus[]; blur?: ScreenBox[]; caption?: Rich; captionCue?: Cue }
+export const MAX_SCREEN_FOCUS = 6;
 /** How the camera moves across a picture beat: push in, pull out, pan left or right, tilt up or down, or hold still. */
 export const CAMERA_MOVES = ["in", "out", "left", "right", "up", "down", "still"] as const;
 export type CameraMove = (typeof CAMERA_MOVES)[number];
@@ -160,7 +176,7 @@ export interface CtaScene { kind: "cta"; headline: Rich; sub?: Rich; subCue?: Cu
  */
 export interface HtmlScene { kind: "html"; kicker: string; title: Rich; html: string; css?: string; cues?: Record<string, Cue>; points?: string[] }
 
-export type Scene = HookScene | ListScene | CardScene | ChatScene | StepsScene | GridScene | MediaScene | ImageScene | PictureScene | CodeScene | HtmlScene | CtaScene;
+export type Scene = HookScene | ListScene | CardScene | ChatScene | StepsScene | GridScene | MediaScene | ImageScene | PictureScene | ScreenScene | CodeScene | HtmlScene | CtaScene;
 export type SceneKind = Scene["kind"];
 
 export interface Line {
@@ -189,7 +205,7 @@ export interface Spec {
 /** htmlCss is the html beats' style kit, read and checked by loadSpec; absent when the spec has no html beat and sets no htmlStyle. */
 export interface LoadedSpec { spec: Spec; dir: string; logoPath: string; htmlCss?: string }
 
-const KINDS: ReadonlySet<string> = new Set<SceneKind>(["hook", "list", "card", "chat", "steps", "grid", "media", "image", "picture", "code", "html", "cta"]);
+const KINDS: ReadonlySet<string> = new Set<SceneKind>(["hook", "list", "card", "chat", "steps", "grid", "media", "image", "picture", "screen", "code", "html", "cta"]);
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
 function fail(path: string, msg: string): never { throw new Error(`short.json ${path}: ${msg}`); }
@@ -224,7 +240,7 @@ export function stageFor(format: Format): Stage {
  */
 export type Arrangement = "side" | "top" | "stack";
 export const WIDE: { [K in SceneKind]: K extends "hook" | "cta" ? "stack" | "side" : "side" | "top" } = {
-  hook: "stack", list: "side", card: "side", chat: "side", steps: "side", grid: "top", media: "top", image: "side", picture: "top", code: "side", html: "side", cta: "stack",
+  hook: "stack", list: "side", card: "side", chat: "side", steps: "side", grid: "top", media: "top", image: "side", picture: "top", screen: "top", code: "side", html: "side", cta: "stack",
 };
 
 /** What an html beat may not contain: anything that runs code, loads from the network, or animates by itself (capture steps time frame by frame). */
@@ -319,6 +335,7 @@ const NEEDS: Partial<Record<SceneKind, Needs>> = {
   cta: { text: ["headline"], opt: ["sub", "follow"], part: ["pill", ["icon", "text"]] },
   image: { text: ["kicker", "title"], opt: ["caption"] },
   picture: { text: [], opt: ["kicker", "title", "caption"] },
+  screen: { text: ["kicker", "title"], opt: ["caption"] },
   code: { text: ["kicker", "title", "file"], opt: ["lang", "caption"], list: { at: "code", text: [], nonEmpty: true }, part: ["review", ["initials", "text"]] },
 };
 /** A plain object, not null or an array. */
@@ -365,6 +382,43 @@ function checkCamera(c: unknown, path: string): void {
   for (const k of Object.keys(c)) if (k !== "move" && k !== "amount" && k !== "cue") fail(`${path}.${k}`, "is not a camera setting; use move, amount and cue");
   if (c.move !== undefined && !(CAMERA_MOVES as readonly unknown[]).includes(c.move)) fail(`${path}.move`, `must be one of ${CAMERA_MOVES.join(", ")}`);
   if (c.amount !== undefined && !Object.keys(CAMERA_AMOUNTS).includes(String(c.amount))) fail(`${path}.amount`, `must be one of ${Object.keys(CAMERA_AMOUNTS).join(", ")}`);
+}
+
+/** A screen box: four finite numbers, x and y zero or more, width and height above zero. Its fit inside the picture is checkPictures' job. */
+function checkBox(b: unknown, path: string): void {
+  if (!Array.isArray(b) || b.length !== 4 || b.some((v) => typeof v !== "number" || !Number.isFinite(v))) fail(path, "must be [x, y, width, height] in the screenshot's pixels");
+  const [x, y, w, h] = b as ScreenBox;
+  if (x < 0 || y < 0) fail(path, `starts outside the picture (x ${x}, y ${y}); x and y count from its top-left corner`);
+  if (w <= 0 || h <= 0) fail(path, `has no size (width ${w}, height ${h}); both must be above zero`);
+}
+
+/**
+ * A screen beat's focus list and blur boxes. Unlike other cues, a focus cue word must be in the beat's narration:
+ * spacing a missed one evenly would send the camera to a control the narrator has not named yet.
+ */
+function checkScreen(sc: ScreenScene, vo: string, path: string): void {
+  if (!Array.isArray(sc.focus) || sc.focus.length < 1 || sc.focus.length > MAX_SCREEN_FOCUS) fail(`${path}.focus`, `needs 1 to ${MAX_SCREEN_FOCUS} entries; split a longer flow across beats`);
+  const said = vo.split(/\s+/).map((w) => w.toLowerCase().replace(/[^a-z0-9]/g, ""));
+  sc.focus.forEach((f, i) => {
+    const at = `${path}.focus[${i}]`;
+    if (!isObj(f)) fail(at, "must be an object such as { \"box\": [40, 20, 120, 48], \"cue\": { \"word\": \"back\" } }");
+    for (const k of Object.keys(f)) if (!["box", "cue", "mark", "move", "zoom", "label"].includes(k)) fail(`${at}.${k}`, "is not a focus field; use box, cue, mark, move, zoom and label");
+    checkBox(f.box, `${at}.box`);
+    checkCue(f.cue, `${at}.cue`);
+    const want = f.cue.word.toLowerCase().replace(/[^a-z0-9]/g, "");
+    // Words are matched by their letters and digits, so a word with none would match every word of the line.
+    if (!want) fail(`${at}.cue.word`, `"${f.cue.word}" has no letter or digit to match a spoken word`);
+    if (said.filter((w) => w.startsWith(want)).length < (f.cue.nth ?? 1)) fail(`${at}.cue.word`, `"${f.cue.word}"${f.cue.nth ? ` (occurrence ${f.cue.nth})` : ""} is not in this beat's vo; the camera moves on a word the narrator says`);
+    if (f.mark !== undefined && !["ring", "tap", "none"].includes(f.mark)) fail(`${at}.mark`, "must be ring, tap or none");
+    if (f.move !== undefined && f.move !== "zoom" && f.move !== "scroll") fail(`${at}.move`, "must be zoom or scroll");
+    if (f.zoom !== undefined && f.zoom !== "fit" && (typeof f.zoom !== "number" || !Number.isFinite(f.zoom) || f.zoom < 1 || f.zoom > 20)) fail(`${at}.zoom`, 'must be "fit" or a number from 1 to 20 (times the starting size)');
+    if (f.zoom !== undefined && f.move === "scroll") fail(`${at}.zoom`, "has no effect on a scroll, which keeps the current size; remove it");
+    optStr(f.label, `${at}.label`);
+  });
+  if (sc.blur !== undefined) {
+    if (!Array.isArray(sc.blur)) fail(`${path}.blur`, "must be a list of [x, y, width, height] boxes");
+    sc.blur.forEach((b, i) => checkBox(b, `${path}.blur[${i}]`));
+  }
 }
 
 /** A code beat's lines and review, beyond the fields NEEDS checks: ops, line numbers, focus, size and the review's line. */
@@ -500,7 +554,7 @@ export function loadSpec(file: string): LoadedSpec {
       if (!existsSync(f) || !statSync(f).isFile()) fail(at, `file not found: ${f} (paths are relative to short.json)`);
     }
     if (l.scene.kind === "picture") checkCamera(l.scene.camera, `lines[${i}].scene.camera`);
-    if (l.scene.kind === "image" || l.scene.kind === "picture") {
+    if (l.scene.kind === "image" || l.scene.kind === "picture" || l.scene.kind === "screen") {
       const at = `lines[${i}].scene`;
       str(l.scene.src, `${at}.src`);
       // Chromium and PowerPoint both render these; SVG and WebP behave inconsistently in PowerPoint.
@@ -511,6 +565,7 @@ export function loadSpec(file: string): LoadedSpec {
     }
     checkScene(l.scene as unknown as Record<string, unknown>, l.scene.kind, `lines[${i}].scene`);
     if (l.scene.kind === "code") checkCode(l.scene, `lines[${i}].scene`);
+    if (l.scene.kind === "screen") checkScreen(l.scene, l.vo, `lines[${i}].scene`);
   });
   // The wash is the story cover's art, so it needs a hook that opens on one.
   if ((spec.theme?.wash ?? "none") !== "none" && !spec.lines.some((l) => l.scene.kind === "hook" && l.scene.storyCover !== undefined))
@@ -520,19 +575,25 @@ export function loadSpec(file: string): LoadedSpec {
 }
 
 /**
- * Decodes each image beat's picture in full, after loadSpec: a truncated download fails `check` naming its field
+ * Decodes each image, picture and screen beat's picture in full, and checks a screen beat's boxes sit inside it, after loadSpec: a truncated download fails `check` naming its field
  * instead of failing mid-render, and a renamed WebP fails because the rule is a real PNG or JPEG, not the name.
  * Separate because decoding is async and loadSpec is not.
  */
 export async function checkPictures({ spec, dir }: LoadedSpec): Promise<void> {
   for (const [i, l] of spec.lines.entries()) {
-    if (l.scene.kind !== "image" && l.scene.kind !== "picture") continue;
+    if (l.scene.kind !== "image" && l.scene.kind !== "picture" && l.scene.kind !== "screen") continue;
     const file = resolve(dir, l.scene.src), at = `lines[${i}].scene.src`;
     const unreadable = (e: unknown): never => fail(at, `cannot be read as a picture (${e instanceof Error ? e.message.split("\n")[0] : e}); export it again as a PNG or JPEG, smaller if it is very large: ${file}`);
     const { format } = await sharp(file).metadata().catch(unreadable);
     if (format !== "png" && format !== "jpeg") fail(at, `is a ${format} picture named like a PNG or JPEG; convert it, renaming is not enough: ${file}`);
     // metadata() reads only the header; stats() decodes every pixel, as the renderers will.
     await sharp(file).stats().catch(unreadable);
+    if (l.scene.kind !== "screen") continue;
+    // Boxes are read off the file in an image viewer, so they are checked against the picture as that shows it: upright.
+    const { width, height } = (await sharp(file).metadata()).autoOrient;
+    const boxes: [string, ScreenBox][] = [...l.scene.focus.map((f, j): [string, ScreenBox] => [`focus[${j}].box`, f.box]), ...(l.scene.blur ?? []).map((b, j): [string, ScreenBox] => [`blur[${j}]`, b])];
+    for (const [name, [x, y, w, h]] of boxes)
+      if (x + w > width || y + h > height) fail(`lines[${i}].scene.${name}`, `[${x}, ${y}, ${w}, ${h}] runs outside the picture, which is ${width}×${height}; measure boxes in the screenshot's own pixels`);
   }
 }
 

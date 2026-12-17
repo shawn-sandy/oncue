@@ -11,7 +11,8 @@ import { KEY_MAX, KEY_RATE } from "./cues";
 import { highlight, languageOf } from "./highlight";
 import { iconSvg } from "./icons";
 import { esc, fontFile, rich } from "./markup";
-import type { CodeScene, Colors, CoverStyle, LoadedSpec, Rich, Scene } from "./spec";
+import { RING_PAUSE, screenAt, screenViews, SCROLL_SECONDS, ZOOM_SECONDS } from "./screen";
+import type { CodeScene, Colors, CoverStyle, LoadedSpec, Rich, Scene, ScreenBox, ScreenScene } from "./spec";
 import { CAMERA_AMOUNTS, look, runs, stageFor, WIDE } from "./spec";
 
 
@@ -128,7 +129,47 @@ function codeBody(scene: CodeScene, wide: boolean): string {
 ${review}${scene.caption ? `<div class="caption" ${fx("up", "caption")}>${rich(scene.caption)}</div>` : ""}`;
 }
 
-function body(scene: Scene, c: Colors, i: number, brand: string, story?: StoryCover, wide = false): string {
+/** A picture's size in its own pixels, upright. */
+export interface Size2 { width: number; height: number }
+
+/**
+ * A screen beat's picture, upright, with every blur box blurred: each box is cut out, blurred by itself and laid
+ * back, so pixels outside a box are untouched and nothing under one survives. The video page and the deck both read
+ * this, never the source file, so no output can show what a box hides.
+ */
+export async function screenPicture(file: string, blur: ScreenBox[] = []): Promise<{ bytes: Buffer; size: Size2; png: boolean }> {
+  const meta = await sharp(file).metadata(), size = meta.autoOrient, png = meta.format === "png";
+  const upright = await sharp(file).autoOrient().toBuffer();
+  if (!blur.length) return { bytes: upright, size, png };
+  // Set on white first: a blurred patch laid over a see-through pixel would let the sharp one show through it.
+  const flat = await sharp(upright).flatten({ background: "#ffffff" }).toBuffer();
+  const patches = await Promise.all(blur.map(async ([x, y, w, h]) => {
+    const left = Math.floor(x), top = Math.floor(y);
+    const width = Math.min(size.width - left, Math.ceil(x + w) - left), height = Math.min(size.height - top, Math.ceil(y + h) - top);
+    // A sigma of a third of the box's short side, 10 px at least: letters smear into their neighbours and the line beside them.
+    return { input: await sharp(flat).extract({ left, top, width, height }).blur(Math.max(10, Math.min(width, height) / 3)).toBuffer(), left, top };
+  }));
+  return { bytes: await sharp(flat).composite(patches).toBuffer(), size, png };
+}
+
+/** A screen beat's stage: the picture and, over it in the picture's own pixels, a ring per marked focus and a ripple per tap. */
+function screenBody(scene: ScreenScene, i: number, size: Size2): string {
+  const durs = scene.focus.map((f) => (f.move === "scroll" ? SCROLL_SECONDS : ZOOM_SECONDS));
+  const marks = scene.focus.map((f, j) => {
+    const mark = f.mark ?? "ring";
+    if (mark === "none") return "";
+    const [x, y, w, h] = f.box, pad = Math.max(4, 0.12 * Math.min(w, h)), rx = (0.35 * Math.min(w, h) + pad).toFixed(1);
+    const rect = `x="${x - pad}" y="${y - pad}" width="${w + 2 * pad}" height="${h + 2 * pad}" rx="${rx}"`;
+    // data-mark wraps the ring so render.ts can fade it when the camera leaves for the next focus; the draw effect owns the ring's own opacity.
+    return `<g data-mark="${j}"><g ${fx("draw", `focus${j}`, { delay: durs[j]! + RING_PAUSE, dur: 0.45 })}><rect class="halo" ${rect}/><rect ${rect}/></g>` +
+      (mark === "tap" ? `<circle class="tap" data-tap="${j}" cx="${x + w / 2}" cy="${y + h / 2}" r="0"/>` : "") + "</g>";
+  }).join("");
+  const data = esc(JSON.stringify({ pw: size.width, ph: size.height, durs, pause: RING_PAUSE, focus: scene.focus.map(({ box, move, zoom }) => ({ box, move, zoom })) }));
+  return `<div class="screen" ${fx("up", scene.screenCue ? "screen" : undefined, { delay: scene.screenCue ? 0 : 0.3 })} data-screen="${data}"><div class="shot"><img src="${imageFile(i, scene.src)}" alt=""><svg viewBox="0 0 ${size.width} ${size.height}" preserveAspectRatio="none">${marks}</svg></div></div>
+${scene.caption ? `<div class="caption" ${fx("up", "caption")}>${rich(scene.caption)}</div>` : ""}`;
+}
+
+function body(scene: Scene, c: Colors, i: number, brand: string, story?: StoryCover, wide = false, size?: Size2): string {
   const ico = (name: string, color = c.accent): string => `<span class="svg">${iconSvg(name, color)}</span>`;
   switch (scene.kind) {
     case "hook": {
@@ -198,6 +239,8 @@ ${words ? `<div class="pic-scrim"></div><div class="pic-text">${scene.kicker && 
 ${scene.title ? `<h2 ${fx("up", scene.titleCue ? "title" : undefined, { delay: scene.titleCue ? 0.1 : 0.3 })}>${rich(scene.title)}</h2>` : ""}
 ${scene.caption ? `<div class="caption" ${fx("up", "caption")}>${rich(scene.caption)}</div>` : ""}</div>` : ""}`;
     }
+    case "screen":
+      return content(scene.kicker, scene.title, screenBody(scene, i, size!));
     case "code":
       return content(scene.kicker, scene.title, codeBody(scene, wide));
     case "html":
@@ -257,6 +300,15 @@ export async function writeScenes(loaded: LoadedSpec, outDir: string, engineRoot
   await Promise.all(spec.lines.map((l, i) => l.scene.kind === "image" || l.scene.kind === "picture"
     ? sharp(resolve(loaded.dir, l.scene.src)).autoOrient().resize(l.scene.kind === "picture" ? 2880 : 2160, l.scene.kind === "picture" ? 2880 : 2160, { fit: "inside", withoutEnlargement: true }).toFile(join(outDir, imageFile(i, l.scene.src)))
     : undefined));
+  // A screen beat's picture is blurred before anything else sees it. It is resized to 2880 px on its long side, enlarged
+  // if smaller: the camera shows a small control many times its size, and sharp's resampling keeps its edges crisper
+  // than the browser stretching the original that far.
+  const sizes = await Promise.all(spec.lines.map(async (l, i): Promise<Size2 | undefined> => {
+    if (l.scene.kind !== "screen") return undefined;
+    const { bytes, size } = await screenPicture(resolve(loaded.dir, l.scene.src), l.scene.blur);
+    await sharp(bytes).resize(2880, 2880, { fit: "inside" }).toFile(join(outDir, imageFile(i, l.scene.src)));
+    return size;
+  }));
 
   // A hook that opens on a story cover copies its art (up to 2880 px, as picture beats, for the camera) and subject.
   const stories = storyCovers(loaded);
@@ -282,7 +334,7 @@ export async function writeScenes(loaded: LoadedSpec, outDir: string, engineRoot
   const washDiv = wash ? `<div class="oc-wash"></div>` : "";
   const blobs = L.background ? `<div class="oc-blob oc-blob-1"></div><div class="oc-blob oc-blob-2"></div><div class="oc-blob oc-blob-3"></div>` : "";
   const sceneHtml = spec.lines.map((l, i) =>
-    `<!-- ${i + 1} · ${l.scene.kind} -->\n<section class="scene${l.scene.kind === "html" ? " is-html" : l.scene.kind === "picture" ? " is-picture" : ""}${stage.wide ? ` is-${WIDE[l.scene.kind]}` : ""}">${l.scene.kind === "hook" || l.scene.kind === "cta" || l.scene.kind === "html" || l.scene.kind === "picture" ? "" : brandRow}\n${body(l.scene, c, i, spec.brand.name, stories.find((x) => x.beat === i), stage.wide)}\n</section>`).join("\n\n");
+    `<!-- ${i + 1} · ${l.scene.kind} -->\n<section class="scene${l.scene.kind === "html" ? " is-html" : l.scene.kind === "picture" ? " is-picture" : ""}${stage.wide ? ` is-${WIDE[l.scene.kind]}` : ""}">${l.scene.kind === "hook" || l.scene.kind === "cta" || l.scene.kind === "html" || l.scene.kind === "picture" ? "" : brandRow}\n${body(l.scene, c, i, spec.brand.name, stories.find((x) => x.beat === i), stage.wide, sizes[i])}\n</section>`).join("\n\n");
 
   // Each html beat's css is nested under its own wrapper, so one beat's rules never reach another.
   // The style kit (theme.htmlStyle) is nested under every html beat and comes first. A beat's own css is nested under
@@ -402,6 +454,16 @@ h2{font-size:${t(80)}}.hookline{font-size:${t(128)}}.cta{font-size:${t(120)}}
 .photo{position:relative;flex:1;min-height:360px;background:var(--card);border:${L.stroke.border}px solid var(--rule);border-radius:${r(36)};overflow:hidden}
 .photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .caption{font-size:${t(36)};color:var(--muted);line-height:1.3}
+/* screen: a real screenshot under the camera (render.ts sizes and places .shot each frame). The area paints nothing,
+   so theme.wash shows wherever the picture does not reach. Marks are drawn in the picture's own pixels and move
+   with it; --sw is their stroke in those pixels, set each frame so a ring keeps one weight on screen at any zoom. */
+.body:has(>.screen){flex:1;min-height:0}
+.screen{position:relative;flex:1;min-height:360px;overflow:hidden;border-radius:${r(36)}}
+/* Before the first frame .shot is the area itself, so the fit guard measures the area and not a tall picture's overflow. */
+.shot{position:absolute;inset:0}
+.shot img{display:block;width:100%;height:100%;border-radius:${r(20)};outline:${L.stroke.border}px solid var(--rule);outline-offset:-${L.stroke.border}px}
+.shot svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:none;stroke:var(--accent);stroke-width:calc(var(--sw,4)*1px);stroke-linecap:round;--sw:4}
+.shot .halo{stroke:#fff;stroke-width:calc(var(--sw,4)*2.1px)}.shot .tap{opacity:0}
 /* code: an editor card whose lines type themselves out (render.ts key, grow, collapse, dim). Rows are 1.6em of the
    body's font size, which scenes.ts picks to fit the longest line. Diff tints are fixed hues so add and remove read
    the same in every brand. */
@@ -465,6 +527,7 @@ h2{font-size:${t(80)}}.hookline{font-size:${t(128)}}.cta{font-size:${t(120)}}
 /* Content "side": kicker and title in a column beside the body. */
 .wide &.is-side .content{flex-direction:row;align-items:center;gap:${d(100)}}
 .wide &.is-side .head{flex:0 0 36%}.wide &.is-side .body{flex:1;min-width:0}.wide &.is-side .body:has(>.photo){align-self:stretch}
+.wide & .screen{min-height:300px}
 /* Content "top": kicker and title above a body laid out across the width. */
 .wide &.is-top .stack,.wide &.is-top .steps{flex-direction:row;gap:${d(30)}}
 .wide &.is-top .stack>*,.wide &.is-top .step{flex:1;min-width:0}
@@ -531,7 +594,7 @@ ${sq}.poster:not(.s-poster) .pz-rings{scale:.55}` : ""}
 </style></head>
 <body><div id="stage"${stage.wide ? ' class="wide"' : ""}${backdrop ? ` data-backdrop="${look(spec).backdrop}"` : ""}${L.transition !== "fade" ? ` data-transition="${L.transition}"` : ""}>${washDiv}${blobs}<div id="progress"></div>
 ${sceneHtml}
-</div><script src="render.js"></script>${backdrop ? '<script type="module" src="backdrop.mjs"></script>' : ""}</body></html>`;
+</div>${sizes.some(Boolean) ? `<script>window.screenViews=${screenViews.toString()};window.screenAt=${screenAt.toString()}</script>` : ""}<script src="render.js"></script>${backdrop ? '<script type="module" src="backdrop.mjs"></script>' : ""}</body></html>`;
   const file = join(outDir, "scenes.html");
   writeFileSync(file, html);
   return file;
