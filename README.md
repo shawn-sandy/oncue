@@ -19,6 +19,9 @@ What you need depends on how far you go:
 | The voiceover (`voiceover.mp3` and `words.json`) | The ElevenLabs connector and credits, or your own files (see [Without ElevenLabs](#without-elevenlabs)) |
 | Stills timed to the voiceover | Node.js, Playwright with Chromium, the voiceover files and `ffprobe` on `PATH` |
 | The final voiced MP4 | All of the above, with `ffmpeg` and `ffprobe` on `PATH` |
+| Sound effects (foley) | Python 3.10+ with earshot, installed from GitHub (`pip install "earshot @ git+https://github.com/Leonxlnx/earshot"`; the PyPI name `earshot` is another project), plus what the MP4 needs to mix them in |
+| A video of a pull request (codecast) | The GitHub CLI (`gh`) signed in (`gh auth login`) with read access to the repository, plus what the stills or MP4 need |
+| A video of a finished deck (deck-to-video) | LibreOffice (`soffice`) and poppler (`pdftoppm`) to draw the slides, or only poppler for a PDF export, or slide images exported from the deck; plus Node.js 22+, `ffmpeg` and `ffprobe` |
 
 Setting them up:
 
