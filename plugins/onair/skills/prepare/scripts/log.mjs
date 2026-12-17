@@ -10,10 +10,10 @@
 // The video folder may also be a library folder or its video.md, resolved as prepare.mjs does, so the log stays in one place.
 // Posts in a library folder's own log (made while the source was gone) are added to the source's records first, so a
 // post is never made twice: the library folder given, or, given the source, every library folder whose video.md names it
-// (the library is $ONCUE_VIDEOS, default ~/Movies/OnCue, as oncue's save-videos uses).
+// (the library is $ONCUE_VIDEOS, default ~/Movies/OnCue, as oncue's save-videos uses). --check only reads: the merge stays in memory.
 // --check exits 0 only when the platform's URL is in log.json and, when that notes file exists, on its Published line.
 // Exit 0 done, 1 refused or not recorded, 2 wrong arguments, 3 the records are damaged or disagree (never a reason to post again).
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { videoFolder } from "./prepare.mjs";
@@ -66,26 +66,33 @@ function load(file) {
   } catch (e) { return refuse(`${file}: ${e instanceof Error ? e.message : e}`, 3); }
 }
 const log = load(logFile);
-/** The library folders saved for this video. @returns {string[]} */
+/** A path with its symlinks resolved, so one folder reached two ways compares equal. @param {string} p */
+const real = (p) => { try { return realpathSync(p); } catch { return resolve(p); } };
+/** The library folders saved for this video: the one given, and every one in the library whose video.md names this source. @returns {string[]} */
 function libraries() {
-  if (given !== folder) return [given];
-  const lib = resolve(process.env.ONCUE_VIDEOS || join(homedir(), "Movies", "OnCue"));
-  if (!existsSync(lib)) return [];
-  // ponytail: walks the whole library on each run; index video.md sources if the library grows to many thousands of files
-  return readdirSync(lib, { recursive: true, encoding: "utf8" }).filter((f) => basename(f) === "video.md")
-    .map((f) => dirname(join(lib, f))).filter((d) => resolve(videoFolder(d)) === folder);
+  const lib = resolve(process.env.ONCUE_VIDEOS || join(homedir(), "Movies", "OnCue")), me = real(folder);
+  const found = given === folder ? [] : [given];
+  try {
+    // ponytail: walks the whole library on each run; index video.md sources if the library grows to many thousands of files
+    if (existsSync(lib)) for (const f of readdirSync(lib, { recursive: true, encoding: "utf8" })) {
+      const d = dirname(join(lib, f));
+      if (basename(f) === "video.md" && real(videoFolder(d)) === me) found.push(d);
+    }
+  } catch (e) { refuse(`the video library ${lib} cannot be read, so earlier posts cannot be ruled out: ${e instanceof Error ? e.message : e}`, 3); }
+  return [...new Map(found.map((d) => [real(d), d])).values()].filter((d) => real(d) !== me);
 }
 const fromLibrary = libraries().flatMap((d) => load(join(d, "publish", "log.json")).posts)
   .filter((p, i, all) => !log.posts.some((o) => o.platform === p.platform) && all.findIndex((o) => o.platform === p.platform) === i);
-if (fromLibrary.length) {
-  log.posts.push(...fromLibrary);
+log.posts.push(...fromLibrary);
+if (fromLibrary.length && !opt.check) { // --check only reads: the source's records are filled in on the next write
   console.log(`added from the library's log: ${fromLibrary.map((p) => `${p.platform} ${p.url}`).join(", ")}; updated: ${records().join(", ")}`);
 }
 const had = log.posts.find((p) => p.platform === platform);
 
 if (opt.check) {
   if (!had) refuse(`${platform}: no post recorded in publish/log.json`);
-  if (existsSync(notesFile) && !readFileSync(notesFile, "utf8").split("\n").some((l) => mine(l, platform) && l.includes(had.url))) refuse(`${platform}: ${had.url} is in publish/log.json but not on a Published line of ${notesName}`, 3);
+  // A post found only in a library log is not on the source's Published line yet; the log is enough.
+  if (!fromLibrary.includes(had) && existsSync(notesFile) && !readFileSync(notesFile, "utf8").split("\n").some((l) => mine(l, platform) && l.includes(had.url))) refuse(`${platform}: ${had.url} is in publish/log.json but not on a Published line of ${notesName}`, 3);
   console.log(`${platform}: ${had.url} (${had.visibility}, ${had.date})`);
   process.exit(0);
 }

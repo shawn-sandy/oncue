@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -44,7 +44,7 @@ function inVideo(fn, { format = "s", mp4 = true, lead } = {}) {
     put("research.md", `# Research\n\n- [Study](${URL_A}).\n- Report: ${URL_B}\n- Again: ${URL_A}\n`);
     if (mp4) put("short.mp4", "stub");
     if (lead !== undefined) { mkdirSync(join(folder, "build")); put("build/timeline.json", { lead }); }
-    fn(folder, (script, ...args) => spawnSync(process.execPath, [script, ...args], { encoding: "utf8" }), root);
+    fn(folder, (script, ...args) => spawnSync(process.execPath, [script, ...args], { encoding: "utf8", env: { ...process.env, ONCUE_VIDEOS: join(root, "library") } }), root);
   } finally { rmSync(root, { recursive: true, force: true }); }
 }
 
@@ -180,7 +180,7 @@ test("an older scripts/ layout gets its Published line in CHECKLIST.md and its R
     writeFileSync(join(folder, "CHECKLIST.md"), "# Checklist\n\n- [ ] Review: watched\n- [ ] Published: URL: ______ Date: ______\n\nDrive copy: none\n");
     const readme = join(root, "projects", "demo", "README.md");
     writeFileSync(readme, "## Videos\n\n| Video | Format | Status | Published |\n|---|---|---|---|\n| `004-s-old-layout` | Short (9:16) | Rendered | |\n");
-    const run = (/** @type {string[]} */ ...args) => spawnSync(process.execPath, [log, ...args], { encoding: "utf8" });
+    const run = (/** @type {string[]} */ ...args) => spawnSync(process.execPath, [log, ...args], { encoding: "utf8", env: { ...process.env, ONCUE_VIDEOS: join(root, "library") } });
     assert.equal(run(folder, "youtube", "--url", WATCH, "--visibility", "unlisted").status, 0);
     const list = readFileSync(join(folder, "CHECKLIST.md"), "utf8");
     assert.ok(list.includes(`- [x] Published: YouTube (unlisted): URL: ${WATCH}`), list);
@@ -320,7 +320,7 @@ test("a post made from the library while the source was gone still counts once t
   assert.equal(r.status, 0, r.stderr);
   assert.equal(run(log, lib, "youtube", "--url", "https://youtu.be/again", "--visibility", "unlisted").status, 1, "a second upload must be refused");
   assert.equal(run(log, "--check", folder, "youtube").status, 0, "the source now holds the post too");
-  assert.match(readFileSync(join(folder, "NOTES.md"), "utf8"), /Published: YouTube \(unlisted\): URL: https:\/\/youtu\.be\/abc123XYZ_-/);
+  assert.match(readFileSync(join(folder, "NOTES.md"), "utf8"), /Published: YouTube \(unlisted\): URL: https:\/\/youtu\.be\/abc123XYZ_-/, "the refused upload still merges the library post into the source's records");
 }));
 
 test("a post made from the library still counts when the gate is given the source folder", () => inVideo((folder, run, root) => {
@@ -354,6 +354,50 @@ test("a vertical video up to 3 minutes is a Reel; a longer one is flagged", () =
   const long = lengthOf(190);
   assert.equal(long.ok, false);
   assert.match(long.problems.join("\n"), /190/);
+}));
+
+/** Every file under dir with its text, to show that a run changed nothing. @param {string} dir */
+const snapshot = (dir) => Object.fromEntries(readdirSync(dir, { recursive: true, encoding: "utf8" }).filter((f) => statSync(join(dir, f)).isFile()).sort().map((f) => [f, readFileSync(join(dir, f), "utf8")]));
+
+/** Save the video, then log a YouTube post from the library while the source is away. @param {string} root @returns {string} the library folder */
+function postFromLibrary(root, run = (/** @type {string[]} */ ...a) => spawnSync(process.execPath, [log, ...a], { encoding: "utf8", env: { ...process.env, ONCUE_VIDEOS: join(root, "library") } })) {
+  const lib = saveToLibrary(root);
+  const projects = join(root, "projects"), away = join(root, "projects-away");
+  renameSync(projects, away);
+  assert.equal(run(lib, "youtube", "--url", WATCH, "--visibility", "unlisted").status, 0);
+  renameSync(away, projects);
+  return lib;
+}
+
+test("--check finds a library post and writes nothing", () => inVideo((folder, run, root) => {
+  postFromLibrary(root);
+  const before = snapshot(root);
+  const r = run(log, "--check", folder, "youtube");
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(snapshot(root), before, "a check must not change any file");
+}));
+
+test("a library that cannot be read stops the gate as damaged records, never as unposted", () => inVideo((folder, _run, root) => {
+  const file = join(root, "not-a-folder");
+  writeFileSync(file, "x");
+  const r = spawnSync(process.execPath, [log, "--check", folder, "youtube"], { encoding: "utf8", env: { ...process.env, ONCUE_VIDEOS: file } });
+  assert.equal(r.status, 3, r.stderr);
+}));
+
+test("a source reached through a symlink still finds its library post", () => inVideo((folder, run, root) => {
+  postFromLibrary(root);
+  const link = join(root, "linked");
+  symlinkSync(join(root, "projects"), link);
+  const r = run(log, "--check", join(link, "demo", "videos", "001-s-onair-test"), "youtube");
+  assert.equal(r.status, 0, r.stderr);
+}));
+
+test("a second library copy of the same source is read when the gate is given the first", () => inVideo((folder, run, root) => {
+  const lib = postFromLibrary(root);
+  const copy = join(root, "library", "demo", "001-s-onair-test-copy");
+  cpSync(lib, copy, { recursive: true });
+  rmSync(join(lib, "publish"), { recursive: true, force: true }); // the post is only in the copy now
+  assert.equal(run(log, "--check", lib, "youtube").status, 0, "the copy's post must count");
 }));
 
 test("a damaged library log is never read as an unposted video", () => inVideo((folder, run, root) => {
