@@ -79,7 +79,7 @@ test("copy.md carries the title, the music credit and each research source once,
   assert.ok(youtube.includes(URL_B) && !youtube.includes(`${URL_A})`), "source URL missing or carrying markdown punctuation");
   assert.match(youtube, /#Shorts/);
   assert.match(copy, /^Approved: no$/m);
-  assert.equal(copy.split("<!-- write:").length - 1, 4, "only the four spots to fill may carry the marker the connectors look for");
+  assert.equal(copy.split("<!-- write:").length - 1, 6, "only the six spots to fill may carry the marker the connectors look for");
 }));
 
 test("a landscape video gets no #Shorts and is flagged as not a Reel", () => inVideo((folder, run) => {
@@ -330,4 +330,130 @@ test("a damaged library log is never read as an unposted video", () => inVideo((
   const r = run(log, "--check", lib, "youtube");
   assert.equal(r.status, 3, r.stderr);
   assert.match(r.stderr, /log\.json/);
+}));
+
+const reviewPage = at("onair/skills/prepare/scripts/review-page.mjs");
+const blogDest = at("onair/skills/prepare/scripts/blog-destination.mjs");
+const { checkCopy, copyFields, LIMITS } = await import(new URL("../../plugins/onair/skills/prepare/scripts/prepare.mjs", import.meta.url).href);
+const { postText } = await import(new URL("../../plugins/onair/skills/prepare/scripts/blog-destination.mjs", import.meta.url).href);
+
+/** Fill every write marker in copy.md; `short` sets the X, Threads and Bluesky post. @param {string} folder @param {string} [short] */
+function fillCopy(folder, short = "Two Back buttons, two jobs. https://example.com/v") {
+  const file = join(folder, "publish", "copy.md");
+  const filled = readFileSync(file, "utf8")
+    .replace(/<!-- write: one or two lines[^>]*-->/, short)
+    .replace(/<!-- write: [^>]*hashtags -->/g, "#Volunteering #HowTo")
+    .replace(/<!-- write: [^>]*-->/g, "A plain paragraph about the video.");
+  writeFileSync(file, filled);
+  return filled;
+}
+
+test("copy.md drafts every platform group, and blog.md carries the story's facts", () => inVideo((folder, run) => {
+  writeFileSync(join(folder, "story.md"), "# S\n\n## Story\nText.\n\n## Facts used\n- The top Back leaves the check-in. Source: x\n- The bottom Back goes back one step. Source: y\n\n## Open questions\n- none\n");
+  assert.equal(run(prepare, folder).status, 0);
+  const sections = Object.keys(copyFields(readFileSync(join(folder, "publish", "copy.md"), "utf8")));
+  assert.deepEqual(sections, ["YouTube", "Instagram", "LinkedIn and Facebook", "X, Threads and Bluesky"]);
+  for (const l of LIMITS) assert.ok(sections.includes(l.section), `no section for ${l.platform}`);
+  const blog = readFileSync(join(folder, "publish", "blog.md"), "utf8");
+  assert.match(blog, /- The top Back leaves the check-in\./);
+  assert.match(blog, /- The bottom Back goes back one step\./);
+  assert.ok(!blog.includes("- none"), "a bullet from another section leaked into the facts");
+}));
+
+test("--check-copy passes filled copy and names the platform whose limit a field passes", () => inVideo((folder, run) => {
+  assert.equal(run(prepare, folder).status, 0);
+  const marked = run(prepare, folder, "--check-copy");
+  assert.equal(marked.status, 0, "markers alone are reported, not a limit failure");
+  assert.match(marked.stdout, /write marker\(s\) left/);
+  fillCopy(folder, `${"a".repeat(270)}`);
+  const ok = run(prepare, folder, "--check-copy");
+  assert.equal(ok.status, 0, ok.stdout);
+  assert.match(ok.stdout, /fits every platform's limits/);
+  fillCopy(folder, `${"a".repeat(281)}`);
+  assert.equal(run(prepare, folder, "--force").status, 0);
+  fillCopy(folder, "b".repeat(281));
+  const over = run(prepare, folder, "--check-copy");
+  assert.equal(over.status, 1);
+  assert.match(over.stdout, /X: Post is 281 characters; the limit is 280/);
+  assert.ok(!/Bluesky|Threads/.test(over.stdout), "281 fits Bluesky and Threads");
+}));
+
+test("a title over 100 characters and over 30 hashtags are caught", () => {
+  const md = "# Post kit: t\n\n## YouTube\n\nTitle: " + "t".repeat(101) + "\n\n### Description\n\nd\n\n## Instagram\n\n### Caption\n\nc\n\n### Hashtags\n\n" + Array.from({ length: 31 }, (_, i) => `#t${i}`).join(" ") + "\n\n## LinkedIn and Facebook\n\n### Post\n\np\n\n## X, Threads and Bluesky\n\n### Post\n\nx\n";
+  const { problems, markers } = checkCopy(md);
+  assert.equal(markers, 0);
+  assert.ok(problems.some((p) => p.startsWith("YouTube: Title is 101")), problems.join("\n"));
+  assert.ok(problems.some((p) => p.startsWith("Instagram: Hashtags is 31 hashtags")), problems.join("\n"));
+});
+
+test("the review page has a copy button per field that copies exactly that field", () => inVideo((folder, run) => {
+  assert.equal(run(prepare, folder).status, 0);
+  const filled = fillCopy(folder);
+  const r = run(reviewPage, folder);
+  assert.equal(r.status, 0, r.stderr);
+  const page = readFileSync(join(folder, "publish", "review.html"), "utf8");
+  const unescape = (/** @type {string} */ s) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+  const fields = copyFields(filled);
+  for (const [section, f] of Object.entries(fields)) {
+    assert.ok(page.includes(`<h2>${section.replace(/&/g, "&amp;")}</h2>`), `no section ${section}`);
+    for (const text of Object.values(f)) {
+      const id = [...page.matchAll(/<pre(?: hidden)? id="([a-z]\d+)">([\s\S]*?)<\/pre>/g)].find((m) => unescape(m[2] ?? "") === text)?.[1];
+      assert.ok(id, `no copyable text for a ${section} field`);
+      assert.ok(page.includes(`data-copy="${id}"`), `no copy button for a ${section} field`);
+    }
+  }
+  assert.match(page, /Not approved yet/);
+}));
+
+test("the blog page copies the post as Markdown and as plain text, and per section", () => inVideo((folder, run) => {
+  assert.equal(run(prepare, folder).status, 0);
+  writeFileSync(join(folder, "publish", "blog.md"), "# Two Back buttons\n\n## Summary\n\nWhich Back to use.\n\n## Post\n\n### The top Back\n\nIt **leaves** the check-in.\n\n### The bottom Back\n\nIt goes back one step.\n\n## Video\n\nhttps://example.com/v\n");
+  assert.equal(run(reviewPage, folder).status, 0);
+  const page = readFileSync(join(folder, "publish", "blog.html"), "utf8");
+  assert.match(page, />Copy as Markdown</);
+  assert.match(page, />Copy as plain text</);
+  assert.equal((page.match(/>Copy section</g) ?? []).length, 2);
+  assert.ok(page.includes("# Two Back buttons\n\nWhich Back to use.\n\n### The top Back"), "Markdown copy is not the post");
+  assert.ok(page.includes("It leaves the check-in."), "plain text keeps Markdown marks");
+}));
+
+test("an approved blog draft lands in the site repo as an unpublished post on its own branch", () => inVideo((folder, run, root) => {
+  assert.equal(run(prepare, folder).status, 0);
+  writeFileSync(join(folder, "publish", "blog.md"), "# Two Back buttons\n\n## Summary\n\nWhich Back to use.\n\n## Post\n\n### The top Back\n\nIt leaves.\n\n## Video\n\nhttps://example.com/v\n");
+  const site = join(root, "site");
+  mkdirSync(join(site, "src", "content", "posts"), { recursive: true });
+  writeFileSync(join(site, "src", "content", "posts", "old.mdx"), "---\ntitle: Old\ndescription: d\npubDate: 2026-01-01\nauthor: Shawn\nimage:\n  url: x.webp\npublish: true\n---\n\nOld.\n");
+  const g = (/** @type {string[]} */ ...a) => spawnSync("git", a, { cwd: site, encoding: "utf8" });
+  g("init", "-q"); g("-c", "user.email=t@t", "-c", "user.name=t", "add", "."); g("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "init");
+  g("config", "user.email", "t@t"); g("config", "user.name", "t");
+  const args = ["--repo", site, "--posts", "src/content/posts", "--example", "src/content/posts/old.mdx"];
+  const refused = run(blogDest, folder, ...args);
+  assert.equal(refused.status, 1, "an unapproved kit must be refused");
+  assert.match(refused.stderr, /not approved/);
+  fillCopy(folder);
+  const copyFile = join(folder, "publish", "copy.md");
+  writeFileSync(copyFile, readFileSync(copyFile, "utf8").replace("Approved: no", "Approved: 2026-12-17"));
+  const r = run(blogDest, folder, ...args);
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(g("branch", "--show-current").stdout.trim(), "blog/two-back-buttons");
+  const post = readFileSync(join(site, "src", "content", "posts", "two-back-buttons.mdx"), "utf8");
+  assert.match(post, /^title: "Two Back buttons"$/m);
+  assert.match(post, /^author: Shawn$/m);
+  assert.match(post, /^publish: false$/m);
+  assert.ok(!post.includes("x.webp"), "the example's own image must not be copied");
+  assert.match(post, /## The top Back/);
+}));
+
+test("an example that uses draft keeps draft: true", () => {
+  const t = postText("---\ntitle: A\ndraft: false\n---\n", { title: "B", summary: "s", body: "x", date: "2026-12-17" });
+  assert.match(t, /^draft: true$/m);
+  assert.ok(!/publish:/.test(t));
+});
+
+test("a credit saved with its own Music: label is printed once", () => inVideo((folder, run) => {
+  writeFileSync(join(folder, "music.json"), JSON.stringify({ credit: `Music: ${CREDIT}` }));
+  assert.equal(run(prepare, folder).status, 0);
+  const copy = readFileSync(join(folder, "publish", "copy.md"), "utf8");
+  assert.ok(!copy.includes("Music: Music:"), "the label is doubled");
+  assert.ok(copy.includes(`Music: ${CREDIT}`));
 }));

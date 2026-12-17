@@ -2,20 +2,40 @@
 // Build the post kit for one finished video: captions, platform copy to fill in, and pre-flight checks.
 //
 //   node prepare.mjs <video folder> [--force]
+//   node prepare.mjs <video folder> --check-copy
 //
 // The video folder may also be a library folder saved by oncue's save-videos, or its video.md: see videoFolder().
 // The first line printed names the folder the kit was built in.
 //
 // Reads only the files beside the video's short.json (words.json, music.json, research.md, short.mp4,
-// build/timeline.json) and writes <video folder>/publish/captions.srt, copy.md and checks.json.
-// copy.md is kept when it already exists, so reviewed copy survives a second run; --force rewrites it.
-// Exit 0 written, 1 no short.json or malformed JSON, 2 wrong arguments.
+// build/timeline.json, story.md) and writes <video folder>/publish/captions.srt, copy.md, blog.md and checks.json.
+// copy.md and blog.md are kept when they already exist, so reviewed copy survives a second run; --force rewrites them.
+// --check-copy measures the written copy against each platform's limits (LIMITS) and lists any marker left.
+// Exit 0 written or within limits, 1 no short.json, malformed JSON or copy over a limit, 2 wrong arguments.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const MAX_CHARS = 42, MAX_SECONDS = 3;
+
+/**
+ * Each platform's limits, checked 2026-12-17. A group shares one draft in copy.md: the section named here.
+ * Every limit is a character count except `tags`, a hashtag count.
+ * @type {{ platform: string, section: string, field: string, limit: number, unit?: "tags" }[]}
+ */
+export const LIMITS = [
+  { platform: "YouTube", section: "YouTube", field: "Title", limit: 100 },
+  { platform: "YouTube", section: "YouTube", field: "Description", limit: 5000 },
+  { platform: "Instagram", section: "Instagram", field: "Caption", limit: 2200 },
+  { platform: "Instagram", section: "Instagram", field: "Hashtags", limit: 30, unit: "tags" },
+  { platform: "TikTok", section: "Instagram", field: "Caption", limit: 2200 },
+  { platform: "LinkedIn", section: "LinkedIn and Facebook", field: "Post", limit: 3000 },
+  { platform: "Facebook", section: "LinkedIn and Facebook", field: "Post", limit: 3000 },
+  { platform: "X", section: "X, Threads and Bluesky", field: "Post", limit: 280 },
+  { platform: "Bluesky", section: "X, Threads and Bluesky", field: "Post", limit: 300 },
+  { platform: "Threads", section: "X, Threads and Bluesky", field: "Post", limit: 500 },
+];
 // The engine starts the voiceover this long into the render (LEAD in the engine's timeline); build/timeline.json overrides it.
 const ENGINE_LEAD = 0.3;
 
@@ -84,6 +104,45 @@ export const sources = (md) => [...new Set([...(md ?? "").matchAll(/https?:\/\/[
 }))];
 
 /**
+ * The fields of copy.md: each `## Section`, its `Title:` line and each `### Field` text, trimmed.
+ * @param {string} md @returns {Record<string, Record<string, string>>}
+ */
+export function copyFields(md) {
+  /** @type {Record<string, Record<string, string>>} */
+  const out = {};
+  for (const block of md.split(/^## /m).slice(1)) {
+    const [head = "", ...rest] = block.split("\n");
+    const body = rest.join("\n"), fields = /** @type {Record<string, string>} */ ({});
+    const title = body.match(/^Title: (.*)$/m)?.[1];
+    if (title !== undefined) fields.Title = title.trim();
+    for (const f of body.split(/^### /m).slice(1)) {
+      const [name = "", ...text] = f.split("\n");
+      fields[name.trim()] = text.join("\n").trim();
+    }
+    out[head.trim()] = fields;
+  }
+  return out;
+}
+
+/**
+ * Measure copy.md against LIMITS. Characters are counted as the platforms count them, by code point.
+ * @param {string} md @returns {{ problems: string[], markers: number }}
+ */
+export function checkCopy(md) {
+  const fields = copyFields(md), problems = [];
+  for (const l of LIMITS) {
+    const text = fields[l.section]?.[l.field];
+    if (text === undefined) { problems.push(`${l.platform}: no ${l.field} in the "${l.section}" section`); continue; }
+    const size = l.unit === "tags" ? (text.match(/#[\p{L}\p{N}_]+/gu) ?? []).length : [...text].length;
+    if (size > l.limit) problems.push(`${l.platform}: ${l.field} is ${size} ${l.unit === "tags" ? "hashtags" : "characters"}; the limit is ${l.limit}`);
+  }
+  return { problems: [...new Set(problems)], markers: (md.match(/<!-- write:/g) ?? []).length };
+}
+
+/** The bullets under "## Facts used" in story.md, for the blog draft. @param {string | null} story */
+const storyFacts = (story) => (story?.split(/^## Facts used\s*$/m)[1]?.split(/^## /m)[0] ?? "").split("\n").filter((l) => l.startsWith("- ")).join("\n");
+
+/**
  * @param {string} dir @param {{ force?: boolean }} [options]
  * @returns {{ folder: string, written: string[], kept: string[], checks: any }}
  */
@@ -100,7 +159,8 @@ export function prepare(path, { force = false } = {}) {
   const words = Array.isArray(wordsFile) ? wordsFile : wordsFile?.words ?? [];
   const lead = Number(json(join(dir, "build", "timeline.json"))?.lead ?? ENGINE_LEAD);
   const list = cues(words, lead);
-  const credit = String(json(join(dir, "music.json"))?.credit ?? "").trim();
+  // A credit saved with its own "Music:" label (as the music skill writes it) would print the label twice.
+  const credit = String(json(join(dir, "music.json"))?.credit ?? "").trim().replace(/^Music:\s*/i, "");
   const urls = sources(read(join(dir, "research.md")));
 
   /** @type {string[]} */
@@ -152,6 +212,8 @@ ${portrait ? "#Shorts " : ""}<!-- write: three to five hashtags -->
 
 ## Instagram
 
+The caption and hashtags are also the TikTok caption.
+
 ### Caption
 
 <!-- write: the caption, one short paragraph -->
@@ -159,21 +221,64 @@ ${credit ? `\nMusic: ${credit}\n` : ""}
 ### Hashtags
 
 <!-- write: five to ten hashtags -->
+
+## LinkedIn and Facebook
+
+### Post
+
+<!-- write: who this helps and the one thing to take away, in two or three short paragraphs; the link goes last -->
+
+## X, Threads and Bluesky
+
+### Post
+
+<!-- write: one or two lines and the link, at most 280 characters so it fits X, Threads and Bluesky -->
 `;
+
+  const storyList = storyFacts(read(join(dir, "story.md")));
+  const blog = `# <!-- write: the post's title -->
+
+Approved with copy.md: one approval covers the post kit and this draft.
+Write it only from story.md, the vo lines of short.json and research.md. Keep every fact in the list at the foot, and add none.
+
+## Summary
+
+<!-- write: one sentence on what the reader learns -->
+
+## Post
+
+<!-- write: 300 to 600 words in two to four sections, each with its own "### " heading -->
+
+## Video
+
+<!-- write: the video's link, once it is posted -->
+${storyList ? `\n## Facts used\n\n${storyList}\n` : ""}`;
 
   const out = join(dir, "publish"), written = [], kept = [];
   mkdirSync(out, { recursive: true });
   writeFileSync(join(out, "captions.srt"), srt(list));
   writeFileSync(join(out, "checks.json"), JSON.stringify(checks, null, 2) + "\n");
   written.push("publish/captions.srt", "publish/checks.json");
-  if (force || !existsSync(join(out, "copy.md"))) { writeFileSync(join(out, "copy.md"), copy); written.push("publish/copy.md"); }
-  else kept.push("publish/copy.md");
+  for (const [name, text] of /** @type {const} */ ([["copy.md", copy], ["blog.md", blog]])) {
+    if (force || !existsSync(join(out, name))) { writeFileSync(join(out, name), text); written.push(`publish/${name}`); }
+    else kept.push(`publish/${name}`);
+  }
   return { folder: dir, written, kept, checks };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const args = process.argv.slice(2), force = args.includes("--force"), rest = args.filter((a) => a !== "--force");
-  if (rest.length !== 1 || rest[0]?.startsWith("-")) { console.error("usage: prepare.mjs <video folder> [--force]"); process.exit(2); }
+  const args = process.argv.slice(2), force = args.includes("--force"), check = args.includes("--check-copy");
+  const rest = args.filter((a) => a !== "--force" && a !== "--check-copy");
+  if (rest.length !== 1 || rest[0]?.startsWith("-") || (force && check)) { console.error("usage: prepare.mjs <video folder> [--force | --check-copy]"); process.exit(2); }
+  if (check) {
+    const md = read(join(videoFolder(resolve(/** @type {string} */ (rest[0]))), "publish", "copy.md"));
+    if (md === null) { console.error("No publish/copy.md: run prepare.mjs first"); process.exit(1); }
+    const { problems, markers } = checkCopy(md);
+    for (const p of problems) console.log(p);
+    if (markers) console.log(`${markers} write marker(s) left in copy.md`);
+    if (!problems.length && !markers) console.log("copy.md fits every platform's limits");
+    process.exit(problems.length ? 1 : 0);
+  }
   try {
     const { folder, written, kept, checks } = prepare(resolve(/** @type {string} */ (rest[0])), { force });
     console.log(`video folder: ${folder}`);

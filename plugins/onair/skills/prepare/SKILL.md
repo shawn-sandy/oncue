@@ -1,6 +1,6 @@
 ---
 name: prepare
-description: Build and approve the post kit for one finished video - a captions file made from the word timings, platform copy for YouTube and Instagram (title, description, hashtags, music credit and research sources) and pre-flight checks, written to publish/ beside short.json. The copy is reviewed once here and reused by every connector. Use when the user wants to publish, post or upload a finished video, asks for captions, an SRT, a YouTube description, an Instagram caption or hashtags for a video, or says "prepare 03 for posting".
+description: Build and approve the post kit for one finished video - a captions file made from the word timings, platform copy grouped by character limits (YouTube; Instagram and TikTok; LinkedIn and Facebook; X, Threads and Bluesky), a blog post draft, pre-flight checks, and review pages with a copy button on every field, written to publish/ beside short.json. The copy is reviewed once here and reused by every connector. Use when the user wants to publish, post or upload a finished video, asks for captions, an SRT, a YouTube description, an Instagram, TikTok, LinkedIn, Facebook, X, Threads or Bluesky post, hashtags, or a blog post for a video, or says "prepare 03 for posting".
 compatibility: 'Read and write access to the video folder. Node.js 22+. ffprobe (optional) adds the video length to the checks. No browser and no login needed.'
 argument-hint: '<video number, name or folder>'
 ---
@@ -35,10 +35,11 @@ node <skills>/prepare/scripts/prepare.mjs <video folder>
 | Writes | From |
 | --- | --- |
 | `publish/captions.srt` | `words.json`, shifted by the render's lead (`build/timeline.json`), in cues of at most 42 characters and about 3 seconds |
-| `publish/copy.md` | `short.json` title, `music.json` credit, every URL in `research.md`, with marked spots to write |
+| `publish/copy.md` | `short.json` title, `music.json` credit, every URL in `research.md`, with marked spots to write for four groups: YouTube; Instagram (also TikTok); LinkedIn and Facebook; X, Threads and Bluesky |
+| `publish/blog.md` | a blog post draft with marked spots, and the `Facts used` bullets from `story.md` when it has them |
 | `publish/checks.json` | `short.mp4` exists, its size from `format`, its length from ffprobe; a Reel must be vertical and 3 to 90 s, a vertical YouTube Short at most 3 minutes; `covers`, the path of the `16x9` and `9x16` cover PNGs (in `cover/`, or beside `short.mp4` in a library folder), or `null` |
 
-A second run rebuilds the captions and checks and keeps `copy.md`; `--force` rewrites the copy and drops its approval. Exit 1 means no `short.json` or a malformed JSON file (the message names it).
+A second run rebuilds the captions and checks and keeps `copy.md` and `blog.md`; `--force` rewrites both and drops the approval. Exit 1 means no `short.json` or a malformed JSON file (the message names it).
 
 Read the last lines it prints: a platform that is not `ready` lists why. Tell the person, and write copy only for the platforms that are ready. Delete the whole section of a platform that is not ready from `copy.md`, heading and markers included, so the kit can be approved for the others; `--force` brings it back once the video qualifies.
 
@@ -50,13 +51,42 @@ Fill each `<!-- write: ... -->` spot in `publish/copy.md`, and remove the marker
 - YouTube description: what the video shows in the first line, then two short paragraphs at most. Keep the `Music:` line exactly as written. `Sources:` lists every link found in `research.md`: remove any that is not a source for something the video says, such as a review page or another private link, and say which you removed.
 - Hashtags: specific to the topic. Keep `#Shorts` where the script put it.
 - The title comes from `short.json`. Change it only when the person asks, and keep it within 100 characters.
+- Instagram (also TikTok): the first line makes someone stop scrolling, then one short paragraph; hashtags last, at most 30.
+- LinkedIn and Facebook: who this helps and the one thing to take away, in two or three short paragraphs; the link goes last.
+- X, Threads and Bluesky: one or two lines and the link, at most 280 characters, so the one draft fits all three. No wall of hashtags.
 - Plain words, no emoji unless the person's own copy uses them.
+
+Then fill `publish/blog.md` the same way: a title, a one-sentence summary, and 300 to 600 words in two to four sections, each with a `### ` heading, written from the same files. Every fact in the post must be one of the `Facts used` bullets at its foot (or in `research.md`); add none. Leave the `## Video` spot as `<!-- write: ... -->` until the video is posted, then put its link there.
+
+Check the copy against each platform's limits (the `LIMITS` table in `prepare.mjs`, counted in code):
+
+```bash
+node <skills>/prepare/scripts/prepare.mjs <video folder> --check-copy
+```
+
+It lists any field over a limit, with its count and the platform, and any marker left. Fix every field it names before showing the copy.
 
 ## 4. Show it and wait for a yes
 
-Show the whole of `copy.md`, the first few caption cues and the checks. Ask the person to approve or change it. Apply changes and show it again.
+Build the review pages:
 
-Only on a clear yes, replace the `Approved: no` line with `Approved: <today's date, YYYY-MM-DD>`. Any later edit to the copy puts it back to `Approved: no` until they say yes again.
+```bash
+node <skills>/prepare/scripts/review-page.mjs <video folder>
+```
+
+It writes `publish/review.html`, every section of `copy.md` with each platform's character count and a Copy button on every field (and Copy all per section), and `publish/blog.html`, the blog draft laid out to read with Copy as Markdown, Copy as plain text and a Copy button per section. When the host can publish HTML pages, publish both, reusing the URLs recorded in the video's notes, and record new ones there; otherwise show `copy.md` and `blog.md` in the reply. Show the first few caption cues and the checks too. Ask the person to approve or change it. Apply changes, run `review-page.mjs` again, republish, and show it again.
+
+Only on a clear yes, replace the `Approved: no` line with `Approved: <today's date, YYYY-MM-DD>`. That one approval covers `copy.md` and `blog.md`. Any later edit to either puts it back to `Approved: no` until they say yes again.
+
+## 5. Drop the blog draft in the project's site
+
+Only when the project's `onair.json` has a `blog` entry (`{ "blog": { "repo": "<site repo checkout>", "posts": "<posts folder>", "example": "<an existing post>" } }`, for Serve513 the 513 repo's `src/content/posts` and one of its public posts), and only after the approval:
+
+```bash
+node <skills>/prepare/scripts/blog-destination.mjs <video folder> --repo <checkout> --posts <folder> --example <post file>
+```
+
+It commits the draft as an unpublished post (`publish: false`, or `draft: true` when the example uses `draft`) on a new branch `blog/<slug>`, copying the example's file type and its `author` and `layout` lines. Push the branch and open a pull request into the site's default branch, and give the person its link. Never merge it, and never set it to publish: the site owner does that. It refuses an unapproved kit, a draft with markers left, a site checkout with uncommitted changes and a post that already exists. Without a `blog` entry, the published blog page is the output.
 
 ## The gate connectors apply
 
