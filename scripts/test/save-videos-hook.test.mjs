@@ -218,5 +218,5 @@ test("renders layout: a cover added to scripts/<name>/cover after the render was
   writeFileSync(join(repo, "projects/p/scripts/001-s-a/cover/cover-9x16.png"), "tall");
   const r = run({ cwd: repo });
   assert.match(r.stdout, /001-s-a-cover-9x16\.png/);
-  assert.ok(existsSync(join(dest, "repo/p/001-s-a-cover-9x16.png")));
+  assert.ok(existsSync(join(dest, "repo/p/001-s-a/001-s-a-cover-9x16.png")));
 }));
