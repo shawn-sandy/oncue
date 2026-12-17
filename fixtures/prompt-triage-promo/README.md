@@ -1,0 +1,1 @@
+A test fixture, not an OnCue video: a landscape promo storyboard (`short.json`, `script.txt`, `logo.png`) for prompt-triage, a different product, kept to exercise the engine and visuals scripts on a real spec.
