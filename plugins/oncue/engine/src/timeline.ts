@@ -16,7 +16,8 @@ export interface Script { lines: { vo: string }[] }
 export const LEAD = 0.3;
 export const TAIL = 1.6;
 
-const norm = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+/** A word as comparable letters and digits in any script, accents dropped: "Résumé," is "resume", "Привет!" is "привет", and "™", "²" and "½" are dropped. */
+export const norm = (s: string): string => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{Nd}]/gu, "");
 
 /** Accepts ElevenLabs Scribe output ({ words: [...] }) or a bare array of { text, start, end }. */
 export function readWords(file: string): Word[] {
@@ -37,7 +38,7 @@ export function estimateWords(spec: Script): { words: Word[]; seconds: number } 
   let t = 0;
   for (const line of spec.lines) {
     for (const text of line.vo.split(/\s+/).filter(Boolean)) {
-      const d = Math.max(0.16, text.replace(/[^A-Za-z0-9]/g, "").length / 15);
+      const d = Math.max(0.16, norm(text).length / 15);
       words.push({ text, start: t, end: t + d });
       t += d + (/[.?!]["”']?$/.test(text) ? 0.45 : /[,;:]$/.test(text) ? 0.22 : 0.06);
     }
