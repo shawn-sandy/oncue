@@ -278,6 +278,10 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
+### 2.45.0 (2026-12-16)
+
+- A render in the `projects/<project>/renders/<name>.mp4` layout now brings its cover when `projects/<project>/scripts/<name>/short.json` exists. `save-videos.mjs` saves that folder's `cover/cover-<format>.png` and `.mp4` files beside the render as `<repository>/<project>/<name>-cover-<format>.png`, because one library folder holds every render of the project, and writes `<name>.md`, the same index a `short.mp4` gets as `video.md`. The same rules apply: regular files only, checked against that folder, and a changed cover keeps the earlier one beside it. Renders already saved keep their paths, and the Stop hook picks up a cover added later. The publish inputs are still saved only beside a `short.mp4`.
+
 ### 2.44.0 (2026-12-16)
 
 - The video library holds what OnAir needs to publish a video after its worktree is deleted. Each `save-videos.mjs --copy` run copies `short.json`, `words.json`, `music.json`, `research.md`, `story.md`, `build/timeline.json` and the post kit in `publish/` into the video's library folder. Only regular files in real folders are copied. An input the newer render's source lacks is removed from the library, but a `publish/log.json` already there is never removed, and it keeps the posts recorded there, so a video is not posted twice. The Stop hook also sweeps when a post kit's `copy.md` or `log.json` changes.

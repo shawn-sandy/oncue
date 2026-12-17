@@ -206,3 +206,17 @@ test("an approved post kit or a recorded post starts a sweep", () => inTemp((dir
   assert.equal(run({ cwd: repo }).status, 0);
   assert.ok(existsSync(join(dest, "p/001-s-a/publish/log.json")));
 }));
+
+test("renders layout: a cover added to scripts/<name>/cover after the render was saved starts a sweep", () => inTemp((dir, dest, run) => {
+  const repo = join(dir, "repo");
+  mkdirSync(join(repo, ".git"), { recursive: true });
+  mkdirSync(join(repo, "projects/p/renders"), { recursive: true });
+  writeFileSync(join(repo, "projects/p/renders/001-s-a.mp4"), "render");
+  mkdirSync(join(repo, "projects/p/scripts/001-s-a/cover"), { recursive: true });
+  writeFileSync(join(repo, "projects/p/scripts/001-s-a/short.json"), "{}");
+  run({ cwd: repo });
+  writeFileSync(join(repo, "projects/p/scripts/001-s-a/cover/cover-9x16.png"), "tall");
+  const r = run({ cwd: repo });
+  assert.match(r.stdout, /001-s-a-cover-9x16\.png/);
+  assert.ok(existsSync(join(dest, "repo/p/001-s-a-cover-9x16.png")));
+}));

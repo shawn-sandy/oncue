@@ -11,6 +11,8 @@
  * Finished renders:
  *   short.mp4 beside a short.json            -> <project>/<video>/short.mp4 or <repo>/<path in repo>/short.mp4
  *   projects/<project>/renders/<name>.mp4    -> <repo>/<project>/<name>.mp4
+ *     with projects/<project>/scripts/<name>/short.json, also <repo>/<project>/<name>-cover-<format>.png
+ *     and <repo>/<project>/<name>.md (one folder holds every render of the project, so names carry <name>)
  *   <folder>/<folder>.mp4                    -> <repo>/<path in repo>/<folder>.mp4
  * Never: anything under build/, previous/, node_modules/; preview-*.mp4, short-silent.mp4, clean.mp4.
  *
@@ -18,13 +20,15 @@
  * keeps the plain name and every other one is kept beside it as <name>-<YYYYMMDD-HHMMSS>.mp4,
  * stamped with its render time.
  *
- * A short.mp4 beside a short.json also brings its cover: every cover/cover-<format>.png and .mp4
- * is saved into the video's library folder the same way, checked against that folder only, so a
- * cover made after the video was saved is saved on the next run. With --copy the folder also gets
- * video.md, rewritten each run: the title, source folder, video and cover file names, and the
+ * A render with a source folder (a short.mp4 beside a short.json, or a renders/<name>.mp4 whose
+ * scripts/<name>/ holds a short.json; see sourceOf()) also brings its cover: every
+ * cover/cover-<format>.png and .mp4 in the source is saved into the video's library folder the same
+ * way, checked against that folder only, so a cover made after the video was saved is saved on the
+ * next run. With --copy the folder also gets video.md (<name>.md for a renders/ render), rewritten
+ * each run: the title, source folder, video and cover file names, and the
  * story, review page and production record links from story.md and NOTES.md, as front matter, and
- * the files onair needs to publish the video once its source is gone (INPUTS), kept as they are named
- * beside short.json; a publish/log.json already in the library keeps its posts (see mergeLog()).
+ * for a short.mp4 only, the files onair needs to publish the video once its source is gone (INPUTS), kept
+ * as they are named beside short.json; a publish/log.json already in the library keeps its posts (see mergeLog()).
  */
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -94,14 +98,32 @@ function place(file) {
  * @param {string} name */
 const short = (name) => name.length <= 40 ? name : `${name.slice(0, 33)}-${createHash("sha256").update(name).digest("hex").slice(0, 6)}`;
 
-/** A short.mp4 beside a short.json: the renders that bring a cover and get a video.md. @param {string} render */
+/** A short.mp4 beside a short.json: the renders that bring a cover, a video.md and the publish inputs. @param {string} render */
 function isShort(render) { return basename(render) === "short.mp4" && existsSync(join(dirname(render), "short.json")); }
 
-/** The cover files of a short.mp4 render: cover/cover-<format>.png and .mp4 beside it.
+/** The folder holding a render's short.json and cover/: beside a short.mp4, or for
+ * projects/<project>/renders/<name>.mp4, projects/<project>/scripts/<name>/ when it holds a short.json.
+ * @param {string} render @returns {string | undefined} */
+function sourceOf(render) {
+  if (isShort(render)) return dirname(render);
+  if (!isRenders(dirname(render))) return undefined;
+  const scripts = join(dirname(dirname(render)), "scripts"), src = join(scripts, basename(render, ".mp4"));
+  // Real folders only, as find() keeps: a symlinked scripts/ or scripts/<name>/ could copy files from outside the checkout.
+  const real = (/** @type {string} */ d) => { try { return lstatSync(d).isDirectory(); } catch { return false; } };
+  return real(scripts) && real(src) && existsSync(join(src, "short.json")) ? src : undefined;
+}
+
+/** The library name of a cover: its own name beside a short.mp4; <name>-cover-<format> beside a
+ * renders/<name>.mp4, which shares its library folder with every render of the project.
+ * @param {string} render @param {string} cover */
+const coverName = (render, cover) => isShort(render) ? basename(cover) : `${basename(render, ".mp4")}-${basename(cover)}`;
+
+/** The cover files of a render with a source folder: cover/cover-<format>.png and .mp4 in it.
  * @param {string} render */
 function coversOf(render) {
-  if (!isShort(render)) return [];
-  const dir = join(dirname(render), "cover");
+  const src = sourceOf(render);
+  if (!src) return [];
+  const dir = join(src, "cover");
   // A real folder of regular files only, as find() keeps: a symlinked cover or cover/ could copy
   // files from outside the checkout.
   // ponytail: a swap to a symlink between this check and the copy is not caught; open with O_NOFOLLOW if that matters.
@@ -192,7 +214,7 @@ const rows = files.flatMap((from) => {
     // Only into the video's own folder: not where identical bytes were found under another name.
     if (!ownFolder(video)) return [video];
     const covers = coversOf(from).map((c) => {
-      const to = join(dirname(video.to), basename(c));
+      const to = join(dirname(video.to), coverName(from, c));
       return { action: sameAs(c, [to]) ? "in library" : "copy", from: c, to };
     });
     return [video, ...covers];
@@ -237,7 +259,11 @@ for (const { from, to } of todo) {
     const stem = basename(to, ext);
     mkdirSync(outDir, { recursive: true });
     locked(outDir, () => {
-      const same = sameAs(from, mp4s(outDir, ext));
+      // Only this file's own name and its stamped copies: a renders/ library folder is shared by every
+      // render of the project, and another video's identical cover is not this one's.
+      /** @param {string} n */
+      const own = (n) => n === `${stem}${ext}` || (n.startsWith(`${stem}-`) && n.endsWith(ext) && /^\d{8}-\d{6}(-\d+)?$/.test(n.slice(stem.length + 1, -ext.length)));
+      const same = sameAs(from, mp4s(outDir, ext).filter((f) => dirname(f) === outDir && own(basename(f))));
       if (same) {
         console.log(`already saved: ${same}`);
         return;
@@ -268,10 +294,10 @@ function field(text, label) {
   return v && !/^[#_]/.test(v) ? v : undefined;
 }
 
-/** video.md for a short.mp4 render saved as `to`: front matter a publish step can read, then links.
+/** video.md for a render with a source folder, saved as `to`: front matter a publish step can read, then links.
  * @param {string} from @param {string} to */
 function videoMd(from, to) {
-  const src = dirname(from);
+  const src = /** @type {string} */ (sourceOf(from));
   const read = (/** @type {string} */ f) => { try { return readFileSync(join(src, f), "utf8"); } catch { return ""; } };
   let title = basename(src);
   try { title = JSON.parse(read("short.json")).title || title; } catch { /* no title: the folder name */ }
@@ -281,14 +307,14 @@ function videoMd(from, to) {
     review_url: field(notes, "Review page URL") ?? field(notes, "Review URL"),
     production_record: field(notes, "Production record"),
   };
-  const covers = coversOf(from).map((c) => basename(c));
+  const covers = coversOf(from).map((c) => coverName(from, c));
   const q = JSON.stringify;
   return [
     "---",
     `title: ${q(title)}`,
     `source: ${q(src)}`,
-    `video: ${basename(to)}`,
-    ...(covers.length ? ["covers:", ...covers.map((c) => `  - ${c}`)] : []),
+    `video: ${q(basename(to))}`,
+    ...(covers.length ? ["covers:", ...covers.map((c) => `  - ${q(c)}`)] : []),
     ...Object.entries(links).flatMap(([k, v]) => v ? [`${k}: ${q(v)}`] : []),
     "---",
     "",
@@ -344,24 +370,28 @@ function saveInputs(src, outDir) {
   }
 }
 
-// video.md beside each saved short.mp4, so the library folder says what it holds and where it came
-// from. Several worktrees can save renders of one video into one folder: the index describes the
-// source whose bytes are the folder's short.mp4 (the newest render), and is left as it is when none is.
-/** @type {Map<string, string[]>} library folder -> the sources saved into it */
+// video.md beside each saved short.mp4 (<name>.md beside a renders/<name>.mp4), so the library folder
+// says what it holds and where it came from. Several worktrees can save renders of one video into one
+// place: the index describes the source whose bytes are the kept render (the newest), and is left as
+// it is when none is. Only a short.mp4's folder gets the publish inputs: a renders/ library folder
+// holds every render of its project, and their short.json files would overwrite one another.
+/** @type {Map<string, string[]>} kept render in the library -> the sources saved as it */
 const sources = new Map();
 for (const r of rows) {
-  if (!isShort(r.from) || extname(r.to) !== ".mp4" || !ownFolder(r)) continue;
-  sources.set(dirname(r.to), [...(sources.get(dirname(r.to)) ?? []), r.from]);
+  if (!sourceOf(r.from) || extname(r.to) !== ".mp4" || !ownFolder(r)) continue;
+  const kept = join(dirname(r.to), basename(r.from));
+  sources.set(kept, [...(sources.get(kept) ?? []), r.from]);
 }
-for (const [outDir, froms] of sources) {
+for (const [kept, froms] of sources) {
+  const outDir = dirname(kept);
   try {
-    const md = join(outDir, "video.md"), kept = join(outDir, "short.mp4");
+    const md = froms.some(isShort) ? join(outDir, "video.md") : join(outDir, `${basename(kept, ".mp4")}.md`);
     locked(outDir, () => {
       const from = froms.find((f) => sameAs(f, [kept]));
       if (!from) return;
       const text = videoMd(from, kept);
       if (!existsSync(md) || readFileSync(md, "utf8") !== text) writeFileSync(md, text);
-      saveInputs(dirname(from), outDir);
+      if (isShort(from)) saveInputs(dirname(from), outDir);
     });
   } catch (e) {
     failed = true;
