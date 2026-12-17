@@ -287,6 +287,10 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
+### 2.52.0 (2026-12-17)
+
+- `cover.mjs --write` and `art-beat.mjs --write` check the edited spec with the engine's `loadSpec` before replacing `short.json`. Before, `cover.mjs` could add `cover` to a hook that already has `storyCover`, and `art-beat.mjs` could turn the storyCover hook into an html beat while `theme.wash` was set; either left a `short.json` that `check` rejected. Now a failing edit prints the engine's message, exits non-zero and leaves `short.json` unchanged.
+
 ### 2.51.0 (2026-12-17)
 
 - codecast masks and reports a PGP private key block. Before, `-----BEGIN PGP PRIVATE KEY BLOCK-----` did not match, so the whole key could reach the on-screen code.
