@@ -128,7 +128,7 @@ Tier 1 — This plan changes application code
 
 Run the real flow on the landscape promo storyboard from the engine folder:
 
-1. Copy `promo/` to a temp folder.
+1. Copy `fixtures/prompt-triage-promo/` to a temp folder.
 2. Run `node ../skills/visuals/scripts/diagram.mjs <copy>/short.json 3 --write`.
 3. Place one ElevenLabs image with `node ../skills/visuals/scripts/art-beat.mjs <copy>/short.json 1 <image> --write`.
 4. Run `node dist/cli.js check <copy>/short.json`. Expect `OK` and exit 0.
@@ -139,7 +139,7 @@ Open the three frames:
 - At 29.9 s beat 3 shows only the "simple" and "moderate" branches.
 - At 38.3 s all four branches end at their rows, with fable in amber.
 
-Confirm `git diff --stat -- promo/` is empty (the copy was used), and that `npm run engine:test` reports `skipped 0`.
+Confirm `git diff --stat -- fixtures/prompt-triage-promo/` is empty (the copy was used), and that `npm run engine:test` reports `skipped 0`.
 
 ## Next Steps
 
@@ -151,7 +151,7 @@ Confirm `git diff --stat -- promo/` is empty (the copy was used), and that `npm 
 - Test the Figma vector connector as a third art source
   Flat vector art may match slide themes better than raster art.
   ```text
-  In the oncue repo, test Figma's generate_vector_illustration on promo/short.json beat 1 against the ElevenLabs art placed by plugins/oncue/skills/visuals/scripts/art-beat.mjs. It spends Figma AI credits, so ask before calling it. Export the result as PNG, place it with art-beat.mjs into a temp copy, run node dist/cli.js check and stills from plugins/oncue/engine, and report cost, look and fit. Change no repo files. Done when both stills are compared side by side in the report.
+  In the oncue repo, test Figma's generate_vector_illustration on fixtures/prompt-triage-promo/short.json beat 1 against the ElevenLabs art placed by plugins/oncue/skills/visuals/scripts/art-beat.mjs. It spends Figma AI credits, so ask before calling it. Export the result as PNG, place it with art-beat.mjs into a temp copy, run node dist/cli.js check and stills from plugins/oncue/engine, and report cost, look and fit. Change no repo files. Done when both stills are compared side by side in the report.
   ```
 - An eval for the lane choice
   Wish list: grade whether the model picks the right lane per beat.

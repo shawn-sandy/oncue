@@ -28,7 +28,7 @@ A spike on 2026-11-30 validated the approach on the Gleaner example (`examples/g
 - The same `t` rendered twice gave byte-identical PNGs.
 - Crystals placed 26 units apart collided with the camera path on scene changes. 40 units apart with the crystal at `(±5, -6, -12)` from its anchor cleared it.
 - `three.module.js` imports `three.core.js` as an ES module, which Chromium blocks on `file://` unless launched with `--allow-file-access-from-files`.
-- The spike source is at `/private/tmp/claude-501/-Users-shawns-work-repos-oncue--claude-worktrees-threejs-video-animations-b3a688/06962295-aeb8-4847-9587-62a20a4a200f/scratchpad/spike/backdrop.js`. The scratchpad can be cleared, so the plan restates what the module must do rather than depending on that file.
+- The spike source was a throwaway file in a session scratchpad and is not in the repo. The scratchpad can be cleared, so the plan restates what the module must do rather than depending on that file.
 
 Risks:
 
