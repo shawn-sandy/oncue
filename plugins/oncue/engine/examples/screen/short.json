@@ -1,0 +1,150 @@
+{
+  "title": "Change a notebook setting",
+  "format": {
+    "width": 1080,
+    "height": 1920
+  },
+  "brand": {
+    "name": "OnCue",
+    "logo": "logo.png",
+    "colors": {
+      "ground": "#fcfcfd",
+      "card": "#f1f3f5",
+      "chip": "#e6f2f6",
+      "rule": "#dde1e6",
+      "ink": "#101418",
+      "muted": "#5a6472",
+      "accent": "#0b6070",
+      "highlight": "#0b6070",
+      "you": "#0b6070",
+      "panel": "#e6f2f6",
+      "panelInk": "#101418",
+      "panelMuted": "#5a6472",
+      "panelRule": "#c9dfe6"
+    },
+    "fonts": {
+      "sans": "inter",
+      "mono": "jetbrains-mono"
+    },
+    "deckFonts": {
+      "head": "Arial",
+      "body": "Arial"
+    }
+  },
+  "lines": [
+    {
+      "vo": "Changing a notebook setting takes two taps.",
+      "scene": {
+        "kind": "hook",
+        "headline": "Change a setting in {two taps}",
+        "headlineCue": {
+          "word": "setting"
+        }
+      }
+    },
+    {
+      "vo": "Open settings from any notebook. The Back button in the top corner leaves without saving.",
+      "motion": "Whole page, then a push in to the top Back with a tap ripple.",
+      "scene": {
+        "kind": "screen",
+        "kicker": "Notebook settings",
+        "title": "{Back} leaves without saving",
+        "src": "app.png",
+        "alt": "The notebook settings page, with a Back button in the top right corner of its header bar.",
+        "blur": [
+          [
+            300,
+            208,
+            420,
+            40
+          ]
+        ],
+        "focus": [
+          {
+            "box": [
+              1080,
+              22,
+              152,
+              44
+            ],
+            "cue": {
+              "word": "Back"
+            },
+            "mark": "tap",
+            "label": "Back"
+          }
+        ],
+        "caption": "Top right, in the header",
+        "captionCue": {
+          "word": "leaves"
+        }
+      }
+    },
+    {
+      "vo": "Pick the export format you want, then scroll down. Save changes is the blue button at the bottom.",
+      "motion": "Push in to the Export format row, scroll down the page, then push in to Save changes.",
+      "scene": {
+        "kind": "screen",
+        "kicker": "Notebook settings",
+        "title": "{Save changes} is at the bottom",
+        "src": "app.png",
+        "alt": "The same settings page scrolled to its foot, where a blue Save changes button sits bottom right.",
+        "blur": [
+          [
+            300,
+            208,
+            420,
+            40
+          ]
+        ],
+        "focus": [
+          {
+            "box": [
+              120,
+              690,
+              1040,
+              80
+            ],
+            "cue": {
+              "word": "export"
+            },
+            "zoom": 1.6,
+            "label": "Export format"
+          },
+          {
+            "box": [
+              880,
+              1500,
+              280,
+              72
+            ],
+            "cue": {
+              "word": "scroll"
+            },
+            "move": "scroll",
+            "mark": "none"
+          },
+          {
+            "box": [
+              880,
+              1500,
+              280,
+              72
+            ],
+            "cue": {
+              "word": "Save"
+            },
+            "label": "Save changes"
+          }
+        ]
+      }
+    },
+    {
+      "vo": "Try it on your next notebook.",
+      "scene": {
+        "kind": "cta",
+        "headline": "Two taps, {saved}"
+      }
+    }
+  ]
+}
