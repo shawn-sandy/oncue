@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const require = createRequire(import.meta.url);
-const { buildTimeline, estimateWords, narrationDiff } = require("../dist/timeline.js");
+const { buildSlideTimeline, buildTimeline, estimateWords, narrationDiff } = require("../dist/timeline.js");
 const { loadSpec } = require("../dist/spec.js");
 const sample = new URL("../examples/sample/short.json", import.meta.url).pathname;
 const { spec } = loadSpec(sample);
@@ -50,4 +50,13 @@ test("a cue word with no letters or digits fails check", () => {
     writeFileSync(file, `${text.slice(0, cueAt)}"word":"—"${text.slice(end + 1)}`);
     assert.throws(() => loadSpec(file), /word.*letter/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("Chinese written without spaces matches a transcript that splits it into words", () => {
+  const heard = [{ text: "你好", start: 0, end: 0.5 }, { text: "世界。", start: 0.5, end: 1 }, { text: "再见。", start: 1.2, end: 1.8 }];
+  const spans = buildSlideTimeline([{ n: 1, vo: "你好世界。" }, { n: 2, vo: "再见。" }], heard, 2);
+  assert.equal(spans.length, 2);
+  assert.ok(spans[1].start > 1 && spans[1].start < 1.3, `slide 2 starts at 再见, not ${spans[1].start}`);
+  assert.deepEqual(narrationDiff({ lines: [{ vo: "你好世界。" }, { vo: "再见。" }] }, heard), [], "the same characters are not a difference");
+  assert.ok(narrationDiff({ lines: [{ vo: "你好朋友。" }, { vo: "再见。" }] }, heard).length > 0, "different characters are");
 });

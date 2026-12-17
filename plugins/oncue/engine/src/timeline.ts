@@ -19,6 +19,11 @@ export const TAIL = 1.6;
 /** A word as comparable letters and digits in any script, accents dropped: "Résumé," is "resume", "Привет!" is "привет", and "™", "²" and "½" are dropped. */
 export const norm = (s: string): string => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{Nd}]/gu, "");
 
+/** Chinese and Japanese are written without spaces, so each of their characters is compared on its own, whatever a transcript groups. */
+const unspaced = (s: string): string => s.replace(/[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}]/gu, " $& ");
+/** The first comparable word of a text: "你好世界。" gives "你", "Hello there" gives "hello". */
+const firstWord = (s: string): string => unspaced(s).split(/\s+/).map(norm).find(Boolean) ?? "";
+
 /** Accepts ElevenLabs Scribe output ({ words: [...] }) or a bare array of { text, start, end }. */
 export function readWords(file: string): Word[] {
   const raw = JSON.parse(readFileSync(file, "utf8")) as { words?: Word[] } | Word[];
@@ -66,7 +71,7 @@ function tokens(parts: string[]): Token[] {
     acc = null; big = 0; open = false;
   };
   parts.forEach((raw, at) => {
-    for (const piece of raw.replace(/%/g, " percent ").replace(/\$(\d[\d.,]*)/g, "$1 dollars ").replace(/(\d)\.(?=\d)/g, "$1 point ").replace(/[-–—]/g, " ").split(/\s+/)) {
+    for (const piece of unspaced(raw).replace(/%/g, " percent ").replace(/\$(\d[\d.,]*)/g, "$1 dollars ").replace(/(\d)\.(?=\d)/g, "$1 point ").replace(/[-–—]/g, " ").split(/\s+/)) {
       const w = norm(piece), u = UNITS.indexOf(w), ten = (TENS.indexOf(w) + 2) * 10;
       if (!w) continue;
       if (u >= 0) {
@@ -191,10 +196,10 @@ function lineStarts(spec: Script, words: Word[]): number[] {
   const starts: number[] = [];
   let from = 0;
   for (const line of spec.lines) {
-    const first = norm(line.vo.split(/\s+/)[0] ?? "");
-    const ok = (k: number): boolean => k >= from && norm(words[k]!.text) === first && (k === 0 || /[.?!]["”']?$/.test(words[k - 1]!.text));
+    const first = firstWord(line.vo);
+    const ok = (k: number): boolean => k >= from && firstWord(words[k]!.text) === first && (k === 0 || /[.?!]["”']?$/.test(words[k - 1]!.text));
     let i = words.findIndex((_, k) => ok(k));
-    if (i < 0) i = words.findIndex((w, k) => k >= from && norm(w.text) === first);
+    if (i < 0) i = words.findIndex((w, k) => k >= from && firstWord(w.text) === first);
     if (i < 0) break;
     starts.push(i);
     from = i + 1;
