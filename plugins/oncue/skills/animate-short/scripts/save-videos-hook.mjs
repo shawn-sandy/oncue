@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 // @ts-check
 /**
- * Claude Code Stop hook: after each turn, copy any new finished render under the session's working
- * folder into the video library with save-videos.mjs --copy, so a video is saved before its worktree
- * can be deleted. Reads the hook input ({ cwd }) on stdin.
+ * Claude Code Stop hook: after each turn, copy any finished render under the session's working folder
+ * that this session made or changed into the video library with save-videos.mjs --copy --since, so a
+ * video is saved before its worktree can be deleted. Older renders are left for the collect-videos skill.
+ * Reads the hook input ({ cwd, transcript_path }) on stdin; the session started at the transcript's
+ * first timestamp. ONCUE_SAVE_VIDEOS=0 turns it off.
  *
  * Quiet and never in the way: it prints nothing unless it saved a video, then one line per video as
  * {"systemMessage"}. Every error is appended to $CLAUDE_PLUGIN_DATA/save-videos.log (the temp folder
@@ -20,7 +22,7 @@
  * ponytail: a render that stalls over a minute mid-file could still be saved; publish renders atomically in the engine if that bites.
  */
 import { spawnSync } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, readdirSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -77,6 +79,23 @@ function readSeen() {
   try { return JSON.parse(readFileSync(seenFile(), "utf8")); } catch { return {}; }
 }
 
+/** When the session began, in ms: the first timestamp in its transcript, else the transcript's creation
+ * time. Only the start of the file is read. null when neither is known.
+ * @param {unknown} transcript @returns {number | null} */
+export function sessionStart(transcript) {
+  if (typeof transcript !== "string" || !transcript) return null;
+  try {
+    const fd = openSync(transcript, "r");
+    const head = Buffer.alloc(65_536);
+    let n;
+    try { n = readSync(fd, head, 0, head.length, 0); } finally { closeSync(fd); }
+    const ms = Date.parse(head.toString("utf8", 0, n).match(/"timestamp":"([^"]+)"/)?.[1] ?? "");
+    if (Number.isFinite(ms)) return ms;
+    const born = statSync(transcript).birthtimeMs;
+    return born > 0 ? born : null;
+  } catch { return null; }
+}
+
 /** @param {string} message */
 function log(message) {
   try {
@@ -87,20 +106,29 @@ function log(message) {
 }
 
 function main() {
+  if (process.env.ONCUE_SAVE_VIDEOS === "0") return;
   /** @type {string} */
   let cwd;
-  try { cwd = JSON.parse(readFileSync(0, "utf8")).cwd || process.cwd(); }
+  /** @type {unknown} */
+  let transcript;
+  try { ({ cwd, transcript_path: transcript } = JSON.parse(readFileSync(0, "utf8"))); cwd ||= process.cwd(); }
   catch (e) { log(`bad hook input: ${/** @type {Error} */ (e).message}`); return; }
   const dir = resolve(cwd);
   if (!existsSync(dir) || !inCheckout(dir)) return;
-  const found = mp4s(dir).sort().join("\n");
+  const files = mp4s(dir).sort().join("\n");
+  if (!files) return;
+  const since = sessionStart(transcript);
+  if (since === null) { log(`${dir}\nno session start in transcript ${String(transcript)}: nothing saved; run collect-videos to save by hand`); return; }
+  // What a sweep saves depends on the session's start, so a sweep is recorded for these files and that start:
+  // another session's sweep that saved nothing never stops this one saving its own render.
+  const found = `${files}\nsince ${since}`;
   const seen = readSeen();
-  if (!found || seen[dir] === found) return;
+  if (seen[dir] === found) return;
   const settle = envMs("ONCUE_SAVE_SETTLE_MS", 60_000, 0);
-  if (settle > 0 && found.split("\n").some((line) => Date.now() - Number(line.slice(line.lastIndexOf(" ") + 1)) < settle)) return;
+  if (settle > 0 && files.split("\n").some((line) => Date.now() - Number(line.slice(line.lastIndexOf(" ") + 1)) < settle)) return;
   const script = join(dirname(fileURLToPath(import.meta.url)), "save-videos.mjs");
   const timeout = envMs("ONCUE_SAVE_TIMEOUT_MS", 60_000, 1);
-  const r = spawnSync(process.execPath, [script, dir, "--copy"], { encoding: "utf8", timeout });
+  const r = spawnSync(process.execPath, [script, dir, "--copy", "--since", String(since)], { encoding: "utf8", timeout });
   // "no short.mp4 beside a short.json ..." only means the .mp4 here is not a finished render.
   const errors = (r.stderr || "").split("\n").filter((l) => l && !l.startsWith("no short.mp4 beside"));
   if (r.error) errors.push(r.signal ? `sweep timed out after ${timeout} ms: ${r.error.message}` : r.error.message);

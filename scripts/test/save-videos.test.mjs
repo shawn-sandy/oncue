@@ -601,3 +601,27 @@ test("renders layout: file names in the index front matter are quoted", () => in
   assert.match(md, /^video: "demo #1: x\.mp4"$/m);
   assert.match(md, /^ {2}- "demo #1: x-cover-9x16\.png"$/m);
 }));
+
+test("--since keeps only renders changed at or after it, wherever it sits among the arguments", () => {
+  const dir = mkdtempSync(join(tmpdir(), "oncue-save-since-"));
+  try {
+    const src = join(dir, "src"), dest = join(dir, "dest");
+    makeVideo(join(src, "new"), "new render");
+    makeVideo(join(src, "old"), "old render");
+    const old = new Date(Date.now() - 86_400_000);
+    utimesSync(join(src, "old", "short.mp4"), old, old);
+    const go = (/** @type {string[]} */ ...args) => spawnSync(process.execPath, [script, ...args], { encoding: "utf8", env: { ...process.env, ONCUE_VIDEOS: dest } });
+    const since = String(Date.now() - 3_600_000);
+    const r = go("--since", since, src, "--copy");
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /saved: .*new/);
+    assert.doesNotMatch(r.stdout, /old\/short\.mp4/);
+    assert.equal(go(src, "--since").status, 2, "a missing value is a usage error");
+    assert.equal(go(src, "--since", "soon").status, 2, "so is a value that is not a number");
+    assert.equal(go(src, "--since", "").status, 2, "so is an empty value, which Number() would read as 0");
+    assert.equal(go(src, "--since", " ").status, 2, "or a blank one");
+    const none = go(src, "--copy", "--since", String(Date.now() + 3_600_000));
+    assert.equal(none.status, 0);
+    assert.equal(none.stdout + none.stderr, "", "nothing changed since then: silent");
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

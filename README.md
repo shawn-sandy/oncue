@@ -182,6 +182,12 @@ Each stage is its own skill, so you can stop after any of them or start from an 
 
 The worked example is a generic sample Short about OnCue itself: [examples/sample/short.json](plugins/oncue/engine/examples/sample/short.json). It uses every scene kind except `image` and `html`, and the default look, and ships without a voiceover, so its stills and video are timed from the script.
 
+## Where your videos are saved
+
+Renders are gitignored, so OnCue copies finished videos to one library outside the repository: `$ONCUE_VIDEOS`, or `~/Movies/OnCue` when it is not set. animate-short saves each final render as it finishes it.
+
+A Stop hook also saves after each Claude turn, but only what the current session made or changed: a render, its cover, or its post kit. Older videos in the same folder are left alone. To save every finished video under a folder, such as before deleting worktrees, ask to "save all my videos", which runs the [collect-videos](plugins/oncue/skills/collect-videos/SKILL.md) skill. To turn the hook off, set `ONCUE_SAVE_VIDEOS=0` in the environment Claude Code starts with.
+
 ## Troubleshooting
 
 | You see | Do this |
@@ -278,9 +284,16 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.49.1 (2026-12-17)
+### 2.50.1 (2026-12-17)
 
 - `check` now parses an html beat's markup instead of matching it against patterns, and allows only listed elements and attributes (layout, text, tables and static SVG). An event handler is refused however it is separated from the tag, `srcset` is refused, and `src` and SVG `href` values may not hide a remote address behind character references or backslashes. The video page is written from the checked markup, so it holds exactly what `check` allowed. An exported SVG's `xmlns` and URLs written as text, which the old patterns refused, are now allowed.
+
+### 2.50.0 (2026-12-17)
+
+- The Stop hook that saves videos now saves only what the current session made or changed: a render, one of its covers, or its post kit's `copy.md` or `log.json`, changed after the session's start, read from its transcript. Before, it saved every finished video in the working folder, including ones from earlier sessions. Older videos are saved by asking to "save all my videos" (collect-videos). `ONCUE_SAVE_VIDEOS=0` turns the hook off. `save-videos.mjs` takes `--since <ms>` for this.
+- A save copies each video to `<name>.part` and then renames it, so a sweep stopped partway no longer leaves a cut-off `short.mp4` that later renders are saved beside.
+- A lock left by a crashed save is moved aside before it is removed, so two saves waiting on it no longer both take it over.
+- README: a new "Where your videos are saved" section.
 
 ### 2.49.0 (2026-12-17)
 
