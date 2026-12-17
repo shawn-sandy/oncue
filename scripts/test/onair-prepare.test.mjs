@@ -336,16 +336,22 @@ test("a post made from the library still counts when the gate is given the sourc
   assert.equal(again.status, 1, "a second upload must be refused");
 }));
 
-test("a vertical video up to 3 minutes is a Reel; a longer one is flagged", () => inVideo((folder, run) => {
+test("a vertical video up to 3 minutes is a Reel; a longer one is flagged", () => inVideo((folder, _run, root) => {
+  // A stand-in ffprobe that reports the length under test, so no real video or ffmpeg is needed.
+  const bin = join(root, "bin");
+  mkdirSync(bin);
   /** @param {number} s */
-  const render = (s) => {
-    const r = spawnSync("ffmpeg", ["-y", "-v", "error", "-f", "lavfi", "-i", "color=c=black:s=16x32:r=1", "-t", String(s), join(folder, "short.mp4")], { encoding: "utf8" });
+  const lengthOf = (s) => {
+    writeFileSync(join(bin, "ffprobe"), `#!/bin/sh\necho ${s}\n`, { mode: 0o755 });
+    const r = spawnSync(process.execPath, [prepare, folder, "--force"], { encoding: "utf8", env: { ...process.env, PATH: `${bin}:${process.env.PATH}` } });
     assert.equal(r.status, 0, r.stderr);
-    assert.equal(run(prepare, folder, "--force").status, 0);
-    return JSON.parse(readFileSync(join(folder, "publish", "checks.json"), "utf8")).platforms.instagram;
+    const checks = JSON.parse(readFileSync(join(folder, "publish", "checks.json"), "utf8"));
+    assert.equal(checks.video.seconds, s, "the stand-in ffprobe must be the one used");
+    return checks.platforms.instagram;
   };
-  assert.equal(render(120).ok, true, "a 2 minute Reel is allowed");
-  const long = render(190);
+  assert.equal(lengthOf(120).ok, true, "a 2 minute Reel is allowed");
+  assert.equal(lengthOf(180).ok, true, "a 3 minute Reel is allowed");
+  const long = lengthOf(190);
   assert.equal(long.ok, false);
   assert.match(long.problems.join("\n"), /190/);
 }));
