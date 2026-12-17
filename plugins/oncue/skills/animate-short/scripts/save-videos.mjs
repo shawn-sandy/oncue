@@ -44,7 +44,9 @@ const JUNK = (/** @type {string} */ name) => /^preview-.*\.mp4$/.test(name) || n
 
 const args = process.argv.slice(2);
 const sinceAt = args.indexOf("--since");
-const since = sinceAt < 0 ? undefined : Number(args[sinceAt + 1]);
+const sinceArg = sinceAt < 0 ? undefined : (args[sinceAt + 1] ?? "");
+// Number("") is 0, which would keep every render: a blank value is a usage error, not "since 1970".
+const since = sinceArg === undefined ? undefined : sinceArg.trim() ? Number(sinceArg) : NaN;
 const rest = sinceAt < 0 ? args : args.filter((_, i) => i !== sinceAt && i !== sinceAt + 1);
 const target = rest.find((a) => !a.startsWith("--"));
 if (!target || rest.some((a) => a.startsWith("--") && a !== "--copy") || (since !== undefined && !Number.isFinite(since))) {
@@ -159,11 +161,12 @@ if (!found.length) {
 const files = since === undefined ? found : found.filter((render) => changedSince(render, /** @type {number} */ (since)));
 if (!files.length) process.exit(0);
 
-/** Did the render, one of its covers, or its post kit's copy.md or log.json change at or after `ms`?
+/** Did the render, one of its covers, or its post kit's copy.md or log.json change at or after `ms`? The
+ * publish/ folder counts too: its time changes when a file in it is deleted, which the sync below must mirror.
  * @param {string} render @param {number} ms */
 function changedSince(render, ms) {
   const src = sourceOf(render);
-  const kit = src ? [join(src, "publish", "copy.md"), join(src, "publish", "log.json")] : [];
+  const kit = src ? [join(src, "publish"), join(src, "publish", "copy.md"), join(src, "publish", "log.json")] : [];
   return [render, ...coversOf(render), ...kit].some((f) => { try { return statSync(f).mtimeMs >= ms; } catch { return false; } });
 }
 

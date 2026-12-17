@@ -618,6 +618,8 @@ test("--since keeps only renders changed at or after it, wherever it sits among 
     assert.doesNotMatch(r.stdout, /old\/short\.mp4/);
     assert.equal(go(src, "--since").status, 2, "a missing value is a usage error");
     assert.equal(go(src, "--since", "soon").status, 2, "so is a value that is not a number");
+    assert.equal(go(src, "--since", "").status, 2, "so is an empty value, which Number() would read as 0");
+    assert.equal(go(src, "--since", " ").status, 2, "or a blank one");
     const none = go(src, "--copy", "--since", String(Date.now() + 3_600_000));
     assert.equal(none.status, 0);
     assert.equal(none.stdout + none.stderr, "", "nothing changed since then: silent");

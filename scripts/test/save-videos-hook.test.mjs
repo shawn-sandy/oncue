@@ -301,3 +301,19 @@ test("a post kit changed this session for an older render starts a save", () => 
   assert.equal(run({ cwd: repo }).status, 0);
   assert.ok(existsSync(join(dest, "p/001-s-a/publish/log.json")));
 }));
+
+test("a post kit file deleted this session is removed from an older render's library copy", () => inTemp((dir, dest, run) => {
+  const repo = repoWithVideo(dir);
+  const video = join(repo, "projects/p/videos/001-s-a");
+  mkdirSync(join(video, "publish"));
+  writeFileSync(join(video, "publish/copy.md"), "approved copy");
+  assert.equal(run({ cwd: repo }).status, 0);
+  assert.ok(existsSync(join(dest, "p/001-s-a/publish/copy.md")), "saved while it existed");
+  // A later session, after everything above was made, deletes the post kit's copy.
+  for (const f of [join(video, "short.mp4"), join(video, "short.json")]) age(f, 24 * HOUR);
+  const later = join(dir, "later.jsonl");
+  writeFileSync(later, `${JSON.stringify({ timestamp: new Date(Date.now() - 60_000).toISOString() })}\n`);
+  rmSync(join(video, "publish/copy.md"));
+  assert.equal(run({ cwd: repo, transcript_path: later }).status, 0);
+  assert.ok(!existsSync(join(dest, "p/001-s-a/publish/copy.md")), "a removed copy.md is removed from the library too");
+}));
