@@ -284,9 +284,16 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.51.0 (2026-12-17)
+### 2.52.0 (2026-12-17)
 
 - A new `screen` scene kind makes a software how-to readable in a vertical frame. It shows one uncropped screenshot whole, then on each `focus` cue word the camera zooms until that control's `box` spans half the area under the title on its tighter side (for a control wider than it is tall, a third of a 9:16 frame's width or more), or scrolls the page to it at the same size, and a ring draws around it once the camera settles; `mark: "tap"` adds a ripple. Boxes are in the screenshot's own pixels, and `check` fails naming the field when one runs outside the picture or a focus cue word is not in the beat's narration. `blur` boxes are blurred in the engine's copy of the screenshot before the stills, the video or the deck read it. The beat paints no background, so `theme.wash` shows around it, and `stills` and `video` now warn when an `html` beat covers the wash. The deck's slide shows the screenshot where the camera ends, with the last ring as a shape. `engine/examples/screen` is a worked example; the visuals skill routes screenshots of software to it.
+
+### 2.51.0 (2026-12-17)
+
+- codecast masks and reports a PGP private key block. Before, `-----BEGIN PGP PRIVATE KEY BLOCK-----` did not match, so the whole key could reach the on-screen code.
+- codecast shows `@logins` in the description, reviews, review threads and commit messages as initials, and `code-digest.json` no longer records the pull request's branch name.
+- A secret in a review, a review thread, the title or a commit message is now listed in `secrets`, not only masked.
+- codecast masks more secrets: any value after a credential key in a `.env`, YAML, INI, TOML or similar config file, quoted or not, a quoted value of a few words with a digit in it, and GitLab (`glpat-`), Hugging Face (`hf_`) and Slack app (`xapp-`) tokens.
 
 ### 2.50.0 (2026-12-17)
 
