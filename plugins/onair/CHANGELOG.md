@@ -6,6 +6,7 @@
 - `prepare` writes `publish/blog.md`, a blog post draft built from the facts in `story.md`, approved together with `copy.md`.
 - `review-page.mjs` builds `publish/review.html` and `publish/blog.html`, with a Copy button on every field, Copy all per section, and Copy as Markdown, Copy as plain text and Copy per section for the blog draft, for publishing as review pages.
 - `blog-destination.mjs` drops an approved blog draft into the site repo named in the project's `onair.json` as an unpublished post on a new `blog/<slug>` branch, for a pull request the site owner merges.
+- A music credit saved with its own `Music:` label is no longer printed as `Music: Music:` in `copy.md`.
 
 ### 0.3.0 (2026-12-16)
 
