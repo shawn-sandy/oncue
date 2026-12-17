@@ -8,7 +8,7 @@
 // music.json, words.json, voiceover.mp3, short.mp4 and build/); anything missing is shown as
 // "Not recorded", never guessed. Writes <video folder>/build/production.html by default.
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -237,7 +237,8 @@ ${sec("Credits", credits.map((x) => `- ${x}`).join("\n"))}
 ${sec("Notes", d.notes && strip(d.notes))}`;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+// realpath: Node resolves import.meta.url through symlinks, argv[1] keeps the path as launched.
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [folder, ...rest] = process.argv.slice(2);
   let out, format = "html";
   for (let i = 0; i < rest.length; i += 2) {

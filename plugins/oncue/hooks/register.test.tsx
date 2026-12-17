@@ -528,3 +528,45 @@ test('a check that passes is shown as it is, even when a narration line names a 
   expect(await ui.find({ type: 'Text', text: /engine is not installed/ })).toBeUndefined()
   await ui.unmount()
 })
+
+// loadSpec needs each of these, so clearing one would write a short.json every engine command refuses.
+for (const key of ['brand.name', 'brand.logo', 'brand.fonts.sans', 'brand.fonts.mono', 'brand.deckFonts.head', 'brand.deckFonts.body']) {
+  test(`clearing ${key} is refused and the file left as it was`, async ($, on) => {
+    const full = { ...SPEC, brand: { ...SPEC.brand, logo: 'logo.png', fonts: { sans: 'inter', mono: 'jetbrains-mono' }, deckFonts: { head: 'Arial', body: 'Arial', mono: 'Courier New' } } }
+    const before = `${JSON.stringify(full, null, 2)}\n`
+    const files: Files = new Map([[PATH, before]])
+    host(on as unknown as Hook, files, [])
+
+    await $.command.run(OPEN)
+    const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+    await ui.input({ key, text: '  ' })
+    expect(files.get(PATH)).toBe(before)
+    expect((await ui.find({ type: 'Text', text: /is required/ }))).toBeDefined()
+
+    // The optional deck mono may still be cleared.
+    await ui.input({ key: 'brand.deckFonts.mono', text: '' })
+    expect(JSON.parse(files.get(PATH)!).brand.deckFonts).toEqual({ head: 'Arial', body: 'Arial' })
+    await ui.unmount()
+  })
+}
+
+test('a wash is refused while no hook opens on a story cover, and written once one does', async ($, on) => {
+  const files = fresh()
+  const before = files.get(PATH)
+  host(on as unknown as Hook, files, [])
+
+  await $.command.run(OPEN)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await ui.select({ key: 'theme.wash', value: 'faint' })
+  expect(files.get(PATH)).toBe(before)
+  expect((await ui.find({ type: 'Text', text: /storyCover/ }))).toBeDefined()
+  await ui.unmount()
+
+  const covered = { ...SPEC, lines: [{ vo: 'Hello there.', scene: { kind: 'hook', headline: 'Hi', storyCover: 'cover/cover.json' } }] }
+  files.set(PATH, `${JSON.stringify(covered, null, 2)}\n`)
+  await $.command.run(OPEN)
+  const again = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await again.select({ key: 'theme.wash', value: 'faint' })
+  expect(JSON.parse(files.get(PATH)!).theme.wash).toBe('faint')
+  await again.unmount()
+})
