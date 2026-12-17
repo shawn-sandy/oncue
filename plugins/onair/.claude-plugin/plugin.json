@@ -1,7 +1,7 @@
 {
   "name": "onair",
   "displayName": "OnAir",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "OnCue makes the video; OnAir gets it out. Publish one finished video at a time: build a post kit (captions from the word timings, platform copy, the music credit and sources), then upload it to YouTube or fill an Instagram Reel through a browser login saved on your own computer. YouTube uploads stay Unlisted and Instagram stops before Share until you say yes.",
   "author": {
     "name": "Shawn Sandy",

@@ -278,9 +278,13 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.43.1 (2026-12-16)
+### 2.44.1 (2026-12-16)
 
 - `check` now parses an html beat's markup instead of matching it against patterns, and allows only listed elements and attributes (layout, text, tables and static SVG). An event handler is refused however it is separated from the tag, `srcset` is refused, and `src` and SVG `href` values may not hide a remote address behind character references or backslashes. The video page is written from the checked markup, so it holds exactly what `check` allowed. An exported SVG's `xmlns` and URLs written as text, which the old patterns refused, are now allowed.
+
+### 2.44.0 (2026-12-16)
+
+- The video library holds what OnAir needs to publish a video after its worktree is deleted. Each `save-videos.mjs --copy` run copies `short.json`, `words.json`, `music.json`, `research.md`, `story.md`, `build/timeline.json` and the post kit in `publish/` into the video's library folder. Only regular files in real folders are copied. An input the newer render's source lacks is removed from the library, but a `publish/log.json` already there is never removed, and it keeps the posts recorded there, so a video is not posted twice. The Stop hook also sweeps when a post kit's `copy.md` or `log.json` changes.
 
 ### 2.43.0 (2026-12-16)
 
