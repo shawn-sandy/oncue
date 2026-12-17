@@ -296,9 +296,9 @@ test("a video's covers are saved beside it with a video.md of its files and link
   assert.equal(readFileSync(join(out, "cover-16x9.png"), "utf8"), "wide");
   const md = readFileSync(join(out, "video.md"), "utf8");
   assert.match(md, /^title: "Why: \\"plans\\" matter"$/m);
-  assert.match(md, /^video: short\.mp4$/m);
-  assert.match(md, /^ {2}- cover-16x9\.png$/m);
-  assert.match(md, /^ {2}- cover-9x16\.png$/m);
+  assert.match(md, /^video: "short\.mp4"$/m);
+  assert.match(md, /^ {2}- "cover-16x9\.png"$/m);
+  assert.match(md, /^ {2}- "cover-9x16\.png"$/m);
   assert.match(md, /^story_url: "https:\/\/claude\.ai\/story-1"$/m);
   assert.match(md, /^review_url: "https:\/\/claude\.ai\/review-1"$/m);
   assert.match(md, /^production_record: "build\/production\.md"$/m);
@@ -316,7 +316,7 @@ test("a cover made after the video was saved is saved on the next run", () => in
   assert.match(r.stdout, /^saved: .*cover-9x16\.png$/m);
   assert.doesNotMatch(r.stdout, /^saved: .*short\.mp4$/m);
   assert.equal(readFileSync(join(dest, "p/001-s-a/cover-9x16.png"), "utf8"), "tall");
-  assert.match(readFileSync(join(dest, "p/001-s-a/video.md"), "utf8"), /^ {2}- cover-9x16\.png$/m);
+  assert.match(readFileSync(join(dest, "p/001-s-a/video.md"), "utf8"), /^ {2}- "cover-9x16\.png"$/m);
 }));
 
 test("a changed cover keeps the earlier saved copy beside it, and an unchanged one is not copied again", () => inTemp((src, dest, run) => {
@@ -492,8 +492,8 @@ test("renders layout: --copy saves the cover as <name>-cover-<format>.png beside
   assert.equal(readFileSync(join(dest, "src/demo/001-s-x-cover-9x16.png"), "utf8"), "tall x");
   const md = readFileSync(join(dest, "src/demo/001-s-x.md"), "utf8");
   assert.match(md, /^title: "Saved on stop"$/m);
-  assert.match(md, /^video: 001-s-x\.mp4$/m);
-  assert.match(md, /^ {2}- 001-s-x-cover-9x16\.png$/m);
+  assert.match(md, /^video: "001-s-x\.mp4"$/m);
+  assert.match(md, /^ {2}- "001-s-x-cover-9x16\.png"$/m);
   assert.ok(md.includes(`source: ${JSON.stringify(s)}`));
 }));
 
@@ -581,3 +581,14 @@ for (const link of ["scripts", "scripts/001-s-x"]) {
     assert.deepEqual(tree(dest), ["src/demo/001-s-x.mp4"]);
   }));
 }
+
+test("renders layout: file names in the index front matter are quoted", () => inTemp((src, dest, run) => {
+  assert.equal(spawnSync("git", ["init", "-q", src]).status, 0);
+  put(join(src, "projects/demo/renders/demo #1: x.mp4"), "render");
+  put(join(src, "projects/demo/scripts/demo #1: x/short.json"), "{}");
+  put(join(src, "projects/demo/scripts/demo #1: x/cover/cover-9x16.png"), "tall");
+  assert.equal(run(src).status, 0);
+  const md = readFileSync(join(dest, "src/demo/demo #1: x.md"), "utf8");
+  assert.match(md, /^video: "demo #1: x\.mp4"$/m);
+  assert.match(md, /^ {2}- "demo #1: x-cover-9x16\.png"$/m);
+}));
