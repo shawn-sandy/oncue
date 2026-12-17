@@ -47,13 +47,22 @@ Video additionally needs ffmpeg; voice-timed stills and final audio need ffprobe
 
 ## Order of work
 
-1. Run the [brief interview](references/interview.md) first, for every new video, and get the person's confirmation of the brief. For promotional requests (a promo, advertisement, offer-led video, purpose promote, or either promotional shape), use the [story](../story/SKILL.md) skill before the storyboard: draft and share the story/creative brief, then stop until that actual revision is approved. Preserve an unchanged saved approval. Interview confirmation and "go ahead without stopping" do not approve an unseen or revised promotional story. Then start with a one-line plan, gather material and build the storyboard from that brief. For interactive design, apply [storyboard surface routing](../setup/SKILL.md#storyboard-surface-routing); choose from verified host capabilities and reuse the existing editor. Show it, with the review page those stills wrote, opened by step 2 of the [preview](../preview/SKILL.md) skill without rendering again, whenever stills render, and ask the person to approve or change the beats. **Do not record audio before they approve**, unless they said to go ahead without stopping.
+1. Run the [brief interview](references/interview.md) first, for every new video, and get the person's confirmation of the brief. For promotional requests (a promo, advertisement, offer-led video, purpose promote, or either promotional shape), use the [story](../story/SKILL.md) skill before the storyboard: draft and share the story/creative brief, then stop until that actual revision is approved. Preserve an unchanged saved approval. Interview confirmation and "go ahead without stopping" do not approve an unseen or revised promotional story. Then start with a one-line plan, gather material and build the storyboard from that brief. For interactive design, apply [storyboard surface routing](../setup/SKILL.md#storyboard-surface-routing); choose from verified host capabilities and reuse the existing editor. Then pass the [beat review gate](#the-beat-review-gate) below before anything is recorded or generated.
    For an illustrated video, after approval run the [illustrate](../illustrate/SKILL.md) skill and place every picture in `shots.md` before the deck or the video; stop and say which shots are missing rather than render placeholders.
    After approval, give the video its own cover, picked from the prompt the person asked with (the cover section of the [visuals](../visuals/SKILL.md) skill). It changes no `vo`, so it never needs a new recording.
 2. Generate the voiceover. Tell them the voice you picked, give them both takes, and pick one for timing (ask which they prefer if they are present; otherwise take the first and say so). The voice-timed stills rewrite the review page: open that page again by the preview skill's step 2 without rendering again, at the same URL when it was published, so they see the timed frames.
 3. Build the deck if they want a presentation or an editable source; it is quick.
 4. Render the video when its required capabilities are ready; otherwise report which outputs are available. Open the review page with the [preview](../preview/SKILL.md) skill and show it to the person first, even when no warnings printed, then the full render in the background. The review never blocks a requested render: when no preview route works here, say so and render.
 5. Deliver: send the MP4 (and the deck), save copies to the folder the person named when this session can write there, and say in one or two lines what they got, which take and voice, and what it cost in ElevenLabs credits.
+
+## The beat review gate
+
+After the storyboard, and before any voiceover, cover, picture generation or other paid call:
+
+1. Render the silent stills and show the review page, `build/stills/index.html`, by step 2 of the [preview](../preview/SKILL.md) skill without rendering again: published as a page when the host can publish HTML, otherwise served over HTTP. Check that every frame loads.
+2. Ask the person to approve or change the beats on that page, and wait for their answer.
+
+A contact sheet, a beat list in chat or a still sent as a file does not pass this gate; only the review page does. When no preview route works here, say so, give the beat list, and ask for approval of that. "Go ahead without stopping" skips the wait, not the page: publish or serve it anyway and give its link. The story, cover and music approvals are separate gates.
 
 ## Known pitfalls
 

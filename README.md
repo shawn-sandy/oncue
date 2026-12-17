@@ -278,6 +278,10 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
+### 2.48.0 (2026-12-17)
+
+- The beats now pass a hard review gate before any voiceover, cover or other paid generation: the explainer-video skill shows the review page (`build/stills/index.html`, published or served by the preview skill) and waits for the person to approve the beats there. A contact sheet, a beat list in chat or a still sent as a file no longer counts as the review. The series, storyboard and preview skills point to the same gate.
+
 ### 2.47.0 (2026-12-16)
 
 - A `projects/<project>/renders/<name>.mp4` render is now saved in its own folder, `<repository>/<project>/<name>/<name>.mp4`, with its covers and `<name>.md` beside it, instead of flat in the project folder. Renders already saved keep their paths; the sweep never moves files.

@@ -60,7 +60,7 @@ For "add an episode to Built on cue about X". Ask for the topic if none was give
 1. **Find and read.** Find the series (section 1). Read the guide in full, then the reference folder it names. When the two disagree, the reference folder is right: say so and fix the guide in the same change.
 2. **Make the folder.** If the workspace has its own layout (as [new-project](../new-project/SKILL.md) describes), make the episode's folder by that repository's rules instead, and say so. Otherwise run the [new-project](../new-project/SKILL.md) script for the next numbered video in the guide's project, with the reference video's format letter: `node <new-project skill folder>/scripts/new-project.mjs <workspace> <project> <s|p> <slug>`.
 3. **Copy the look.** Copy `format`, `brand` and `theme` from the reference `short.json` into the new one unchanged.
-4. **Story and beats.** Run the [explainer-video](../explainer-video/SKILL.md) skill for the brief, the story and the storyboard, following the guide's sections on what makes an episode part of the series and on the story. Save the request as typed in `prompt.md`.
+4. **Story and beats.** Run the [explainer-video](../explainer-video/SKILL.md) skill for the brief, the story and the storyboard, following the guide's sections on what makes an episode part of the series and on the story. Save the request as typed in `prompt.md`. The beats pass that skill's beat review gate, on the published or served review page, before step 5.
 5. **Cover.** Run the [cover](../cover/SKILL.md) skill with the guide's cover fields. The art is a new picture of this episode's key moment, built with `node dist/cli.js art <folder>/cover.json --shot "<what it shows>"` so it carries the series style (`brand.art`). Never reuse another episode's art file. Set `art.focus` where the subject is in the new picture; the reference's focus fits only its own picture. When the guide's hook opens on the cover, set `storyCover` as the cover skill's section 6 does.
 6. **Voice.** Run the [voiceover](../voiceover/SKILL.md) skill with the guide's voice, model and direction tags.
 7. **Sound effects.** Run the [foley](../foley/SKILL.md) skill with the guide's preset, swap any role whose sound differs from the guide's (`kit.mjs swap`), then set each role's level to the guide's.
@@ -73,7 +73,7 @@ For "add an episode to Built on cue about X". Ask for the topic if none was give
 Stop and wait for the person at each of these, even when they said to go ahead:
 
 - **Story**: approved before any script.
-- **Beats**: approved before any recording.
+- **Beats**: approved on the review page (the explainer-video skill's beat review gate, shown by the [preview](../preview/SKILL.md) skill) before any recording or cover generation. A contact sheet or beat list in chat does not count.
 - **Cover pick**: the person picks among the generated options.
 - **Music pick**: the person picks the track, even when it is the series track.
 - **Spend**: any credits beyond the guide's cost per episode. State the cost before each paid call, and never repeat a generation to retry.
