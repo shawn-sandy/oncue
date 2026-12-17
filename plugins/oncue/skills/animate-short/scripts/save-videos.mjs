@@ -107,8 +107,10 @@ function isShort(render) { return basename(render) === "short.mp4" && existsSync
 function sourceOf(render) {
   if (isShort(render)) return dirname(render);
   if (!isRenders(dirname(render))) return undefined;
-  const src = join(dirname(dirname(render)), "scripts", basename(render, ".mp4"));
-  return existsSync(join(src, "short.json")) ? src : undefined;
+  const scripts = join(dirname(dirname(render)), "scripts"), src = join(scripts, basename(render, ".mp4"));
+  // Real folders only, as find() keeps: a symlinked scripts/ or scripts/<name>/ could copy files from outside the checkout.
+  const real = (/** @type {string} */ d) => { try { return lstatSync(d).isDirectory(); } catch { return false; } };
+  return real(scripts) && real(src) && existsSync(join(src, "short.json")) ? src : undefined;
 }
 
 /** The library name of a cover: its own name beside a short.mp4; <name>-cover-<format> beside a
@@ -259,8 +261,9 @@ for (const { from, to } of todo) {
     locked(outDir, () => {
       // Only this file's own name and its stamped copies: a renders/ library folder is shared by every
       // render of the project, and another video's identical cover is not this one's.
-      const own = new RegExp(`^${stem.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(-\\d{8}-\\d{6}(-\\d+)?)?\\${ext}$`);
-      const same = sameAs(from, mp4s(outDir, ext).filter((f) => dirname(f) === outDir && own.test(basename(f))));
+      /** @param {string} n */
+      const own = (n) => n === `${stem}${ext}` || (n.startsWith(`${stem}-`) && n.endsWith(ext) && /^\d{8}-\d{6}(-\d+)?$/.test(n.slice(stem.length + 1, -ext.length)));
+      const same = sameAs(from, mp4s(outDir, ext).filter((f) => dirname(f) === outDir && own(basename(f))));
       if (same) {
         console.log(`already saved: ${same}`);
         return;

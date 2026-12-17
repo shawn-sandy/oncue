@@ -566,3 +566,18 @@ test("renders layout: a render named short gets short.md, not video.md", () => i
   assert.equal(run(src).status, 0);
   assert.deepEqual(tree(dest), ["src/demo/short.md", "src/demo/short.mp4"]);
 }));
+
+for (const link of ["scripts", "scripts/001-s-x"]) {
+  test(`renders layout: a symlinked ${link} folder is not followed`, { skip: process.platform === "win32" }, () => inTemp((src, dest, run) => {
+    assert.equal(spawnSync("git", ["init", "-q", src]).status, 0);
+    put(join(src, "projects/demo/renders/001-s-x.mp4"), "render x");
+    const outside = join(src, "outside");
+    const real = link === "scripts" ? join(outside, "001-s-x") : outside;
+    put(join(real, "short.json"), "{}");
+    put(join(real, "cover/cover-9x16.png"), "secret");
+    mkdirSync(join(src, "projects/demo", link, ".."), { recursive: true });
+    symlinkSync(outside, join(src, "projects/demo", link));
+    assert.equal(run(src).status, 0);
+    assert.deepEqual(tree(dest), ["src/demo/001-s-x.mp4"]);
+  }));
+}
