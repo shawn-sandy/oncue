@@ -196,3 +196,13 @@ test("a cover made after the video was saved starts a sweep", () => inTemp((dir,
   assert.match(r.stdout, /cover-9x16\.png/);
   assert.ok(existsSync(join(dest, "p/001-s-a/cover-9x16.png")));
 }));
+
+test("an approved post kit or a recorded post starts a sweep", () => inTemp((dir, dest, run) => {
+  const repo = repoWithVideo(dir);
+  run({ cwd: repo });
+  const publish = join(repo, "projects/p/videos/001-s-a/publish");
+  mkdirSync(publish);
+  writeFileSync(join(publish, "log.json"), '{"posts":[]}');
+  assert.equal(run({ cwd: repo }).status, 0);
+  assert.ok(existsSync(join(dest, "p/001-s-a/publish/log.json")));
+}));

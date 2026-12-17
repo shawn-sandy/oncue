@@ -56,7 +56,7 @@ test("a second run of an unchanged video copies nothing", () => inTemp((src, des
   run(src);
   const r = run(src);
   assert.match(r.stdout, /already saved/);
-  assert.deepEqual(readdirSync(join(dest, "p/001-s-a")).sort(), ["short.mp4", "video.md"]);
+  assert.deepEqual(readdirSync(join(dest, "p/001-s-a")).sort(), ["short.json", "short.mp4", "video.md"]);
 }));
 
 test("a new render keeps the earlier saved copy beside it", () => inTemp((src, dest, run) => {
@@ -115,7 +115,7 @@ test("an identical video with a newer timestamp is not copied again", () => inTe
   const later = new Date(Date.now() + 60_000);
   utimesSync(join(v, "short.mp4"), later, later);
   assert.match(run(src).stdout, /already saved/);
-  assert.deepEqual(readdirSync(join(dest, "p/001-s-a")).sort(), ["short.mp4", "video.md"]);
+  assert.deepEqual(readdirSync(join(dest, "p/001-s-a")).sort(), ["short.json", "short.mp4", "video.md"]);
 }));
 
 test("an unreadable folder is skipped and the rest are still saved", { skip: process.platform === "win32" || process.getuid?.() === 0 }, () => inTemp((src, dest, run) => {
@@ -372,4 +372,96 @@ test("video.md describes the render kept as short.mp4, not the last one swept", 
   const md = readFileSync(join(dest, "p/001-s-a/video.md"), "utf8");
   assert.match(md, /^title: "New"$/m);
   assert.ok(md.includes(`source: ${JSON.stringify(newer)}`));
+}));
+
+test("a video's publish inputs and post kit are saved with it, and a post recorded only in the library is kept", () => inTemp((src, dest, run) => {
+  const v = join(src, "projects/p/videos/001-s-a");
+  makeVideo(v);
+  mkdirSync(join(v, "publish"));
+  mkdirSync(join(v, "build"));
+  const files = { "words.json": '{"words":[]}', "music.json": "{}", "research.md": "# R", "story.md": "# S", "build/timeline.json": '{"lead":0.5}', "publish/copy.md": "Approved: 2026-12-16", "publish/captions.srt": "1", "publish/checks.json": "{}" };
+  for (const [f, body] of Object.entries(files)) writeFileSync(join(v, f), body);
+  writeFileSync(join(v, "build/frame-001.png"), "x");
+  const yt = { platform: "youtube", url: "https://youtu.be/a", visibility: "unlisted", date: "2026-12-16" };
+  writeFileSync(join(v, "publish/log.json"), JSON.stringify({ posts: [yt] }));
+  const r = run(src);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /^copied: .*publish[\\/]log\.json$/m);
+  const out = join(dest, "p/001-s-a");
+  for (const [f, body] of Object.entries(files)) assert.equal(readFileSync(join(out, f), "utf8"), body, f);
+  assert.equal(readFileSync(join(out, "short.json"), "utf8"), "{}");
+  assert.ok(!existsSync(join(out, "build/frame-001.png")), "only the timeline is an input");
+  assert.deepEqual(JSON.parse(readFileSync(join(out, "publish/log.json"), "utf8")).posts, [yt]);
+
+  // Posted to Instagram from the library; then the source's own log changes.
+  const ig = { platform: "instagram", url: "https://www.instagram.com/reel/C1/", visibility: "public", date: "2026-12-16" };
+  writeFileSync(join(out, "publish/log.json"), JSON.stringify({ posts: [yt, ig] }));
+  const ytPublic = { ...yt, visibility: "public" };
+  writeFileSync(join(v, "publish/log.json"), JSON.stringify({ posts: [ytPublic] }));
+  writeFileSync(join(v, "publish/copy.md"), "Approved: no");
+  assert.equal(run(src).status, 0);
+  assert.deepEqual(JSON.parse(readFileSync(join(out, "publish/log.json"), "utf8")).posts, [ytPublic, ig]);
+  assert.equal(readFileSync(join(out, "publish/copy.md"), "utf8"), "Approved: no");
+
+  writeFileSync(join(out, "publish/log.json"), "not json");
+  const damaged = run(src);
+  assert.equal(damaged.status, 1);
+  assert.match(damaged.stderr, /log\.json/);
+  assert.equal(readFileSync(join(out, "publish/log.json"), "utf8"), "not json", "a damaged library log is left for a person to read");
+}));
+
+test("a symlinked publish input is not followed", { skip: process.platform === "win32" }, () => inTemp((src, dest, run) => {
+  const v = join(src, "projects/p/videos/001-s-a");
+  makeVideo(v);
+  writeFileSync(join(src, "secret.txt"), "secret");
+  symlinkSync(join(src, "secret.txt"), join(v, "research.md"));
+  assert.equal(run(src).status, 0);
+  assert.ok(!existsSync(join(dest, "p/001-s-a/research.md")));
+}));
+
+test("a newer render replaces the inputs of the older one, but never the library's publish log", () => inTemp((src, dest, run) => {
+  const v = join(src, "projects/p/videos/001-s-a");
+  makeVideo(v, "old render");
+  mkdirSync(join(v, "publish"));
+  writeFileSync(join(v, "words.json"), "old words");
+  writeFileSync(join(v, "publish/copy.md"), "Approved: 2026-12-16");
+  const yt = { platform: "youtube", url: "https://youtu.be/a", visibility: "unlisted", date: "2026-12-16" };
+  writeFileSync(join(v, "publish/log.json"), JSON.stringify({ posts: [yt] }));
+  assert.equal(run(src).status, 0);
+  rmSync(join(v, "words.json"));
+  rmSync(join(v, "publish"), { recursive: true });
+  writeFileSync(join(v, "short.mp4"), "new render");
+  assert.equal(run(src).status, 0);
+  const out = join(dest, "p/001-s-a");
+  assert.equal(readFileSync(join(out, "short.mp4"), "utf8"), "new render");
+  assert.ok(!existsSync(join(out, "words.json")), "old word timings would caption the new render wrongly");
+  assert.ok(!existsSync(join(out, "publish/copy.md")), "copy approved for the old render must not stay");
+  assert.deepEqual(JSON.parse(readFileSync(join(out, "publish/log.json"), "utf8")).posts, [yt]);
+}));
+
+test("a symlinked publish/ or build/ folder is not followed", { skip: process.platform === "win32" }, () => inTemp((src, dest, run) => {
+  const v = join(src, "projects/p/videos/001-s-a");
+  makeVideo(v);
+  mkdirSync(join(src, "elsewhere"));
+  writeFileSync(join(src, "elsewhere/copy.md"), "secret");
+  writeFileSync(join(src, "elsewhere/timeline.json"), "secret");
+  symlinkSync(join(src, "elsewhere"), join(v, "publish"));
+  symlinkSync(join(src, "elsewhere"), join(v, "build"));
+  assert.equal(run(src).status, 0);
+  assert.ok(!existsSync(join(dest, "p/001-s-a/publish")));
+  assert.ok(!existsSync(join(dest, "p/001-s-a/build")));
+}));
+
+test("a publish input that cannot be read keeps the library's copy and is reported", { skip: process.platform === "win32" || process.getuid?.() === 0 }, () => inTemp((src, dest, run) => {
+  const v = join(src, "projects/p/videos/001-s-a");
+  makeVideo(v);
+  writeFileSync(join(v, "research.md"), "# R");
+  assert.equal(run(src).status, 0);
+  chmodSync(join(v, "research.md"), 0o000);
+  try {
+    const r = run(src);
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /research\.md/);
+    assert.equal(readFileSync(join(dest, "p/001-s-a/research.md"), "utf8"), "# R");
+  } finally { chmodSync(join(v, "research.md"), 0o644); }
 }));
