@@ -278,9 +278,13 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.47.1 (2026-12-16)
+### 2.48.1 (2026-12-17)
 
 - `check` now parses an html beat's markup instead of matching it against patterns, and allows only listed elements and attributes (layout, text, tables and static SVG). An event handler is refused however it is separated from the tag, `srcset` is refused, and `src` and SVG `href` values may not hide a remote address behind character references or backslashes. The video page is written from the checked markup, so it holds exactly what `check` allowed. An exported SVG's `xmlns` and URLs written as text, which the old patterns refused, are now allowed.
+
+### 2.48.0 (2026-12-17)
+
+- The beats now pass a hard review gate before any voiceover, cover or other paid generation: the explainer-video skill shows the review page (`build/stills/index.html`, published or served by the preview skill) and waits for the person to approve the beats there. A contact sheet, a beat list in chat or a still sent as a file no longer counts as the review. The series, storyboard and preview skills point to the same gate.
 
 ### 2.47.0 (2026-12-16)
 

@@ -41,6 +41,6 @@ Confirm the page shows frames before telling the person it is ready: check that 
 
 ## 3. After the review
 
-Go through the beats with the person. Changes to the look or motion go through [effects](../effects/SKILL.md), wording through [storyboard](../storyboard/SKILL.md), pictures through [visuals](../visuals/SKILL.md). After any change, run this skill again: it rewrites the page, and a published page is republished to the same URL. Render only when they ask, with [animate-short](../animate-short/SKILL.md) step 3.
+Before a voiceover or any paid generation, this page is the beat review gate of the [explainer-video](../explainer-video/SKILL.md) skill: the person approves the beats here, not from a contact sheet or a beat list in chat. Go through the beats with the person. Changes to the look or motion go through [effects](../effects/SKILL.md), wording through [storyboard](../storyboard/SKILL.md), pictures through [visuals](../visuals/SKILL.md). After any change, run this skill again: it rewrites the page, and a published page is republished to the same URL. Render only when they ask, with [animate-short](../animate-short/SKILL.md) step 3.
 
 Stop the local server when the review is done.
