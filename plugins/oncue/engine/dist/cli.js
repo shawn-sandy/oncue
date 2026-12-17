@@ -71,6 +71,8 @@ function reportFit(build, spec, fit) {
         if (f.fill !== undefined && f.fill < MIN_FILL && f.scale >= 1) {
             console.warn(`warning: scene ${f.scene} (${kind}) spans ${Math.round(f.fill * 100)}% of its safe area's height, leaving dead space; give it a graphic that runs to the bottom of the safe area (see Fill the frame in the spec reference).`);
         }
+        if (f.covers)
+            console.warn(`warning: scene ${f.scene} (${kind}) covers the cover wash; give its full-frame element a transparent background (.st-frame{background:transparent}) so theme.wash shows through.`);
         if (f.scale >= 1 && f.fits)
             continue;
         console.warn(`warning: scene ${f.scene} (${kind}) ${f.fits ? `shrunk to ${f.scale}×` : `still overflows at ${f.scale}×`} to fit ${width}×${height}; cut its copy to show it full size.`);

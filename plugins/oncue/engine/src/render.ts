@@ -24,6 +24,9 @@
  *   data-cam="in|out|left|right|up|down"   a picture beat's camera: zooms or pans the img across the scene, eased, from
  *     data-cam-amt="0.12"                    the scene's start (or its data-cam-cue cue) to its end; amt is the zoom added
  *     data-cam-cue="camera"
+ *   data-screen='{"pw":…,"ph":…,"focus":[…]}' a screen beat's area: its .shot (the screenshot and its marks) is sized and placed each
+ *                                            frame by window.screenAt over window.screenViews (screen.ts, written into the page),
+ *                                            going to focus N on cue "focusN"; a circle[data-tap="N"] ripples once that ring draws
  *   #stage[data-transition="blur"]         scenes hand over by pushing through the lens instead of lifting away
  *   #stage[data-transition="3d"]           scenes swing in on a hinge in depth; up, left, right and pop tip in from a 3D angle
  *   .content / .center / .free                     the box a scene's content must fit (the fit guard shrinks it otherwise)
@@ -50,13 +53,21 @@ interface Anim {
  * The fit guard's result for one scene, 1-based. scale < 1 means the scene was shrunk to fit. fill (portrait html
  * beats only) is the share of the safe area's height its content spans, 0 to 1: a low value is dead space below it.
  */
-interface Fit { scene: number; scale: number; fits: boolean; fill?: number }
+interface Fit { scene: number; scale: number; fits: boolean; fill?: number; covers?: boolean }
+
+/** A screen beat's view, as screen.ts defines it: k design px per picture px and the picture's top-left in its area. */
+interface ViewB { k: number; x: number; y: number }
+/** What scenes.ts writes into data-screen: the picture's size, each focus's box and move, each move's length and the pause before its ring. */
+interface ScreenData { pw: number; ph: number; durs: number[]; pause: number; focus: { box: [number, number, number, number]; move?: string; zoom?: string | number }[] }
 
 interface Win extends Window {
   TIMELINE?: TimelineB;
   renderAt?: (t: number) => void;
   ready?: boolean;
   FIT?: Fit[];
+  /** Written into the page by scenes.ts when it has a screen beat (screen.ts). */
+  screenViews?: (pw: number, ph: number, aw: number, ah: number, focus: ScreenData["focus"]) => ViewB[];
+  screenAt?: (views: ViewB[], at: number[], durs: number[], t: number) => ViewB;
   /** Set by backdrop.mjs (any theme.backdrop but "none"): draws the 3D layer and, except for drift, tilts the visible scene. Called last. */
   drawBackdrop?: (t: number) => void;
   /** Set by backdrop.mjs when it cannot start, so capture fails at once with this message. */
@@ -127,6 +138,20 @@ function setup(tl: TimelineB): (t: number) => void {
     const from = cue ? (timing.cues[cue] ?? timing.start) : timing.start;
     return { el, scene: i, from, move: el.dataset["cam"] ?? "in", amt: Number(el.dataset["camAmt"] ?? 0.12) };
   }));
+  // Screen beats' cameras: the views are worked out once from the area's laid-out size, so each frame only looks one up.
+  const w = window as Win;
+  const screens = scenes.flatMap((sc, i) => Array.from(sc.querySelectorAll<HTMLElement>("[data-screen]"), (el) => {
+    const d = JSON.parse(el.dataset["screen"] ?? "{}") as ScreenData, timing = tl.scenes[i]!;
+    if (!w.screenViews || !w.screenAt) throw new Error(`scene ${i + 1}: the screen camera is missing from the page`);
+    const at = d.focus.map((_, j) => { const c = timing.cues[`focus${j}`]; if (c === undefined) throw new Error(`scene ${i + 1}: no cue "focus${j}"`); return c; });
+    const taps = Array.from(el.querySelectorAll<SVGCircleElement>("circle[data-tap]"), (c) => {
+      const j = Number(c.dataset["tap"]), box = d.focus[j]!.box;
+      return { el: c, from: at[j]! + d.durs[j]! + d.pause, size: Math.min(box[2], box[3]) };
+    });
+    // A mark leaves as the camera sets off for the next focus, so only the control being named is ringed.
+    const marks = Array.from(el.querySelectorAll<SVGGElement>("g[data-mark]"), (g) => ({ el: g, until: at[Number(g.dataset["mark"]) + 1] ?? Infinity }));
+    return { shot: el.querySelector<HTMLElement>(".shot")!, svg: el.querySelector<SVGSVGElement>("svg")!, d, at, taps, marks, views: w.screenViews(d.pw, d.ph, el.clientWidth, el.clientHeight, d.focus) };
+  }));
   const blobs = Array.from(document.querySelectorAll<HTMLElement>(".oc-blob"));
   const floaters = Array.from(document.querySelectorAll<HTMLElement>("[data-float]"));
   const spinners = Array.from(document.querySelectorAll<HTMLElement>("[data-spin]"));
@@ -157,6 +182,20 @@ function setup(tl: TimelineB): (t: number) => void {
       const end = tl.scenes[c.scene]!.end + 0.3;
       const p = easeInOut(clamp01((t - c.from) / Math.max(0.5, end - c.from)));
       c.el.style.transform = camera(c.move, c.amt, p);
+    }
+    for (const s of screens) {
+      const v = w.screenAt!(s.views, s.at, s.d.durs, t);
+      // Sized, not scaled: the picture is laid out at its zoomed size, so the browser resamples it once and the marks keep their weight.
+      s.shot.style.left = `${v.x.toFixed(3)}px`; s.shot.style.top = `${v.y.toFixed(3)}px`;
+      s.shot.style.width = `${(s.d.pw * v.k).toFixed(3)}px`; s.shot.style.height = `${(s.d.ph * v.k).toFixed(3)}px`;
+      s.svg.style.setProperty("--sw", (7 / v.k).toFixed(4));
+      for (const m of s.marks) m.el.style.opacity = (1 - clamp01((t - m.until) / 0.3)).toFixed(3);
+      for (const tap of s.taps) {
+        // One ripple from the box's centre as its ring draws: it spreads to about the control's height past it and fades.
+        const p = clamp01((t - tap.from) / 0.7);
+        tap.el.setAttribute("r", (tap.size * (0.3 + easeOut(p))).toFixed(2));
+        tap.el.style.opacity = t < tap.from ? "0" : (0.7 * (1 - p)).toFixed(3);
+      }
     }
 
     scenes.forEach((sc, i) => {
@@ -243,7 +282,7 @@ function setup(tl: TimelineB): (t: number) => void {
         }
       }
     });
-    (window as Win).drawBackdrop?.(t);
+    w.drawBackdrop?.(t);
   };
 }
 
@@ -332,6 +371,27 @@ function fillOf(box: HTMLElement, b: DOMRect, k: number): number {
 }
 
 /**
+ * True when the page has a cover wash (theme.wash) and an html beat hides it: the beat's box, or anything in it
+ * spanning 90% or more of the box each way, paints a solid background. The wash is the series' look, so a beat that
+ * covers it should say so.
+ * ponytail: any background image counts as solid, and so does a colour the browser reports in a form other than
+ * rgb()/rgba(); read the gradient's stops if a see-through one is ever flagged.
+ */
+function coversWash(box: HTMLElement, b: DOMRect): boolean {
+  if (!document.querySelector(".oc-wash")) return false;
+  return [box, ...Array.from(box.querySelectorAll("*"))].some((e) => {
+    const r = e.getBoundingClientRect();
+    if (r.width < b.width * 0.9 || r.height < b.height * 0.9) return false;
+    const s = getComputedStyle(e);
+    // Not visibility: the guard runs before the first frame, when every scene is still hidden.
+    if (s.display === "none" || Number(s.opacity) < 0.9) return false;
+    if (s.backgroundImage !== "none") return true;
+    const m = /^rgba?\(([^)]+)\)$/.exec(s.backgroundColor);
+    return !m || Number(m[1]!.split(/[,/]/)[3] ?? 1) >= 0.9;
+  });
+}
+
+/**
  * Fit guard: custom sizes reach layouts that were never drawn for them, so any scene whose content
  * overflows its .content/.center box (clipped to the frame) is scaled down around its own centre and
  * centred in the box. Runs once, before the first frame, so every frame stays a pure function of time.
@@ -344,7 +404,7 @@ function fit(): Fit[] {
     // Measured before any shrinking: a scene shrunk to fit is full, not empty.
     // Portrait only: a landscape kit sets its head beside its body, so a short vertical span there is not dead space.
     const portrait = !document.getElementById("stage")?.classList.contains("wide");
-    const fill = portrait && box.classList.contains("free") ? { fill: fillOf(box, b, b.height / box.offsetHeight) } : {};
+    const fill = { ...(portrait && box.classList.contains("free") ? { fill: fillOf(box, b, b.height / box.offsetHeight) } : {}), ...(box.classList.contains("free") && coversWash(box, b) ? { covers: true } : {}) };
     const l = Math.max(0, b.left), t = Math.max(0, b.top), r = Math.min(innerWidth, b.right), btm = Math.min(innerHeight, b.bottom);
     const inside = (c: DOMRect): boolean => c.left >= l - 0.5 && c.top >= t - 0.5 && c.right <= r + 0.5 && c.bottom <= btm + 0.5;
     const c = extent(box);

@@ -108,7 +108,7 @@ Any element with a `cue` enters on that word of its own line:
 
 Content kinds share `kicker` (small mono label) and `title` (rich, 1–2 lines; keep under about 45 characters); in `picture` both are optional.
 
-In the landscape layout, `list`, `card`, `chat`, `steps`, `image` and `code` put the kicker and title in a column beside the body, `grid` and `media` put them above a body laid out across the width, and `hook` and `cta` stay centred. `picture` fills the frame in both layouts, its words at the foot.
+In the landscape layout, `list`, `card`, `chat`, `steps`, `image` and `code` put the kicker and title in a column beside the body, `grid`, `media` and `screen` put them above a body laid out across the width, and `hook` and `cta` stay centred. `picture` fills the frame in both layouts, its words at the foot.
 
 | kind | Fields | Good for |
 | --- | --- | --- |
@@ -121,15 +121,47 @@ In the landscape layout, `list`, `card`, `chat`, `steps`, `image` and `code` put
 | `media` | `mediaCue?`, `moments[]`: `time`, `label`, `cue?` (2–4) | Video or audio features. |
 | `image` | `src`, `alt`, `imageCue?`, `caption?`, `captionCue?` | A real picture: a screenshot, photo or drawn diagram. `src` is a PNG or JPEG (`.png`, `.jpg`, `.jpeg`; SVG and WebP are rejected, so turn a diagram into a PNG first), relative to `short.json`; `check` fails naming the field when the file is missing or isn't really a PNG or JPEG, such as a renamed WebP or a truncated download. `alt` is required: it says what the picture shows and becomes the deck's alt text. `caption` is one line of about 40 characters. The picture fills the space the title leaves (under it in the portrait layout, beside it in the landscape one), letterboxed on the `card` colour and never cropped, and pops in on its cue. It keeps at least a third of the frame's short side, so in a square or 4:5 frame a scene with a long title shrinks to fit, with a warning; the video uses a copy at most 2160 px on the long side, the deck a full-size copy, both without the picture's metadata. Pictures come from the visuals skill. |
 | `picture` | `src`, `alt`, `camera?` (`move?`, `amount?`, `cue?`), `kicker?`, `title?`, `titleCue?`, `caption?`, `captionCue?` | An illustrated beat (illustrated mode only): one picture fills the whole frame, cropped to it, and the camera moves across it. `camera.move` is `in` (push in, the default), `out` (pull out), `left` or `right` (pan, bringing that side of the picture into view), `up` or `down` (tilt), or `still`; `camera.amount` is `subtle` (6%), `medium` (12%, the default) or `strong` (20%); the move runs from the beat's start, or from `camera.cue`'s word, to its end, eased. `src` and `alt` follow the `image` rules. `title` and `caption` are optional words set low on the picture over a dark scrim (above the Shorts captions in portrait), in white with accents lifted toward white; leave both out for a picture with no words. `kicker` shows only with a `title`. The video keeps a copy at most 2880 px on the long side, enough for a 1.2× zoom; the deck covers the slide with the picture cropped to its shape, the title and caption on a dark band. Pictures come from the illustrate skill (`../../illustrate/SKILL.md`), which also keeps the shot list in `shots.md`. |
+| `screen` | `src`, `alt`, `focus[]` (`box`, `cue`, `mark?`, `move?`, `zoom?`, `label?`; 1–6), `blur?`, `screenCue?`, `caption?`, `captionCue?` | A software how-to: one real screenshot the camera moves across, so a small control fills the frame when the narrator names it. See [Screen beats](#screen-beats). |
 | `code` | `file`, `lang?`, `code[]` (`text`, `op?`, `n?`, `focus?`; 1–16, best 5–8), `codeCue?`, `focusCue?`, `review?` (`initials`, `text`, `line?`, `cue?`), `caption?`, `captionCue?` | Code that types itself out in an editor card: a pull request's change, selected code, a snippet from a session. Made by the codecast skill (`../../codecast/SKILL.md`). `file` names the editor tab and picks the highlighting by its extension unless `lang` names the language (`ts`, `py`, `go`, `sql` and so on). Each line's `text` is one line of code, tabs shown as two spaces. `op` `"del"` marks a removed line: on `codeCue` it tints red, is struck through and folds away. `op` `"add"` marks an added line: after the removals it opens and types itself out, character by character with a block caret, in order, then tints green. A line with no `op` is unchanged context. When no line has an `op`, every non-blank line types itself out in turn, for a snippet with no diff. Typing runs about 0.03 s a character and never longer than 4 s in all, so give the beat narration after `codeCue` to cover it; `check` and the render warn when the typing would run past the beat. `n` is the line number shown in the gutter, from the file. `focus: true` lines get the spotlight on `focusCue` and the other lines dim to 40%; `focusCue` needs at least one focus line. `review` pins a review comment: the reviewer as 1 to 3 `initials` only (never a name or a face), the comment paraphrased in one line as `text`, and `line` the `n` it is about (or a 1-based position when no line has an `n`), which gets the initials badge. The code is set in `brand.fonts.mono` at 40 px down to 28 px to fit the longest line, never smaller: about 42 characters fit in portrait and 48 in landscape, and a longer line is cut with an ellipsis, so wrap or shorten lines before they reach the beat. The deck draws the change as a still diff: removed lines struck through on a red band, added ones on a green band, and the review below. |
 | `html` | `kicker`, `title`, `html`, `css?`, `cues?`, `points?` | A beat the fixed kinds cannot express: a freely designed layout. See [Custom html beats](#custom-html-beats). |
 | `cta` | `headline`, `sub?`, `subCue?`, `pill?` (`icon`, `text`, `cue?`), `follow?`, `followCue?` | Last beat: where to get it, follow prompt. |
 
 Icons are Feather names from `react-icons/fi`: `FiLayers`, `FiBookmark`, `FiFileText`, `FiFolder`, `FiGithub`, `FiTerminal`, `FiGlobe`, `FiHardDrive`, `FiBookOpen`, `FiMessageSquare`, `FiSearch`, `FiCode`, `FiEdit3`, `FiPlay`, `FiZap`, `FiShield`, `FiClock`, `FiUsers`, and the rest of the set.
 
+## Screen beats
+
+`screen` shows one uncropped screenshot and moves the camera to a control on a word of the narration. Use it for any beat whose point is "look here on this screen"; a wide desktop capture is otherwise unreadable in a 9:16 frame.
+
+```json
+{
+  "kind": "screen",
+  "kicker": "The top of the page",
+  "title": "She taps the {top Back}",
+  "src": "images/01-top-back.png",
+  "alt": "The Welcome Desk page, with a Back button at the top right",
+  "blur": [[212, 96, 340, 28]],
+  "focus": [
+    { "box": [1040, 275, 65, 26], "cue": { "word": "Back" }, "mark": "tap", "label": "Top Back" }
+  ],
+  "caption": "Back, beside the Welcome Desk heading",
+  "captionCue": { "word": "beside" }
+}
+```
+
+- `src` and `alt` follow the `image` rules (PNG or JPEG, `alt` required). Give the whole screenshot, uncropped: the beat starts on all of it, at the width of the area under the title, so the viewer sees where they are before the camera moves. A screenshot taller than that area starts at its top.
+- A box is `[x, y, width, height]` in the screenshot's own pixels, from its top left corner. Measure it on the file, not on a scaled preview. `check` fails naming the field when a box runs outside the picture: `lines[2].scene.focus[0].box: [1250, 275, 65, 26] runs outside the picture, which is 1280×727`.
+- `focus` is the camera's path, 1 to 6 stops in order. Each stop has a `box` around the control and a `cue` whose word is in this beat's `vo`; `check` fails when it is not (`focus[0].cue.word: "Forward" is not in this beat's vo`), because the camera moves on a word the narrator says. Split a longer flow across beats.
+- `move` is `zoom` (the default) or `scroll`. A zoom eases over 0.6 seconds until the box spans half the area on its tighter side, so a control wider than it is tall is at least a third of a 9:16 frame's width. The zoom stops at 20 times the starting size, and before the box would pass the area's edges; `zoom` sets a fixed size instead, as a multiple of the starting size (`2` is twice as large, 1 to 20). A `scroll` keeps the size and slides the page up or down over 0.8 seconds until the box is in view, the way a person scrolls: put a zoom before it, since a screenshot that fits the area has nowhere to scroll.
+- `mark` is `ring` (the default: an accent ring with a white halo draws around the box 0.2 seconds after the camera settles), `tap` (the ring plus one ripple from the box's centre) or `none` (the camera moves and nothing is drawn, for a stop on the way). A ring leaves when the camera sets off for the next stop. `label` names the control for the deck's ring shape.
+- `blur` is a list of boxes blurred in the copy of the screenshot the engine makes, before the page, the stills, the video or the deck see it; a screenshot with transparency is set on white when it has blur boxes. Blur every email address, personal name, token and account number on the screen.
+- `screenCue` is the word the screenshot appears on (by default it follows the title); `caption` is one optional line under it.
+- The beat paints no background, so `theme.wash` shows around the screenshot. The deck's slide shows the screenshot where the camera ends, cropped the same way, with the last stop's ring as a shape.
+
 ## Custom html beats
 
 `html` draws the model's own markup full-bleed on the stage, so a beat can look like a modern web screen instead of a template. The brand row is not added; the fragment owns the whole frame.
+
+With `theme.wash` on, give the beat's full-frame element a transparent background (`.st-frame{background:transparent}` when a style kit is in use), or it hides the cover wash every other beat shows. `stills` and `video` print `warning: scene N (html) covers the cover wash` when it does.
 
 - `html`: a fragment, no `<html>` or `<body>`. `css`: its styles, scoped to this beat (nesting is allowed). Use the theme through `var(--ground)`, `--card`, `--chip`, `--rule`, `--ink`, `--muted`, `--accent`, `--hl`, `--panel`, `--panel-ink`, and the fonts `"Sans"` and `"Mono"`.
 - The container is a size container: use `cqw` and `cqh`, and `#stage.wide` for the landscape frame. `--safe-x`, `--safe-t` and `--safe-b` give the margins that keep text clear of the Shorts captions and buttons, for example `padding: var(--safe-t) var(--safe-x) var(--safe-b)`.
