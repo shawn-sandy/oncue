@@ -284,9 +284,16 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.50.1 (2026-12-17)
+### 2.51.1 (2026-12-17)
 
 - `check` now parses an html beat's markup instead of matching it against patterns, and allows only listed elements and attributes (layout, text, tables and static SVG). An event handler is refused however it is separated from the tag, `srcset` is refused, and `src` and SVG `href` values may not hide a remote address behind character references or backslashes. The video page is written from the checked markup, so it holds exactly what `check` allowed. An exported SVG's `xmlns` and URLs written as text, which the old patterns refused, are now allowed.
+
+### 2.51.0 (2026-12-17)
+
+- codecast masks and reports a PGP private key block. Before, `-----BEGIN PGP PRIVATE KEY BLOCK-----` did not match, so the whole key could reach the on-screen code.
+- codecast shows `@logins` in the description, reviews, review threads and commit messages as initials, and `code-digest.json` no longer records the pull request's branch name.
+- A secret in a review, a review thread, the title or a commit message is now listed in `secrets`, not only masked.
+- codecast masks more secrets: any value after a credential key in a `.env`, YAML, INI, TOML or similar config file, quoted or not, a quoted value of a few words with a digit in it, and GitLab (`glpat-`), Hugging Face (`hf_`) and Slack app (`xapp-`) tokens.
 
 ### 2.50.0 (2026-12-17)
 
