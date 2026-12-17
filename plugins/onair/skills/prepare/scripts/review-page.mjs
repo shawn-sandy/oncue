@@ -10,7 +10,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { LIMITS, checkCopy, copyFields, videoFolder } from "./prepare.mjs";
+import { LIMITS, checkCopy, copyFields, measure, videoFolder } from "./prepare.mjs";
 
 /** @param {string} s */
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -85,8 +85,8 @@ export function reviewPage(md) {
     const items = Object.entries(f).map(([field, text]) => {
       const limits = LIMITS.filter((l) => l.section === name && l.field === field);
       const counts = limits.map((l) => {
-        const size = l.unit === "tags" ? (text.match(/#[\p{L}\p{N}_]+/gu) ?? []).length : [...text].length;
-        return `<span class="count${size > l.limit ? " over" : ""}">${l.platform} ${size} / ${l.limit}${l.unit === "tags" ? " hashtags" : ""}</span>`;
+        const size = measure(l, f) ?? 0;
+        return `<span class="count${size > l.limit ? " over" : ""}">${l.platform} ${size} / ${l.limit}${l.unit === "tags" ? " hashtags" : l.with ? ` with ${l.with.toLowerCase()}` : ""}</span>`;
       }).join(" ");
       // A pre's textContent keeps the field exactly as written, so the copy button copies what is shown.
       const id = `f${++n}`;

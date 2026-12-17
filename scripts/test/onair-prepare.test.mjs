@@ -457,3 +457,47 @@ test("a credit saved with its own Music: label is printed once", () => inVideo((
   assert.ok(!copy.includes("Music: Music:"), "the label is doubled");
   assert.ok(copy.includes(`Music: ${CREDIT}`));
 }));
+
+const { xLength } = await import(new URL("../../plugins/onair/skills/prepare/scripts/prepare.mjs", import.meta.url).href);
+const kit = (/** @type {Record<string, string>} */ o) => "# Post kit: t\n\n## YouTube\n\nTitle: t\n\n### Description\n\nd\n\n### Hashtags\n\n#Shorts\n" +
+  (o.instagram === undefined ? "" : `\n## Instagram\n\n### Caption\n\n${o.instagram}\n\n### Hashtags\n\n${o.tags ?? "#a"}\n`) +
+  "\n## LinkedIn and Facebook\n\n### Post\n\np\n\n## X, Threads and Bluesky\n\n### Post\n\n" + (o.x ?? "x") + "\n";
+
+test("a platform section deleted on purpose is skipped, not reported missing", () => {
+  assert.deepEqual(checkCopy(kit({})).problems, []);
+  assert.ok(checkCopy(kit({ instagram: "c" }).replace("### Hashtags\n\n#a\n", "")).problems.some((p) => p.startsWith("Instagram: no Hashtags")));
+});
+
+test("a caption is measured with the hashtags the connector pastes after it", () => {
+  const { problems } = checkCopy(kit({ instagram: "c".repeat(2195), tags: "#Topic #Video" }));
+  assert.ok(problems.some((p) => p.startsWith("Instagram: Caption with hashtags is 2210 characters")), problems.join("\n"));
+});
+
+test("X counts a link as 23 characters and wide characters as 2", () => {
+  assert.equal(xLength("a".repeat(260) + " https://x.co"), 284);
+  assert.equal(xLength("日本"), 4);
+  assert.ok(checkCopy(kit({ x: "a".repeat(260) + " https://x.co" })).problems.some((p) => p.startsWith("X: Post is 284")));
+  assert.ok(!checkCopy(kit({ x: "a".repeat(280) })).problems.length);
+});
+
+test("a blog draft still waiting for its video link reaches the site, without the placeholder", () => inVideo((folder, run, root) => {
+  assert.equal(run(prepare, folder).status, 0);
+  writeFileSync(join(folder, "publish", "blog.md"), "# Two Back buttons\n\n## Summary\n\nWhich Back to use.\n\n## Post\n\n### The top Back\n\nIt leaves.\n\n## Video\n\n<!-- write: the video's link, once it is posted -->\n");
+  fillCopy(folder);
+  const copyFile = join(folder, "publish", "copy.md");
+  writeFileSync(copyFile, readFileSync(copyFile, "utf8").replace("Approved: no", "Approved: 2026-12-17"));
+  const site = join(root, "site");
+  mkdirSync(join(site, "posts"), { recursive: true });
+  writeFileSync(join(site, "posts", "old.md"), "---\ntitle: Old\npublish: true\n---\n\nOld.\n");
+  const g = (/** @type {string[]} */ ...a) => spawnSync("git", ["-c", "user.email=t@t", "-c", "user.name=t", ...a], { cwd: site, encoding: "utf8" });
+  g("init", "-q"); g("add", "."); g("commit", "-qm", "init");
+  spawnSync("git", ["config", "user.email", "t@t"], { cwd: site }); spawnSync("git", ["config", "user.name", "t"], { cwd: site });
+  const r = run(blogDest, folder, "--repo", site, "--posts", "posts", "--example", "posts/old.md");
+  assert.equal(r.status, 0, r.stderr);
+  const post = readFileSync(join(site, "posts", "two-back-buttons.md"), "utf8");
+  assert.ok(!post.includes("<!--") && !post.includes("Watch the video"), "the placeholder reached the post");
+  writeFileSync(join(folder, "publish", "blog.md"), "# T\n\n## Summary\n\n<!-- write: one sentence -->\n\n## Post\n\nx\n");
+  const refused = run(blogDest, folder, "--repo", site, "--posts", "posts", "--example", "posts/old.md", "--slug", "t2");
+  assert.equal(refused.status, 1);
+  assert.match(refused.stderr, /write markers in its title, summary or post/);
+}));

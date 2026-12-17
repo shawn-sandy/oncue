@@ -21,18 +21,19 @@ const MAX_CHARS = 42, MAX_SECONDS = 3;
 
 /**
  * Each platform's limits, checked 2026-12-17. A group shares one draft in copy.md: the section named here.
- * Every limit is a character count except `tags`, a hashtag count.
- * @type {{ platform: string, section: string, field: string, limit: number, unit?: "tags" }[]}
+ * Every limit is a character count except `tags`, a hashtag count. `with` names a field the connector pastes after
+ * this one (a blank line between), so the limit applies to both together. `count: "x"` uses X's weighted count.
+ * @type {{ platform: string, section: string, field: string, limit: number, unit?: "tags", with?: string, count?: "x" }[]}
  */
 export const LIMITS = [
   { platform: "YouTube", section: "YouTube", field: "Title", limit: 100 },
-  { platform: "YouTube", section: "YouTube", field: "Description", limit: 5000 },
-  { platform: "Instagram", section: "Instagram", field: "Caption", limit: 2200 },
+  { platform: "YouTube", section: "YouTube", field: "Description", limit: 5000, with: "Hashtags" },
+  { platform: "Instagram", section: "Instagram", field: "Caption", limit: 2200, with: "Hashtags" },
   { platform: "Instagram", section: "Instagram", field: "Hashtags", limit: 30, unit: "tags" },
-  { platform: "TikTok", section: "Instagram", field: "Caption", limit: 2200 },
+  { platform: "TikTok", section: "Instagram", field: "Caption", limit: 2200, with: "Hashtags" },
   { platform: "LinkedIn", section: "LinkedIn and Facebook", field: "Post", limit: 3000 },
   { platform: "Facebook", section: "LinkedIn and Facebook", field: "Post", limit: 3000 },
-  { platform: "X", section: "X, Threads and Bluesky", field: "Post", limit: 280 },
+  { platform: "X", section: "X, Threads and Bluesky", field: "Post", limit: 280, count: "x" },
   { platform: "Bluesky", section: "X, Threads and Bluesky", field: "Post", limit: 300 },
   { platform: "Threads", section: "X, Threads and Bluesky", field: "Post", limit: 500 },
 ];
@@ -125,16 +126,44 @@ export function copyFields(md) {
 }
 
 /**
- * Measure copy.md against LIMITS. Characters are counted as the platforms count them, by code point.
+ * X's weighted length: every link counts 23, and a character outside the Latin and general punctuation ranges
+ * counts 2 (https://docs.x.com/fundamentals/counting-characters). @param {string} text
+ */
+export function xLength(text) {
+  const links = text.match(/https?:\/\/\S+/g) ?? [];
+  let n = links.length * 23;
+  for (const ch of text.replace(/https?:\/\/\S+/g, "")) {
+    const c = /** @type {number} */ (ch.codePointAt(0));
+    n += c <= 0x10ff || (c >= 0x2000 && c <= 0x200d) || (c >= 0x2010 && c <= 0x201f) || (c >= 0x2032 && c <= 0x2037) ? 1 : 2;
+  }
+  return n;
+}
+
+/**
+ * The size of one LIMITS entry in a section's fields, measured on the text the connector pastes.
+ * @param {typeof LIMITS[number]} l @param {Record<string, string>} f @returns {number | null} null when the field is missing
+ */
+export function measure(l, f) {
+  const text = f[l.field];
+  if (text === undefined) return null;
+  if (l.unit === "tags") return (text.match(/#[\p{L}\p{N}_]+/gu) ?? []).length;
+  const extra = l.with && f[l.with] ? `\n\n${f[l.with]}` : "";
+  return l.count === "x" ? xLength(text + extra) : [...(text + extra)].length;
+}
+
+/**
+ * Measure copy.md against LIMITS. A section deleted on purpose (a platform the video is not ready for) is skipped;
+ * a field missing from a section that is there is a problem.
  * @param {string} md @returns {{ problems: string[], markers: number }}
  */
 export function checkCopy(md) {
   const fields = copyFields(md), problems = [];
   for (const l of LIMITS) {
-    const text = fields[l.section]?.[l.field];
-    if (text === undefined) { problems.push(`${l.platform}: no ${l.field} in the "${l.section}" section`); continue; }
-    const size = l.unit === "tags" ? (text.match(/#[\p{L}\p{N}_]+/gu) ?? []).length : [...text].length;
-    if (size > l.limit) problems.push(`${l.platform}: ${l.field} is ${size} ${l.unit === "tags" ? "hashtags" : "characters"}; the limit is ${l.limit}`);
+    const f = fields[l.section];
+    if (!f) continue;
+    const size = measure(l, f);
+    if (size === null) { problems.push(`${l.platform}: no ${l.field} in the "${l.section}" section`); continue; }
+    if (size > l.limit) problems.push(`${l.platform}: ${l.field}${l.with && f[l.with] ? ` with ${l.with.toLowerCase()}` : ""} is ${size} ${l.unit === "tags" ? "hashtags" : "characters"}; the limit is ${l.limit}`);
   }
   return { problems: [...new Set(problems)], markers: (md.match(/<!-- write:/g) ?? []).length };
 }

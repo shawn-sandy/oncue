@@ -52,7 +52,7 @@ export function readBlog(md) {
   const sec = {};
   for (const p of md.split(/^## /m).slice(1)) { const [h = "", ...rest] = p.split("\n"); sec[h.trim()] = rest.join("\n").trim(); }
   const title = md.match(/^# (.*)$/m)?.[1]?.trim() ?? "";
-  const video = sec.Video ?? "";
+  const video = (sec.Video ?? "").startsWith("<!--") ? "" : sec.Video ?? "";
   const body = [sec.Post ?? "", video ? `Watch the video: ${video}` : ""].filter(Boolean).join("\n\n").replace(/^### /gm, "## ");
   return { title, summary: sec.Summary ?? "", body };
 }
@@ -71,8 +71,9 @@ export function dropDraft(path, o) {
   const blogFile = join(out, "blog.md");
   if (!existsSync(blogFile)) throw new Error("No publish/blog.md: run prepare.mjs first");
   const md = readFileSync(blogFile, "utf8").replace(/\r\n/g, "\n");
-  if (md.includes("<!-- write:")) throw new Error("publish/blog.md still has write markers");
+  // The Video spot stays a marker until the video is posted (SKILL.md): it is left out of the post, every other marker is refused.
   const post = readBlog(md);
+  if (`${post.title}\n${post.summary}\n${post.body}`.includes("<!-- write:")) throw new Error("publish/blog.md still has write markers in its title, summary or post");
   if (!post.title) throw new Error("publish/blog.md has no title");
   const repo = resolve(o.repo), example = resolve(repo, o.example);
   if (!existsSync(join(repo, ".git"))) throw new Error(`${repo} is not a git checkout`);
