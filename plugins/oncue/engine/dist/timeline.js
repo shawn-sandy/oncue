@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.TAIL = exports.LEAD = void 0;
+exports.norm = exports.TAIL = exports.LEAD = void 0;
 exports.readWords = readWords;
 exports.estimateWords = estimateWords;
 exports.narrationDiff = narrationDiff;
@@ -17,7 +17,13 @@ const node_fs_1 = require("node:fs");
 const cues_1 = require("./cues");
 exports.LEAD = 0.3;
 exports.TAIL = 1.6;
-const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+/** A word as comparable letters and digits in any script, accents dropped: "Résumé," is "resume", "Привет!" is "привет", and "™", "²" and "½" are dropped. */
+const norm = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{Nd}]/gu, "");
+exports.norm = norm;
+/** Chinese and Japanese are written without spaces, so each of their characters is compared on its own, whatever a transcript groups. */
+const unspaced = (s) => s.replace(/[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}]/gu, " $& ");
+/** The first comparable word of a text: "你好世界。" gives "你", "Hello there" gives "hello". */
+const firstWord = (s) => unspaced(s).split(/\s+/).map(exports.norm).find(Boolean) ?? "";
 /** Accepts ElevenLabs Scribe output ({ words: [...] }) or a bare array of { text, start, end }. */
 function readWords(file) {
     const raw = JSON.parse((0, node_fs_1.readFileSync)(file, "utf8"));
@@ -37,7 +43,7 @@ function estimateWords(spec) {
     let t = 0;
     for (const line of spec.lines) {
         for (const text of line.vo.split(/\s+/).filter(Boolean)) {
-            const d = Math.max(0.16, text.replace(/[^A-Za-z0-9]/g, "").length / 15);
+            const d = Math.max(0.16, (0, exports.norm)(text).length / 15);
             words.push({ text, start: t, end: t + d });
             t += d + (/[.?!]["”']?$/.test(text) ? 0.45 : /[,;:]$/.test(text) ? 0.22 : 0.06);
         }
@@ -63,8 +69,8 @@ function tokens(parts) {
         open = false;
     };
     parts.forEach((raw, at) => {
-        for (const piece of raw.replace(/%/g, " percent ").replace(/\$(\d[\d.,]*)/g, "$1 dollars ").replace(/(\d)\.(?=\d)/g, "$1 point ").replace(/[-–—]/g, " ").split(/\s+/)) {
-            const w = norm(piece), u = UNITS.indexOf(w), ten = (TENS.indexOf(w) + 2) * 10;
+        for (const piece of unspaced(raw).replace(/%/g, " percent ").replace(/\$(\d[\d.,]*)/g, "$1 dollars ").replace(/(\d)\.(?=\d)/g, "$1 point ").replace(/[-–—]/g, " ").split(/\s+/)) {
+            const w = (0, exports.norm)(piece), u = UNITS.indexOf(w), ten = (TENS.indexOf(w) + 2) * 10;
             if (!w)
                 continue;
             if (u >= 0) {
@@ -218,11 +224,11 @@ function lineStarts(spec, words) {
     const starts = [];
     let from = 0;
     for (const line of spec.lines) {
-        const first = norm(line.vo.split(/\s+/)[0] ?? "");
-        const ok = (k) => k >= from && norm(words[k].text) === first && (k === 0 || /[.?!]["”']?$/.test(words[k - 1].text));
+        const first = firstWord(line.vo);
+        const ok = (k) => k >= from && firstWord(words[k].text) === first && (k === 0 || /[.?!]["”']?$/.test(words[k - 1].text));
         let i = words.findIndex((_, k) => ok(k));
         if (i < 0)
-            i = words.findIndex((w, k) => k >= from && norm(w.text) === first);
+            i = words.findIndex((w, k) => k >= from && firstWord(w.text) === first);
         if (i < 0)
             break;
         starts.push(i);
@@ -268,8 +274,8 @@ function buildTimeline(spec, words, audioSeconds) {
         const list = (0, cues_1.slots)(spec.lines[s].scene);
         list.forEach((slot, k) => {
             if (slot.cue) {
-                const want = norm(slot.cue.word);
-                const hits = lineWords.filter((w) => norm(w.text).startsWith(want));
+                const want = (0, exports.norm)(slot.cue.word);
+                const hits = lineWords.filter((w) => (0, exports.norm)(w.text).startsWith(want));
                 const hit = hits[(slot.cue.nth ?? 1) - 1];
                 if (hit) {
                     cues[slot.id] = exports.LEAD + hit.start + (slot.cue.offset ?? 0);

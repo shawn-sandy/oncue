@@ -2,10 +2,9 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.clock = clock;
 exports.contactSheetHtml = contactSheetHtml;
+const timeline_1 = require("./timeline");
 const cues_1 = require("./cues");
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-/** The same word matching as timeline.ts, so the marked word is the one the video cues on. */
-const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 /** Seconds as m:ss.s, rounded once so 59.96 reads 1:00.0, never 0:60.0. */
 function clock(t) {
     const tenths = Math.round(t * 10);
@@ -52,8 +51,8 @@ ${figures}
 function heard(vo, cues) {
     const parts = vo.split(/(\s+)/);
     return cues.map((cue) => {
-        const want = norm(cue.word);
-        return parts.flatMap((p, i) => (p.trim() && norm(p).startsWith(want) ? [i] : []))[(cue.nth ?? 1) - 1];
+        const want = (0, timeline_1.norm)(cue.word);
+        return parts.flatMap((p, i) => (p.trim() && (0, timeline_1.norm)(p).startsWith(want) ? [i] : []))[(cue.nth ?? 1) - 1];
     });
 }
 /** The narration, escaped, with each heard cue word wrapped in <mark>. */
