@@ -78,10 +78,11 @@ test("a cue word missing from the line is not listed as if it triggered the elem
   assert.match(html, /<li>zebra: not in this line, spaced evenly<\/li>/);
 });
 
-test("the page takes its colors from brand.colors and is ASCII only", () => {
+test("the page uses the OnCue look, not the brand colors, and is ASCII only", () => {
   const html = contactSheetHtml(spec, names, tl);
   const c = spec.brand.colors;
-  for (const [k, v] of [["ground", c.ground], ["ink", c.ink], ["accent", c.accent]]) assert.ok(html.includes(`--${k}:${v}`), `--${k}`);
+  assert.ok(html.includes("--rust:light-dark(#c7342b,#ef827b)"), "OnCue palette missing");
+  for (const v of [c.ground, c.accent]) assert.ok(!html.includes(`--ground:${v}`) && !html.includes(`--accent:${v}`), "a brand color is in the page chrome");
   const wide = { ...spec, brand: { ...spec.brand, name: "Caf\u00e9 \u2014 \u{1F600}" } };
   const out = contactSheetHtml(wide, names, tl);
   assert.ok([...Buffer.from(out, "utf8")].every((b) => b < 0x80), "a byte above 0x7F");

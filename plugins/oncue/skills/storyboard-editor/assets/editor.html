@@ -10,25 +10,37 @@
   />
   <title>OnCue storyboard editor</title>
   <style>
+    /* The OnCue page look, as in the story page template; no web fonts, the CSP allows none. */
+    :root {
+      color-scheme: light dark;
+      --paper: light-dark(#fff, #111);
+      --sunk: light-dark(#f0f0f0, #1c1c1c);
+      --ink: light-dark(#000, #f2f2f2);
+      --soft: light-dark(#606060, #a3a3a3);
+      --rule: light-dark(#dedede, #2e2e2e);
+      --rust: light-dark(#c7342b, #ef827b);
+      --serif: Georgia, Cambria, "Times New Roman", serif;
+    }
     * {
       box-sizing: border-box;
     }
     body {
       margin: 0;
       font:
-        16px/1.5 system-ui,
+        16px/1.5 ui-sans-serif,
+        system-ui,
         sans-serif;
-      color: #182348;
-      background: #edf0fa;
+      color: var(--ink);
+      background: var(--paper);
     }
     header {
       padding: 24px 32px;
-      background: #253be9;
-      color: white;
+      border-bottom: 1px solid var(--rule);
     }
     h1 {
       margin: 0;
-      font-size: 28px;
+      font: 400 clamp(28px, 4vw, 40px) / 1.1 var(--serif);
+      letter-spacing: -0.02em;
     }
     button,
     input,
@@ -38,18 +50,18 @@
     }
     button {
       cursor: pointer;
-      border: 1px solid #9ba7ca;
-      border-radius: 6px;
+      border: 1px solid var(--rule);
+      border-radius: 8px;
       padding: 9px 14px;
-      background: white;
-      color: #182348;
+      background: var(--paper);
+      color: var(--ink);
     }
     button:disabled {
       opacity: 0.5;
       cursor: default;
     }
     :focus-visible {
-      outline: 3px solid #ff795e;
+      outline: 2px solid var(--rust);
       outline-offset: 3px;
     }
     .toolbar {
@@ -57,7 +69,7 @@
       gap: 18px;
       flex-wrap: wrap;
       padding: 20px 32px;
-      background: white;
+      border-bottom: 1px solid var(--rule);
     }
     .layout {
       display: grid;
@@ -72,12 +84,13 @@
       text-align: left;
     }
     nav button[aria-current="true"] {
-      background: #253be9;
-      color: white;
+      background: var(--rust);
+      border-color: var(--rust);
+      color: var(--paper);
     }
     .panel {
       padding: 20px;
-      background: white;
+      background: var(--sunk);
       border-radius: 8px;
     }
     label {
@@ -90,8 +103,10 @@
       display: block;
       width: 100%;
       padding: 8px;
-      border: 1px solid #8592b6;
+      border: 1px solid var(--rule);
       border-radius: 4px;
+      background: var(--paper);
+      color: var(--ink);
     }
     textarea {
       min-height: 75px;
@@ -112,7 +127,7 @@
       background: white;
       padding: 8%;
       overflow: auto;
-      border: 1px solid #adb6ce;
+      border: 1px solid var(--rule);
       overflow-wrap: anywhere;
     }
     .frame h2 {
@@ -131,7 +146,7 @@
     }
     .hint {
       font-size: 14px;
-      color: #465577;
+      color: var(--soft);
     }
     #status {
       padding: 0 32px;

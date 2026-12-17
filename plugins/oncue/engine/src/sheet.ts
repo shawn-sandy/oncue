@@ -22,7 +22,6 @@ export function contactSheetHtml(spec: Spec, frames: string[], tl: Timeline): st
   if (frames.length !== n) throw new Error(`The review page needs one frame per beat: ${n} beats, ${frames.length} frames.`);
   if (tl.scenes.length !== n) throw new Error(`The review page needs one timing per beat: ${n} beats, ${tl.scenes.length} timings.`);
   const { width, height } = spec.format;
-  const c = spec.brand.colors;
   const figures = spec.lines.map((l, i) => {
     const sc = tl.scenes[i]!;
     const cued = slots(l.scene).flatMap((s) => (s.cue ? [{ cue: s.cue, at: sc.cues[s.id] }] : []));
@@ -34,20 +33,24 @@ export function contactSheetHtml(spec: Spec, frames: string[], tl: Timeline): st
       `<p>${mark(l.vo, found)}</p>${list ? `<ul>${list}</ul>` : ""}</figcaption></figure>`;
   }).join("\n");
   const page = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(spec.brand.name)}: review the design</title>
-<style>:root{--ground:${c.ground};--card:${c.card};--chip:${c.chip};--rule:${c.rule};--ink:${c.ink};--muted:${c.muted};--accent:${c.accent}}
-body{margin:0;padding:24px;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--ground);color:var(--ink)}
-h1{font-size:20px;margin:0 0 6px}.lede{margin:0 0 16px;color:var(--muted)}
+<style>:root{color-scheme:light dark;--paper:light-dark(#fff,#111);--sunk:light-dark(#f0f0f0,#1c1c1c);--ink:light-dark(#000,#f2f2f2);--soft:light-dark(#606060,#a3a3a3);--rule:light-dark(#dedede,#2e2e2e);--rust:light-dark(#c7342b,#ef827b);--wash:light-dark(#fcebe9,#3a1714);--serif:Georgia,Cambria,"Times New Roman",serif;--mono:ui-monospace,Menlo,monospace}
+body{margin:0;padding:24px;font:15px/1.5 ui-sans-serif,system-ui,sans-serif;background:var(--paper);color:var(--ink)}
+.lab{font:400 12px/1.4 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--soft)}
+h1{font:400 clamp(26px,4vw,38px)/1.1 var(--serif);letter-spacing:-.02em;margin:8px 0 6px}.lede{margin:0 0 20px;color:var(--soft)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,${width > height ? 380 : 220}px),1fr));gap:20px}
-figure{margin:0;background:var(--card);border:1px solid var(--rule);border-radius:8px;overflow:hidden;min-width:0}
+figure{margin:0;background:var(--sunk);border:1px solid var(--rule);border-radius:8px;overflow:hidden;min-width:0}
 img{display:block;width:100%;height:auto}figcaption{padding:10px 12px;display:grid;gap:6px;overflow-wrap:anywhere}
-h2{font-size:15px;margin:0}.time{color:var(--muted);font-variant-numeric:tabular-nums}p{margin:0}
-mark{background:var(--chip);color:var(--accent);font-weight:600;padding:0 2px;border-radius:2px}
-ul{margin:0;padding-left:18px;color:var(--muted);font-variant-numeric:tabular-nums}</style>
+h2{font:400 12px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;margin:0}.time{color:var(--soft);font-variant-numeric:tabular-nums}p{margin:0}
+mark{background:var(--wash);color:var(--ink);font-weight:600;padding:0 2px;border-radius:2px}
+ul{margin:0;padding-left:18px;color:var(--soft);font-variant-numeric:tabular-nums}
+footer{margin-top:28px;border-top:1px solid var(--rule);padding-top:16px}</style>
+<span class="lab">OnCue review</span>
 <h1>${esc(spec.brand.name)}: ${n} beats. Approve, or ask for changes.</h1>
 <p class="lede">Marked words bring each element in. To ask for a change, name the beat, such as "Beat 3".</p>
 <div class="grid">
 ${figures}
-</div></html>
+</div>
+<footer><span class="lab">Made with OnCue</span></footer></html>
 `;
   return page.replace(/[^\x00-\x7f]/gu, (ch) => `&#${ch.codePointAt(0)};`);
 }

@@ -71,7 +71,8 @@ test("beats carry their times, sounds their counts, music its credit, the prompt
 test("brand colors and format sizes cannot break out into markup", () => {
   const bad = { ...short, format: { width: "<img src=x>", height: 1920 }, brand: { ...short.brand, colors: { ...short.brand.colors, ground: "red}</style><script>alert(1)</script><style>" } } };
   const html = renderRecord({ project: "p", video: "001-s-demo", short: bad });
-  assert.ok(!html.includes("<script>"), "a brand color injected a script tag");
+  assert.equal(html.match(/<script>/g)?.length, 1, "a brand color injected a script tag beyond the theme toggle");
+  assert.ok(!html.includes("red}"), "a brand color reached the page");
   assert.ok(!html.includes("<img src=x>"), "a format size injected an img tag");
 });
 
@@ -190,11 +191,11 @@ test("story headings match only at the start of a line and at level two", () => 
   assert.ok(html.includes('<p class="log">Right.</p>') && !html.includes("Wrong."));
 });
 
-test("hex accepts only valid lengths, and the header text stays readable on a light accent", () => {
-  const page = (/** @type {Record<string, string>} */ c) => renderRecord({ project: "p", video: "v", short: { ...short, brand: { colors: c } } });
-  assert.ok(!page({ ground: "#12345" }).includes("#12345"), "5-digit hex passed");
-  assert.ok(page({ accent: "#ffe14d" }).includes("header{background:var(--accent);color:#000"), "light accent kept white text");
-  assert.ok(page({ accent: "#c7342b" }).includes("header{background:var(--accent);color:#fff"), "dark accent lost white text");
+test("the page uses the story template's look and ignores the project's brand colors", () => {
+  const html = renderRecord({ project: "p", video: "v", short: { ...short, brand: { colors: { accent: "#12ab34", ground: "#fedcba" } } } });
+  assert.ok(html.includes("--rust:light-dark(#c7342b,#ef827b)"), "the OnCue palette from story-page.html is missing");
+  assert.ok(html.includes('id="th"') && html.includes("oncue-story-theme"), "theme toggle missing");
+  assert.ok(!/12ab34|fedcba/i.test(html), "a project brand color leaked into the page");
 });
 
 test("a backslash in a Markdown table cell is escaped, so it cannot swallow the pipe after it", () => {

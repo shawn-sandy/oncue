@@ -12,6 +12,12 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+// The one OnCue page look: the story template's CSS and theme toggle, read from it so the two never drift.
+const PAGE = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "..", "story", "references", "story-page.html"), "utf8");
+const BASE_CSS = PAGE.match(/<style>([\s\S]*?)<\/style>/)?.[1] ?? "";
+const THEME_JS = (PAGE.match(/<script>([\s\S]*?)<\/script>/)?.[1] ?? "").trim().split("\n").pop() ?? "";
+const FONTS = PAGE.match(/<link rel="stylesheet"[^>]*>/)?.[0] ?? "";
+
 const NONE = '<p class="none">Not recorded</p>';
 
 /** @param {string} p @returns {string | null} */
@@ -48,15 +54,6 @@ export function loadRecord(dir, video = basename(resolve(dir))) {
 const esc = (v) => String(v).replace(/[&<>"']/g, (c) => /** @type {Record<string, string>} */ ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c);
 /** @param {number} t @returns {string} */
 const clock = (t) => { const r = Math.round(t * 10) / 10, m = Math.floor(r / 60); return `${m}:${(r - m * 60).toFixed(1).padStart(4, "0")}`; };
-/** Header text colour that stays readable on the accent: black on a light one, white otherwise. */
-/** @param {string} v */
-const onAccent = (v) => {
-  const h = v.slice(1), full = h.length <= 4 ? [...h.slice(0, 3)].map((x) => x + x).join("") : h.slice(0, 6);
-  const [r = 0, g = 0, b = 0] = [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16));
-  return 0.299 * r + 0.587 * g + 0.114 * b > 160 ? "#000" : "#fff";
-};
-/** @param {any} v @param {string} fallback @returns {string} */
-const hex = (v, fallback) => (/^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(v) ? v : fallback);
 // One pass, so a link is never made inside code or inside another link.
 /** @param {unknown} t @returns {string} */
 const inline = (t) => esc(t).replace(/`([^`]+)`|\[([^\]]+)\]\((https?:[^)\s]+)\)|(https?:\/\/[^\s<]*[^\s<.,;:!?)])/g,
@@ -106,7 +103,7 @@ const row = (k, v) => `<tr><th>${esc(k)}</th><td>${v}</td></tr>`;
 
 /** @param {any} d what loadRecord returns @returns {string} the page */
 export function renderRecord(d) {
-  const { short } = d, c = short.brand?.colors ?? {}, lines = short.lines ?? [];
+  const { short } = d, lines = short.lines ?? [];
   const size = short.format ? `${esc(short.format.width)}&times;${esc(short.format.height)}` : "";
   const story = storyParts(d.story), f = story?.front ?? {};
   const voiceLine = voiceOf(d.notes);
@@ -135,34 +132,26 @@ export function renderRecord(d) {
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Production record: ${esc(d.video)}</title>
 <meta name="claude:search" content="A production record for one short video: the original request, the story, every beat with its timing, the voiceover, the sound effects, the background music and its credit line, and the notes. Also called a production log, credits sheet or video spec sheet.">
+${FONTS}
 <style>
-:root{color-scheme:light dark;--bg:light-dark(${hex(c.ground, "#fff")},#111);--ink:light-dark(${hex(c.ink, "#000")},#f2f2f2);--muted:light-dark(${hex(c.muted, "#606060")},#a8a8a8);--card:light-dark(${hex(c.card, "#f0f0f0")},#1c1c1c);--rule:light-dark(${hex(c.rule, "#dedede")},#333);--accent:${hex(c.accent, "#c7342b")};--link:light-dark(${hex(c.accent, "#c7342b")},#ff8a80)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif;overflow-x:clip}
-header{background:var(--accent);color:${onAccent(hex(c.accent, "#c7342b"))};padding:36px 20px}
-.w{max-width:1000px;margin:0 auto}
-h1{font-size:clamp(30px,5vw,44px);line-height:1.05;margin:0 0 8px}
-header p{margin:0;opacity:.9}
-nav{display:flex;flex-wrap:wrap;gap:6px 16px;padding:12px 20px;border-bottom:1px solid var(--rule);font-size:14px}
-nav a,main a{color:var(--link)}
-main{padding:8px 20px 56px}
-h2{font-size:22px;margin:40px 0 12px;scroll-margin-top:16px}
-h3{font-size:17px;margin:20px 0 6px}
+${BASE_CSS}
+header{padding:48px 0 24px}
+nav{display:flex;flex-wrap:wrap;gap:6px 16px;padding:12px 0;border-top:1px solid var(--rule);font-size:14px}
+h2{margin-top:0}h3{font:600 17px/1.4 var(--sans);margin:20px 0 6px}
+.scroll{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:15px}
 th,td{text-align:start;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--rule);overflow-wrap:anywhere}
-thead th{font-size:13px;color:var(--muted);font-weight:600}
-tbody th{width:12em;color:var(--muted);font-weight:600}
-.scroll{overflow-x:auto}
-.log{font-size:19px;font-weight:600;background:var(--card);padding:16px 18px;border-radius:12px}
-pre{white-space:pre-wrap;background:var(--card);padding:16px;border-radius:12px;font:14px/1.55 ui-monospace,monospace}
-code{overflow-wrap:anywhere;font-family:ui-monospace,monospace}
-.none{color:var(--muted);font-style:italic}
+thead th,tbody th{font:400 12px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+tbody th{width:12em}
+.log{background:var(--sunk);padding:16px 18px;border-radius:8px}
+code{overflow-wrap:anywhere;font-family:var(--mono)}
+.none{color:var(--soft);font-style:italic}
 .credits li{margin-bottom:6px}
 </style></head><body>
-<header><div class="w"><h1>${esc(short.title ?? d.video)}</h1><p>${esc(d.project)} &middot; ${esc(d.video)} &middot; ${size} &middot; production record</p></div></header>
-<nav class="w"><a href="#record">Record</a><a href="#prompt">Prompt</a><a href="#story">Story</a><a href="#beats">Beats</a><a href="#voiceover">Voiceover</a><a href="#sfx">Sound effects</a><a href="#music">Music</a><a href="#credits">Credits</a><a href="#notes">Notes</a></nav>
+<div class="bar"><div class="w"><span class="lab">OnCue production record</span><div class="end"><button id="th" type="button">Dark mode</button></div></div></div>
 <main class="w">
+<header><span class="lab">${esc(d.project)} &middot; ${esc(d.video)} &middot; ${size}</span><h1>${esc(short.title ?? d.video)}</h1>
+<nav><a href="#record">Record</a><a href="#prompt">Prompt</a><a href="#story">Story</a><a href="#beats">Beats</a><a href="#voiceover">Voiceover</a><a href="#sfx">Sound effects</a><a href="#music">Music</a><a href="#credits">Credits</a><a href="#notes">Notes</a></nav></header>
 <h2 id="record">Record</h2>
 <div class="scroll"><table><tbody>
 ${row("Video", esc(d.video))}${row("Project", esc(d.project))}
@@ -191,7 +180,10 @@ ${d.music ? `<div class="scroll"><table><tbody>${row("Track", esc(d.music.title 
 <ul class="credits">${credits.map((x) => `<li>${inline(x)}</li>`).join("")}</ul>
 <h2 id="notes">Notes</h2>
 ${d.notes ? md(d.notes.replace(/^# .*\n/, "")) : NONE}
-</main></body></html>
+</main>
+<footer><div class="w"><span class="lab">Made with OnCue</span></div></footer>
+<script>${THEME_JS}</script>
+</body></html>
 `;
 }
 
