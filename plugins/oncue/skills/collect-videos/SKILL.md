@@ -1,6 +1,6 @@
 ---
 name: collect-videos
-description: Find finished video renders in every repository checkout and worktree under a folder and copy them into one video library, $ONCUE_VIDEOS or ~/Movies/OnCue, before worktrees are deleted. Shows a dry-run table first and copies only on a yes. Use when the user says "collect my videos", "save my videos before I delete worktrees" or "find videos in my worktrees".
+description: Find finished video renders in every repository checkout and worktree under a folder and copy them into one video library, $ONCUE_VIDEOS or ~/Movies/OnCue, before worktrees are deleted. Shows a dry-run table first and copies only on a yes. Use when the user says "collect my videos", "save all my videos", "back up my videos", "save my videos before I delete worktrees" or "find videos in my worktrees".
 compatibility: 'Node.js 22+ and read access to the folder to scan; write access to the video library to copy. git (optional) names each repository so every worktree saves to one folder.'
 argument-hint: '[folder to scan, default ~/repos]'
 ---
@@ -8,6 +8,8 @@ argument-hint: '[folder to scan, default ~/repos]'
 # Collect videos
 
 Finished renders are gitignored, so deleting a worktree or clone loses them. This sweep copies every finished render under a folder into the video library animate-short already saves to: `$ONCUE_VIDEOS`, default `~/Movies/OnCue`. It never moves, deletes or overwrites a file.
+
+The plugin's Stop hook already saves, after each turn, what the current session rendered or changed. This sweep is for everything else: videos from earlier sessions, or every worktree before deleting it.
 
 ## Steps
 
