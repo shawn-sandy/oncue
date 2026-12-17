@@ -19,6 +19,9 @@ What you need depends on how far you go:
 | The voiceover (`voiceover.mp3` and `words.json`) | The ElevenLabs connector and credits, or your own files (see [Without ElevenLabs](#without-elevenlabs)) |
 | Stills timed to the voiceover | Node.js, Playwright with Chromium, the voiceover files and `ffprobe` on `PATH` |
 | The final voiced MP4 | All of the above, with `ffmpeg` and `ffprobe` on `PATH` |
+| Sound effects (foley) | Python 3.10+ with earshot, installed from GitHub (`pip install "earshot @ git+https://github.com/Leonxlnx/earshot"`; the PyPI name `earshot` is another project), plus what the MP4 needs to mix them in |
+| A video of a pull request (codecast) | The GitHub CLI (`gh`) signed in (`gh auth login`) with read access to the repository, plus what the stills or MP4 need |
+| A video of a finished deck (deck-to-video) | LibreOffice (`soffice`) and poppler (`pdftoppm`) to draw the slides, or only poppler for a PDF export, or slide images exported from the deck; plus Node.js 22+, `ffmpeg` and `ffprobe` |
 
 Setting them up:
 
@@ -284,9 +287,14 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.51.1 (2026-12-17)
+### 2.52.1 (2026-12-17)
 
 - `check` now parses an html beat's markup instead of matching it against patterns, and allows only listed elements and attributes (layout, text, tables and static SVG). An event handler is refused however it is separated from the tag, `srcset` is refused, and `src` and SVG `href` values may not hide a remote address behind character references or backslashes. The video page is written from the checked markup, so it holds exactly what `check` allowed. An exported SVG's `xmlns` and URLs written as text, which the old patterns refused, are now allowed.
+
+### 2.52.0 (2026-12-17)
+
+- Narration in any script times its scenes and cues. Before, a word with no a-z or 0-9 letters, such as Russian or Chinese, matched any word, so a scene could start mid-sentence in the beat before it and `check --words` passed a recording that said different words. Accents are dropped when words are compared, so "résumé" matches "resume" instead of "rsum". Chinese and Japanese, written without spaces, are compared a character at a time, so a transcript that splits a sentence into words still matches.
+- A cue word with no letters or digits, such as `"—"`, now fails `check` instead of firing on the beat's first word.
 
 ### 2.51.0 (2026-12-17)
 

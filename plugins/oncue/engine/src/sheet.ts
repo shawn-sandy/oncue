@@ -3,13 +3,10 @@
  * each element in marked, in one grid. ASCII only, so it reads right wherever it is served, with or without a charset.
  */
 import type { Spec } from "./spec";
-import type { Timeline } from "./timeline";
+import { norm, type Timeline } from "./timeline";
 import { slots } from "./cues";
 
 const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-/** The same word matching as timeline.ts, so the marked word is the one the video cues on. */
-const norm = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]/g, "");
-
 /** Seconds as m:ss.s, rounded once so 59.96 reads 1:00.0, never 0:60.0. */
 export function clock(t: number): string {
   const tenths = Math.round(t * 10);
