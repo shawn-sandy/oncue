@@ -3,13 +3,16 @@
 //
 //   node prepare.mjs <video folder> [--force]
 //
+// The video folder may also be a library folder saved by oncue's save-videos, or its video.md: see videoFolder().
+// The first line printed names the folder the kit was built in.
+//
 // Reads only the files beside the video's short.json (words.json, music.json, research.md, short.mp4,
 // build/timeline.json) and writes <video folder>/publish/captions.srt, copy.md and checks.json.
 // copy.md is kept when it already exists, so reviewed copy survives a second run; --force rewrites it.
 // Exit 0 written, 1 no short.json or malformed JSON, 2 wrong arguments.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const MAX_CHARS = 42, MAX_SECONDS = 3;
@@ -28,6 +31,20 @@ const seconds = (p) => {
   try { return Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", p], { stdio: ["ignore", "pipe", "ignore"] }).toString().trim()) || null; }
   catch { return null; } // ponytail: no ffprobe (or an unreadable file) means no length check, reported as unknown
 };
+
+/**
+ * The folder to publish from. A library folder saved by oncue's save-videos (it holds video.md), or that
+ * video.md, stands for its source folder while the source still holds short.json, so a video keeps one
+ * kit and one publish log; once the source is gone (a deleted worktree), the library folder is used.
+ * @param {string} path @returns {string}
+ */
+export function videoFolder(path) {
+  const dir = basename(path) === "video.md" ? dirname(path) : path;
+  const raw = read(join(dir, "video.md"))?.match(/^source: (".*")$/m)?.[1];
+  let source;
+  try { source = raw && JSON.parse(raw); } catch { /* not a quoted path: no source */ }
+  return typeof source === "string" && existsSync(join(source, "short.json")) ? source : dir;
+}
 
 /**
  * Group timed words into caption cues: at most 42 characters and about 3 seconds, ending on a sentence.
@@ -68,10 +85,12 @@ export const sources = (md) => [...new Set([...(md ?? "").matchAll(/https?:\/\/[
 
 /**
  * @param {string} dir @param {{ force?: boolean }} [options]
- * @returns {{ written: string[], kept: string[], checks: any }}
+ * @returns {{ folder: string, written: string[], kept: string[], checks: any }}
  */
-export function prepare(dir, { force = false } = {}) {
+export function prepare(path, { force = false } = {}) {
+  const dir = videoFolder(path);
   const short = json(join(dir, "short.json"));
+  if (!short && existsSync(join(dir, "video.md"))) throw new Error(`No short.json in the library folder ${dir}, and its source folder is gone: run oncue's collect-videos while a checkout of the video still exists, so its files are saved with it`);
   if (!short) throw new Error(`No short.json in ${dir}`);
   const title = String(short.title ?? "").trim();
   const width = Number(short.format?.width) || 1080, height = Number(short.format?.height) || 1920;
@@ -97,6 +116,8 @@ export function prepare(dir, { force = false } = {}) {
   const checks = {
     video: { file: "short.mp4", exists, seconds: length, width, height, aspect: portrait ? "portrait" : "landscape" },
     captions: { file: "captions.srt", cues: list.length, lead },
+    // In a video folder the covers are in cover/; in a library folder they sit beside short.mp4.
+    covers: Object.fromEntries(["16x9", "9x16"].map((f) => [f, [`cover/cover-${f}.png`, `cover-${f}.png`].find((p) => existsSync(join(dir, p))) ?? null])),
     platforms: {
       youtube: { ok: youtube.length === 0, kind: portrait ? "short" : "video", problems: youtube },
       instagram: { ok: instagram.length === 0, kind: "reel", problems: instagram },
@@ -147,14 +168,15 @@ ${credit ? `\nMusic: ${credit}\n` : ""}
   written.push("publish/captions.srt", "publish/checks.json");
   if (force || !existsSync(join(out, "copy.md"))) { writeFileSync(join(out, "copy.md"), copy); written.push("publish/copy.md"); }
   else kept.push("publish/copy.md");
-  return { written, kept, checks };
+  return { folder: dir, written, kept, checks };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2), force = args.includes("--force"), rest = args.filter((a) => a !== "--force");
   if (rest.length !== 1 || rest[0]?.startsWith("-")) { console.error("usage: prepare.mjs <video folder> [--force]"); process.exit(2); }
   try {
-    const { written, kept, checks } = prepare(resolve(/** @type {string} */ (rest[0])), { force });
+    const { folder, written, kept, checks } = prepare(resolve(/** @type {string} */ (rest[0])), { force });
+    console.log(`video folder: ${folder}`);
     console.log(`written: ${written.join(", ")}`);
     if (kept.length) console.log(`kept (already there; --force rewrites): ${kept.join(", ")}`);
     for (const [name, p] of Object.entries(checks.platforms)) console.log(`${name}: ${p.ok ? "ready" : p.problems.join("; ")}`);

@@ -22,7 +22,9 @@
  * is saved into the video's library folder the same way, checked against that folder only, so a
  * cover made after the video was saved is saved on the next run. With --copy the folder also gets
  * video.md, rewritten each run: the title, source folder, video and cover file names, and the
- * story, review page and production record links from story.md and NOTES.md, as front matter.
+ * story, review page and production record links from story.md and NOTES.md, as front matter, and
+ * the files onair needs to publish the video once its source is gone (INPUTS), kept as they are named
+ * beside short.json; a publish/log.json already in the library keeps its posts (see mergeLog()).
  */
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -108,6 +110,11 @@ function coversOf(render) {
     return readdirSync(dir, { withFileTypes: true }).filter((e) => e.isFile() && /^cover-[\w-]+\.(png|mp4)$/.test(e.name)).map((e) => join(dir, e.name)).sort();
   } catch { return []; }
 }
+
+/** What onair's prepare and connectors read beside short.json, copied with --copy from the source of
+ * the folder's short.mp4. Regular files only, as coversOf() keeps. */
+const INPUTS = ["short.json", "words.json", "music.json", "research.md", "story.md", "build/timeline.json",
+  "publish/copy.md", "publish/captions.srt", "publish/checks.json", "publish/log.json"];
 
 /** @param {Date} d */
 const stamp = (d) => d.toISOString().replace(/\.\d+Z$/, "").replace(/[-:]/g, "").replace("T", "-");
@@ -297,6 +304,46 @@ function videoMd(from, to) {
   ].join("\n");
 }
 
+/** The source's publish/log.json plus every post the library's log holds for a platform the source
+ * has none of: a post made from the library after its source was gone is never forgotten, so it is
+ * never made twice. Throws, naming the file, on a log that is not { posts: [...] }.
+ * @param {Buffer} source @param {string} sourceName @param {string} library */
+function mergeLog(source, sourceName, library) {
+  const posts = (/** @type {string} */ text, /** @type {string} */ name) => {
+    let list;
+    try { list = JSON.parse(text)?.posts; } catch (e) { throw new Error(`${name}: ${/** @type {Error} */ (e).message}`); }
+    if (!Array.isArray(list)) throw new Error(`${name}: no posts list`);
+    return /** @type {{ platform?: string }[]} */ (list);
+  };
+  const ours = posts(source.toString("utf8"), sourceName), theirs = posts(readFileSync(library, "utf8"), library);
+  return Buffer.from(JSON.stringify({ posts: [...ours, ...theirs.filter((p) => !ours.some((o) => o?.platform === p?.platform))] }, null, 2) + "\n");
+}
+
+/** Copy each of INPUTS that src has into outDir, when it differs. One src lacks is removed from outDir,
+ * so the inputs always belong to the render kept as short.mp4: never publish/log.json, the record of posts.
+ * @param {string} src @param {string} outDir */
+function saveInputs(src, outDir) {
+  for (const f of INPUTS) {
+    const from = join(src, f), to = join(outDir, f);
+    let bytes;
+    // A regular file in a real folder only: a symlinked file, publish/ or build/ could copy from outside the checkout.
+    /** @param {string} p */
+    const kind = (p) => { try { return lstatSync(p); } catch (e) { if (/** @type {NodeJS.ErrnoException} */ (e).code === "ENOENT") return null; throw e; } };
+    const parent = dirname(f) === "." ? null : kind(join(src, dirname(f)));
+    const file = parent && !parent.isDirectory() ? null : kind(from);
+    if (!file?.isFile()) {
+      if (f !== "publish/log.json" && existsSync(to)) { rmSync(to); console.log(`removed: ${to} (not beside the saved render)`); }
+      continue;
+    }
+    bytes = readFileSync(from); // a file that cannot be read throws: the library's copy is kept and the failure reported
+    if (f === "publish/log.json" && existsSync(to)) bytes = mergeLog(bytes, from, to);
+    if (existsSync(to) && readFileSync(to).equals(bytes)) continue;
+    mkdirSync(dirname(to), { recursive: true });
+    writeFileSync(to, bytes);
+    console.log(`copied: ${to}`); // not "saved:", which the Stop hook reports: one line per video
+  }
+}
+
 // video.md beside each saved short.mp4, so the library folder says what it holds and where it came
 // from. Several worktrees can save renders of one video into one folder: the index describes the
 // source whose bytes are the folder's short.mp4 (the newest render), and is left as it is when none is.
@@ -314,10 +361,11 @@ for (const [outDir, froms] of sources) {
       if (!from) return;
       const text = videoMd(from, kept);
       if (!existsSync(md) || readFileSync(md, "utf8") !== text) writeFileSync(md, text);
+      saveInputs(dirname(from), outDir);
     });
   } catch (e) {
     failed = true;
-    console.error(`failed video.md in ${outDir}: ${/** @type {Error} */ (e).message}`);
+    console.error(`failed video.md or publish files in ${outDir}: ${/** @type {Error} */ (e).message}`);
   }
 }
 if (failed) process.exitCode = 1;
