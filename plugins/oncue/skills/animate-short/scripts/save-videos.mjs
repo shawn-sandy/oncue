@@ -226,7 +226,13 @@ const rows = files.flatMap((from) => {
   }
 });
 /** Is the video's library copy in the folder place() gives it? @param {{ from: string, to: string }} row */
-function ownFolder(row) { return dirname(row.to) === join(dest, ...place(row.from).split(sep).filter(Boolean).map(short)); }
+function ownFolder(row) {
+  const parts = place(row.from).split(sep).filter(Boolean).map(short);
+  const folders = [join(dest, ...parts)];
+  // A render saved before per-video folders sits flat in its project folder: its covers and index stay there.
+  if (isRenders(dirname(row.from))) folders.push(join(dest, ...parts.slice(0, -1)));
+  return folders.includes(dirname(row.to));
+}
 
 /** @param {string} from */
 function plan(from) {

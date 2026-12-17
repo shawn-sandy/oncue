@@ -497,6 +497,15 @@ test("renders layout: --copy saves the cover as <name>-cover-<format>.png beside
   assert.ok(md.includes(`source: ${JSON.stringify(s)}`));
 }));
 
+test("renders layout: a render already saved in the old flat folder keeps getting its cover and index there", () => inTemp((src, dest, run) => {
+  renderWithScripts(src);
+  put(join(dest, "src/demo/001-s-x.mp4"), "render x");
+  const r = run(src);
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(tree(dest), ["src/demo/001-s-x-cover-9x16.png", "src/demo/001-s-x.md", "src/demo/001-s-x.mp4"]);
+  assert.equal(readFileSync(join(dest, "src/demo/001-s-x-cover-9x16.png"), "utf8"), "tall x");
+}));
+
 test("renders layout: a second run copies nothing", () => inTemp((src, dest, run) => {
   renderWithScripts(src);
   run(src);
