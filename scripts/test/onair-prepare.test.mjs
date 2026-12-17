@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -309,3 +309,25 @@ test("a library folder with no saved short.json and no source says to save it ag
     assert.ok(!existsSync(join(dir, "publish")));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test("a post made from the library while the source was gone still counts once the source is back", () => inVideo((folder, run, root) => {
+  const lib = saveToLibrary(root);
+  const projects = join(root, "projects"), away = join(root, "projects-away");
+  renameSync(projects, away); // the worktree is gone
+  assert.equal(run(log, lib, "youtube", "--url", WATCH, "--visibility", "unlisted").status, 0);
+  renameSync(away, projects); // and checked out again at the same path
+  const r = run(log, "--check", lib, "youtube");
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(run(log, lib, "youtube", "--url", "https://youtu.be/again", "--visibility", "unlisted").status, 1, "a second upload must be refused");
+  assert.equal(run(log, "--check", folder, "youtube").status, 0, "the source now holds the post too");
+  assert.match(readFileSync(join(folder, "NOTES.md"), "utf8"), /Published: YouTube \(unlisted\): URL: https:\/\/youtu\.be\/abc123XYZ_-/);
+}));
+
+test("a damaged library log is never read as an unposted video", () => inVideo((folder, run, root) => {
+  const lib = saveToLibrary(root);
+  mkdirSync(join(lib, "publish"));
+  writeFileSync(join(lib, "publish", "log.json"), "not json");
+  const r = run(log, "--check", lib, "youtube");
+  assert.equal(r.status, 3, r.stderr);
+  assert.match(r.stderr, /log\.json/);
+}));

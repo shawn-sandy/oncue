@@ -418,3 +418,36 @@ test("a symlinked publish input is not followed", { skip: process.platform === "
   assert.equal(run(src).status, 0);
   assert.ok(!existsSync(join(dest, "p/001-s-a/research.md")));
 }));
+
+test("a newer render replaces the inputs of the older one, but never the library's publish log", () => inTemp((src, dest, run) => {
+  const v = join(src, "projects/p/videos/001-s-a");
+  makeVideo(v, "old render");
+  mkdirSync(join(v, "publish"));
+  writeFileSync(join(v, "words.json"), "old words");
+  writeFileSync(join(v, "publish/copy.md"), "Approved: 2026-12-16");
+  const yt = { platform: "youtube", url: "https://youtu.be/a", visibility: "unlisted", date: "2026-12-16" };
+  writeFileSync(join(v, "publish/log.json"), JSON.stringify({ posts: [yt] }));
+  assert.equal(run(src).status, 0);
+  rmSync(join(v, "words.json"));
+  rmSync(join(v, "publish"), { recursive: true });
+  writeFileSync(join(v, "short.mp4"), "new render");
+  assert.equal(run(src).status, 0);
+  const out = join(dest, "p/001-s-a");
+  assert.equal(readFileSync(join(out, "short.mp4"), "utf8"), "new render");
+  assert.ok(!existsSync(join(out, "words.json")), "old word timings would caption the new render wrongly");
+  assert.ok(!existsSync(join(out, "publish/copy.md")), "copy approved for the old render must not stay");
+  assert.deepEqual(JSON.parse(readFileSync(join(out, "publish/log.json"), "utf8")).posts, [yt]);
+}));
+
+test("a symlinked publish/ or build/ folder is not followed", { skip: process.platform === "win32" }, () => inTemp((src, dest, run) => {
+  const v = join(src, "projects/p/videos/001-s-a");
+  makeVideo(v);
+  mkdirSync(join(src, "elsewhere"));
+  writeFileSync(join(src, "elsewhere/copy.md"), "secret");
+  writeFileSync(join(src, "elsewhere/timeline.json"), "secret");
+  symlinkSync(join(src, "elsewhere"), join(v, "publish"));
+  symlinkSync(join(src, "elsewhere"), join(v, "build"));
+  assert.equal(run(src).status, 0);
+  assert.ok(!existsSync(join(dest, "p/001-s-a/publish")));
+  assert.ok(!existsSync(join(dest, "p/001-s-a/build")));
+}));

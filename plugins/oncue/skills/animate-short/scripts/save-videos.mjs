@@ -319,12 +319,19 @@ function mergeLog(source, sourceName, library) {
   return Buffer.from(JSON.stringify({ posts: [...ours, ...theirs.filter((p) => !ours.some((o) => o?.platform === p?.platform))] }, null, 2) + "\n");
 }
 
-/** Copy each of INPUTS that src has into outDir, when it differs. @param {string} src @param {string} outDir */
+/** Copy each of INPUTS that src has into outDir, when it differs. One src lacks is removed from outDir,
+ * so the inputs always belong to the render kept as short.mp4: never publish/log.json, the record of posts.
+ * @param {string} src @param {string} outDir */
 function saveInputs(src, outDir) {
   for (const f of INPUTS) {
     const from = join(src, f), to = join(outDir, f);
     let bytes;
-    try { if (!lstatSync(from).isFile()) continue; bytes = readFileSync(from); } catch { continue; } // missing, or a symlink
+    // A regular file in a real folder only: a symlinked file, publish/ or build/ could copy from outside the checkout.
+    try { if (!lstatSync(from).isFile() || (dirname(f) !== "." && !lstatSync(join(src, dirname(f))).isDirectory())) throw 0; bytes = readFileSync(from); }
+    catch {
+      if (f !== "publish/log.json" && existsSync(to)) { rmSync(to); console.log(`removed: ${to} (not beside the saved render)`); }
+      continue;
+    }
     if (f === "publish/log.json" && existsSync(to)) bytes = mergeLog(bytes, from, to);
     if (existsSync(to) && readFileSync(to).equals(bytes)) continue;
     mkdirSync(dirname(to), { recursive: true });

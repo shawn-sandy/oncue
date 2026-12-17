@@ -2,7 +2,7 @@
 
 ### 0.3.0 (2026-12-16)
 
-- Publish from the video library. `prepare`, `youtube` and `instagram` take a library folder saved by oncue's collect-videos, or its `video.md`. `prepare.mjs` and `log.mjs` use the `source` folder named in `video.md` while it still holds `short.json`, and the library folder once it is gone, so a deleted worktree no longer stops a video from being posted, and a post recorded before is still found. `prepare.mjs` prints the folder it used as `video folder: <path>`.
+- Publish from the video library. `prepare`, `youtube` and `instagram` take a library folder saved by oncue's collect-videos, or its `video.md`. `prepare.mjs` and `log.mjs` use the `source` folder named in `video.md` while it still holds `short.json`, and the library folder once it is gone, so a deleted worktree no longer stops a video from being posted, and a post recorded before is still found. `prepare.mjs` prints the folder it used as `video folder: <path>`. When `log.mjs` is given a library folder whose source is back, it first adds the posts from the library's own log to the source's records.
 - `publish/checks.json` names the `16x9` and `9x16` covers it finds, in `cover/` or beside `short.mp4`; the connectors attach those.
 
 ### 0.2.0 (2026-12-16)

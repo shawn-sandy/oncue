@@ -280,7 +280,7 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ### 2.44.0 (2026-12-16)
 
-- The video library holds what OnAir needs to publish a video after its worktree is deleted. Each `save-videos.mjs --copy` run copies `short.json`, `words.json`, `music.json`, `research.md`, `story.md`, `build/timeline.json` and the post kit in `publish/` into the video's library folder. A `publish/log.json` already in the library keeps the posts recorded there, so a video is never posted twice. The Stop hook also sweeps when a post kit's `copy.md` or `log.json` changes.
+- The video library holds what OnAir needs to publish a video after its worktree is deleted. Each `save-videos.mjs --copy` run copies `short.json`, `words.json`, `music.json`, `research.md`, `story.md`, `build/timeline.json` and the post kit in `publish/` into the video's library folder. Only regular files in real folders are copied. An input the newer render's source lacks is removed from the library, but a `publish/log.json` already there is never removed, and it keeps the posts recorded there, so a video is not posted twice. The Stop hook also sweeps when a post kit's `copy.md` or `log.json` changes.
 
 ### 2.43.0 (2026-12-16)
 
