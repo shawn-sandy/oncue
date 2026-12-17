@@ -20,7 +20,7 @@ Finished renders are gitignored, so deleting a worktree or clone loses them. Thi
    Without `--copy` it copies nothing: it prints a table of every finished render it found and where it would go.
 
 2. Show the table as printed. `copy` rows are new. `in library` rows match a file already somewhere in the library, byte for byte, and `duplicate` rows match another render in this run; both are skipped.
-3. Ask before copying. Only on a clear yes, run the same command with `--copy` and report the `saved:` lines. With 0 to copy, say every render is already saved and stop.
+3. Ask before copying. Only on a clear yes, run the same command with `--copy` and report the `saved:`, `copied:` and `removed:` lines. With 0 to copy, say every render is already saved, and still offer the `--copy` run: it also brings each video's `video.md`, publish files and post kit up to date, and is how a library folder saved before they were kept gets them.
 
 ## What counts as finished
 

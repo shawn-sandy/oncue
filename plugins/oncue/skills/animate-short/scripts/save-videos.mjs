@@ -327,11 +327,15 @@ function saveInputs(src, outDir) {
     const from = join(src, f), to = join(outDir, f);
     let bytes;
     // A regular file in a real folder only: a symlinked file, publish/ or build/ could copy from outside the checkout.
-    try { if (!lstatSync(from).isFile() || (dirname(f) !== "." && !lstatSync(join(src, dirname(f))).isDirectory())) throw 0; bytes = readFileSync(from); }
-    catch {
+    /** @param {string} p */
+    const kind = (p) => { try { return lstatSync(p); } catch (e) { if (/** @type {NodeJS.ErrnoException} */ (e).code === "ENOENT") return null; throw e; } };
+    const parent = dirname(f) === "." ? null : kind(join(src, dirname(f)));
+    const file = parent && !parent.isDirectory() ? null : kind(from);
+    if (!file?.isFile()) {
       if (f !== "publish/log.json" && existsSync(to)) { rmSync(to); console.log(`removed: ${to} (not beside the saved render)`); }
       continue;
     }
+    bytes = readFileSync(from); // a file that cannot be read throws: the library's copy is kept and the failure reported
     if (f === "publish/log.json" && existsSync(to)) bytes = mergeLog(bytes, from, to);
     if (existsSync(to) && readFileSync(to).equals(bytes)) continue;
     mkdirSync(dirname(to), { recursive: true });

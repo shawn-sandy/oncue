@@ -451,3 +451,17 @@ test("a symlinked publish/ or build/ folder is not followed", { skip: process.pl
   assert.ok(!existsSync(join(dest, "p/001-s-a/publish")));
   assert.ok(!existsSync(join(dest, "p/001-s-a/build")));
 }));
+
+test("a publish input that cannot be read keeps the library's copy and is reported", { skip: process.platform === "win32" || process.getuid?.() === 0 }, () => inTemp((src, dest, run) => {
+  const v = join(src, "projects/p/videos/001-s-a");
+  makeVideo(v);
+  writeFileSync(join(v, "research.md"), "# R");
+  assert.equal(run(src).status, 0);
+  chmodSync(join(v, "research.md"), 0o000);
+  try {
+    const r = run(src);
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /research\.md/);
+    assert.equal(readFileSync(join(dest, "p/001-s-a/research.md"), "utf8"), "# R");
+  } finally { chmodSync(join(v, "research.md"), 0o644); }
+}));
