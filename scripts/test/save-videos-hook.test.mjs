@@ -11,13 +11,19 @@ import { fileURLToPath } from "node:url";
 const hook = fileURLToPath(new URL("../../plugins/oncue/skills/animate-short/scripts/save-videos-hook.mjs", import.meta.url));
 const { worthSaving } = await import(hook);
 
+const HOUR = 3_600_000;
+
 /** @param {(dir: string, dest: string, run: (input: object | string, env?: object, script?: string) => import("node:child_process").SpawnSyncReturns<string>) => void} fn */
 function inTemp(fn) {
   const dir = mkdtempSync(join(tmpdir(), "oncue-save-hook-"));
   const dest = join(dir, "library");
+  // Claude Code passes the session's transcript; its first timestamp is when the session started. An hour ago here,
+  // so every file a test writes counts as made during the session unless the test dates it earlier.
+  const transcript = join(dir, "transcript.jsonl");
+  writeFileSync(transcript, `${JSON.stringify({ type: "bridge-session" })}\n${JSON.stringify({ type: "user", timestamp: new Date(Date.now() - HOUR).toISOString() })}\n`);
   try {
     const run = (/** @type {object | string} */ input, env = {}, script = hook) => spawnSync(process.execPath, [script], {
-      input: typeof input === "string" ? input : JSON.stringify(input),
+      input: typeof input === "string" ? input : JSON.stringify({ transcript_path: transcript, ...input }),
       encoding: "utf8",
       // Settle 0: these files were all just written, and the hook waits for a render to settle.
       env: { ...process.env, ONCUE_VIDEOS: dest, CLAUDE_PLUGIN_DATA: dir, ONCUE_SAVE_SETTLE_MS: "0", ...env },
@@ -219,4 +225,95 @@ test("renders layout: a cover added to scripts/<name>/cover after the render was
   const r = run({ cwd: repo });
   assert.match(r.stdout, /001-s-a-cover-9x16\.png/);
   assert.ok(existsSync(join(dest, "repo/p/001-s-a/001-s-a-cover-9x16.png")));
+}));
+
+/** Set a file's times to `ms` before now. @param {string} file @param {number} ms */
+const age = (file, ms) => { const t = new Date(Date.now() - ms); utimesSync(file, t, t); };
+
+test("a render made before this session started is not saved", () => inTemp((dir, dest, run) => {
+  const repo = repoWithVideo(dir);
+  age(join(repo, "projects/p/videos/001-s-a/short.mp4"), 24 * HOUR);
+  const r = run({ cwd: repo });
+  assert.equal(r.status, 0);
+  assert.equal(r.stdout, "");
+  assert.ok(!existsSync(join(dest, "p/001-s-a/short.mp4")), "an older render is left for collect-videos");
+}));
+
+test("only the render made during this session is saved, not an older one beside it", () => inTemp((dir, dest, run) => {
+  const repo = repoWithVideo(dir);
+  const old = join(repo, "projects/p/videos/000-s-old");
+  mkdirSync(old, { recursive: true });
+  writeFileSync(join(old, "short.json"), "{}");
+  writeFileSync(join(old, "short.mp4"), "older render");
+  age(join(old, "short.mp4"), 24 * HOUR);
+  const r = run({ cwd: repo });
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(existsSync(join(dest, "p/001-s-a/short.mp4")), "this session's render is saved");
+  assert.ok(!existsSync(join(dest, "p/000-s-old/short.mp4")), "the older render is not");
+}));
+
+test("a cover made this session for an older render is saved", () => inTemp((dir, dest, run) => {
+  const repo = repoWithVideo(dir);
+  age(join(repo, "projects/p/videos/001-s-a/short.mp4"), 24 * HOUR);
+  const cover = join(repo, "projects/p/videos/001-s-a/cover");
+  mkdirSync(cover);
+  writeFileSync(join(cover, "cover-9x16.png"), "tall");
+  const r = run({ cwd: repo });
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(existsSync(join(dest, "p/001-s-a/cover-9x16.png")));
+}));
+
+test("with no session transcript the hook saves nothing and logs why", () => inTemp((dir, dest, run) => {
+  const repo = repoWithVideo(dir);
+  const r = run({ cwd: repo, transcript_path: join(dir, "missing.jsonl") });
+  assert.equal(r.status, 0);
+  assert.equal(r.stdout, "");
+  assert.ok(!existsSync(dest), "nothing should be saved");
+  assert.match(readFileSync(join(dir, "save-videos.log"), "utf8"), /session start/);
+}));
+
+test("ONCUE_SAVE_VIDEOS=0 turns auto-save off", () => inTemp((dir, dest, run) => {
+  const repo = repoWithVideo(dir);
+  const r = run({ cwd: repo }, { ONCUE_SAVE_VIDEOS: "0" });
+  assert.equal(r.status, 0);
+  assert.equal(r.stdout, "");
+  assert.ok(!existsSync(dest), "nothing should be saved");
+  assert.match(JSON.parse(run({ cwd: repo }).stdout).systemMessage, /saved/, "on by default");
+}));
+
+test("a later session that saves nothing does not stop an earlier session saving its own render", () => inTemp((dir, dest, run) => {
+  const repo = repoWithVideo(dir);
+  age(join(repo, "projects/p/videos/001-s-a/short.mp4"), 10 * 60_000);
+  // Session A started after the render, so it saves nothing; session B, which made it, must still save it.
+  const later = join(dir, "later.jsonl");
+  writeFileSync(later, `${JSON.stringify({ timestamp: new Date(Date.now() - 60_000).toISOString() })}\n`);
+  assert.equal(run({ cwd: repo, transcript_path: later }).stdout, "");
+  const r = run({ cwd: repo });
+  assert.match(JSON.parse(r.stdout || "{}").systemMessage ?? "", /saved/);
+}));
+
+test("a post kit changed this session for an older render starts a save", () => inTemp((dir, dest, run) => {
+  const repo = repoWithVideo(dir);
+  age(join(repo, "projects/p/videos/001-s-a/short.mp4"), 24 * HOUR);
+  const publish = join(repo, "projects/p/videos/001-s-a/publish");
+  mkdirSync(publish);
+  writeFileSync(join(publish, "log.json"), '{"posts":[]}');
+  assert.equal(run({ cwd: repo }).status, 0);
+  assert.ok(existsSync(join(dest, "p/001-s-a/publish/log.json")));
+}));
+
+test("a post kit file deleted this session is removed from an older render's library copy", () => inTemp((dir, dest, run) => {
+  const repo = repoWithVideo(dir);
+  const video = join(repo, "projects/p/videos/001-s-a");
+  mkdirSync(join(video, "publish"));
+  writeFileSync(join(video, "publish/copy.md"), "approved copy");
+  assert.equal(run({ cwd: repo }).status, 0);
+  assert.ok(existsSync(join(dest, "p/001-s-a/publish/copy.md")), "saved while it existed");
+  // A later session, after everything above was made, deletes the post kit's copy.
+  for (const f of [join(video, "short.mp4"), join(video, "short.json")]) age(f, 24 * HOUR);
+  const later = join(dir, "later.jsonl");
+  writeFileSync(later, `${JSON.stringify({ timestamp: new Date(Date.now() - 60_000).toISOString() })}\n`);
+  rmSync(join(video, "publish/copy.md"));
+  assert.equal(run({ cwd: repo, transcript_path: later }).status, 0);
+  assert.ok(!existsSync(join(dest, "p/001-s-a/publish/copy.md")), "a removed copy.md is removed from the library too");
 }));
