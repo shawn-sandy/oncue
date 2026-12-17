@@ -284,6 +284,13 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
+### 2.51.0 (2026-12-17)
+
+- codecast masks and reports a PGP private key block. Before, `-----BEGIN PGP PRIVATE KEY BLOCK-----` did not match, so the whole key could reach the on-screen code.
+- codecast shows `@logins` in the description, reviews, review threads and commit messages as initials, and `code-digest.json` no longer records the pull request's branch name.
+- A secret in a review, a review thread, the title or a commit message is now listed in `secrets`, not only masked.
+- codecast masks more secrets: any value after a credential key in a `.env`, YAML, INI, TOML or similar config file, a quoted value of a few words with a digit in it, and GitLab (`glpat-`), Hugging Face (`hf_`) and Slack app (`xapp-`) tokens.
+
 ### 2.50.0 (2026-12-17)
 
 - The Stop hook that saves videos now saves only what the current session made or changed: a render, one of its covers, or its post kit's `copy.md` or `log.json`, changed after the session's start, read from its transcript. Before, it saved every finished video in the working folder, including ones from earlier sessions. Older videos are saved by asking to "save all my videos" (collect-videos). `ONCUE_SAVE_VIDEOS=0` turns the hook off. `save-videos.mjs` takes `--since <ms>` for this.
