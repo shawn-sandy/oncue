@@ -5,9 +5,9 @@
  *
  *   node <skills>/voiceover/scripts/download.mjs <url> <out-file>
  */
-import { mkdirSync, renameSync, writeFileSync } from "node:fs";
+import { mkdirSync, realpathSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 
 /** Downloads `url` to `out`; the file appears only when the whole body arrived. Returns the byte count. */
 export async function download(/** @type {string} */ url, /** @type {string} */ out) {
@@ -27,7 +27,8 @@ export async function download(/** @type {string} */ url, /** @type {string} */ 
   return body.length;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+// realpath: Node resolves import.meta.url through symlinks, argv[1] keeps the path as launched.
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [url, out] = process.argv.slice(2);
   if (!url || !out) { console.error("usage: download.mjs <url> <out-file>"); process.exit(1); }
   download(url, out).then((n) => console.log(`saved ${n} bytes to ${out}`),
