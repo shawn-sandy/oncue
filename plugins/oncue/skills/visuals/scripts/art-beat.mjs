@@ -9,9 +9,9 @@
  * <beat> is 1-based. The picture is re-encoded as a JPEG, long side at most 1600 px, and refused when its data URI
  * would still pass 150 KB, because html beats take pictures only as data: URIs and they all live inside short.json.
  */
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 const MAX_SIDE = 1600, LIMIT = 150 * 1024;
 const die = (/** @type {string} */ msg, code = 1) => { console.error(`art-beat: ${msg}`); process.exit(code); };
@@ -89,6 +89,10 @@ const scene = { kind: "html", kicker: sc.kicker ?? sc.headline.replace(/[{}`]/g,
 
 if (write) {
   line.scene = scene;
-  writeFileSync(file, JSON.stringify(raw, null, 2) + "\n");
+  // Check the edited spec on a temp file beside short.json (paths resolve the same) and swap it in only if the engine accepts it.
+  const tmp = join(dirname(file), `.short.${process.pid}.tmp.json`);
+  writeFileSync(tmp, JSON.stringify(raw, null, 2) + "\n");
+  try { require(engine("dist/spec.js")).loadSpec(tmp); } catch (e) { rmSync(tmp, { force: true }); die(String(/** @type {Error} */ (e).message ?? e)); }
+  renameSync(tmp, file);
   console.error(`art-beat: beat ${beat} is now an html beat over ${Math.ceil(uri.length / 1024)} KB of art; run check and stills`);
 } else console.log(JSON.stringify(scene));

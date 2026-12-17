@@ -287,10 +287,14 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.53.1 (2026-12-17)
+### 2.54.1 (2026-12-17)
 
 - Importing a `.pptx` deck now works on Windows: paths inside the file are built with forward slashes.
 - A series guide written on Windows records its `Reference:` folder with forward slashes, the same as on macOS and Linux.
+
+### 2.54.0 (2026-12-17)
+
+- `cover.mjs --write` and `art-beat.mjs --write` check the edited spec with the engine's `loadSpec` before replacing `short.json`. Before, `cover.mjs` could add `cover` to a hook that already has `storyCover`, and `art-beat.mjs` could turn the storyCover hook into an html beat while `theme.wash` was set; either left a `short.json` that `check` rejected. Now a failing edit prints the engine's message, exits non-zero and leaves `short.json` unchanged.
 
 ### 2.53.0 (2026-12-17)
 
