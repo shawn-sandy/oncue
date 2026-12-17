@@ -52,6 +52,7 @@ const node_child_process_1 = require("node:child_process");
 const node_fs_1 = require("node:fs");
 const node_os_1 = require("node:os");
 const node_path_1 = require("node:path");
+const node_url_1 = require("node:url");
 const foley_1 = require("./foley");
 /**
  * Select a host-provided browser without changing Playwright's default when no override is set. webgl adds the two
@@ -151,7 +152,7 @@ async function open(scenesHtml, tl, size, count = 1) {
         const errors = [];
         page.on("pageerror", (e) => errors.push(e.message));
         await page.addInitScript(`window.TIMELINE = ${JSON.stringify(tl)};`);
-        await page.goto("file://" + scenesHtml);
+        await page.goto((0, node_url_1.pathToFileURL)(scenesHtml).href); // a # or ? in the path is part of the file name, not a fragment
         await page.evaluate(() => document.fonts.ready);
         await page.waitForFunction(() => { const w = window; return w.ready === true || w.bootError !== undefined; }, undefined, { timeout: 15000 })
             .catch(() => { throw new Error(`Scenes page failed to start: ${errors.join("; ") || "timed out"}`); });
@@ -245,21 +246,28 @@ async function renderVideo(scenesHtml, tl, size, out, audio, fps = 30, music = n
         "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-r", String(fps),
         "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out,
     ], { stdio: ["pipe", "inherit", "inherit"] });
-    const done = new Promise((res, rej) => ff.on("close", (code) => (code === 0 ? res() : rej(new Error(`ffmpeg exited ${code}`)))));
-    done.catch(() => { }); // awaited below on success; on a capture failure ffmpeg is killed and its exit code is moot
-    ff.stdin.on("error", () => { }); // a killed ffmpeg closes the pipe under any write still in flight
-    const t0 = Date.now();
+    // ffmpeg that exits early (a bad input, a full disk) never sends "drain", so every write races `ended`, as
+    // encodeLoop in cover.ts does: the render fails with ffmpeg's exit instead of waiting forever.
     let captured = false;
+    const ended = new Promise((res, rej) => {
+        ff.once("error", (e) => rej(new Error(`ffmpeg could not start: ${e.message}`)));
+        ff.once("close", (code) => (captured && code === 0 ? res() : rej(new Error(`ffmpeg exited ${code} while writing ${out}`))));
+    });
+    ended.catch(() => { }); // raced below and awaited at the end; never an unhandled rejection
+    ff.stdin.on("error", () => { }); // a closed pipe under a write in flight; `ended` reports why ffmpeg stopped
+    const t0 = Date.now();
     try {
         await captureInOrder(frames, count, (i, f) => shot(pages[i], f / fps, size, "jpeg"), async (buf, f) => {
+            if (ff.exitCode !== null || ff.signalCode !== null)
+                await ended;
             if (!ff.stdin.write(buf))
-                await new Promise((r) => ff.stdin.once("drain", () => r()));
+                await Promise.race([new Promise((r) => ff.stdin.once("drain", () => r())), ended]);
             if (f % 300 === 0)
                 console.log(`frame ${f}/${frames} (${((Date.now() - t0) / 1000).toFixed(0)}s)`);
         });
         captured = true;
         ff.stdin.end();
-        await done;
+        await ended;
     }
     finally {
         if (!captured) {

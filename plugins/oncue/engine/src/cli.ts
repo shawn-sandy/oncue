@@ -54,7 +54,12 @@ function flags(argv: string[]): { pos: string[]; opt: Record<string, string> } {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]!;
     if (a === "--approved" || a === "--motion" || a === "--json") opt[a.slice(2)] = "true";
-    else if (a.startsWith("--")) { opt[a.slice(2)] = argv[i + 1] ?? ""; i++; } else pos.push(a);
+    else if (a.startsWith("--")) {
+      // A value flag followed by another flag, or by nothing, gets "", which each option's own check reports.
+      const next = argv[i + 1];
+      if (next === undefined || next.startsWith("--")) opt[a.slice(2)] = "";
+      else { opt[a.slice(2)] = next; i++; }
+    } else pos.push(a);
   }
   return { pos, opt };
 }
@@ -147,8 +152,9 @@ async function main(): Promise<void> {
       return;
     }
     case "stills": {
+      const at = stillsAt(opt["at"]);
       const p = await prepare(loaded, opt);
-      const times = opt["at"] ? opt["at"].split(",").map(Number) : stillTimes(p.tl);
+      const times = at ?? stillTimes(p.tl);
       const dir = join(p.build, "stills");
       mkdirSync(dir, { recursive: true });
       const { files, fit } = await renderStills(p.html, p.tl, p.size, dir, times);
@@ -265,6 +271,16 @@ function musicFile(opt: Record<string, string>): string | null {
   const file = resolve(value);
   if (!existsSync(file)) throw new Error(`No such music file: ${file}`);
   return file;
+}
+
+/** `--at` as times in seconds, each a finite number of 0 or more; undefined when the option is absent. */
+function stillsAt(value: string | undefined): number[] | undefined {
+  if (value === undefined) return undefined;
+  return value.split(",").map((s) => {
+    const n = Number(s);
+    if (!s.trim() || !Number.isFinite(n) || n < 0) throw new Error(`--at takes times in seconds of 0 or more, such as --at 1,5,9; "${s}" is not one`);
+    return n;
+  });
 }
 
 /** `--fade` as seconds from 0 to 5. An empty value is an error, not 0: `flags` stores "" for an option with nothing after it. */
