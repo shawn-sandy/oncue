@@ -10,7 +10,7 @@
  *
  * Finished renders:
  *   short.mp4 beside a short.json            -> <project>/<video>/short.mp4 or <repo>/<path in repo>/short.mp4
- *   projects/<project>/renders/<name>.mp4    -> <repo>/<project>/<name>.mp4
+ *   projects/<project>/renders/<name>.mp4    -> <repo>/<project>/<name>/<name>.mp4
  *     with projects/<project>/scripts/<name>/short.json, also <repo>/<project>/<name>-cover-<format>.png
  *     and <repo>/<project>/<name>.md (one folder holds every render of the project, so names carry <name>)
  *   <folder>/<folder>.mp4                    -> <repo>/<path in repo>/<folder>.mp4
@@ -114,7 +114,7 @@ function sourceOf(render) {
 }
 
 /** The library name of a cover: its own name beside a short.mp4; <name>-cover-<format> beside a
- * renders/<name>.mp4, which shares its library folder with every render of the project.
+ * renders/<name>.mp4, which is saved in the render's own library folder.
  * @param {string} render @param {string} cover */
 const coverName = (render, cover) => isShort(render) ? basename(cover) : `${basename(render, ".mp4")}-${basename(cover)}`;
 
@@ -259,8 +259,7 @@ for (const { from, to } of todo) {
     const stem = basename(to, ext);
     mkdirSync(outDir, { recursive: true });
     locked(outDir, () => {
-      // Only this file's own name and its stamped copies: a renders/ library folder is shared by every
-      // render of the project, and another video's identical cover is not this one's.
+      // Only this file's own name and its stamped copies: another video's identical cover is not this one's.
       /** @param {string} n */
       const own = (n) => n === `${stem}${ext}` || (n.startsWith(`${stem}-`) && n.endsWith(ext) && /^\d{8}-\d{6}(-\d+)?$/.test(n.slice(stem.length + 1, -ext.length)));
       const same = sameAs(from, mp4s(outDir, ext).filter((f) => dirname(f) === outDir && own(basename(f))));
