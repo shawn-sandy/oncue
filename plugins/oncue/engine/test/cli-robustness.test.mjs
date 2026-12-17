@@ -49,7 +49,24 @@ test("a value flag never takes the next flag as its value", () => {
   // `--shot --json` used to make "--json" the shot text and print a prompt for it.
   const run = cli(["art", project("flags"), "--shot", "--json"]);
   assert.equal(run.status, 1, run.stdout);
-  assert.match(run.stderr, /art needs --shot/);
+  assert.match(run.stderr, /--shot needs a value/);
+});
+
+test("an empty --audio or --words stops instead of rendering a silent preview", () => {
+  const spec = project("empty-audio");
+  const out = join(dir, "clip.mp4");
+  for (const args of [["--audio", "--out", out], ["--words", "--audio", "--out", out]]) {
+    const run = cli(["video", spec, ...args]);
+    assert.equal(run.status, 1, run.stdout);
+    assert.match(run.stderr, new RegExp(`${args[0]} needs a value`));
+  }
+  assert.ok(!existsSync(out), "no video should be written");
+});
+
+test("a trailing --out stops instead of writing to the current folder", () => {
+  const run = cli(["deck", project("trailing-out"), "--out"]);
+  assert.equal(run.status, 1, run.stdout);
+  assert.match(run.stderr, /--out needs a value/);
 });
 
 test("stills --at rejects a time that is not a number, before opening a browser", () => {

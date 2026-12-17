@@ -23,14 +23,13 @@ function flags(argv) {
         if (a === "--approved" || a === "--motion" || a === "--json")
             opt[a.slice(2)] = "true";
         else if (a.startsWith("--")) {
-            // A value flag followed by another flag, or by nothing, gets "", which each option's own check reports.
+            // A value option followed by another option, or by nothing, stops here: an empty value would let --audio fall
+            // back to a silent preview or --out to the current folder instead of reporting the mistake.
             const next = argv[i + 1];
             if (next === undefined || next.startsWith("--"))
-                opt[a.slice(2)] = "";
-            else {
-                opt[a.slice(2)] = next;
-                i++;
-            }
+                throw new Error(`${a} needs a value, got ""${next === undefined ? "" : ` (${next} is the next option)`}\n${readHelp()}`);
+            opt[a.slice(2)] = next;
+            i++;
         }
         else
             pos.push(a);
@@ -283,7 +282,7 @@ function stillsAt(value) {
         return n;
     });
 }
-/** `--fade` as seconds from 0 to 5. An empty value is an error, not 0: `flags` stores "" for an option with nothing after it. */
+/** `--fade` as seconds from 0 to 5. An empty value, such as --fade "", is an error, not 0. */
 function fadeSeconds(value) {
     if (value === undefined)
         return undefined;
