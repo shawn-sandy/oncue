@@ -11,7 +11,7 @@
  * frame (t = 0) to a PNG with the engine, from a scratch copy, so build/ beside short.json is left alone.
  */
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -74,7 +74,11 @@ if (out) {
 // Written only after a render succeeds, so a failed --out leaves short.json as it was.
 if (write) {
   raw.lines[hookAt].scene.cover = cover;
-  writeFileSync(file, JSON.stringify(raw, null, 2) + "\n");
+  // Check the edited spec on a temp file beside short.json (paths resolve the same) and swap it in only if the engine accepts it.
+  const tmp = join(dirname(file), `.short.${process.pid}.tmp.json`);
+  writeFileSync(tmp, JSON.stringify(raw, null, 2) + "\n");
+  try { require(engine("dist/spec.js")).loadSpec(tmp); } catch (e) { rmSync(tmp, { force: true }); die(String(/** @type {Error} */ (e).message ?? e)); }
+  renameSync(tmp, file);
 }
 
 console.log(JSON.stringify({ prompt, cover, ...(write ? { wrote: file } : {}), ...(out ? { out } : {}) }));
