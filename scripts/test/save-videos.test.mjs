@@ -190,12 +190,12 @@ const put = (path, body) => { mkdirSync(join(path, ".."), { recursive: true }); 
 const tree = (dir) => !existsSync(dir) ? [] : readdirSync(dir, { recursive: true, withFileTypes: true })
   .filter((d) => d.isFile()).map((d) => join(d.parentPath, d.name).slice(dir.length + 1)).sort();
 
-test("saves projects/<project>/renders/<name>.mp4 as <repo>/<project>/<name>.mp4", () => inTemp((src, dest, run) => {
+test("saves projects/<project>/renders/<name>.mp4 into its own folder, <repo>/<project>/<name>/<name>.mp4", () => inTemp((src, dest, run) => {
   assert.equal(spawnSync("git", ["init", "-q", src]).status, 0);
   put(join(src, "projects/gleaner/renders/001-s-what.mp4"), "gleaner-001");
   const r = run(src);
   assert.equal(r.status, 0, r.stderr);
-  assert.deepEqual(tree(dest), ["src/gleaner/001-s-what.mp4"]);
+  assert.deepEqual(tree(dest), ["src/gleaner/001-s-what/001-s-what.mp4"]);
 }));
 
 test("saves <folder>/<folder>.mp4 as <repo>/<path in repo>/<folder>.mp4", () => inTemp((src, dest, run) => {
@@ -220,7 +220,7 @@ test("the new layouts skip build/, previous/, node_modules/, previews, silent an
   put(join(src, "loose/other.mp4"), "not a finished layout");
   const r = run(src);
   assert.equal(r.status, 0, r.stderr);
-  assert.deepEqual(tree(dest), ["src/p/001-s-keep.mp4"]);
+  assert.deepEqual(tree(dest), ["src/p/001-s-keep/001-s-keep.mp4"]);
 }));
 
 test("a dry run prints a table and copies nothing", () => inTemp((src, dest, _run, dry) => {
@@ -237,7 +237,7 @@ test("a dry run prints a table and copies nothing", () => inTemp((src, dest, _ru
 test("--copy copies, then a dry run has nothing left to copy", () => inTemp((src, dest, run, dry) => {
   put(join(src, "projects/p/renders/001-s-a.mp4"), "a");
   assert.equal(run(src).status, 0);
-  assert.deepEqual(tree(dest), ["src/p/001-s-a.mp4"]);
+  assert.deepEqual(tree(dest), ["src/p/001-s-a/001-s-a.mp4"]);
   const again = dry(src);
   assert.match(again.stdout, /^0 to copy/m);
   assert.match(again.stdout, /^in library\s/m);
@@ -257,7 +257,7 @@ test("short.mp4 counts in the renders and folder-named layouts without a short.j
   put(join(src, "clips/short/short.mp4"), "folder short");
   const r = run(src);
   assert.equal(r.status, 0, r.stderr);
-  assert.deepEqual(tree(dest), ["src/clips/short/short.mp4", "src/p/short.mp4"]);
+  assert.deepEqual(tree(dest), ["src/clips/short/short.mp4", "src/p/short/short.mp4"]);
 }));
 
 test("an unreadable render or library file of the same size does not stop the rest", { skip: process.platform === "win32" || process.getuid?.() === 0 }, () => inTemp((src, dest, run) => {
@@ -270,7 +270,7 @@ test("an unreadable render or library file of the same size does not stop the re
     const r = run(src);
     assert.equal(r.status, 1);
     assert.match(r.stderr, /failed .*001-s-a/);
-    assert.equal(readFileSync(join(dest, "src/p/002-s-b.mp4"), "utf8"), "bbbb");
+    assert.equal(readFileSync(join(dest, "src/p/002-s-b/002-s-b.mp4"), "utf8"), "bbbb");
   } finally { chmodSync(join(dest, "other/locked.mp4"), 0o644); }
 }));
 
@@ -480,7 +480,7 @@ test("renders layout: a dry run lists the cover from scripts/<name>/cover", () =
   renderWithScripts(src);
   const r = dry(src);
   assert.equal(r.status, 0, r.stderr);
-  assert.match(r.stdout, /^copy +projects\/demo\/scripts\/001-s-x\/cover\/cover-9x16\.png +src\/demo\/001-s-x-cover-9x16\.png$/m);
+  assert.match(r.stdout, /^copy +projects\/demo\/scripts\/001-s-x\/cover\/cover-9x16\.png +src\/demo\/001-s-x\/001-s-x-cover-9x16\.png$/m);
   assert.ok(!existsSync(dest));
 }));
 
@@ -488,13 +488,22 @@ test("renders layout: --copy saves the cover as <name>-cover-<format>.png beside
   const s = renderWithScripts(src);
   const r = run(src);
   assert.equal(r.status, 0, r.stderr);
-  assert.deepEqual(tree(dest), ["src/demo/001-s-x-cover-9x16.png", "src/demo/001-s-x.md", "src/demo/001-s-x.mp4"]);
-  assert.equal(readFileSync(join(dest, "src/demo/001-s-x-cover-9x16.png"), "utf8"), "tall x");
-  const md = readFileSync(join(dest, "src/demo/001-s-x.md"), "utf8");
+  assert.deepEqual(tree(dest), ["src/demo/001-s-x/001-s-x-cover-9x16.png", "src/demo/001-s-x/001-s-x.md", "src/demo/001-s-x/001-s-x.mp4"]);
+  assert.equal(readFileSync(join(dest, "src/demo/001-s-x/001-s-x-cover-9x16.png"), "utf8"), "tall x");
+  const md = readFileSync(join(dest, "src/demo/001-s-x/001-s-x.md"), "utf8");
   assert.match(md, /^title: "Saved on stop"$/m);
   assert.match(md, /^video: "001-s-x\.mp4"$/m);
   assert.match(md, /^ {2}- "001-s-x-cover-9x16\.png"$/m);
   assert.ok(md.includes(`source: ${JSON.stringify(s)}`));
+}));
+
+test("renders layout: a render already saved in the old flat folder keeps getting its cover and index there", () => inTemp((src, dest, run) => {
+  renderWithScripts(src);
+  put(join(dest, "src/demo/001-s-x.mp4"), "render x");
+  const r = run(src);
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(tree(dest), ["src/demo/001-s-x-cover-9x16.png", "src/demo/001-s-x.md", "src/demo/001-s-x.mp4"]);
+  assert.equal(readFileSync(join(dest, "src/demo/001-s-x-cover-9x16.png"), "utf8"), "tall x");
 }));
 
 test("renders layout: a second run copies nothing", () => inTemp((src, dest, run) => {
@@ -516,12 +525,12 @@ test("renders layout: a cover made after the render was saved is saved on the ne
   put(join(src, "projects/demo/scripts/001-s-x/cover/cover-16x9.png"), "wide x");
   const r = run(src);
   assert.match(r.stdout, /^saved: .*001-s-x-cover-16x9\.png$/m);
-  assert.equal(readFileSync(join(dest, "src/demo/001-s-x-cover-16x9.png"), "utf8"), "wide x");
+  assert.equal(readFileSync(join(dest, "src/demo/001-s-x/001-s-x-cover-16x9.png"), "utf8"), "wide x");
 }));
 
 test("renders layout: an existing file at the cover's destination is never overwritten", () => inTemp((src, dest, run) => {
   renderWithScripts(src);
-  put(join(dest, "src/demo/001-s-x-cover-9x16.png"), "already there");
+  put(join(dest, "src/demo/001-s-x/001-s-x-cover-9x16.png"), "already there");
   const r = run(src);
   assert.equal(r.status, 0, r.stderr);
   const pngs = tree(join(dest, "src/demo")).filter((f) => f.endsWith(".png"));
@@ -533,7 +542,7 @@ test("renders layout: without scripts/<name>/short.json only the render is saved
   put(join(src, "projects/demo/renders/001-s-x.mp4"), "render x");
   put(join(src, "projects/demo/scripts/001-s-x/cover/cover-9x16.png"), "no spec beside it");
   assert.equal(run(src).status, 0);
-  assert.deepEqual(tree(dest), ["src/demo/001-s-x.mp4"]);
+  assert.deepEqual(tree(dest), ["src/demo/001-s-x/001-s-x.mp4"]);
 }));
 
 test("renders layout: a symlinked cover folder is not followed", { skip: process.platform === "win32" }, () => inTemp((src, dest, run) => {
@@ -555,8 +564,8 @@ test("renders layout: two renders with byte-identical covers each get their own 
   }
   assert.equal(run(src).status, 0);
   const files = tree(join(dest, "src/demo"));
-  assert.ok(files.includes("001-s-a-cover-9x16.png"), files.join());
-  assert.ok(files.includes("002-s-b-cover-9x16.png"), files.join());
+  assert.ok(files.includes("001-s-a/001-s-a-cover-9x16.png"), files.join());
+  assert.ok(files.includes("002-s-b/002-s-b-cover-9x16.png"), files.join());
 }));
 
 test("renders layout: a render named short gets short.md, not video.md", () => inTemp((src, dest, run) => {
@@ -564,7 +573,7 @@ test("renders layout: a render named short gets short.md, not video.md", () => i
   put(join(src, "projects/demo/renders/short.mp4"), "render short");
   put(join(src, "projects/demo/scripts/short/short.json"), "{}");
   assert.equal(run(src).status, 0);
-  assert.deepEqual(tree(dest), ["src/demo/short.md", "src/demo/short.mp4"]);
+  assert.deepEqual(tree(dest), ["src/demo/short/short.md", "src/demo/short/short.mp4"]);
 }));
 
 for (const link of ["scripts", "scripts/001-s-x"]) {
@@ -578,7 +587,7 @@ for (const link of ["scripts", "scripts/001-s-x"]) {
     mkdirSync(join(src, "projects/demo", link, ".."), { recursive: true });
     symlinkSync(outside, join(src, "projects/demo", link));
     assert.equal(run(src).status, 0);
-    assert.deepEqual(tree(dest), ["src/demo/001-s-x.mp4"]);
+    assert.deepEqual(tree(dest), ["src/demo/001-s-x/001-s-x.mp4"]);
   }));
 }
 
@@ -588,7 +597,7 @@ test("renders layout: file names in the index front matter are quoted", () => in
   put(join(src, "projects/demo/scripts/demo #1: x/short.json"), "{}");
   put(join(src, "projects/demo/scripts/demo #1: x/cover/cover-9x16.png"), "tall");
   assert.equal(run(src).status, 0);
-  const md = readFileSync(join(dest, "src/demo/demo #1: x.md"), "utf8");
+  const md = readFileSync(join(dest, "src/demo/demo #1: x/demo #1: x.md"), "utf8");
   assert.match(md, /^video: "demo #1: x\.mp4"$/m);
   assert.match(md, /^ {2}- "demo #1: x-cover-9x16\.png"$/m);
 }));

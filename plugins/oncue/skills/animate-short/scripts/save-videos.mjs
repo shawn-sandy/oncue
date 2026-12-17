@@ -10,7 +10,7 @@
  *
  * Finished renders:
  *   short.mp4 beside a short.json            -> <project>/<video>/short.mp4 or <repo>/<path in repo>/short.mp4
- *   projects/<project>/renders/<name>.mp4    -> <repo>/<project>/<name>.mp4
+ *   projects/<project>/renders/<name>.mp4    -> <repo>/<project>/<name>/<name>.mp4
  *     with projects/<project>/scripts/<name>/short.json, also <repo>/<project>/<name>-cover-<format>.png
  *     and <repo>/<project>/<name>.md (one folder holds every render of the project, so names carry <name>)
  *   <folder>/<folder>.mp4                    -> <repo>/<path in repo>/<folder>.mp4
@@ -71,7 +71,7 @@ function find(dir) {
 }
 
 /** The library folder for a render: <project>/<video> for projects/<project>/videos/<video>/short.mp4;
- * <repository>/<project> for projects/<project>/renders/; otherwise <repository>/<path in the
+ * <repository>/<project>/<name> for projects/<project>/renders/<name>.mp4; otherwise <repository>/<path in the
  * repository>. The repository name comes from the shared git folder, so every worktree saves to the
  * same place and two folders named "launch" stay apart. Outside git, the folder above stands in.
  * ponytail: two workspaces with the same project name share a folder; add a workspace level if that bites.
@@ -87,9 +87,9 @@ function place(file) {
     const git = (/** @type {string[]} */ ...a) => execFileSync("git", ["-C", folder, "rev-parse", ...a], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
     const common = git("--path-format=absolute", "--git-common-dir");
     const repo = basename(basename(common) === ".git" ? dirname(common) : common).replace(/\.git$/, "");
-    return join(repo, renders ? project : git("--show-prefix") || basename(folder));
+    return renders ? join(repo, project, basename(file, ".mp4")) : join(repo, git("--show-prefix") || basename(folder));
   } catch {
-    return renders ? join(basename(dirname(dirname(dirname(folder)))), project) : join(basename(dirname(folder)), basename(folder));
+    return renders ? join(basename(dirname(dirname(dirname(folder)))), project, basename(file, ".mp4")) : join(basename(dirname(folder)), basename(folder));
   }
 }
 
@@ -114,7 +114,7 @@ function sourceOf(render) {
 }
 
 /** The library name of a cover: its own name beside a short.mp4; <name>-cover-<format> beside a
- * renders/<name>.mp4, which shares its library folder with every render of the project.
+ * renders/<name>.mp4, which is saved in the render's own library folder.
  * @param {string} render @param {string} cover */
 const coverName = (render, cover) => isShort(render) ? basename(cover) : `${basename(render, ".mp4")}-${basename(cover)}`;
 
@@ -226,7 +226,13 @@ const rows = files.flatMap((from) => {
   }
 });
 /** Is the video's library copy in the folder place() gives it? @param {{ from: string, to: string }} row */
-function ownFolder(row) { return dirname(row.to) === join(dest, ...place(row.from).split(sep).filter(Boolean).map(short)); }
+function ownFolder(row) {
+  const parts = place(row.from).split(sep).filter(Boolean).map(short);
+  const folders = [join(dest, ...parts)];
+  // A render saved before per-video folders sits flat in its project folder: its covers and index stay there.
+  if (isRenders(dirname(row.from))) folders.push(join(dest, ...parts.slice(0, -1)));
+  return folders.includes(dirname(row.to));
+}
 
 /** @param {string} from */
 function plan(from) {
@@ -259,8 +265,7 @@ for (const { from, to } of todo) {
     const stem = basename(to, ext);
     mkdirSync(outDir, { recursive: true });
     locked(outDir, () => {
-      // Only this file's own name and its stamped copies: a renders/ library folder is shared by every
-      // render of the project, and another video's identical cover is not this one's.
+      // Only this file's own name and its stamped copies: another video's identical cover is not this one's.
       /** @param {string} n */
       const own = (n) => n === `${stem}${ext}` || (n.startsWith(`${stem}-`) && n.endsWith(ext) && /^\d{8}-\d{6}(-\d+)?$/.test(n.slice(stem.length + 1, -ext.length)));
       const same = sameAs(from, mp4s(outDir, ext).filter((f) => dirname(f) === outDir && own(basename(f))));

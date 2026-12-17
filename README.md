@@ -278,6 +278,14 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
+### 2.47.0 (2026-12-16)
+
+- A `projects/<project>/renders/<name>.mp4` render is now saved in its own folder, `<repository>/<project>/<name>/<name>.mp4`, with its covers and `<name>.md` beside it, instead of flat in the project folder. Renders already saved keep their paths; the sweep never moves files.
+
+### 2.46.0 (2026-12-16)
+
+- Every story now has a `Social post` section, a condensed one-paragraph post that says what the video is about, written from the finished Story and audited against Facts used. It is approved with the story and can serve as the video's description. The story template and the story skill's audit step are updated; stories already written do not gain the section until they are revised.
+
 ### 2.45.0 (2026-12-16)
 
 - A render in the `projects/<project>/renders/<name>.mp4` layout now brings its cover when `projects/<project>/scripts/<name>/short.json` exists. `save-videos.mjs` saves that folder's `cover/cover-<format>.png` and `.mp4` files beside the render as `<repository>/<project>/<name>-cover-<format>.png`, because one library folder holds every render of the project, and writes `<name>.md`, the same index a `short.mp4` gets as `video.md`. The same rules apply: regular files only, checked against that folder, and a changed cover keeps the earlier one beside it. Renders already saved keep their paths, and the Stop hook picks up a cover added later. The publish inputs are still saved only beside a `short.mp4`.
