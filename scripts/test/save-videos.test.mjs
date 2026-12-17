@@ -296,9 +296,9 @@ test("a video's covers are saved beside it with a video.md of its files and link
   assert.equal(readFileSync(join(out, "cover-16x9.png"), "utf8"), "wide");
   const md = readFileSync(join(out, "video.md"), "utf8");
   assert.match(md, /^title: "Why: \\"plans\\" matter"$/m);
-  assert.match(md, /^video: short\.mp4$/m);
-  assert.match(md, /^ {2}- cover-16x9\.png$/m);
-  assert.match(md, /^ {2}- cover-9x16\.png$/m);
+  assert.match(md, /^video: "short\.mp4"$/m);
+  assert.match(md, /^ {2}- "cover-16x9\.png"$/m);
+  assert.match(md, /^ {2}- "cover-9x16\.png"$/m);
   assert.match(md, /^story_url: "https:\/\/claude\.ai\/story-1"$/m);
   assert.match(md, /^review_url: "https:\/\/claude\.ai\/review-1"$/m);
   assert.match(md, /^production_record: "build\/production\.md"$/m);
@@ -316,7 +316,7 @@ test("a cover made after the video was saved is saved on the next run", () => in
   assert.match(r.stdout, /^saved: .*cover-9x16\.png$/m);
   assert.doesNotMatch(r.stdout, /^saved: .*short\.mp4$/m);
   assert.equal(readFileSync(join(dest, "p/001-s-a/cover-9x16.png"), "utf8"), "tall");
-  assert.match(readFileSync(join(dest, "p/001-s-a/video.md"), "utf8"), /^ {2}- cover-9x16\.png$/m);
+  assert.match(readFileSync(join(dest, "p/001-s-a/video.md"), "utf8"), /^ {2}- "cover-9x16\.png"$/m);
 }));
 
 test("a changed cover keeps the earlier saved copy beside it, and an unchanged one is not copied again", () => inTemp((src, dest, run) => {
@@ -464,4 +464,132 @@ test("a publish input that cannot be read keeps the library's copy and is report
     assert.match(r.stderr, /research\.md/);
     assert.equal(readFileSync(join(dest, "p/001-s-a/research.md"), "utf8"), "# R");
   } finally { chmodSync(join(v, "research.md"), 0o644); }
+}));
+
+/** A git repo laid out as projects/demo/renders/001-s-x.mp4 with its source in projects/demo/scripts/001-s-x/. @param {string} src */
+function renderWithScripts(src) {
+  assert.equal(spawnSync("git", ["init", "-q", src]).status, 0);
+  put(join(src, "projects/demo/renders/001-s-x.mp4"), "render x");
+  const s = join(src, "projects/demo/scripts/001-s-x");
+  put(join(s, "short.json"), JSON.stringify({ title: "Saved on stop" }));
+  put(join(s, "cover/cover-9x16.png"), "tall x");
+  return s;
+}
+
+test("renders layout: a dry run lists the cover from scripts/<name>/cover", () => inTemp((src, dest, _run, dry) => {
+  renderWithScripts(src);
+  const r = dry(src);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /^copy +projects[\\/]demo[\\/]scripts[\\/]001-s-x[\\/]cover[\\/]cover-9x16\.png +src[\\/]demo[\\/]001-s-x-cover-9x16\.png$/m);
+  assert.ok(!existsSync(dest));
+}));
+
+test("renders layout: --copy saves the cover as <name>-cover-<format>.png beside the render, with <name>.md", () => inTemp((src, dest, run) => {
+  const s = renderWithScripts(src);
+  const r = run(src);
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(tree(dest), ["src/demo/001-s-x-cover-9x16.png", "src/demo/001-s-x.md", "src/demo/001-s-x.mp4"]);
+  assert.equal(readFileSync(join(dest, "src/demo/001-s-x-cover-9x16.png"), "utf8"), "tall x");
+  const md = readFileSync(join(dest, "src/demo/001-s-x.md"), "utf8");
+  assert.match(md, /^title: "Saved on stop"$/m);
+  assert.match(md, /^video: "001-s-x\.mp4"$/m);
+  assert.match(md, /^ {2}- "001-s-x-cover-9x16\.png"$/m);
+  assert.ok(md.includes(`source: ${JSON.stringify(s)}`));
+}));
+
+test("renders layout: a second run copies nothing", () => inTemp((src, dest, run) => {
+  renderWithScripts(src);
+  run(src);
+  const before = tree(dest);
+  const r = run(src);
+  assert.equal(r.status, 0, r.stderr);
+  assert.doesNotMatch(r.stdout, /^saved:/m);
+  assert.match(r.stdout, /^0 to copy/m);
+  assert.deepEqual(tree(dest), before);
+}));
+
+test("renders layout: a cover made after the render was saved is saved on the next run", () => inTemp((src, dest, run) => {
+  assert.equal(spawnSync("git", ["init", "-q", src]).status, 0);
+  put(join(src, "projects/demo/renders/001-s-x.mp4"), "render x");
+  put(join(src, "projects/demo/scripts/001-s-x/short.json"), "{}");
+  run(src);
+  put(join(src, "projects/demo/scripts/001-s-x/cover/cover-16x9.png"), "wide x");
+  const r = run(src);
+  assert.match(r.stdout, /^saved: .*001-s-x-cover-16x9\.png$/m);
+  assert.equal(readFileSync(join(dest, "src/demo/001-s-x-cover-16x9.png"), "utf8"), "wide x");
+}));
+
+test("renders layout: an existing file at the cover's destination is never overwritten", () => inTemp((src, dest, run) => {
+  renderWithScripts(src);
+  put(join(dest, "src/demo/001-s-x-cover-9x16.png"), "already there");
+  const r = run(src);
+  assert.equal(r.status, 0, r.stderr);
+  const pngs = tree(join(dest, "src/demo")).filter((f) => f.endsWith(".png"));
+  assert.deepEqual(pngs.map((f) => readFileSync(join(dest, "src/demo", f), "utf8")).sort(), ["already there", "tall x"]);
+}));
+
+test("renders layout: without scripts/<name>/short.json only the render is saved", () => inTemp((src, dest, run) => {
+  assert.equal(spawnSync("git", ["init", "-q", src]).status, 0);
+  put(join(src, "projects/demo/renders/001-s-x.mp4"), "render x");
+  put(join(src, "projects/demo/scripts/001-s-x/cover/cover-9x16.png"), "no spec beside it");
+  assert.equal(run(src).status, 0);
+  assert.deepEqual(tree(dest), ["src/demo/001-s-x.mp4"]);
+}));
+
+test("renders layout: a symlinked cover folder is not followed", { skip: process.platform === "win32" }, () => inTemp((src, dest, run) => {
+  assert.equal(spawnSync("git", ["init", "-q", src]).status, 0);
+  put(join(src, "projects/demo/renders/001-s-x.mp4"), "render x");
+  put(join(src, "projects/demo/scripts/001-s-x/short.json"), "{}");
+  put(join(src, "outside/cover-9x16.png"), "secret");
+  symlinkSync(join(src, "outside"), join(src, "projects/demo/scripts/001-s-x/cover"));
+  assert.equal(run(src).status, 0);
+  assert.deepEqual(tree(dest).filter((f) => f.endsWith(".png")), []);
+}));
+
+test("renders layout: two renders with byte-identical covers each get their own cover", () => inTemp((src, dest, run) => {
+  assert.equal(spawnSync("git", ["init", "-q", src]).status, 0);
+  for (const n of ["001-s-a", "002-s-b"]) {
+    put(join(src, `projects/demo/renders/${n}.mp4`), `render ${n}`);
+    put(join(src, `projects/demo/scripts/${n}/short.json`), "{}");
+    put(join(src, `projects/demo/scripts/${n}/cover/cover-9x16.png`), "same template");
+  }
+  assert.equal(run(src).status, 0);
+  const files = tree(join(dest, "src/demo"));
+  assert.ok(files.includes("001-s-a-cover-9x16.png"), files.join());
+  assert.ok(files.includes("002-s-b-cover-9x16.png"), files.join());
+}));
+
+test("renders layout: a render named short gets short.md, not video.md", () => inTemp((src, dest, run) => {
+  assert.equal(spawnSync("git", ["init", "-q", src]).status, 0);
+  put(join(src, "projects/demo/renders/short.mp4"), "render short");
+  put(join(src, "projects/demo/scripts/short/short.json"), "{}");
+  assert.equal(run(src).status, 0);
+  assert.deepEqual(tree(dest), ["src/demo/short.md", "src/demo/short.mp4"]);
+}));
+
+for (const link of ["scripts", "scripts/001-s-x"]) {
+  test(`renders layout: a symlinked ${link} folder is not followed`, { skip: process.platform === "win32" }, () => inTemp((src, dest, run) => {
+    assert.equal(spawnSync("git", ["init", "-q", src]).status, 0);
+    put(join(src, "projects/demo/renders/001-s-x.mp4"), "render x");
+    const outside = join(src, "outside");
+    const real = link === "scripts" ? join(outside, "001-s-x") : outside;
+    put(join(real, "short.json"), "{}");
+    put(join(real, "cover/cover-9x16.png"), "secret");
+    mkdirSync(join(src, "projects/demo", link, ".."), { recursive: true });
+    symlinkSync(outside, join(src, "projects/demo", link));
+    assert.equal(run(src).status, 0);
+    assert.deepEqual(tree(dest), ["src/demo/001-s-x.mp4"]);
+  }));
+}
+
+// A colon cannot be in a Windows file name, and the colon is what this test is about.
+test("renders layout: file names in the index front matter are quoted", { skip: process.platform === "win32" }, () => inTemp((src, dest, run) => {
+  assert.equal(spawnSync("git", ["init", "-q", src]).status, 0);
+  put(join(src, "projects/demo/renders/demo #1: x.mp4"), "render");
+  put(join(src, "projects/demo/scripts/demo #1: x/short.json"), "{}");
+  put(join(src, "projects/demo/scripts/demo #1: x/cover/cover-9x16.png"), "tall");
+  assert.equal(run(src).status, 0);
+  const md = readFileSync(join(dest, "src/demo/demo #1: x.md"), "utf8");
+  assert.match(md, /^video: "demo #1: x\.mp4"$/m);
+  assert.match(md, /^ {2}- "demo #1: x-cover-9x16\.png"$/m);
 }));
