@@ -1,5 +1,13 @@
 # Changelog
 
+### 0.4.0 (2026-12-17)
+
+- `prepare` writes copy for every platform in four groups set by character limits: YouTube; Instagram (also TikTok); LinkedIn and Facebook; X, Threads and Bluesky (one draft of at most 280 characters). `prepare.mjs --check-copy` counts each field against the `LIMITS` table and names any platform whose limit it passes.
+- `prepare` writes `publish/blog.md`, a blog post draft built from the facts in `story.md`, approved together with `copy.md`.
+- `review-page.mjs` builds `publish/review.html` and `publish/blog.html`, with a Copy button on every field, Copy all per section, and Copy as Markdown, Copy as plain text and Copy per section for the blog draft, for publishing as review pages.
+- `blog-destination.mjs` drops an approved blog draft into the site repo named in the project's `onair.json` as an unpublished post on a new `blog/<slug>` branch, for a pull request the site owner merges.
+- A music credit saved with its own `Music:` label is no longer printed as `Music: Music:` in `copy.md`.
+
 ### 0.3.0 (2026-12-16)
 
 - Publish from the video library. `prepare`, `youtube` and `instagram` take a library folder saved by oncue's collect-videos, or its `video.md`. `prepare.mjs` and `log.mjs` use the `source` folder named in `video.md` while it still holds `short.json`, and the library folder once it is gone, so a deleted worktree no longer stops a video from being posted, and a post recorded before is still found. `prepare.mjs` prints the folder it used as `video folder: <path>`. When `log.mjs` is given a library folder whose source is back, it first adds the posts from the library's own log to the source's records.

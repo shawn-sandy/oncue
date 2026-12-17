@@ -11,6 +11,7 @@ import { spawn } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, extname, join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import sharp from "sharp";
 import { checkArt as checkArtDirection, type Art } from "./art";
 import { launchBrowser, type Size } from "./capture";
@@ -321,7 +322,7 @@ export async function renderCover(loaded: LoadedCover, outDir: string, engineRoo
         const size = COVER_FORMATS[format], slug = format.replace(":", "x");
         const file = writeCoverPage(loaded, format, pagesDir, engineRoot);
         const page = await browser.newPage({ viewport: size, deviceScaleFactor: 1 });
-        await page.goto("file://" + file);
+        await page.goto(pathToFileURL(file).href);
         await page.waitForFunction(() => { const w = window as unknown as CoverWindow; return w.ready === true || w.bootError !== undefined; }, undefined, { timeout: 15000 });
         const boot = await page.evaluate(() => (window as unknown as CoverWindow).bootError);
         if (boot) throw new Error(`Cover page ${format} failed to start: ${boot}`);

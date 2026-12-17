@@ -278,10 +278,17 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.48.1 (2026-12-17)
+### 2.49.1 (2026-12-17)
 
 - Importing a `.pptx` deck now works on Windows: paths inside the file are built with forward slashes.
 - A series guide written on Windows records its `Reference:` folder with forward slashes, the same as on macOS and Linux.
+
+### 2.49.0 (2026-12-17)
+
+- A video render now stops with ffmpeg's error when ffmpeg exits partway, such as on a bad foley or music file or a full disk, or is not installed. Before, it waited forever at "frame 0/N" with the browser open.
+- A project path that contains `#` now renders stills and video. Before, the browser read everything after the `#` as a link fragment and could not find the scenes page.
+- An option given no value, such as `--shot --json` or `--out --motion`, no longer takes the next option as its value; the command reports the missing value instead.
+- `stills --at` rejects a time that is not a number of 0 or more, naming it, instead of writing `frame-NaNs.png`. A recording whose length ffprobe cannot read stops the render with a message instead of producing a video of NaN frames.
 
 ### 2.48.0 (2026-12-17)
 
