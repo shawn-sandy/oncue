@@ -13,7 +13,7 @@ glance: Making one OnCue video today means answering a question at every stage, 
 
 ## Objective
 
-A person who gives OnCue one idea and a credit ceiling gets a finished, reviewable video without being asked anything in between. Done when: a director run on a sample idea ends with a rendered video, a list of every creative pick with its reason and cost, and total spend at or under the ceiling.
+A person who gives OnCue one idea and a credit ceiling gets a finished, reviewable video without being asked anything in between. Done when: a director run on a sample idea ends with a rendered video, a list of every creative pick with its reason and cost, and no paid call started that its budget did not cover.
 
 ## Context
 
@@ -50,6 +50,7 @@ Risks and how the plan handles them:
 - **A decision log beside the video.** `decisions.md` next to `short.json`: one entry per fork with the options, the pick, the judge's reason, the credits charged and the sentence to say to redo it. The record skill adds it to the production record.
 - **The ledger is a script.** `ledger.mjs` holds the ceiling and the charges in `budget.json`, answers whether a call of a given estimate may run, and records the real charge afterwards. It refuses a call whose estimate would pass the ceiling and never allows the same generation twice. Prose rules about money were not enough in the 007 run.
 - **Estimates are padded where they were wrong.** The ledger takes a per-kind floor from a small table (a transcript is budgeted at the last real charge for that kind, not at the tool's estimate), because the 31-versus-510 gap would otherwise pass the ceiling after the fact.
+- **The ceiling is a planning limit, not a cap the provider enforces.** OnCue cannot make the voice or picture service refuse a charge, so no rule can promise spend never passes the ceiling. The ledger budgets each call at the larger of its estimate and its kind's floor, plus a 20 percent margin, and starts it only if that fits. A charge that still lands over the ceiling is recorded, stops the run before any further paid call, and is reported with the amount over. The skill says this to the person at kickoff.
 - **Two stops stay.** The kickoff (idea, ceiling, where it will be posted, a series if any, and the approval handover) and the final review of the render. Nothing is uploaded or published by the director.
 - **Approval handover is explicit and narrow.** At kickoff the person may say the director approves the story and beats on their behalf. The story skill records `approved_by: director` with the date. It covers this video only. A claim the facts do not support is still cut or marked, and a story with an open fact still lists it.
 - **Gated mode is the default.** Director mode runs only when the person asks for it by name or in plain words such as "direct it", "you decide" or "run it on your own".
@@ -78,13 +79,13 @@ Risks and how the plan handles them:
 
 ### Phase: RED
 
-1. Write `scripts/test/director-ledger.test.mjs` covering: a call under the ceiling is allowed, a call that would pass it is refused with the amount left, a real charge above its estimate is recorded as charged, a second request for the same generation is refused, a kind with a floor is budgeted at the floor, and a decision entry is appended in order. Why: moves "spend never passes the ceiling"; the money rule has to be a tested function before any prose depends on it. Verify: `node --test scripts/test/director-ledger.test.mjs` fails because `ledger.mjs` does not exist.
+1. Write `scripts/test/director-ledger.test.mjs` covering: a call under the ceiling is allowed, a call that would pass it is refused with the amount left, a call whose estimate fits but whose budget with the margin does not is refused, a real charge above its estimate is recorded as charged, a charge that takes spend over the ceiling makes every later `may` refuse, a second request for the same generation is refused, a kind with a floor is budgeted at the floor, and a decision entry is appended in order. Why: moves "no paid call starts unless its budgeted cost fits"; the money rule has to be a tested function before any prose depends on it. Verify: `node --test scripts/test/director-ledger.test.mjs` fails because `ledger.mjs` does not exist.
 2. Add a failing case to `scripts/test/record.test.mjs` that builds a record from a folder holding `decisions.md` and expects a Decisions section listing each fork, and one without the file expecting "Not recorded". Why: moves "every pick is listed with its reason and cost". Verify: `node --test scripts/test/record.test.mjs` fails on the two new cases only.
 3. Write the four eval cases under `plugins/oncue/evals/`, each with `prompt.md` and graders, tagged `director-regression`, and add an `eval:director` script to `package.json` beside `eval:story`. Why: moves "nothing is asked in between" and "gated mode is unchanged"; skill prose is only testable by running it. Verify: `npm run validate` passes with the new cases present, and `npm run eval:director -- --runs 1` fails the three director cases while `director-default-gated` passes.
 
 ### Phase: GREEN
 
-4. Write `plugins/oncue/skills/director/scripts/ledger.mjs` with `init`, `may`, `charge` and `decide` commands over `budget.json` and `decisions.md`, type-checked with `// @ts-check` and JSDoc. Why: moves "spend never passes the ceiling"; the repo requires plain scripts to be type-safe. Verify: `node --test scripts/test/director-ledger.test.mjs` passes.
+4. Write `plugins/oncue/skills/director/scripts/ledger.mjs` with `init`, `may`, `charge` and `decide` commands over `budget.json` and `decisions.md`, type-checked with `// @ts-check` and JSDoc. Why: moves "no paid call starts unless its budgeted cost fits"; the repo requires plain scripts to be type-safe. Verify: `node --test scripts/test/director-ledger.test.mjs` passes.
 5. Add the Decisions section to `plugins/oncue/skills/record/scripts/record.mjs`. Why: moves "every pick is listed with its reason and cost"; the production record is where a person already looks. Verify: `node --test scripts/test/record.test.mjs` passes.
 6. Write `plugins/oncue/skills/director/references/forks.md` as one table: name and title, story shape, beats, cover idea, voice, sound kit, music, each with its option count, what the options are compared on, whether it costs credits, and what a series guide fixes. Why: moves "a few options are weighed at each creative choice"; one table keeps the rules out of six skills. Verify: every fork in the table names a stage skill that exists under `plugins/oncue/skills/`.
 7. Write `plugins/oncue/skills/director/SKILL.md`: the kickoff questions asked once, the run order, the fork loop (options, judge, log, then act), when helper agents are used and the same-session fallback, the ledger call before and after every paid call, the two stops, and how to redo a pick by name. Why: moves "nothing is asked in between". Verify: `npm run validate` passes, including the host-name check.
@@ -93,7 +94,7 @@ Risks and how the plan handles them:
 
 ### Phase: VERIFY
 
-10. Run the director end to end on a sample idea in a scratch workspace with a ceiling of 2,000 credits and no series, then again inside a project with a series guide. Why: moves the objective's own check; the evals stop before any paid call. Verify: both runs end with a rendered MP4, a `decisions.md` with one entry per fork, and `budget.json` showing spend at or under 2,000; the series run logs voice and sound kit as fixed by the guide.
+10. Run the director end to end on a sample idea in a scratch workspace with a ceiling of 2,000 credits and no series, then again inside a project with a series guide. Why: moves the objective's own check; the evals stop before any paid call. Verify: both runs end with a rendered MP4, a `decisions.md` with one entry per fork, and `budget.json` showing every call was budgeted under the ceiling before it ran and total spend at or under 2,000; the series run logs voice and sound kit as fixed by the guide.
 11. Run `npm run validate`, `npm run engine:typecheck` and `npm run engine:test`, bump `plugins/oncue/.claude-plugin/plugin.json` to the next free minor version and add its changelog entry and the skill's line to `README.md`. Why: moves the ship gate; the validator fails a version with no changelog entry. Verify: all three commands pass and `npm run validate` accepts the new version.
 
 ## Tests
@@ -108,7 +109,8 @@ Tier 1 — This plan changes application code
 
 - [ ] After the kickoff, a director run asks the person nothing until the render is ready.
 - [ ] At each creative choice the log shows the options that were weighed, the one picked and the reason.
-- [ ] Spend never passes the ceiling: the run stops before the call that would, and says how much is left.
+- [ ] No paid call starts unless its budgeted cost (the larger of its estimate and its kind's floor, plus a 20 percent margin) fits under the ceiling; the run stops before the call that would not fit and says how much is left.
+- [ ] A charge that lands over the ceiling despite that stops the run before any further paid call and is reported with the amount over.
 - [ ] No paid generation is bought only to be compared with another; one cover picture and one voice take are bought per run.
 - [ ] Any single pick can be redone afterwards by naming it, without redoing the others.
 - [ ] A request that does not ask for director mode behaves exactly as it does today, and a promotional story without the handover still waits for the person.
