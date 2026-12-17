@@ -53,6 +53,9 @@ in one or two sentences. When a fictional person is used, say so. Direct promo a
 <The one thing the video asks its viewer to do, with the exact link,
 command or name. It is not part of the story.>
 
+## Social post
+<A general post for social media that describes what the video is about: one short paragraph, condensed from the Story. Plain words, no beat numbers, timings or labels. No link (The ask holds it) and no hashtags. It claims nothing the Story does not.>
+
 ## Facts used
 - <fact as the story states it>. Source: <URL, or file path and section>
 

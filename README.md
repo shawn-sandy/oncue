@@ -278,9 +278,17 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.45.1 (2026-12-16)
+### 2.47.1 (2026-12-16)
 
 - `check` now parses an html beat's markup instead of matching it against patterns, and allows only listed elements and attributes (layout, text, tables and static SVG). An event handler is refused however it is separated from the tag, `srcset` is refused, and `src` and SVG `href` values may not hide a remote address behind character references or backslashes. The video page is written from the checked markup, so it holds exactly what `check` allowed. An exported SVG's `xmlns` and URLs written as text, which the old patterns refused, are now allowed.
+
+### 2.47.0 (2026-12-16)
+
+- A `projects/<project>/renders/<name>.mp4` render is now saved in its own folder, `<repository>/<project>/<name>/<name>.mp4`, with its covers and `<name>.md` beside it, instead of flat in the project folder. Renders already saved keep their paths; the sweep never moves files.
+
+### 2.46.0 (2026-12-16)
+
+- Every story now has a `Social post` section, a condensed one-paragraph post that says what the video is about, written from the finished Story and audited against Facts used. It is approved with the story and can serve as the video's description. The story template and the story skill's audit step are updated; stories already written do not gain the section until they are revised.
 
 ### 2.45.0 (2026-12-16)
 
