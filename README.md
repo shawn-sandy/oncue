@@ -278,10 +278,14 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.47.1 (2026-12-16)
+### 2.48.1 (2026-12-17)
 
 - Importing a `.pptx` deck now works on Windows: paths inside the file are built with forward slashes.
 - A series guide written on Windows records its `Reference:` folder with forward slashes, the same as on macOS and Linux.
+
+### 2.48.0 (2026-12-17)
+
+- The beats now pass a hard review gate before any voiceover, cover or other paid generation: the explainer-video skill shows the review page (`build/stills/index.html`, published or served by the preview skill) and waits for the person to approve the beats there. A contact sheet, a beat list in chat or a still sent as a file no longer counts as the review. The series, storyboard and preview skills point to the same gate.
 
 ### 2.47.0 (2026-12-16)
 
