@@ -64,7 +64,7 @@ const SECRETS = /** @type {{ kind: string; re: RegExp; keep?: boolean }[]} */ ([
   { kind: "GitHub token", re: /\b(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,})\b/g },
   { kind: "AWS access key", re: /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/g },
   { kind: "Slack token", re: /\b(?:xox[abposr]|xapp)-[A-Za-z0-9-]{10,}\b/g },
-  { kind: "GitLab token", re: /\bglpat-[A-Za-z0-9_-]{20,}\b/g },
+  { kind: "GitLab token", re: /\bglpat-[A-Za-z0-9_-]{20,}/g },
   { kind: "Hugging Face token", re: /\bhf_[A-Za-z0-9]{30,}\b/g },
   { kind: "Stripe key", re: /\b(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16,}\b/g },
   { kind: "Google API key", re: /\bAIza[0-9A-Za-z_-]{35}\b/g },
@@ -83,7 +83,11 @@ export const MASK = "••••••";
 
 /** In a .env, YAML or similar config file, any value after a credential-named key is a secret, letters only or not. */
 const CONFIG_FILE = /(^|\/)\.env(\.[\w.-]+)?$|\.(ya?ml|ini|properties|toml|conf|cfg)$/i;
-const CONFIG_VALUE = { kind: "credential in config", re: /(\b[\w.-]*(?:password|passwd|secret|api[_-]?key|access[_-]?key|auth[_-]?token|token|private[_-]?key)\s*[:=]\s*)(?![$<{"'`])\S{8,}/gi, keep: true };
+const CONFIG_KEY = String.raw`\b[\w.-]*(?:password|passwd|secret|api[_-]?key|access[_-]?key|auth[_-]?token|token|private[_-]?key)\s*[:=]\s*`;
+const CONFIG_VALUES = [
+  { kind: "credential in config", re: new RegExp(`(${CONFIG_KEY})(?![$<{"'\`])\\S{8,}`, "gi"), keep: true },
+  { kind: "credential in config", re: new RegExp(`(${CONFIG_KEY}["'])(?![$<{])[^"'\\n]{8,}(?=["'])`, "gi"), keep: true },
+];
 
 /** Masks anything that looks like a secret; `file` names the file the text comes from, when it does.
  * @param {string} text @param {string} [file] @returns {{ text: string; kinds: string[] }} */
@@ -91,7 +95,7 @@ export function redact(text, file = "") {
   /** @type {string[]} */
   const kinds = [];
   let out = text;
-  for (const { kind, re, keep } of CONFIG_FILE.test(file) ? [...SECRETS, CONFIG_VALUE] : SECRETS) {
+  for (const { kind, re, keep } of CONFIG_FILE.test(file) ? [...SECRETS, ...CONFIG_VALUES] : SECRETS) {
     out = out.replace(re, (m, lead) => { kinds.push(kind); return keep && typeof lead === "string" ? `${lead}${MASK}` : MASK; });
   }
   return { text: out, kinds };

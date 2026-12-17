@@ -327,6 +327,11 @@ test("common secret formats are masked: config values without digits or with sym
   }
   for (const [fine, file] of [["password: getPassword()", "src/app.ts"], ["token = someVariable", "src/app.ts"], ["password: ${DB_PASSWORD}", "compose.yml"]])
     assert.deepEqual(redact(fine, file).kinds, [], `${file}: ${fine}`);
+  for (const [line, file] of [['password: "correct horse battery staple"', "config/db.yml"], [`see ${["glpat", "abcdefghij123456789-"].join("-")} now`, "README.md"]]) {
+    const r = redact(line, file);
+    assert.ok(r.kinds.length === 1 && !/horse|abcdefghij/.test(r.text) && r.text.endsWith(line.endsWith('"') ? '"' : " now"), `${file}: ${line} -> ${r.text}`);
+  }
+  assert.deepEqual(redact('password: "${DB_PASSWORD}"', "compose.yml").kinds, [], "an interpolated config value is not a secret");
   for (const prose of ['password: "Password must be at least 8 chars"', '// token: "expired token, retry"'])
     assert.deepEqual(redact(prose, "src/app.ts").kinds, [], prose);
 });
