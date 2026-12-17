@@ -4,8 +4,11 @@
  * Find every finished render under a folder and copy it to one library outside the checkout, so
  * videos survive a deleted worktree or clone. Never moves, deletes or overwrites a file.
  *
- * Usage: node save-videos.mjs <folder> [--copy]
+ * Usage: node save-videos.mjs <folder> [--copy] [--since <ms>]
  * Without --copy it is a dry run: it prints a table of what it would copy and copies nothing.
+ * --since keeps only renders changed at or after that time (ms since 1970): the render, one of its covers,
+ * or its post kit's copy.md or log.json. The Stop hook passes the session's start, so it saves only the
+ * session's own videos; with none, it prints nothing and exits 0.
  * Library: $ONCUE_VIDEOS, default ~/Movies/OnCue (see place()).
  *
  * Finished renders:
@@ -40,9 +43,14 @@ const SKIP = new Set(["node_modules", ".git", "build", "previous", "oncue-engine
 const JUNK = (/** @type {string} */ name) => /^preview-.*\.mp4$/.test(name) || name === "short-silent.mp4" || name === "clean.mp4";
 
 const args = process.argv.slice(2);
-const target = args.find((a) => !a.startsWith("--"));
-if (!target || args.some((a) => a.startsWith("--") && a !== "--copy")) {
-  console.error("usage: save-videos.mjs <folder> [--copy]");
+const sinceAt = args.indexOf("--since");
+const sinceArg = sinceAt < 0 ? undefined : (args[sinceAt + 1] ?? "");
+// Number("") is 0, which would keep every render: a blank value is a usage error, not "since 1970".
+const since = sinceArg === undefined ? undefined : sinceArg.trim() ? Number(sinceArg) : NaN;
+const rest = sinceAt < 0 ? args : args.filter((_, i) => i !== sinceAt && i !== sinceAt + 1);
+const target = rest.find((a) => !a.startsWith("--"));
+if (!target || rest.some((a) => a.startsWith("--") && a !== "--copy") || (since !== undefined && !Number.isFinite(since))) {
+  console.error("usage: save-videos.mjs <folder> [--copy] [--since <ms>]");
   process.exit(2);
 }
 const doCopy = args.includes("--copy");
@@ -145,10 +153,21 @@ if (!existsSync(resolve(target))) {
   console.error(`no such folder: ${resolve(target)}`);
   process.exit(1);
 }
-const files = find(resolve(target)).sort();
-if (!files.length) {
+const found = find(resolve(target)).sort();
+if (!found.length) {
   console.error(`no short.mp4 beside a short.json, projects/<project>/renders/*.mp4 or <folder>/<folder>.mp4 under ${resolve(target)}`);
   process.exit(1);
+}
+const files = since === undefined ? found : found.filter((render) => changedSince(render, /** @type {number} */ (since)));
+if (!files.length) process.exit(0);
+
+/** Did the render, one of its covers, or its post kit's copy.md or log.json change at or after `ms`? The
+ * publish/ folder counts too: its time changes when a file in it is deleted, which the sync below must mirror.
+ * @param {string} render @param {number} ms */
+function changedSince(render, ms) {
+  const src = sourceOf(render);
+  const kit = src ? [join(src, "publish"), join(src, "publish", "copy.md"), join(src, "publish", "log.json")] : [];
+  return [render, ...coversOf(render), ...kit].some((f) => { try { return statSync(f).mtimeMs >= ms; } catch { return false; } });
 }
 
 /** @param {string} dir @param {string} [ext] @returns {string[]} every file with ext (default .mp4) under dir */
@@ -177,12 +196,16 @@ function freeName(dir, stem, time, ext) {
   }
 }
 
-/** Copy keeping the render's file time, so the newest render is still known later.
+/** Copy keeping the render's file time, so the newest render is still known later. The bytes go to
+ * <to>.part first and are renamed into place, so a sweep stopped partway (the Stop hook times out
+ * after a minute) never leaves a cut-off file under the real name; mp4s() ignores *.part.
  * @param {string} from @param {string} to */
 function copy(from, to) {
-  copyFileSync(from, to);
+  const part = `${to}.part`;
+  copyFileSync(from, part);
   const { atime, mtime } = statSync(from);
-  utimesSync(to, atime, mtime);
+  utimesSync(part, atime, mtime);
+  renameSync(part, to);
 }
 
 /** Run fn holding outDir/.lock, so saves from several sessions into one video folder take turns.
@@ -195,7 +218,15 @@ function locked(outDir, fn) {
     try { mkdirSync(lock); break; }
     catch (e) {
       if (/** @type {NodeJS.ErrnoException} */ (e).code !== "EEXIST") throw e;
-      try { if (Date.now() - statSync(lock).mtimeMs > 600_000) rmSync(lock, { recursive: true, force: true }); } catch { /* released meanwhile */ }
+      // Move a stale lock aside before removing it: only one waiting run can move it, so two never both take it over.
+      // ponytail: a run that checked the age just before another took the lock over can still move the new lock; a lock file holding the owner's pid closes that.
+      try {
+        if (Date.now() - statSync(lock).mtimeMs > 600_000) {
+          const stale = `${lock}-stale-${process.pid}`;
+          renameSync(lock, stale);
+          rmSync(stale, { recursive: true, force: true });
+        }
+      } catch { /* released or taken over meanwhile */ }
       Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
     }
   }

@@ -182,6 +182,12 @@ Each stage is its own skill, so you can stop after any of them or start from an 
 
 The worked example is a generic sample Short about OnCue itself: [examples/sample/short.json](plugins/oncue/engine/examples/sample/short.json). It uses every scene kind except `image` and `html`, and the default look, and ships without a voiceover, so its stills and video are timed from the script.
 
+## Where your videos are saved
+
+Renders are gitignored, so OnCue copies finished videos to one library outside the repository: `$ONCUE_VIDEOS`, or `~/Movies/OnCue` when it is not set. animate-short saves each final render as it finishes it.
+
+A Stop hook also saves after each Claude turn, but only what the current session made or changed: a render, its cover, or its post kit. Older videos in the same folder are left alone. To save every finished video under a folder, such as before deleting worktrees, ask to "save all my videos", which runs the [collect-videos](plugins/oncue/skills/collect-videos/SKILL.md) skill. To turn the hook off, set `ONCUE_SAVE_VIDEOS=0` in the environment Claude Code starts with.
+
 ## Troubleshooting
 
 | You see | Do this |
@@ -278,9 +284,16 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.50.0 (2026-12-17)
+### 2.51.0 (2026-12-17)
 
 - A new `screen` scene kind makes a software how-to readable in a vertical frame. It shows one uncropped screenshot whole, then on each `focus` cue word the camera zooms until that control's `box` spans half the area under the title on its tighter side (for a control wider than it is tall, a third of a 9:16 frame's width or more), or scrolls the page to it at the same size, and a ring draws around it once the camera settles; `mark: "tap"` adds a ripple. Boxes are in the screenshot's own pixels, and `check` fails naming the field when one runs outside the picture or a focus cue word is not in the beat's narration. `blur` boxes are blurred in the engine's copy of the screenshot before the stills, the video or the deck read it. The beat paints no background, so `theme.wash` shows around it, and `stills` and `video` now warn when an `html` beat covers the wash. The deck's slide shows the screenshot where the camera ends, with the last ring as a shape. `engine/examples/screen` is a worked example; the visuals skill routes screenshots of software to it.
+
+### 2.50.0 (2026-12-17)
+
+- The Stop hook that saves videos now saves only what the current session made or changed: a render, one of its covers, or its post kit's `copy.md` or `log.json`, changed after the session's start, read from its transcript. Before, it saved every finished video in the working folder, including ones from earlier sessions. Older videos are saved by asking to "save all my videos" (collect-videos). `ONCUE_SAVE_VIDEOS=0` turns the hook off. `save-videos.mjs` takes `--since <ms>` for this.
+- A save copies each video to `<name>.part` and then renames it, so a sweep stopped partway no longer leaves a cut-off `short.mp4` that later renders are saved beside.
+- A lock left by a crashed save is moved aside before it is removed, so two saves waiting on it no longer both take it over.
+- README: a new "Where your videos are saved" section.
 
 ### 2.49.0 (2026-12-17)
 
