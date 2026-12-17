@@ -93,20 +93,30 @@ Say "go ahead without stopping" to skip the check-ins.
 
 ### What you get
 
+The plain layout, one folder beside the engine:
+
 ```text
 oncue-engine/        the assistant's copy of the engine; every command runs from here
 my-short/
   short.json         the spec: beats, scenes, cue words, brand
+  NOTES.md           review URL, chosen take, music pick and credit (the skills read and write it)
   story.md           the story behind the video: purpose, tone, status and the prose (story skill; the engine never reads it)
   research.md        sources, facts, topic ideas and visual ideas (research skill; the engine never reads it)
   logo.png
   images/            pictures for image beats (visuals skill): beat-03.png, ...
+  shots.md           the shot list of an illustrated video (illustrate skill)
+  cover.json, cover/ the story cover and its PNGs and loops (cover skill)
+  music.json         the chosen background track's credit; the track itself is music.<ext> (music skill)
+  foley.json         the sound-effect kit and where each sound lands (foley skill)
   voiceover.mp3      the chosen take (voiceover-take1.mp3, words-take1.json, ... while you choose)
   words.json         word timestamps for that take
   deck.pptx          editable 9:16 or 16:9 deck, voiceover in the speaker notes
   short.mp4          the spec's size (1080×1920, 1920×1080 or custom), 30fps, H.264 with AAC audio
   build/             scenes/, timeline.json and fit.json (rewritten each run), stills/ (new frames are added, old ones stay)
+  publish/           the post kit: captions, platform copy, blog draft and review pages (onair plugin's prepare skill)
 ```
+
+The [new-project skill](plugins/oncue/skills/new-project/SKILL.md) sets up a media workspace instead: one `oncue-engine/` at the root and, for each video, a numbered folder `projects/<project>/videos/NNN-F-slug/` (`F` is `s` for a 1080×1920 short or `p` for a 1920×1080 presentation) holding these same files, with logos and fonts shared in `projects/<project>/assets/`.
 
 `short.json` is the source of truth. To change the copy, edit it (or ask the assistant to) and rebuild; an edit made only in the `.pptx` leaves the deck and the video out of step.
 
@@ -178,12 +188,12 @@ Each stage is its own skill, so you can stop after any of them or start from an 
 
 ## How it works
 
-1. **Storyboard.** The assistant writes the beats into `short.json`: each beat's voiceover line, a scene (`hook`, `list`, `card`, `chat`, `steps`, `grid`, `media`, `image`, `html` or `cta`), and for each element the word it should enter on. It also sets the look: brand colours and fonts, and an optional `theme` for corners, type size, spacing, background and header, taken from your words, a DESIGN.md, design tokens, Figma, a reference image or a site, or found in an earlier Short, the project's stylesheets or host-specific Design Systems when their supported tool is available. See [the spec reference](plugins/oncue/skills/storyboard/references/spec.md).
+1. **Storyboard.** The assistant writes the beats into `short.json`: each beat's voiceover line, a scene (`hook`, `list`, `card`, `chat`, `steps`, `grid`, `media`, `image`, `picture`, `screen`, `code`, `html` or `cta`), and for each element the word it should enter on. It also sets the look: brand colours and fonts, and an optional `theme` for corners, type size, spacing, background and header, taken from your words, a DESIGN.md, design tokens, Figma, a reference image or a site, or found in an earlier Short, the project's stylesheets or host-specific Design Systems when their supported tool is available. See [the spec reference](plugins/oncue/skills/storyboard/references/spec.md).
 2. **Voiceover.** The ElevenLabs connector reads the whole script in one take for a consistent voice, then transcribes it with word timestamps.
 3. **Deck.** The engine writes real PowerPoint text and shapes in your brand colours, on a 9:16 or 16:9 slide by the spec's orientation.
 4. **Video.** Each scene is an HTML page stepped frame by frame in headless Chromium at the spec's size; a scene too big for its frame is shrunk to fit, with a warning, with entrances on cue words, a typing effect, spotlight glows, drawn lines, scene transitions and a progress bar. ffmpeg encodes the frames and lays in the voice, and a background track under it when you add one.
 
-The worked example is a generic sample Short about OnCue itself: [examples/sample/short.json](plugins/oncue/engine/examples/sample/short.json). It uses every scene kind except `image` and `html`, and the default look, and ships without a voiceover, so its stills and video are timed from the script.
+The worked example is a generic sample Short about OnCue itself: [examples/sample/short.json](plugins/oncue/engine/examples/sample/short.json). It uses `hook`, `list`, `card`, `chat`, `steps`, `grid`, `media` and `cta`, not `image`, `picture`, `screen`, `code` or `html`, and the default look, and ships without a voiceover, so its stills and video are timed from the script.
 
 ## Where your videos are saved
 
@@ -259,7 +269,7 @@ To work on the engine, run `npm install` and then `npm run build` in its folder.
 npm ci                    # install the marketplace validator dependency
 npm run validate          # manifests, skill requirements/wording, recursive links, validator fixtures, Claude validation
 npm run engine:typecheck  # strict TypeScript check of the engine
-npm run engine:test       # node:test suites; the browser ones skip without Chromium, as in CI
+npm run engine:test       # node:test suites; the browser ones skip locally without Chromium, but CI installs Chromium and ffmpeg and sets ONCUE_REQUIRE_BROWSER=1, so there they must run
 claude plugin eval plugins/oncue --scaffold --allow-tools Write Edit --trust-plugin   # scored skill evals; run locally before a PR
 ```
 
@@ -287,10 +297,18 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.54.1 (2026-12-17)
+### 2.54.2 (2026-12-17)
 
 - Importing a `.pptx` deck now works on Windows: paths inside the file are built with forward slashes.
 - A series guide written on Windows records its `Reference:` folder with forward slashes, the same as on macOS and Linux.
+
+### 2.54.1 (2026-12-17)
+
+- `check` now parses an html beat's markup instead of matching it against patterns, and allows only listed elements and attributes (layout, text, tables and static SVG). An event handler is refused however it is separated from the tag, `srcset` is refused, and `src` and SVG `href` values may not hide a remote address behind character references or backslashes. The video page is written from the checked markup, so it holds exactly what `check` allowed. An exported SVG's `xmlns` and URLs written as text, which the old patterns refused, are now allowed.
+- Because of that list, `check` now refuses html beat markup that moves or plays by itself and used to pass: SVG `<animate>`, `<animateTransform>`, `<animateMotion>` and `<set>`, and `<marquee>`, `<video>` and `<audio>`. It also refuses an unquoted `data-cue` with no entry in `cues`, an empty `data-cue`, an empty `data-fx` and a `data-screen` attribute (the screen beat's own wiring), which passed `check` and then stopped the render.
+- `check` refuses a card's `tags` or an html beat's `points` that is not a list of strings, and an html beat's `cues` that is not an object. Before, a string there passed `check` and crashed `deck`, `stills` or `video`.
+- The record, series, codecast, music and voiceover scripts (`record.mjs`, `guide.mjs`, `digest.mjs`, `openverse.mjs`, `download.mjs`) run when launched through a symlinked folder. Before, they exited 0 having done nothing.
+- `/oncue-settings` no longer writes a `short.json` the engine refuses: clearing `brand.name`, `brand.logo`, `fonts.sans`, `fonts.mono`, `deckFonts.head` or `deckFonts.body` is refused, and so is a `theme.wash` while no hook beat has `storyCover`.
 
 ### 2.54.0 (2026-12-17)
 
@@ -671,7 +689,7 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 - A slide whose first word would be found inside an earlier slide is recorded as its own clip instead of having its notes reworded; `recording-plan.json` lists the takes.
 - Engine: new `import`, `narration` and `assemble` commands that need no browser; `jszip` is now a declared dependency. Rendering slides needs LibreOffice and poppler, or slide images passed with `--pages`.
 
-### 1.10.0 (2026-11-02)
+### 1.10.0 (2026-11-18)
 
 - Automatically route interactive storyboard requests by explicit choice, existing editor and verified host capabilities; preserve editor references for reuse.
 - Add storyboard-editor: a portable browser editor with a capability-gated Sites workflow, JSON round trips, existing scene fields, brand/theme controls and narration/order locks.

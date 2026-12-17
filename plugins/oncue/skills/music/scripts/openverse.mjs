@@ -14,9 +14,9 @@
  * fetch downloads one track to <project>/music.<ext> and writes <project>/music.json with its credit line; it refuses
  * to overwrite either file. It never runs without the person having picked the track.
  */
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 
 export const API = "https://api.openverse.org/v1/audio/";
 /** Licenses offered: both allow commercial use and changes without share-alike. */
@@ -139,6 +139,7 @@ async function main(/** @type {string[]} */ argv) {
   throw new Error('usage: openverse.mjs search --query "<words>" [--seconds N | --folder <project>] [--count 3]\n       openverse.mjs fetch <id> --folder <project>');
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+// realpath: Node resolves import.meta.url through symlinks, argv[1] keeps the path as launched.
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   main(process.argv.slice(2)).catch((/** @type {unknown} */ e) => { console.error(`music: ${e instanceof Error ? e.message : e}`); process.exit(1); });
 }

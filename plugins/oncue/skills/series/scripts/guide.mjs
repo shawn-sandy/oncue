@@ -17,7 +17,7 @@
  * Exit: 0 written, or exactly one match (printed as JSON); 1 a file is missing or malformed, or the
  * guide exists; 2 usage; 3 several or no matches (every series printed as JSON, so the caller asks).
  */
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -187,4 +187,5 @@ function usage() {
   return 2;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exitCode = main(process.argv.slice(2));
+// realpath: Node resolves import.meta.url through symlinks, argv[1] keeps the path as launched.
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) process.exitCode = main(process.argv.slice(2));

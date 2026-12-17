@@ -39,11 +39,14 @@ test("storyboard editor preserves specs, edits scenes and protects narration", a
       mimeType: "application/json",
       buffer: Buffer.from(JSON.stringify(original)),
     });
-    // The editor reads the file asynchronously; count() alone does not wait for it.
-    await page.locator("#beats button").first().waitFor();
+    // The import handler awaits file.text(), so wait for it to report before counting beats.
+    await page.waitForFunction(() =>
+      /^Import(ed|\sfailed)/.test(document.querySelector("#status").textContent.trim()),
+    );
     assert.equal(
       await page.locator("#beats button").count(),
       original.lines.length,
+      await page.locator("#status").innerText(),
     );
     assert.equal(
       await page.getByLabel("Narration", { exact: true }).isDisabled(),

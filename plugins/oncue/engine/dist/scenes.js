@@ -21,6 +21,7 @@ const icons_1 = require("./icons");
 const markup_1 = require("./markup");
 const screen_1 = require("./screen");
 const spec_1 = require("./spec");
+const html_fragment_1 = require("./html-fragment");
 function rgb(hex) {
     const n = parseInt(hex.slice(1), 16);
     return `${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}`;
@@ -240,7 +241,8 @@ ${scene.caption ? `<div class="caption" ${fx("up", "caption")}>${(0, markup_1.ri
             return content(scene.kicker, scene.title, codeBody(scene, wide));
         case "html":
             // The model's own markup, full-bleed. {{icon:FiName}} becomes an inline icon in the current text colour.
-            return `<div class="free free-${i + 1}">${scene.html.replace(/\{\{icon:(\w+)\}\}/g, (_, n) => `<span class="oc-icon">${(0, icons_1.iconSvg)(n, "currentColor")}</span>`)}</div>`;
+            // Written from the checked tokens, not the raw string, so the page holds exactly what check allowed.
+            return `<div class="free free-${i + 1}">${(0, html_fragment_1.serializeFragment)((0, spec_1.htmlBeatTokens)(scene.html, `lines[${i}].scene`), (t) => t.replace(/\{\{icon:(\w+)\}\}/g, (_, n) => `<span class="oc-icon">${(0, icons_1.iconSvg)(n, "currentColor")}</span>`))}</div>`;
         case "cta":
             return `<div class="center"><div data-float><img class="logo-lg" src="logo.png" alt="" ${fx("pop", undefined, { delay: 0.05, dur: 0.7 })}></div>
 <h1 class="cta" ${fx("up", undefined, { delay: 0.25 })}>${(0, markup_1.rich)(scene.headline)}</h1>

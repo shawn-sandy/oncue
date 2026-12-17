@@ -58,6 +58,19 @@ function setAt(o: Obj, path: readonly string[], value: unknown): void {
   else node[last] = value
 }
 
+// The brand fields engine/src/spec.ts requires: clearing one would write a short.json every engine command refuses.
+const REQUIRED = new Set(['brand.name', 'brand.logo', 'brand.fonts.sans', 'brand.fonts.mono', 'brand.deckFonts.head', 'brand.deckFonts.body'])
+
+/** Why the engine's loadSpec would refuse the spec after this edit, so it is never written; null when it may be. */
+function refusal(spec: Obj, path: readonly string[], value: unknown): string | null {
+  const key = path.join('.')
+  if (value === undefined && REQUIRED.has(key)) return 'is required'
+  const lines = Array.isArray(spec.lines) ? (spec.lines as unknown[]) : []
+  const hasCover = lines.some((l) => at(l, ['scene', 'kind']) === 'hook' && at(l, ['scene', 'storyCover']) !== undefined)
+  if (key === 'theme.wash' && value !== undefined && value !== 'none' && !hasCover) return "needs a hook beat with storyCover (the wash is the story cover's art)"
+  return null
+}
+
 // How far below the working folder a bare /oncue-settings looks, and the folders it never enters.
 const DEPTH = 4
 const SKIP = new Set(['node_modules', 'build', 'dist'])
@@ -171,6 +184,11 @@ async function apply($: $, engine: string, path: readonly string[], value: unkno
     return
   }
   if (!isObj(spec)) return
+  const problem = refusal(spec, path, value)
+  if (problem) {
+    await say($, d.path, 'edit', false, `${path.join('.')}: ${problem}. Not written.`)
+    return
+  }
   setAt(spec, path, value)
   const body = `${JSON.stringify(spec, null, 2)}\n`
   // ponytail: compare-then-replace, not atomic; a writer in the gap between the compare and the rename is lost.
