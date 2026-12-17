@@ -20,7 +20,7 @@ export const TAIL = 1.6;
 export const norm = (s: string): string => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{Nd}]/gu, "");
 
 /** Chinese and Japanese are written without spaces, so each of their characters is compared on its own, whatever a transcript groups. */
-const unspaced = (s: string): string => s.replace(/[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}]/gu, " $& ");
+export const unspaced = (s: string): string => s.replace(/[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}]/gu, " $& ");
 /** The first comparable word of a text: "你好世界。" gives "你", "Hello there" gives "hello". */
 const firstWord = (s: string): string => unspaced(s).split(/\s+/).map(norm).find(Boolean) ?? "";
 

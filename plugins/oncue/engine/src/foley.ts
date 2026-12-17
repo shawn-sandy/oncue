@@ -90,7 +90,7 @@ export function slotShown(scene: Scene, slot: string): boolean {
     case "hook": return slot !== "sub" || scene.sub !== undefined;
     case "card": return (slot !== "meta" || scene.card.meta !== undefined) && (slot !== "tags" || (scene.card.tags?.length ?? 0) > 0);
     case "steps": return slot !== "result" || scene.result !== undefined;
-    case "image": return slot !== "caption" || scene.caption !== undefined;
+    case "image": case "screen": return slot !== "caption" || scene.caption !== undefined;
     case "picture": return (slot !== "title" || scene.title !== undefined) && (slot !== "caption" || scene.caption !== undefined) && (slot !== "camera" || scene.camera !== undefined);
     case "code": return (slot !== "focus" || scene.code.some((l) => l.focus)) && (slot !== "review" || scene.review != null) && (slot !== "caption" || scene.caption != null);
     case "cta": return (slot !== "pill" || scene.pill !== undefined) && (slot !== "sub" || scene.sub !== undefined) && (slot !== "follow" || scene.follow !== undefined);

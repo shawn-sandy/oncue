@@ -111,6 +111,22 @@ Each `style` is its own composition, drawn by the engine in one clean vocabulary
 
 A hash of the prompt picks the `fill` (`accent` or `ink`) and `flip`, so two prompts get two covers and the same prompt always gets the same one. `--write` sets `cover` on the hook in `short.json`, which the video then draws with its motion; `--out` renders the cover frame as a PNG for a thumbnail upload, without touching `build/`. Tell the person the style, fill and side it chose. To change one, set that key in `cover` by hand (spec reference, `../storyboard/references/spec.md`). Square frames keep the poster's compact layout and differ only by figure and fill. Never swap in generated art for this poster: a story cover with art, a poster of the story for thumbnails and promos, belongs to the cover skill (`../cover/SKILL.md`).
 
+## Screenshots of software: the screen beat
+
+When the beat's point is a control on a real screen ("tap Back, top right"), write a `screen` beat, not an `image` beat and not a hand-built `html` copy of the app. An `image` beat letterboxes a 1280 px desktop capture into a 900 px column, where a button is too small to read; a `screen` beat starts on the whole screenshot and moves the camera to the control on the word that names it.
+
+1. Use the person's uncropped screenshot. Do not crop it to the control: the whole screen is the establishing shot.
+2. Measure each control's box, `[x, y, width, height]`, in the screenshot's own pixels on the file itself. From the engine folder, print the size and cut the box out to check it holds the control and nothing else:
+
+   ```bash
+   node -e 'const s=require("sharp");const [f,x,y,w,h]=process.argv.slice(1);s(f).metadata().then(m=>console.log(m.width+"x"+m.height));s(f).extract({left:+x,top:+y,width:+w,height:+h}).toFile("/absolute/path/to/box-check.png")' "/absolute/path/to/images/01-top-back.png" 1040 275 65 26
+   ```
+
+3. List a `blur` box over every email address, personal name, token and account number in the screenshot. This is required, not optional: the screenshot goes into a public video. The engine blurs its own copy, so the stills, the video and the deck never hold the readable pixels; the file in `images/` is untouched, so keep that folder out of anything published if it holds real data.
+4. Give each `focus` stop a `cue` word that is in the beat's `vo`, in the order the narrator names the controls. Use `"move": "scroll"` after a zoom when the narration says the person scrolls, and `"mark": "tap"` when they tap or click.
+
+The fields, the camera's timing and an example are in the storyboard skill's spec reference (`../storyboard/references/spec.md`, Screen beats). Look at a still at each stop (`stills --at <seconds>`, the cue times are in `build/timeline.json`): the control is ringed and readable, and nothing private is legible.
+
 ## 4. Picture rules
 
 - PNG or JPEG only (`.png`, `.jpg`, `.jpeg`). `check` rejects SVG, WebP and GIF, so convert first; it reads the file itself, so renaming `.webp` to `.png` fails too.

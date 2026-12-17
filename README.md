@@ -287,10 +287,14 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.52.1 (2026-12-17)
+### 2.53.1 (2026-12-17)
 
 - Importing a `.pptx` deck now works on Windows: paths inside the file are built with forward slashes.
 - A series guide written on Windows records its `Reference:` folder with forward slashes, the same as on macOS and Linux.
+
+### 2.53.0 (2026-12-17)
+
+- A new `screen` scene kind makes a software how-to readable in a vertical frame. It shows one uncropped screenshot whole, then on each `focus` cue word the camera zooms until that control's `box` spans half the area under the title on its tighter side (for a control wider than it is tall, a third of a 9:16 frame's width or more), or scrolls the page to it at the same size, and a ring draws around it once the camera settles; `mark: "tap"` adds a ripple. Boxes are in the screenshot's own pixels, and `check` fails naming the field when one runs outside the picture or a focus cue word is not in the beat's narration or comes before the previous focus's. `blur` boxes are blurred in the engine's copy of the screenshot before the stills, the video or the deck read it. The beat paints no background, so `theme.wash` shows around it, and `stills` and `video` now warn when an `html` beat covers the wash. The deck's slide shows the screenshot where the camera ends, with the last ring as a shape. `engine/examples/screen` is a worked example; the visuals skill routes screenshots of software to it.
 
 ### 2.52.0 (2026-12-17)
 

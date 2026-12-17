@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.norm = exports.TAIL = exports.LEAD = void 0;
+exports.unspaced = exports.norm = exports.TAIL = exports.LEAD = void 0;
 exports.readWords = readWords;
 exports.estimateWords = estimateWords;
 exports.narrationDiff = narrationDiff;
@@ -22,8 +22,9 @@ const norm = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().repl
 exports.norm = norm;
 /** Chinese and Japanese are written without spaces, so each of their characters is compared on its own, whatever a transcript groups. */
 const unspaced = (s) => s.replace(/[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}]/gu, " $& ");
+exports.unspaced = unspaced;
 /** The first comparable word of a text: "你好世界。" gives "你", "Hello there" gives "hello". */
-const firstWord = (s) => unspaced(s).split(/\s+/).map(exports.norm).find(Boolean) ?? "";
+const firstWord = (s) => (0, exports.unspaced)(s).split(/\s+/).map(exports.norm).find(Boolean) ?? "";
 /** Accepts ElevenLabs Scribe output ({ words: [...] }) or a bare array of { text, start, end }. */
 function readWords(file) {
     const raw = JSON.parse((0, node_fs_1.readFileSync)(file, "utf8"));
@@ -69,7 +70,7 @@ function tokens(parts) {
         open = false;
     };
     parts.forEach((raw, at) => {
-        for (const piece of unspaced(raw).replace(/%/g, " percent ").replace(/\$(\d[\d.,]*)/g, "$1 dollars ").replace(/(\d)\.(?=\d)/g, "$1 point ").replace(/[-–—]/g, " ").split(/\s+/)) {
+        for (const piece of (0, exports.unspaced)(raw).replace(/%/g, " percent ").replace(/\$(\d[\d.,]*)/g, "$1 dollars ").replace(/(\d)\.(?=\d)/g, "$1 point ").replace(/[-–—]/g, " ").split(/\s+/)) {
             const w = (0, exports.norm)(piece), u = UNITS.indexOf(w), ten = (TENS.indexOf(w) + 2) * 10;
             if (!w)
                 continue;
