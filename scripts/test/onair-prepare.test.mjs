@@ -578,3 +578,16 @@ test("a blog draft still waiting for its video link reaches the site, without th
   assert.equal(refused.status, 1);
   assert.match(refused.stderr, /write markers in its title, summary or post/);
 }));
+
+test("each OnAir script run through a symlinked folder still runs and prints its usage", () => {
+  const dir = mkdtempSync(join(tmpdir(), "onair-link-"));
+  try {
+    const link = join(dir, "scripts");
+    symlinkSync(fileURLToPath(new URL("../../plugins/onair/skills/prepare/scripts", import.meta.url)), link);
+    for (const name of ["prepare.mjs", "review-page.mjs", "blog-destination.mjs"]) {
+      const r = spawnSync(process.execPath, [join(link, name)], { encoding: "utf8" });
+      assert.equal(r.status, 2, `${name} exited ${r.status} having done nothing`);
+      assert.match(r.stderr, /usage:/, name);
+    }
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

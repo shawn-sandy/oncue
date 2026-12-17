@@ -13,7 +13,7 @@
 // --check-copy measures the written copy against each platform's limits (LIMITS) and lists any marker left.
 // Exit 0 written or within limits, 1 no short.json, malformed JSON or copy over a limit, 2 wrong arguments.
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -296,7 +296,7 @@ ${storyList ? `\n## Facts used\n\n${storyList}\n` : ""}`;
   return { folder: dir, written, kept, checks };
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2), force = args.includes("--force"), check = args.includes("--check-copy");
   const rest = args.filter((a) => a !== "--force" && a !== "--check-copy");
   if (rest.length !== 1 || rest[0]?.startsWith("-") || (force && check)) { console.error("usage: prepare.mjs <video folder> [--force | --check-copy]"); process.exit(2); }

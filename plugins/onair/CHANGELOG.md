@@ -5,6 +5,7 @@
 - `log.mjs` given a video's source folder also reads the publish log of every library folder whose `video.md` names that source, under `$ONCUE_VIDEOS` (default `~/Movies/OnCue`). A post made from the library while the source was gone now stops the youtube and instagram gate, and is added to the source's records, so the video is not posted twice. Paths are compared with symlinks resolved, every library copy of a video is read, and a library that cannot be read exits 3 (records damaged) rather than 1 (not posted).
 - `log.mjs --check` no longer writes anything. A post found only in a library log is merged in memory; the source's records are filled in on the next write.
 - `prepare.mjs` accepts a Reel of up to 3 minutes, not 90 seconds. Instagram takes Reels up to 20 minutes but does not recommend one over 3 minutes to new audiences.
+- `prepare.mjs`, `review-page.mjs` and `blog-destination.mjs` run when started through a symlinked folder; before, they exited 0 having done nothing.
 - The README no longer names a version and documents publishing from a library folder.
 
 ### 0.4.0 (2026-12-17)

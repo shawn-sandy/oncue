@@ -9,7 +9,7 @@
 // branch `blog/<slug>`; pushing and opening the pull request are the skill's steps, and nothing is ever merged.
 // Exit 0 committed, 1 the draft is not approved, has write markers, or the repo is not ready, 2 wrong arguments.
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { videoFolder } from "./prepare.mjs";
@@ -90,7 +90,7 @@ export function dropDraft(path, o) {
   return { file, branch };
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2), folder = args[0];
   /** @param {string} name */
   const opt = (name) => { const i = args.indexOf(`--${name}`); return i > 0 ? args[i + 1] : undefined; };
