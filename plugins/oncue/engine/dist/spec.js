@@ -20,6 +20,7 @@ const node_fs_1 = require("node:fs");
 const node_path_1 = require("node:path");
 const sharp_1 = __importDefault(require("sharp"));
 const art_1 = require("./art");
+const timeline_1 = require("./timeline");
 /**
  * Each theme value and what it sets. radius, type, density and background are multipliers on the design px: radius
  * on card corners, type on font sizes, density on gaps and paddings, background on the glow's opacity. wash is the
@@ -286,7 +287,7 @@ function checkBox(b, path) {
 function checkScreen(sc, vo, path) {
     if (!Array.isArray(sc.focus) || sc.focus.length < 1 || sc.focus.length > exports.MAX_SCREEN_FOCUS)
         fail(`${path}.focus`, `needs 1 to ${exports.MAX_SCREEN_FOCUS} entries; split a longer flow across beats`);
-    const said = vo.split(/\s+/).map((w) => w.toLowerCase().replace(/[^a-z0-9]/g, ""));
+    const said = (0, timeline_1.unspaced)(vo).split(/\s+/).map(timeline_1.norm).filter(Boolean);
     let prevWord = -1;
     sc.focus.forEach((f, i) => {
         const at = `${path}.focus[${i}]`;
@@ -297,10 +298,8 @@ function checkScreen(sc, vo, path) {
                 fail(`${at}.${k}`, "is not a focus field; use box, cue, mark, move, zoom and label");
         checkBox(f.box, `${at}.box`);
         checkCue(f.cue, `${at}.cue`);
-        const want = f.cue.word.toLowerCase().replace(/[^a-z0-9]/g, "");
-        // Words are matched by their letters and digits, so a word with none would match every word of the line.
-        if (!want)
-            fail(`${at}.cue.word`, `"${f.cue.word}" has no letter or digit to match a spoken word`);
+        // Matched as the timeline matches it, in any script; checkCue has already refused a word with no letter or digit.
+        const want = (0, timeline_1.norm)(f.cue.word);
         const idx = said.flatMap((w, k) => (w.startsWith(want) ? [k] : []))[(f.cue.nth ?? 1) - 1];
         if (idx === undefined)
             fail(`${at}.cue.word`, `"${f.cue.word}"${f.cue.nth ? ` (occurrence ${f.cue.nth})` : ""} is not in this beat's vo; the camera moves on a word the narrator says`);
@@ -392,6 +391,8 @@ function checkCue(c, path) {
     if (!isObj(c))
         fail(path, 'must be an object such as { "word": "save" }');
     str(c.word, `${path}.word`);
+    if (!(0, timeline_1.norm)(c.word))
+        fail(`${path}.word`, "needs a letter or digit to match a spoken word");
     if (c.nth !== undefined && (typeof c.nth !== "number" || !Number.isInteger(c.nth) || c.nth < 1))
         fail(`${path}.nth`, "must be a whole number, 1 or more");
     if (c.offset !== undefined && (typeof c.offset !== "number" || !Number.isFinite(c.offset)))

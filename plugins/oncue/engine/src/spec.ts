@@ -6,6 +6,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import sharp from "sharp";
 import { checkArt, type Art } from "./art";
+import { norm, unspaced } from "./timeline";
 
 /** Word in the voiceover that triggers an element. Matched as a prefix, case- and punctuation-insensitive. */
 export interface Cue {
@@ -398,7 +399,7 @@ function checkBox(b: unknown, path: string): void {
  */
 function checkScreen(sc: ScreenScene, vo: string, path: string): void {
   if (!Array.isArray(sc.focus) || sc.focus.length < 1 || sc.focus.length > MAX_SCREEN_FOCUS) fail(`${path}.focus`, `needs 1 to ${MAX_SCREEN_FOCUS} entries; split a longer flow across beats`);
-  const said = vo.split(/\s+/).map((w) => w.toLowerCase().replace(/[^a-z0-9]/g, ""));
+  const said = unspaced(vo).split(/\s+/).map(norm).filter(Boolean);
   let prevWord = -1;
   sc.focus.forEach((f, i) => {
     const at = `${path}.focus[${i}]`;
@@ -406,9 +407,8 @@ function checkScreen(sc: ScreenScene, vo: string, path: string): void {
     for (const k of Object.keys(f)) if (!["box", "cue", "mark", "move", "zoom", "label"].includes(k)) fail(`${at}.${k}`, "is not a focus field; use box, cue, mark, move, zoom and label");
     checkBox(f.box, `${at}.box`);
     checkCue(f.cue, `${at}.cue`);
-    const want = f.cue.word.toLowerCase().replace(/[^a-z0-9]/g, "");
-    // Words are matched by their letters and digits, so a word with none would match every word of the line.
-    if (!want) fail(`${at}.cue.word`, `"${f.cue.word}" has no letter or digit to match a spoken word`);
+    // Matched as the timeline matches it, in any script; checkCue has already refused a word with no letter or digit.
+    const want = norm(f.cue.word);
     const idx = said.flatMap((w, k) => (w.startsWith(want) ? [k] : []))[(f.cue.nth ?? 1) - 1];
     if (idx === undefined) fail(`${at}.cue.word`, `"${f.cue.word}"${f.cue.nth ? ` (occurrence ${f.cue.nth})` : ""} is not in this beat's vo; the camera moves on a word the narrator says`);
     // The camera folds the moves in list order, so a stop cued before the previous one would be skipped.
@@ -470,6 +470,7 @@ function checkCues(v: unknown, path: string): void {
 function checkCue(c: unknown, path: string): void {
   if (!isObj(c)) fail(path, 'must be an object such as { "word": "save" }');
   str(c.word, `${path}.word`);
+  if (!norm(c.word as string)) fail(`${path}.word`, "needs a letter or digit to match a spoken word");
   if (c.nth !== undefined && (typeof c.nth !== "number" || !Number.isInteger(c.nth) || c.nth < 1)) fail(`${path}.nth`, "must be a whole number, 1 or more");
   if (c.offset !== undefined && (typeof c.offset !== "number" || !Number.isFinite(c.offset))) fail(`${path}.offset`, "must be a number of seconds");
 }

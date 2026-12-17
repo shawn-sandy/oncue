@@ -313,7 +313,14 @@ test("a fit zoom on a tiny box stops at 20 times the starting size, like a numer
 test("a focus cue word with no letter or digit is refused: it would match every word", async () => {
   const l = () => spec.loadSpec(file);
   const file = await project([beat({ focus: [{ box: BACK, cue: { word: "—" } }] })]);
-  assert.throws(l, /focus\[0\]\.cue\.word: "—" has no letter or digit/);
+  assert.throws(l, /focus\[0\]\.cue\.word: needs a letter or digit/);
+});
+
+test("a focus cue word in another script is found in the narration, as the timeline finds it", async () => {
+  const ru = await project([{ ...beat({ focus: [{ box: BACK, cue: { word: "Назад" } }] }), vo: "Она нажимает «Назад» вверху страницы." }]);
+  assert.doesNotThrow(() => spec.loadSpec(ru));
+  const zh = await project([{ ...beat({ focus: [{ box: BACK, cue: { word: "返" } }] }), vo: "她点击返回按钮。" }]);
+  assert.doesNotThrow(() => spec.loadSpec(zh));
 });
 
 test("a blur box hides the pixels of a screenshot that has transparency too", async () => {
