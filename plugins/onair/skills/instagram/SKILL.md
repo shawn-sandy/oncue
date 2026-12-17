@@ -1,7 +1,7 @@
 ---
 name: instagram
 description: Fill an Instagram Reel for one finished vertical video from its approved post kit - the video, a cover and the caption with hashtags from publish/copy.md - on instagram.com in a signed-in browser, then stop before Share. The Reel is shared only when the person says yes, and the post link is then recorded in the video's notes. Use when the user says "post this to Instagram", "make a Reel from 03", "publish the pricing short on Instagram" or "put this video on Reels".
-compatibility: 'Runs only on the person''s own machine, in a browser signed in to instagram.com - the session''s built-in browser, or agent-browser on the saved onair-instagram session from the setup skill. Node.js 22+ for the publish log. Needs an approved post kit from the prepare skill and a vertical video of 3 to 90 seconds.'
+compatibility: 'Runs only on the person''s own machine, in a browser signed in to instagram.com - the session''s built-in browser, or agent-browser on the saved onair-instagram session from the setup skill. Node.js 22+ for the publish log. Needs an approved post kit from the prepare skill and a vertical video of 3 seconds to 3 minutes.'
 argument-hint: '<video number, name or folder>'
 ---
 
@@ -15,7 +15,7 @@ Find the one video as [prepare](../prepare/SKILL.md) section 1 does. Then check,
 
 1. `node <skills>/prepare/scripts/log.mjs --check <video folder> instagram` exits **1**. Exit 0 means it is already posted: show the link and stop. Any other exit, such as 3 for records that are damaged or disagree, is not an unposted video: show the message and stop, because the video may already be up.
 2. `publish/copy.md` has an `Approved:` line with a date and no `<!-- write:` marker. Otherwise hand off to prepare.
-3. `publish/checks.json` has `platforms.instagram.ok: true`. A landscape video, or one outside 3 to 90 s, is not a Reel: list its `problems` and stop.
+3. `publish/checks.json` has `platforms.instagram.ok: true`. A landscape video, or one outside 3 s to 3 minutes, is not a Reel: list its `problems` and stop.
 4. `short.mp4` exists.
 
 Read the `## Instagram` block of `copy.md`. The caption to paste is the text under `### Caption`, a blank line, then the line under `### Hashtags`. Reels use Instagram's own auto-captions, so `captions.srt` is not uploaded.

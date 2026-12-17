@@ -16,10 +16,10 @@
  *   password) is masked in every snippet and comment, and listed in `secrets` so the developer can fix the repo.
  * - Lock files, generated and minified files and snapshots are skipped, and say why.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { join, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 
 /**
  * @typedef {{ op: "add" | "del" | "ctx"; text: string; oldN?: number; newN?: number }} DiffLine
@@ -428,6 +428,7 @@ function main(argv) {
   console.log(`Wrote ${join(folder, "code-digest.json")}`);
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+// realpath: Node resolves import.meta.url through symlinks, argv[1] keeps the path as launched.
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try { main(process.argv.slice(2)); } catch (e) { console.error(e instanceof Error ? e.message : String(e)); process.exit(1); }
 }

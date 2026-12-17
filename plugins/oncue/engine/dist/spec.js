@@ -178,6 +178,9 @@ function checkHtmlScene(sc, at) {
     str(sc.kicker, `${at}.kicker`);
     str(sc.title, `${at}.title`);
     str(sc.html, `${at}.html`);
+    optStrList(sc.points, `${at}.points`);
+    if (sc.cues != null && !isObj(sc.cues))
+        fail(`${at}.cues`, "must be an object of named cues");
     const tokens = htmlBeatTokens(sc.html, at);
     if (sc.css !== undefined) {
         if (typeof sc.css !== "string")
@@ -259,6 +262,8 @@ function checkScene(sc, kind, path) {
                 str(part[k], `${path}.${f}.${k}`);
         }
     }
+    if (kind === "card")
+        optStrList(at(sc, "card.tags"), `${path}.card.tags`);
     checkCues(sc, path);
 }
 /** A picture beat's camera: absent, or an object whose move and amount are known names (its cue is checked with the rest). */
@@ -368,6 +373,15 @@ function checkCode(sc, path) {
 /** Optional text: absent or null, or a string (an empty one renders as nothing). */
 function optStr(v, path) { if (v != null && typeof v !== "string")
     fail(path, "must be a string"); }
+/** An optional list of strings (card tags, html points): the renderers call .map and .length on it. null counts as unset. */
+function optStrList(v, path) {
+    if (v == null)
+        return;
+    if (!Array.isArray(v))
+        fail(path, "must be a list of strings");
+    v.forEach((x, i) => { if (typeof x !== "string")
+        fail(`${path}[${i}]`, "must be a string"); });
+}
 /** Every `cue`, `…Cue` and html `cues` entry, at any depth: a word, and nth and offset when given. */
 function checkCues(v, path) {
     if (Array.isArray(v)) {

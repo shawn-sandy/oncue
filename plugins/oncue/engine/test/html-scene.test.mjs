@@ -105,6 +105,21 @@ for (const [name, patch, msg] of /** @type {[string, Record<string, unknown>, Re
   ["an unknown data-fx", { html: `<p data-fx="slide" data-cue="big">a</p>` }, /slide/],
   ["a non-numeric data-delay", { html: `<p data-fx="up" data-delay="soon">a</p>` }, /data-delay/],
   ["an empty html", { html: " " }, /html/],
+  // Elements that move or play by themselves: capture steps time frame by frame, so nothing may run on its own clock.
+  ["an svg animate", { html: `<svg><rect width="9" height="9"><animate attributeName="x" to="9" dur="1s"/></rect></svg>` }, /animate/],
+  ["an svg animateTransform", { html: `<svg><g><animateTransform attributeName="transform" type="rotate" to="360" dur="1s"/></g></svg>` }, /animatetransform/i],
+  ["an svg animateMotion", { html: `<svg><circle r="4"><animateMotion dur="1s" path="M0,0 L9,9"/></circle></svg>` }, /animatemotion/i],
+  ["an svg set", { html: `<svg><rect width="9" height="9"><set attributeName="fill" to="red" begin="1s"/></rect></svg>` }, /<set>/],
+  ["a marquee", { html: "<marquee>news</marquee>" }, /marquee/],
+  ["a video", { html: "<video></video>" }, /video/],
+  ["an audio", { html: "<audio></audio>" }, /audio/],
+  // render.ts throws on these, so check must refuse them first.
+  ["an unquoted data-cue with no cues entry", { html: `<p data-fx="up" data-cue=nope>a</p>` }, /nope/],
+  ["an empty data-cue", { html: `<p data-fx="up" data-cue="">a</p>` }, /data-cue/],
+  ["an empty data-fx", { html: `<p data-fx="" data-cue="big">a</p>` }, /data-fx/],
+  ["a data-fx with no value", { html: `<p data-fx data-cue="big">a</p>` }, /data-fx/],
+  // The screen beat's own wiring: render.ts parses it as that beat's JSON and throws on anything else.
+  ["a data-screen", { html: `<div data-screen="{}">a</div>` }, /data-screen/],
   ["a double-slash event handler", { html: `<svg//onload=x()></svg>` }, /html/],
   ["a slash and quote delimited handler", { html: `<p title='a'/onclick=x()>a</p>` }, /html/],
   ["a srcset with an entity-encoded remote entry", { html: `<img src="logo.png" srcset="data:image/png, 1w, https:&#47;&#47;x.test/a.png 4000w" sizes="100vw">` }, /srcset/],

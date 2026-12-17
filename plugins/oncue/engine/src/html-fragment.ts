@@ -195,6 +195,8 @@ function attrProblem(el: string, { name, value }: Attr, rules: FragmentRules): s
     return `${name}="${value}" is not allowed; use a #reference${el === "image" ? " or a data:image/ URI" : ""}`;
   }
   if (name in NAMESPACES) return value === NAMESPACES[name] ? undefined : `must be ${NAMESPACES[name]}`;
+  // The screen beat's own wiring: render.ts parses it as that beat's JSON and throws on anything else.
+  if (name === "data-screen") return "data-screen belongs to the screen beat; use a screen scene";
   if (PLAIN.test(name)) return undefined;
   if (!ATTRS.has(name)) return `${name} is not an allowed attribute${/^on/.test(name) ? " (event handlers are never allowed)" : ""}`;
   if (name === "style") return rules.style(value);

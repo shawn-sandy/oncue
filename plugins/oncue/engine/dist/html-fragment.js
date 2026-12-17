@@ -239,6 +239,9 @@ function attrProblem(el, { name, value }, rules) {
     }
     if (name in NAMESPACES)
         return value === NAMESPACES[name] ? undefined : `must be ${NAMESPACES[name]}`;
+    // The screen beat's own wiring: render.ts parses it as that beat's JSON and throws on anything else.
+    if (name === "data-screen")
+        return "data-screen belongs to the screen beat; use a screen scene";
     if (PLAIN.test(name))
         return undefined;
     if (!ATTRS.has(name))
