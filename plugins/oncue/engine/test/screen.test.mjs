@@ -88,6 +88,9 @@ test("check refuses a bad box, a focus cue the narrator never says, too many foc
   // "the" is said three times; a fourth is not there.
   await assert.doesNotReject(load(focus({ cue: { word: "the", nth: 3 } })));
   await assert.rejects(load(focus({ cue: { word: "the", nth: 4 } })), /focus\[0\]\.cue\.word: "the" \(occurrence 4\) is not in this beat's vo/);
+  // Focus stops follow the narration: "page" is said after "Back", so listing it first is refused; the same word twice is fine.
+  await assert.rejects(load({ focus: [{ box: BACK, cue: { word: "page" } }, { box: BACK, cue: { word: "Back" } }] }), /focus\[1\]\.cue\.word: "Back" is said before the previous focus's cue word/);
+  await assert.doesNotReject(load({ focus: [{ box: BACK, cue: { word: "Back" } }, { box: BACK, cue: { word: "Back" }, move: "scroll" }] }));
   await assert.rejects(load({ focus: Array.from({ length: 7 }, () => ({ box: BACK, cue: { word: "Back" } })) }), /scene\.focus: needs 1 to 6 entries/);
   await assert.rejects(load({ focus: [] }), /scene\.focus: needs 1 to 6 entries/);
   await assert.rejects(load({ src: "vector.svg" }), /scene\.src: must be a PNG or JPEG file/);
@@ -151,6 +154,21 @@ test("between cues the camera eases one way: it holds before the cue, never over
   // A cue that lands mid-move carries on from where the camera is: no jump at the second cue.
   const early = [2, 2.3], before = screen.screenAt(views, early, durs, 2.3 - 1e-6), after = screen.screenAt(views, early, durs, 2.3 + 1e-6);
   assert.ok(Math.abs(before.k - after.k) < 1e-3 && Math.abs(before.x - after.x) < 1e-1);
+  // The interrupted move stops at the second cue, so the second eases one way from there: no overshoot past its view.
+  let prev = before.k;
+  for (let t = 2.3; t <= 2.3 + screen.ZOOM_SECONDS + 0.5; t += 0.01) {
+    const { k } = screen.screenAt(views, early, durs, t);
+    assert.ok(Math.abs(k - views[2].k) <= Math.abs(prev - views[2].k) + 1e-9, `k ${k} at ${t} moves away from ${views[2].k}`);
+    prev = k;
+  }
+});
+
+test("a screen picture keeps its detail: a tall full page is not shrunk to fit 2880 px on its long side", () => {
+  assert.equal(screen.screenScale(1280, 727), 2880 / 1280, "a desktop capture is enlarged to 2880 px wide");
+  const s = screen.screenScale(1440, 20000);
+  assert.ok(s >= 1, `a tall page keeps at least its own resolution, got ${s}`);
+  assert.ok(screen.screenScale(4000, 3000) * 4000 <= 2880, "a very wide capture is still brought down to 2880 px wide");
+  assert.ok(screen.screenScale(1440, 20000) * 1440 * screen.screenScale(1440, 20000) * 20000 <= 4e7 + 1e3, "enlargement stops at 40 megapixels");
 });
 
 test("a blur box is blurred in the copy the page and the deck read, and pixels outside it are untouched", async () => {

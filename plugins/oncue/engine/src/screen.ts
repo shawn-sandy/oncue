@@ -41,14 +41,25 @@ export function screenViews(pw: number, ph: number, aw: number, ah: number, focu
 /**
  * The view at time t: each focus eases from the view before it to its own, starting at its cue time (at[i]) and
  * taking durs[i] seconds. Folded in order, so a cue that lands before the last move ends carries on from where the
- * camera is. A pure function of t.
+ * camera was at that cue, and the interrupted move goes no further. A pure function of t.
  */
 export function screenAt(views: View[], at: number[], durs: number[], t: number): View {
   let v = views[0]!;
   for (let i = 0; i < at.length; i++) {
-    const x = Math.max(0, Math.min(1, (t - at[i]!) / durs[i]!));
+    // A move the next cue interrupts stops where it was at that cue, so the next move starts from a still camera.
+    const until = i + 1 < at.length ? Math.min(t, at[i + 1]!) : t;
+    const x = Math.max(0, Math.min(1, (until - at[i]!) / durs[i]!));
     const p = x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2, to = views[i + 1]!;
     v = { k: v.k + (to.k - v.k) * p, x: v.x + (to.x - v.x) * p, y: v.y + (to.y - v.y) * p };
   }
   return v;
+}
+
+/**
+ * The scale the engine copies a pw×ph screenshot at: 2880 px wide, so a control the camera enlarges stays crisp,
+ * but never shrunk below its own size unless it is wider than 2880 px, so a tall full page keeps its detail.
+ * Enlargement stops at 40 megapixels. Not written into the page.
+ */
+export function screenScale(pw: number, ph: number): number {
+  return Math.min(2880 / pw, Math.max(1, Math.sqrt(4e7 / (pw * ph))));
 }

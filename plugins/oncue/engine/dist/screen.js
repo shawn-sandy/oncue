@@ -8,6 +8,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.FIT = exports.RING_PAUSE = exports.SCROLL_SECONDS = exports.ZOOM_SECONDS = void 0;
 exports.screenViews = screenViews;
 exports.screenAt = screenAt;
+exports.screenScale = screenScale;
 /** Seconds a zoom and a scroll take, and the pause before the ring draws once the move has settled. */
 exports.ZOOM_SECONDS = 0.6, exports.SCROLL_SECONDS = 0.8, exports.RING_PAUSE = 0.2;
 /** Share of the area a "fit" box spans, on its tighter side: half, so the control is large and its surroundings still show. */
@@ -40,14 +41,24 @@ function screenViews(pw, ph, aw, ah, focus, fit = 0.5) {
 /**
  * The view at time t: each focus eases from the view before it to its own, starting at its cue time (at[i]) and
  * taking durs[i] seconds. Folded in order, so a cue that lands before the last move ends carries on from where the
- * camera is. A pure function of t.
+ * camera was at that cue, and the interrupted move goes no further. A pure function of t.
  */
 function screenAt(views, at, durs, t) {
     let v = views[0];
     for (let i = 0; i < at.length; i++) {
-        const x = Math.max(0, Math.min(1, (t - at[i]) / durs[i]));
+        // A move the next cue interrupts stops where it was at that cue, so the next move starts from a still camera.
+        const until = i + 1 < at.length ? Math.min(t, at[i + 1]) : t;
+        const x = Math.max(0, Math.min(1, (until - at[i]) / durs[i]));
         const p = x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2, to = views[i + 1];
         v = { k: v.k + (to.k - v.k) * p, x: v.x + (to.x - v.x) * p, y: v.y + (to.y - v.y) * p };
     }
     return v;
+}
+/**
+ * The scale the engine copies a pw×ph screenshot at: 2880 px wide, so a control the camera enlarges stays crisp,
+ * but never shrunk below its own size unless it is wider than 2880 px, so a tall full page keeps its detail.
+ * Enlargement stops at 40 megapixels. Not written into the page.
+ */
+function screenScale(pw, ph) {
+    return Math.min(2880 / pw, Math.max(1, Math.sqrt(4e7 / (pw * ph))));
 }

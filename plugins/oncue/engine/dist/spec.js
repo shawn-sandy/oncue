@@ -287,6 +287,7 @@ function checkScreen(sc, vo, path) {
     if (!Array.isArray(sc.focus) || sc.focus.length < 1 || sc.focus.length > exports.MAX_SCREEN_FOCUS)
         fail(`${path}.focus`, `needs 1 to ${exports.MAX_SCREEN_FOCUS} entries; split a longer flow across beats`);
     const said = vo.split(/\s+/).map((w) => w.toLowerCase().replace(/[^a-z0-9]/g, ""));
+    let prevWord = -1;
     sc.focus.forEach((f, i) => {
         const at = `${path}.focus[${i}]`;
         if (!isObj(f))
@@ -300,8 +301,13 @@ function checkScreen(sc, vo, path) {
         // Words are matched by their letters and digits, so a word with none would match every word of the line.
         if (!want)
             fail(`${at}.cue.word`, `"${f.cue.word}" has no letter or digit to match a spoken word`);
-        if (said.filter((w) => w.startsWith(want)).length < (f.cue.nth ?? 1))
+        const idx = said.flatMap((w, k) => (w.startsWith(want) ? [k] : []))[(f.cue.nth ?? 1) - 1];
+        if (idx === undefined)
             fail(`${at}.cue.word`, `"${f.cue.word}"${f.cue.nth ? ` (occurrence ${f.cue.nth})` : ""} is not in this beat's vo; the camera moves on a word the narrator says`);
+        // The camera folds the moves in list order, so a stop cued before the previous one would be skipped.
+        if (idx < prevWord)
+            fail(`${at}.cue.word`, `"${f.cue.word}" is said before the previous focus's cue word; list focus entries in the order the narrator says them`);
+        prevWord = idx;
         if (f.mark !== undefined && !["ring", "tap", "none"].includes(f.mark))
             fail(`${at}.mark`, "must be ring, tap or none");
         if (f.move !== undefined && f.move !== "zoom" && f.move !== "scroll")

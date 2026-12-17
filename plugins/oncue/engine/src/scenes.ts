@@ -11,7 +11,7 @@ import { KEY_MAX, KEY_RATE } from "./cues";
 import { highlight, languageOf } from "./highlight";
 import { iconSvg } from "./icons";
 import { esc, fontFile, rich } from "./markup";
-import { RING_PAUSE, screenAt, screenViews, SCROLL_SECONDS, ZOOM_SECONDS } from "./screen";
+import { RING_PAUSE, screenAt, screenScale, screenViews, SCROLL_SECONDS, ZOOM_SECONDS } from "./screen";
 import type { CodeScene, Colors, CoverStyle, LoadedSpec, Rich, Scene, ScreenBox, ScreenScene } from "./spec";
 import { CAMERA_AMOUNTS, look, runs, stageFor, WIDE } from "./spec";
 
@@ -300,13 +300,13 @@ export async function writeScenes(loaded: LoadedSpec, outDir: string, engineRoot
   await Promise.all(spec.lines.map((l, i) => l.scene.kind === "image" || l.scene.kind === "picture"
     ? sharp(resolve(loaded.dir, l.scene.src)).autoOrient().resize(l.scene.kind === "picture" ? 2880 : 2160, l.scene.kind === "picture" ? 2880 : 2160, { fit: "inside", withoutEnlargement: true }).toFile(join(outDir, imageFile(i, l.scene.src)))
     : undefined));
-  // A screen beat's picture is blurred before anything else sees it. It is resized to 2880 px on its long side, enlarged
+  // A screen beat's picture is blurred before anything else sees it. It is resized to 2880 px wide (screenScale), enlarged
   // if smaller: the camera shows a small control many times its size, and sharp's resampling keeps its edges crisper
-  // than the browser stretching the original that far.
+  // than the browser stretching the original that far. A tall full page is never shrunk to fit its height.
   const sizes = await Promise.all(spec.lines.map(async (l, i): Promise<Size2 | undefined> => {
     if (l.scene.kind !== "screen") return undefined;
     const { bytes, size } = await screenPicture(resolve(loaded.dir, l.scene.src), l.scene.blur);
-    await sharp(bytes).resize(2880, 2880, { fit: "inside" }).toFile(join(outDir, imageFile(i, l.scene.src)));
+    await sharp(bytes).resize(Math.round(size.width * screenScale(size.width, size.height))).toFile(join(outDir, imageFile(i, l.scene.src)));
     return size;
   }));
 
