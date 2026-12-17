@@ -35,7 +35,7 @@ It saves `pr.json`, `pr.diff` and `review.json` (so nothing is fetched twice), t
 
 | Field | What it is |
 | --- | --- |
-| `source` | Repository, number, URL, title, the author's initials, branches, state |
+| `source` | Repository, number, URL, title, the author's initials, the base branch, state |
 | `why` | The pull request's description, masked |
 | `changes[]` | The `--max` changes that matter most (review discussion counts most, then size; tests count less), in diff order. Each has `file`, `lang`, the line range, `code` (lines with `op` and `n`, ready for a code beat), `truncated`, `longLines` (lines over about 42 characters) and `threads` (review comments on it, as initials and text) |
 | `discussion` | Other human review comments, as initials and text |
