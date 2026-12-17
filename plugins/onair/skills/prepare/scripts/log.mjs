@@ -8,11 +8,13 @@
 // platform; CHECKLIST.md in an older project that has no NOTES.md) and fills the Published cell of the video's row in the project README when that row exists.
 // A platform already in the log is refused; --force replaces its entry (a change of visibility).
 // The video folder may also be a library folder or its video.md, resolved as prepare.mjs does, so the log stays in one place.
-// When a library folder resolves to its source, posts in the library's own log (made while the source was gone) are
-// added to the source's records first, so a post is never made twice.
+// Posts in a library folder's own log (made while the source was gone) are added to the source's records first, so a
+// post is never made twice: the library folder given, or, given the source, every library folder whose video.md names it
+// (the library is $ONCUE_VIDEOS, default ~/Movies/OnCue, as oncue's save-videos uses).
 // --check exits 0 only when the platform's URL is in log.json and, when that notes file exists, on its Published line.
 // Exit 0 done, 1 refused or not recorded, 2 wrong arguments, 3 the records are damaged or disagree (never a reason to post again).
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { videoFolder } from "./prepare.mjs";
 
@@ -64,7 +66,17 @@ function load(file) {
   } catch (e) { return refuse(`${file}: ${e instanceof Error ? e.message : e}`, 3); }
 }
 const log = load(logFile);
-const fromLibrary = given === folder ? [] : load(join(given, "publish", "log.json")).posts.filter((p) => !log.posts.some((o) => o.platform === p.platform));
+/** The library folders saved for this video. @returns {string[]} */
+function libraries() {
+  if (given !== folder) return [given];
+  const lib = resolve(process.env.ONCUE_VIDEOS || join(homedir(), "Movies", "OnCue"));
+  if (!existsSync(lib)) return [];
+  // ponytail: walks the whole library on each run; index video.md sources if the library grows to many thousands of files
+  return readdirSync(lib, { recursive: true, encoding: "utf8" }).filter((f) => basename(f) === "video.md")
+    .map((f) => dirname(join(lib, f))).filter((d) => resolve(videoFolder(d)) === folder);
+}
+const fromLibrary = libraries().flatMap((d) => load(join(d, "publish", "log.json")).posts)
+  .filter((p, i, all) => !log.posts.some((o) => o.platform === p.platform) && all.findIndex((o) => o.platform === p.platform) === i);
 if (fromLibrary.length) {
   log.posts.push(...fromLibrary);
   console.log(`added from the library's log: ${fromLibrary.map((p) => `${p.platform} ${p.url}`).join(", ")}; updated: ${records().join(", ")}`);

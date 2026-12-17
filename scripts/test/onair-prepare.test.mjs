@@ -323,6 +323,33 @@ test("a post made from the library while the source was gone still counts once t
   assert.match(readFileSync(join(folder, "NOTES.md"), "utf8"), /Published: YouTube \(unlisted\): URL: https:\/\/youtu\.be\/abc123XYZ_-/);
 }));
 
+test("a post made from the library still counts when the gate is given the source folder", () => inVideo((folder, run, root) => {
+  const lib = saveToLibrary(root);
+  const projects = join(root, "projects"), away = join(root, "projects-away");
+  renameSync(projects, away);
+  assert.equal(run(log, lib, "youtube", "--url", WATCH, "--visibility", "unlisted").status, 0);
+  renameSync(away, projects);
+  const env = { ...process.env, ONCUE_VIDEOS: join(root, "library") };
+  const r = spawnSync(process.execPath, [log, "--check", folder, "youtube"], { encoding: "utf8", env });
+  assert.equal(r.status, 0, `the library's post must be found from the source, or it is posted twice: ${r.stderr}`);
+  const again = spawnSync(process.execPath, [log, folder, "youtube", "--url", "https://youtu.be/again", "--visibility", "unlisted"], { encoding: "utf8", env });
+  assert.equal(again.status, 1, "a second upload must be refused");
+}));
+
+test("a vertical video up to 3 minutes is a Reel; a longer one is flagged", () => inVideo((folder, run) => {
+  /** @param {number} s */
+  const render = (s) => {
+    const r = spawnSync("ffmpeg", ["-y", "-v", "error", "-f", "lavfi", "-i", "color=c=black:s=16x32:r=1", "-t", String(s), join(folder, "short.mp4")], { encoding: "utf8" });
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(run(prepare, folder, "--force").status, 0);
+    return JSON.parse(readFileSync(join(folder, "publish", "checks.json"), "utf8")).platforms.instagram;
+  };
+  assert.equal(render(120).ok, true, "a 2 minute Reel is allowed");
+  const long = render(190);
+  assert.equal(long.ok, false);
+  assert.match(long.problems.join("\n"), /190/);
+}));
+
 test("a damaged library log is never read as an unposted video", () => inVideo((folder, run, root) => {
   const lib = saveToLibrary(root);
   mkdirSync(join(lib, "publish"));

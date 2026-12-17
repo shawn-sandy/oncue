@@ -1,5 +1,11 @@
 # Changelog
 
+### 0.4.1 (2026-12-17)
+
+- `log.mjs` given a video's source folder also reads the publish log of every library folder whose `video.md` names that source, under `$ONCUE_VIDEOS` (default `~/Movies/OnCue`). A post made from the library while the source was gone now stops the youtube and instagram gate, and is added to the source's records, so the video is not posted twice.
+- `prepare.mjs` accepts a Reel of up to 3 minutes, not 90 seconds. Instagram takes Reels up to 20 minutes but does not recommend one over 3 minutes to new audiences.
+- The README no longer names a version and documents publishing from a library folder.
+
 ### 0.4.0 (2026-12-17)
 
 - `prepare` writes copy for every platform in four groups set by character limits: YouTube; Instagram (also TikTok); LinkedIn and Facebook; X, Threads and Bluesky (one draft of at most 280 characters). `prepare.mjs --check-copy` counts each field against the `LIMITS` table and names any platform whose limit it passes.

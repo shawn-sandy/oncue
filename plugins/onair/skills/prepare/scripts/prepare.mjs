@@ -201,7 +201,8 @@ export function prepare(path, { force = false } = {}) {
   if (!list.length) youtube.push("words.json has no timed words, so there are no captions");
   if (portrait && length !== null && length > 180) youtube.push(`a vertical video of ${length.toFixed(1)} s is over the 3 minute limit for a Short`);
   if (height <= width) instagram.push(`a Reel must be vertical; this video is ${width}x${height}`);
-  if (length !== null && (length < 3 || length > 90)) instagram.push(`a Reel runs 3 to 90 s; this video is ${length.toFixed(1)} s`);
+  // Instagram takes Reels up to 20 minutes but recommends none over 3 to new audiences (help.instagram.com/2720958398006062, checked 2026-12-17).
+  if (length !== null && (length < 3 || length > 180)) instagram.push(`a Reel runs 3 s to 3 minutes; this video is ${length.toFixed(1)} s`);
   const checks = {
     video: { file: "short.mp4", exists, seconds: length, width, height, aspect: portrait ? "portrait" : "landscape" },
     captions: { file: "captions.srt", cues: list.length, lead },
