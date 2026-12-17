@@ -23,7 +23,12 @@ function flags(argv) {
         if (a === "--approved" || a === "--motion" || a === "--json")
             opt[a.slice(2)] = "true";
         else if (a.startsWith("--")) {
-            opt[a.slice(2)] = argv[i + 1] ?? "";
+            // A value option followed by another option, or by nothing, stops here: an empty value would let --audio fall
+            // back to a silent preview or --out to the current folder instead of reporting the mistake.
+            const next = argv[i + 1];
+            if (next === undefined || next.startsWith("--"))
+                throw new Error(`${a} needs a value, got ""${next === undefined ? "" : ` (${next} is the next option)`}\n${readHelp()}`);
+            opt[a.slice(2)] = next;
             i++;
         }
         else
@@ -130,8 +135,9 @@ async function main() {
             return;
         }
         case "stills": {
+            const at = stillsAt(opt["at"]);
             const p = await prepare(loaded, opt);
-            const times = opt["at"] ? opt["at"].split(",").map(Number) : (0, timeline_1.stillTimes)(p.tl);
+            const times = at ?? (0, timeline_1.stillTimes)(p.tl);
             const dir = (0, node_path_1.join)(p.build, "stills");
             (0, node_fs_1.mkdirSync)(dir, { recursive: true });
             const { files, fit } = await (0, capture_1.renderStills)(p.html, p.tl, p.size, dir, times);
@@ -265,7 +271,18 @@ function musicFile(opt) {
         throw new Error(`No such music file: ${file}`);
     return file;
 }
-/** `--fade` as seconds from 0 to 5. An empty value is an error, not 0: `flags` stores "" for an option with nothing after it. */
+/** `--at` as times in seconds, each a finite number of 0 or more; undefined when the option is absent. */
+function stillsAt(value) {
+    if (value === undefined)
+        return undefined;
+    return value.split(",").map((s) => {
+        const n = Number(s);
+        if (!s.trim() || !Number.isFinite(n) || n < 0)
+            throw new Error(`--at takes times in seconds of 0 or more, such as --at 1,5,9; "${s}" is not one`);
+        return n;
+    });
+}
+/** `--fade` as seconds from 0 to 5. An empty value, such as --fade "", is an error, not 0. */
 function fadeSeconds(value) {
     if (value === undefined)
         return undefined;

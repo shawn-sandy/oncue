@@ -291,6 +291,13 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 - A lock left by a crashed save is moved aside before it is removed, so two saves waiting on it no longer both take it over.
 - README: a new "Where your videos are saved" section.
 
+### 2.49.0 (2026-12-17)
+
+- A video render now stops with ffmpeg's error when ffmpeg exits partway, such as on a bad foley or music file or a full disk, or is not installed. Before, it waited forever at "frame 0/N" with the browser open.
+- A project path that contains `#` now renders stills and video. Before, the browser read everything after the `#` as a link fragment and could not find the scenes page.
+- An option given no value, such as `--shot --json` or `--out --motion`, no longer takes the next option as its value; the command reports the missing value instead.
+- `stills --at` rejects a time that is not a number of 0 or more, naming it, instead of writing `frame-NaNs.png`. A recording whose length ffprobe cannot read stops the render with a message instead of producing a video of NaN frames.
+
 ### 2.48.0 (2026-12-17)
 
 - The beats now pass a hard review gate before any voiceover, cover or other paid generation: the explainer-video skill shows the review page (`build/stills/index.html`, published or served by the preview skill) and waits for the person to approve the beats there. A contact sheet, a beat list in chat or a still sent as a file no longer counts as the review. The series, storyboard and preview skills point to the same gate.

@@ -3,7 +3,8 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.audioSeconds = exports.FADE = exports.DWELL = void 0;
+exports.FADE = exports.DWELL = void 0;
+exports.audioSeconds = audioSeconds;
 exports.layout = layout;
 exports.xfadeKind = xfadeKind;
 exports.fadePlan = fadePlan;
@@ -22,8 +23,13 @@ exports.DWELL = 4;
 const FPS = 30;
 /** Seconds each slide change fades over, centred on the cut. 0 keeps hard cuts. */
 exports.FADE = 0.5;
-const audioSeconds = (file) => Number((0, node_child_process_1.execFileSync)("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file], { encoding: "utf8" }).trim());
-exports.audioSeconds = audioSeconds;
+function audioSeconds(file) {
+    const out = (0, node_child_process_1.execFileSync)("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file], { encoding: "utf8" }).trim();
+    const n = Number(out);
+    if (!out || !Number.isFinite(n) || n <= 0)
+        throw new Error(`ffprobe reports no length for ${file} (got "${out}"); re-encode it, such as ffmpeg -i in -c:a libmp3lame out.mp3`);
+    return n;
+}
 /**
  * Lays slides out in order. A narrated slide plays its span of its recording; a slide with no span is held for DWELL in
  * silence, which cuts the recording at that boundary. The first slide also holds the lead, the last the tail.
@@ -121,7 +127,7 @@ async function assemble(dir, out, fade = exports.FADE) {
     runs.forEach((r, k) => {
         const script = r.slides.map((n) => ({ n, vo: vo.get(n) }));
         const est = silent ? (0, timeline_1.estimateWords)({ lines: script }) : null;
-        const timed = (0, timeline_1.buildSlideTimeline)(script, est ? est.words : (0, timeline_1.readWords)(files[k].words), est ? est.seconds : (0, exports.audioSeconds)(files[k].audio));
+        const timed = (0, timeline_1.buildSlideTimeline)(script, est ? est.words : (0, timeline_1.readWords)(files[k].words), est ? est.seconds : audioSeconds(files[k].audio));
         for (const s of timed)
             spans.set(s.n, { run: k, start: s.start, end: s.end });
     });

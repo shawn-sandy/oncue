@@ -17,8 +17,12 @@ export const FADE = 0.5;
 export interface Piece { run?: number; from: number; to: number }
 export interface Layout { video: { n: number; seconds: number }[]; audio: Piece[]; duration: number }
 
-export const audioSeconds = (file: string): number =>
-  Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file], { encoding: "utf8" }).trim());
+export function audioSeconds(file: string): number {
+  const out = execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file], { encoding: "utf8" }).trim();
+  const n = Number(out);
+  if (!out || !Number.isFinite(n) || n <= 0) throw new Error(`ffprobe reports no length for ${file} (got "${out}"); re-encode it, such as ffmpeg -i in -c:a libmp3lame out.mp3`);
+  return n;
+}
 
 /**
  * Lays slides out in order. A narrated slide plays its span of its recording; a slide with no span is held for DWELL in

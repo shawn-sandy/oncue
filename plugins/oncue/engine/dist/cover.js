@@ -27,6 +27,7 @@ const node_child_process_1 = require("node:child_process");
 const node_fs_1 = require("node:fs");
 const node_os_1 = require("node:os");
 const node_path_1 = require("node:path");
+const node_url_1 = require("node:url");
 const sharp_1 = __importDefault(require("sharp"));
 const art_1 = require("./art");
 const capture_1 = require("./capture");
@@ -320,7 +321,7 @@ async function renderCover(loaded, outDir, engineRoot, opts = {}) {
                 const size = exports.COVER_FORMATS[format], slug = format.replace(":", "x");
                 const file = writeCoverPage(loaded, format, pagesDir, engineRoot);
                 const page = await browser.newPage({ viewport: size, deviceScaleFactor: 1 });
-                await page.goto("file://" + file);
+                await page.goto((0, node_url_1.pathToFileURL)(file).href);
                 await page.waitForFunction(() => { const w = window; return w.ready === true || w.bootError !== undefined; }, undefined, { timeout: 15000 });
                 const boot = await page.evaluate(() => window.bootError);
                 if (boot)
