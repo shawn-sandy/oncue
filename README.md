@@ -287,6 +287,11 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
+### 2.52.0 (2026-12-17)
+
+- Narration in any script times its scenes and cues. Before, a word with no a-z or 0-9 letters, such as Russian or Chinese, matched any word, so a scene could start mid-sentence in the beat before it and `check --words` passed a recording that said different words. Accents are dropped when words are compared, so "résumé" matches "resume" instead of "rsum". Chinese and Japanese, written without spaces, are compared a character at a time, so a transcript that splits a sentence into words still matches.
+- A cue word with no letters or digits, such as `"—"`, now fails `check` instead of firing on the beat's first word.
+
 ### 2.51.0 (2026-12-17)
 
 - codecast masks and reports a PGP private key block. Before, `-----BEGIN PGP PRIVATE KEY BLOCK-----` did not match, so the whole key could reach the on-screen code.

@@ -20,6 +20,7 @@ const node_fs_1 = require("node:fs");
 const node_path_1 = require("node:path");
 const sharp_1 = __importDefault(require("sharp"));
 const art_1 = require("./art");
+const timeline_1 = require("./timeline");
 /**
  * Each theme value and what it sets. radius, type, density and background are multipliers on the design px: radius
  * on card corners, type on font sizes, density on gaps and paddings, background on the glow's opacity. wash is the
@@ -335,6 +336,8 @@ function checkCue(c, path) {
     if (!isObj(c))
         fail(path, 'must be an object such as { "word": "save" }');
     str(c.word, `${path}.word`);
+    if (!(0, timeline_1.norm)(c.word))
+        fail(`${path}.word`, "needs a letter or digit to match a spoken word");
     if (c.nth !== undefined && (typeof c.nth !== "number" || !Number.isInteger(c.nth) || c.nth < 1))
         fail(`${path}.nth`, "must be a whole number, 1 or more");
     if (c.offset !== undefined && (typeof c.offset !== "number" || !Number.isFinite(c.offset)))

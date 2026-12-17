@@ -6,6 +6,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import sharp from "sharp";
 import { checkArt, type Art } from "./art";
+import { norm } from "./timeline";
 
 /** Word in the voiceover that triggers an element. Matched as a prefix, case- and punctuation-insensitive. */
 export interface Cue {
@@ -411,6 +412,7 @@ function checkCues(v: unknown, path: string): void {
 function checkCue(c: unknown, path: string): void {
   if (!isObj(c)) fail(path, 'must be an object such as { "word": "save" }');
   str(c.word, `${path}.word`);
+  if (!norm(c.word as string)) fail(`${path}.word`, "needs a letter or digit to match a spoken word");
   if (c.nth !== undefined && (typeof c.nth !== "number" || !Number.isInteger(c.nth) || c.nth < 1)) fail(`${path}.nth`, "must be a whole number, 1 or more");
   if (c.offset !== undefined && (typeof c.offset !== "number" || !Number.isFinite(c.offset))) fail(`${path}.offset`, "must be a number of seconds");
 }
