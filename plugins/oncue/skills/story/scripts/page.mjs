@@ -5,6 +5,7 @@
 //
 //   node page.mjs story     <folder>   story.md        -> <folder>/build/story.html
 //   node page.mjs decisions <folder>   decisions.md    -> <folder>/build/decisions.html
+//   node page.mjs critique  <folder>   critique.md     -> <folder>/build/critique.html
 //
 // The Markdown file each page is read from stays beside short.json; it holds the same content.
 // The production record (record skill) and the beat review page (preview skill) use templatePage too.
@@ -122,11 +123,27 @@ export function decisionsPage(text, video) {
   return templatePage({ label: "OnCue decisions", title: `Decisions: ${video}`, body, search: `The OnCue director's decision log for ${video}: every creative choice, the options weighed, the pick, the reason, the cost and the line that redoes it.` });
 }
 
+/** The critique page, from critique.md: one section per area; each finding a checkbox heading over its fields.
+ * @param {string} text @param {string} video */
+export function critiquePage(text, video) {
+  const [intro = "", ...areas] = text.split(/^## /m);
+  const title = intro.match(/^# (.+)$/m)?.[1].trim() || `Critique: ${video}`;
+  // "- [ ] **1. What** · Medium · 0:06" becomes a heading; its indented "  - Field: ..." lines a list under it.
+  const finding = (/** @type {string} */ body) => body.replace(/^- \[[ xX]\] (.*)$/gm, (_, h) => `### \u2610 ${h.replace(/\*\*/g, "")}`).replace(/^\s+- /gm, "- ");
+  const body = [
+    pageHeader({ kicker: esc(video), title, lede: md(intro.replace(/^# .*\n/, "").trim()) }),
+    ...areas.map((a) => { const [name = "", ...rest] = a.split("\n"); return pageSection(name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-"), name.trim(), md(finding(rest.join("\n").trim())) || NOT_RECORDED, "notes"); }),
+  ].join("\n");
+  return templatePage({ label: "OnCue critique", title, body, search: `The OnCue critique of ${video}: a checklist of findings on its story, pictures, music and sound effects, each with why it matters, a suggested fix and a redo line.` });
+}
+
 /** Build a page from the Markdown beside short.json and write it to build/. Missing Markdown builds a page that says Not recorded.
- * @param {"story" | "decisions"} kind @param {string} dir @returns {string} the page's path */
+ * @param {"story" | "decisions" | "critique"} kind @param {string} dir @returns {string} the page's path */
 export function writePage(kind, dir) {
   const src = readText(join(dir, `${kind}.md`)) ?? "";
-  const html = kind === "story" ? storyPage(src, ((p) => (p.startsWith("..") ? resolve(dir, "story.md") : p))(relative(process.cwd(), join(dir, "story.md")))) : decisionsPage(src, basename(resolve(dir)));
+  const video = basename(resolve(dir));
+  const html = kind === "story" ? storyPage(src, ((p) => (p.startsWith("..") ? resolve(dir, "story.md") : p))(relative(process.cwd(), join(dir, "story.md"))))
+    : kind === "critique" ? critiquePage(src, video) : decisionsPage(src, video);
   const file = join(dir, "build", `${kind}.html`);
   mkdirSync(join(dir, "build"), { recursive: true });
   writeFileSync(file, html);
@@ -136,8 +153,8 @@ export function writePage(kind, dir) {
 // realpath: Node resolves import.meta.url through symlinks, argv[1] keeps the path as launched.
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [kind, dir] = process.argv.slice(2);
-  if ((kind !== "story" && kind !== "decisions") || !dir) {
-    console.error("usage: node page.mjs story|decisions <folder>");
+  if ((kind !== "story" && kind !== "decisions" && kind !== "critique") || !dir) {
+    console.error("usage: node page.mjs story|decisions|critique <folder>");
     process.exit(2);
   }
   try { console.log(writePage(kind, dir)); }

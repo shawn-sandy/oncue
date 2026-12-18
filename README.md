@@ -183,6 +183,7 @@ Each stage is its own skill, so you can stop after any of them or start from an 
 | [music](plugins/oncue/skills/music/SKILL.md) | "add music to this Short", "find a calm track for the video" | Three CC0 or CC BY tracks from Openverse that fit the story's tone and run at least as long as the video; the one you pick is downloaded with its credit line and mixed under the voiceover, lowered while the narrator speaks |
 | [foley](plugins/oncue/skills/foley/SKILL.md) | "add sound effects", "put a whoosh on the scene changes" | A small kit rendered with earshot on your CPU (a whoosh, tick, pop, title hit and success sound), placed by the engine on every scene change and cue word, over the voiceover and any music |
 | [record](plugins/oncue/skills/record/SKILL.md) | "make a production record", "credits sheet for this video" | One page for a finished video: the original request, story, every beat with its time, voiceover, sound effects, music and credit line, and notes, built from the files beside `short.json` |
+| [critique](plugins/oncue/skills/critique/SKILL.md) | "critique this video", "what should I fix in 008" | A checklist of findings for a rendered video: the story against its facts, each beat's picture against its line, the music and the sound effects (from free local measurements, not by ear), each with severity, timestamp, a suggested fix and a redo line to paste; saved as `critique.md` and a private page, with nothing changed until you choose. The director runs it after every render; otherwise only when asked |
 | [collect-videos](plugins/oncue/skills/collect-videos/SKILL.md) | "collect my videos", "save my videos before I delete worktrees" | Every finished render in every checkout and worktree under a folder, listed in a dry-run table, then copied into the video library on your yes; renders already there, byte for byte, are skipped |
 | [vertical-deck](plugins/oncue/skills/vertical-deck/SKILL.md) | "make the 9:16 slides" or "make a 16:9 deck" | An editable .pptx, voiceover in the speaker notes |
 | [animate-short](plugins/oncue/skills/animate-short/SKILL.md) | "render it, and animate the slides" | The final MP4, or a silent preview before audio exists |
@@ -300,10 +301,15 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.57.1 (2026-12-18)
+### 2.58.1 (2026-12-18)
 
 - Importing a `.pptx` deck now works on Windows: paths inside the file are built with forward slashes.
 - A series guide written on Windows records its `Reference:` folder with forward slashes, the same as on macOS and Linux.
+
+### 2.58.0 (2026-12-18)
+
+- New critique skill: after a video is rendered it gives a checklist of findings, each with what is wrong, why it matters, severity, timestamp, a suggested fix and a redo line to paste. It judges the story against `story.md` and its facts, each beat's picture against its line, and the music and sound effects from free local measurements made by `scripts/measure.mjs` (loudness, true peak, silences, the voice over the music, each effect against the voice), and says they were not judged by ear. It writes `critique.md` beside `short.json` and a private page, makes no paid call and changes nothing until the person chooses. The director runs it after every render; a video made by hand gets one only when asked. Its page is built from `critique.md` with the shared page template by `node story/scripts/page.mjs critique <folder>`, like the story and decisions pages.
+- Fix: a hook headline no longer runs its words together when they swell on its cue ("Hand it over." read "Handitover."). Each word's swell is capped so it grows at most 0.05 em into the space beside it; short words still swell to 1.12.
 
 ### 2.57.0 (2026-12-18)
 
