@@ -164,6 +164,7 @@ Each stage is its own skill, so you can stop after any of them or start from an 
 | [setup](plugins/oncue/skills/setup/SKILL.md) | "set up OnCue", "update OnCue" | The plugin version and how to update or share it; Node, ffmpeg, Playwright and ElevenLabs checked, the engine installed, and which outputs are ready |
 | [new-project](plugins/oncue/skills/new-project/SKILL.md) | "set up a video project for Gleaner", "start the next short in this project" | A media workspace, a project folder and a numbered folder per video, with every file of a video beside its `short.json`, one shared engine and builds and renders gitignored |
 | [explainer-video](plugins/oncue/skills/explainer-video/SKILL.md) | "make an explainer short about our CLI" | The whole pipeline, with check-ins at the beats and the voice |
+| [director](plugins/oncue/skills/director/SKILL.md) | "direct a Short about our CLI", "you decide, run it on your own" | The whole video from one idea after a single kickoff interview: three options weighed at every choice, each pick logged with its reason and cost in `decisions.md`, every paid call budgeted under a credit ceiling (2,000 by default), and one stop at the end to review the render |
 | [update](plugins/oncue/skills/update/SKILL.md) | "update 03", "update the pricing short", "update video 12 voice" | A voiced or rendered video found by its number or name, then re-rendered or given new beats or a new voice; narration edited after recording is named before rendering, and old outputs are kept in `previous/<date>/` |
 | [series](plugins/oncue/skills/series/SKILL.md) | "start a series from 005", "add an episode to Built on cue about pricing" | A series guide written from a finished video, with its look, cover and art style, voice, sound effects and music copied from that video's files; then each new episode built from the guide, with a new cover picture in the series art style and an optional faint wash of that cover behind every beat |
 | [codecast](plugins/oncue/skills/codecast/SKILL.md) | "make a video of PR 42", "explain this pull request as a Short" | A pull request read with the GitHub CLI and boiled down to the changes that matter (bots left out, reviewers as initials, secrets masked and flagged), told in the code walkthrough shape, with each change as a code beat: the removed lines fold away and the new lines type themselves in |
@@ -299,10 +300,14 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.55.1 (2026-12-17)
+### 2.56.1 (2026-12-18)
 
 - Importing a `.pptx` deck now works on Windows: paths inside the file are built with forward slashes.
 - A series guide written on Windows records its `Reference:` folder with forward slashes, the same as on macOS and Linux.
+
+### 2.56.0 (2026-12-18)
+
+- New director skill: hand OnCue one idea and a credit ceiling, answer one kickoff interview, and it makes every creative choice itself, weighing three options at each, logging picks in `decisions.md`, budgeting every paid call through a ledger script, and stopping only to show the finished render. The production record lists the decisions. Story, series, explainer-video and voiceover accept the director's approval handover, given at kickoff for one video; without it, the gates are unchanged.
 
 ### 2.55.0 (2026-12-17)
 
