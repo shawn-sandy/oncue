@@ -14,8 +14,10 @@ import { decide } from "../../plugins/oncue/skills/director/scripts/ledger.mjs";
 
 const skills = fileURLToPath(new URL("../../plugins/oncue/skills/", import.meta.url));
 const template = readFileSync(TEMPLATE, "utf8");
-const style = template.match(/<style>[\s\S]*?<\/style>/)?.[0] ?? "";
-const script = template.match(/<script>[\s\S]*?<\/script>/)?.[0] ?? "";
+/** The template's own text from `open` through `close`, by position. @param {string} open @param {string} close */
+const block = (open, close) => { const a = template.indexOf(open), b = template.indexOf(close, a); return a >= 0 && b > a ? template.slice(a, b + close.length) : ""; };
+const style = block("<style>", "</style>");
+const script = block("<script>", "</script>");
 
 /** The page carries the template's CSS and scripts unchanged, and every placeholder is filled. @param {string} html @param {string} name */
 function assertFromTemplate(html, name) {

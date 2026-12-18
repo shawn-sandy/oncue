@@ -65,7 +65,10 @@ export function templatePage({ label, title, search, status, body }) {
   const t = readFileSync(TEMPLATE, "utf8");
   const open = '<main class="w">', start = t.indexOf(open), end = t.indexOf("</main>");
   if (start < 0 || end < start) throw new Error(`${TEMPLATE} has no <main class="w"> ... </main>`);
-  const head = t.slice(0, start).replace(/<!--[\s\S]*?-->\n/, "")
+  // Drop the template's authoring note (its first comment); the template is ours, not user input.
+  const note = t.indexOf("<!--"), noteEnd = t.indexOf("-->\n", note);
+  const top = note >= 0 && noteEnd > note && noteEnd < start ? t.slice(0, note) + t.slice(noteEnd + 4, start) : t.slice(0, start);
+  const head = top
     .replace("<title>{{title}}</title>", () => `<title>${esc(title)}</title>`)
     .replace(/content="\{\{search:[^"]*\}\}"/, () => `content="${esc(search)}"`)
     .replace('<span class="lab">OnCue story</span>', () => `<span class="lab">${esc(label)}</span>`)
