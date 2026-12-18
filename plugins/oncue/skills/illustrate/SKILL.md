@@ -1,7 +1,7 @@
 ---
 name: illustrate
 description: Turn an OnCue storyboard into an illustrated video, a vertical Short or a 16:9 YouTube video told mostly in full-frame pictures the camera moves across. Picks the beats that become pictures, writes and revises the shot list in shots.md, sources each picture (generated art within a credit budget, the person's photos, or a mix) and places it as a picture beat, without changing the narration. Use when the user says "illustrate this short", "make an illustrated short", "make it illustrated", "make the pictures for an illustrated short", "reshoot beat 4", "change the camera on beat 6" or "restyle the pictures".
-compatibility: 'Read and write access to the project folder. Node.js 22+ and the bundled engine for check and stills; Playwright Chromium for stills. Generated pictures need an image-generation tool such as the ElevenLabs creative tools; photos need none.'
+compatibility: 'Read and write access to the project folder. Node.js 22+ and the bundled engine for check and stills; Playwright Chromium for stills. Generated pictures need an image-generation tool; photos need none.'
 argument-hint: '[path to short.json] [beat numbers]'
 ---
 
@@ -49,17 +49,17 @@ For each picture beat, plan the shot and write it to `shots.md` ([format](refere
 When `shots.md` already exists, change only what the person names: one shot ("reshoot beat 4 as a pull-out"), a range ("beats 3 to 5, warmer light") or the whole look ("restyle the pictures"). Match every shot to its beat first ([Matching a shot to its beat](references/shot-list.md#matching-a-shot-to-its-beat)). Leave every other row and beat as it is.
 
 - **Camera or words only** ("as a pull-out", "start the move on 'hours'", "drop the caption"): keep the placed picture. Change only the beat's `camera`, `title` or `caption` and that row of `shots.md`; the row stays `placed`. No new picture, photo or credits are needed. Then run `check` and the stills in section 6.
-- **What the picture shows** ("a different room", "warmer light", "restyle the pictures"): the shot goes back to `planned` and is sourced again (section 5). The old file stays in `images/` until the new one replaces it.
+- **What the picture shows** ("a different room", "warmer light", "restyle the pictures"): the shot goes back to `planned` and is sourced again (section 5). The old file stays in `images/` alongside the new version.
 
 ## 5. Source the pictures
 
 1. **Ask where the pictures come from, every time.** Generated art, the person's own photos, or a mix (photos for real places and products, art for the invented people and moments). Do not assume. Record each shot's source in `shots.md`.
 2. **Match each shot to its beat before placing anything** ([Matching a shot to its beat](references/shot-list.md#matching-a-shot-to-its-beat)).
 3. **Photo shots: copy them in.** Copy each photo the person supplies into `images/` beside `short.json` as PNG or JPEG. No connector, budget or generation is involved.
-4. **Generated shots only: budget, one look, one flow.**
-    - Ask for a credit budget for this video and record it in `shots.md`. Before each generation, estimate its cost (`creative_generate_image` with `estimate_only` on the ElevenLabs connector) and keep a running total there. Stop and ask before any call that would pass the budget, retries included; never pass it on your own.
+4. **Generated shots only: budget and consistent style.**
+    - Follow [image routing](../visuals/references/image-routing.md) for each generation or reference edit. Record provider, approved budget and usage in `shots.md`.
     - Every generated shot follows the project's art style (`brand.art`; the storyboard skill's theme reference, `../storyboard/references/theme.md`, Art style, says how to ask for one). When `brand.art` is unset, ask for a style before the first generation and save it there. Build each shot's prompt with the engine, from the shot's sentence in `shots.md`: `node dist/cli.js art <folder>/short.json --shot "<what it shows>"`. It adds the style, the brand colours, the framing for the video's shape and the list of things to avoid (text, logos, interfaces and the tells of careless generated art), so never trim that list. When one person appears in several shots, describe them the same way in each shot's sentence, and say that faces and clothes can still drift between pictures so the person should look at them side by side.
-    - Generate every shot on one flow so the pictures match. Read the results with `creative_get_generations`, let the person choose, and download the chosen `full_res_url` (Node `fetch`; inside a sandbox set `NODE_USE_ENV_PROXY=1`) into `images/`.
+    - Review the chosen images together for consistency. Keep earlier versions when reshooting.
 
 ## 6. Place and check
 

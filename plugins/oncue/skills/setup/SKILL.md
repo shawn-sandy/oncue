@@ -131,6 +131,10 @@ Open a frame from `examples/sample/build/stills/`: it must show the styled scene
 
 `theme.backdrop: "space"` also needs WebGL. To check it, copy `examples/sample/short.json` and `logo.png` to a scratch folder, add `"theme": { "backdrop": "space" }`, and run `stills` on the copy. A frame that shows a field of points behind the cards means WebGL works; `Scenes page failed to start: backdrop failed to start` means it does not, and every other output is unaffected.
 
+## Image tool defaults
+
+In ChatGPT and Codex prefer the available built-in image tool for generation and reference edits unless a provider was explicitly selected. Check the specific operation. On other hosts ask for a provider. When unavailable explain and ask, including after tool failures. Follow [image routing](../visuals/references/image-routing.md). Setup only checks capability. Keep ElevenLabs voice setup independent.
+
 ## 6. ElevenLabs and downloads
 
 Discover the available tools and read their schemas. The voiceover workflow expects the `creative_*` flow, including create-flow, list-voices, generate-speech, status, attach-reference and transcription tools. Never call a generation/transcription tool during setup, invent a tool, or silently choose another provider.
