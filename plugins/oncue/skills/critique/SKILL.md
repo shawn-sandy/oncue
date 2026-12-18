@@ -145,7 +145,7 @@ No findings.
 
 ## 6. The private page
 
-1. **Publish (preferred).** When the session has a tool that publishes HTML pages, publish the critique as a page with the same content, in order, each finding a checkbox. Use the project's shared page template when one exists; otherwise a plain, self-contained page. It starts private to the person: do not share it further. Reuse the URL on the `Critique:` line of `NOTES.md`, so a new critique updates the same page, and write the line when it is new.
+1. **Build and publish (preferred).** Build the page from `critique.md` with the OnCue page template: `node <skills>/story/scripts/page.mjs critique <video folder>` writes `build/critique.html`, the same content in order with each finding a checkbox heading. Do not write the page by hand. When the session has a tool that publishes HTML pages, publish that file. It starts private to the person: do not share it further. Reuse the URL on the `Critique:` line of `NOTES.md`, so a new critique updates the same page, and write the line when it is new.
 2. **No publishing tool, or the publish fails.** Keep `critique.md`, tell the person the page was not published and why, and put its path on the `Critique:` line instead.
 
 ## 7. Ask, then stop

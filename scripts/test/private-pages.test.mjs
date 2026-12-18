@@ -220,3 +220,37 @@ test("an empty section stays empty instead of swallowing the next heading", () =
   assert.ok(html.includes("Story status: approved on 2026-12-18"), "empty Script prompt did not fall back to the derived prompt");
   assert.ok(html.includes("<p>First paragraph.</p>"), "story lost");
 });
+
+test("the critique page is built from critique.md with the template: each finding a checkbox with its fields", () => {
+  const dir = mkdtempSync(join(tmpdir(), "oncue-critique-page-"));
+  try {
+    writeFileSync(join(dir, "critique.md"), [
+      "# Critique: Hand it over", "",
+      "2026-12-18 · short.mp4, 1:32 · 1 finding (0 high, 1 medium, 0 low)", "",
+      "Music and sound effects were judged from measurements, not by ear.", "",
+      "## Story", "", "No findings.", "",
+      "## Pictures", "",
+      "- [ ] **1. The headline reads \"Handitover.\" <b>** · Medium · 0:06 (beat 1)",
+      "  - Why it matters: it is the title.",
+      "  - Redo line: `In /videos/008, use the OnCue effects skill to fix beat 1`", "",
+    ].join("\n"));
+    const html = readFileSync(writePage("critique", dir), "utf8");
+    assertFromTemplate(html, "build/critique.html");
+    assert.match(html, /<title>Critique: Hand it over<\/title>/);
+    assert.match(html, /<h3>\u2610 1\. The headline reads &quot;Handitover\.&quot; &lt;b&gt; · Medium · 0:06 \(beat 1\)<\/h3>/, "the finding is a checkbox heading, escaped, without the Markdown stars");
+    assert.match(html, /<li>Why it matters: it is the title\.<\/li>/);
+    assert.match(html, /<li>Redo line: <code>In \/videos\/008, use the OnCue effects skill to fix beat 1<\/code><\/li>/);
+    assert.match(html, /<h2 id="story">Story<\/h2>\n<p>No findings\.<\/p>/);
+    assert.ok(html.includes("not by ear"), "the intro says what was not judged by ear");
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("page.mjs builds the critique page from the command line", () => {
+  const dir = mkdtempSync(join(tmpdir(), "oncue-critique-cli-"));
+  try {
+    writeFileSync(join(dir, "critique.md"), "# Critique: X\n\n## Story\n\nNo findings.\n");
+    const r = spawnSync(process.execPath, [fileURLToPath(new URL("../../plugins/oncue/skills/story/scripts/page.mjs", import.meta.url)), "critique", dir], { encoding: "utf8" });
+    assert.equal(r.status, 0, r.stderr);
+    assert.ok(existsSync(join(dir, "build", "critique.html")));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
