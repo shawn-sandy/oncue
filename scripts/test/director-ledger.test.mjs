@@ -7,7 +7,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { charge, decide, init, may, DEFAULT_CEILING } from "../../plugins/oncue/skills/director/scripts/ledger.mjs";
+import { charge, decide, init, may, raise, DEFAULT_CEILING } from "../../plugins/oncue/skills/director/scripts/ledger.mjs";
 
 const cli = fileURLToPath(new URL("../../plugins/oncue/skills/director/scripts/ledger.mjs", import.meta.url));
 
@@ -104,4 +104,31 @@ test("the command line answers may with exit codes", () => inFolder((dir) => {
   const refused = run("may", dir, "b", "other", "100");
   assert.equal(refused.status, 3);
   assert.match(refused.stdout, /refuse/);
+}));
+
+test("raising the ceiling keeps spend and reservations, and lets a refused call fit", () => inFolder((dir) => {
+  init(dir, { ceiling: 300 });
+  assert.equal(may(dir, { id: "a", kind: "other", estimate: 100 }).ok, true);
+  charge(dir, { id: "a", credits: 100 });
+  assert.equal(may(dir, { id: "b", kind: "other", estimate: 50 }).ok, true);
+  assert.equal(may(dir, { id: "cover-2", kind: "other", estimate: 200 }).ok, false);
+  const r = raise(dir, { ceiling: 600 });
+  assert.equal(r.spent, 100);
+  assert.equal(r.left, 600 - 100 - 120, "b's reservation is kept (budgeted at the raised floor of 100, plus margin)");
+  assert.equal(may(dir, { id: "cover-2", kind: "other", estimate: 200 }).ok, true);
+}));
+
+test("a stopped run resumes only when the raise covers what is spent", () => inFolder((dir) => {
+  init(dir, { ceiling: 300 });
+  may(dir, { id: "a", kind: "other", estimate: 100 });
+  charge(dir, { id: "a", credits: 450 });
+  assert.equal(raise(dir, { ceiling: 400 }).stopped, true);
+  assert.equal(may(dir, { id: "b", kind: "other", estimate: 1 }).ok, false);
+  assert.equal(raise(dir, { ceiling: 1000 }).stopped, false);
+  assert.equal(may(dir, { id: "b", kind: "other", estimate: 1 }).ok, true);
+}));
+
+test("a ceiling is never lowered", () => inFolder((dir) => {
+  init(dir, { ceiling: 500 });
+  assert.throws(() => raise(dir, { ceiling: 400 }), /never lowered/);
 }));

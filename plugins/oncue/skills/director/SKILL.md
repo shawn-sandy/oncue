@@ -115,7 +115,7 @@ When the render is done:
 
 ### Redoing a pick
 
-A redo changes that fork and what depends on it, nothing else. Log it as a new entry for the same fork with the person's choice and reason "chosen by the person". A new paid call still goes through the ledger with a new id (`cover-2`); raise the ceiling only when the person says so. What a redo touches:
+A redo changes that fork and what depends on it, nothing else. Log it as a new entry for the same fork with the person's choice and reason "chosen by the person". A new paid call still goes through the ledger with a new id (`cover-2`). When it is refused, tell the person what it would cost and what is left. Raise the ceiling only when they say so, with `ledger.mjs raise <video folder> <new ceiling>`: it keeps every charge and reservation, and a run stopped by an overspend resumes only when the new ceiling covers what is already spent. What a redo touches:
 
 | Redo | Also redo |
 | --- | --- |

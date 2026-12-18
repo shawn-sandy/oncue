@@ -6,6 +6,7 @@
 //   node ledger.mjs may    <video folder> <id> <kind> <estimate>   exit 0 allowed, 3 refused
 //   node ledger.mjs charge <video folder> <id> <credits>            the charge the tool reported
 //   node ledger.mjs decide <video folder> <entry.json>              append one fork to decisions.md
+//   node ledger.mjs raise  <video folder> <new ceiling>             only when the person says so
 //   node ledger.mjs status <video folder>
 //
 // budget.json holds the ceiling, the floors and every call. A call is budgeted at the larger of its
@@ -92,6 +93,20 @@ export function charge(dir, { id, credits: amount }) {
   return { spent: book.spent, left: Math.max(0, book.ceiling - committed(book)), over, stopped: book.stopped };
 }
 
+/** Raise the ceiling of an existing ledger, keeping every charge and reservation. Only the person may
+ * authorize this. A stopped run resumes only when the new ceiling covers what is already spent; refused
+ * calls were never recorded, so they are judged afresh against the new ceiling.
+ * @param {string} dir @param {{ ceiling: number }} c @returns {{ ceiling: number, spent: number, left: number, stopped: boolean }} */
+export function raise(dir, { ceiling }) {
+  const book = load(dir);
+  credits(ceiling, "ceiling");
+  if (ceiling <= book.ceiling) throw new Error(`the new ceiling must be above ${book.ceiling}; a ceiling is never lowered`);
+  book.ceiling = ceiling;
+  book.stopped = book.spent > ceiling;
+  save(dir, book);
+  return { ceiling, spent: book.spent, left: Math.max(0, ceiling - committed(book)), stopped: book.stopped };
+}
+
 /** One line per field, so a person can read it and the record skill can show it.
  * @param {string} dir @param {Decision} d */
 export function decide(dir, d) {
@@ -115,7 +130,7 @@ export function decide(dir, d) {
 
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [cmd, dir, ...rest] = process.argv.slice(2);
-  const usage = "usage: ledger.mjs init <dir> [--ceiling N] | may <dir> <id> <kind> <estimate> | charge <dir> <id> <credits> | decide <dir> <entry.json> | status <dir>";
+  const usage = "usage: ledger.mjs init <dir> [--ceiling N] | may <dir> <id> <kind> <estimate> | charge <dir> <id> <credits> | decide <dir> <entry.json> | raise <dir> <ceiling> | status <dir>";
   try {
     if (!dir) throw new Error(usage);
     if (cmd === "init") {
@@ -138,6 +153,11 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
       const [entry] = rest;
       if (!entry) throw new Error(usage);
       decide(dir, JSON.parse(readFileSync(entry, "utf8")));
+    } else if (cmd === "raise") {
+      const [ceiling] = rest;
+      if (ceiling === undefined) throw new Error(usage);
+      const r = raise(dir, { ceiling: Number(ceiling) });
+      console.log(`ceiling ${r.ceiling}, spent ${r.spent}, ${r.left} left${r.stopped ? ", still stopped" : ""}`);
     } else if (cmd === "status") {
       const b = load(dir);
       console.log(`ceiling ${b.ceiling}, spent ${b.spent}, ${Math.max(0, b.ceiling - committed(b))} left${b.stopped ? ", stopped" : ""}`);
