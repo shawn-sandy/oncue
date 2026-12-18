@@ -297,6 +297,10 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
+### 2.54.2 (2026-12-17)
+
+- Prefer built-in artwork generation and reference edits in ChatGPT and Codex. Keep narration independent and ask before switching providers.
+
 ### 2.54.1 (2026-12-17)
 
 - `check` now parses an html beat's markup instead of matching it against patterns, and allows only listed elements and attributes (layout, text, tables and static SVG). An event handler is refused however it is separated from the tag, `srcset` is refused, and `src` and SVG `href` values may not hide a remote address behind character references or backslashes. The video page is written from the checked markup, so it holds exactly what `check` allowed. An exported SVG's `xmlns` and URLs written as text, which the old patterns refused, are now allowed.
