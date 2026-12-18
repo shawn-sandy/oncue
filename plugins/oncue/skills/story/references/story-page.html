@@ -1,9 +1,12 @@
 <!DOCTYPE html>
 <!--
-  OnCue story page template. Fill every {{placeholder}} from story.md, escaping & < > " ' in
-  every value. Repeat the marked <p> and <li> lines once per item. Drop Open questions when
-  there are none; every other block stays. Keep the CSS and script as they are:
-  every story uses this look, in the style of the OnCue site.
+  OnCue page template: every private page OnCue makes for a video is built from this file, by
+  scripts/page.mjs in this skill (the story page, the production record, the beat review page and
+  the director's decisions page). For the story page, page.mjs fills every {{placeholder}} from
+  story.md. Other pages keep the <head>, the top bar, the footer and both scripts, and put their own
+  sections inside <main>. Keep the CSS and script as they are: every page uses this look, in the
+  style of the OnCue site. Added for the other pages: table, figure, h3, code, .none and .cue
+  styles, and the copy button script runs only when a page has the button.
 -->
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{title}}</title>
@@ -29,7 +32,7 @@ h1{font:400 clamp(38px,7vw,60px)/1.04 var(--serif);letter-spacing:-.03em;margin:
 section{padding:36px 0;border-top:1px solid var(--rule)}
 h2{margin:0 0 14px}
 .ask{font:400 clamp(22px,3vw,28px)/1.3 var(--serif);letter-spacing:-.015em;margin:0}
-a{color:var(--rust);text-underline-offset:3px}
+a{color:var(--rust);text-underline-offset:3px;overflow-wrap:anywhere}
 a:hover{text-decoration-thickness:2px}
 .pw{background:var(--sunk);border-radius:8px;padding:18px 20px 20px}
 .ph{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
@@ -47,6 +50,17 @@ button:hover{background:color-mix(in srgb,var(--rust) 85%,#000)}
 .notes ul{margin:0;padding-left:1.1em}.notes li{margin-bottom:8px}
 mark{background:var(--flag);color:var(--ink);border-radius:4px;padding:2px 8px;font:400 12px var(--mono);letter-spacing:.06em;text-transform:uppercase}
 footer{border-top:1px solid var(--rule);padding:24px 0 48px}
+h3{font:600 16px/1.4 var(--sans);color:var(--ink);margin:20px 0 6px}
+.none{color:var(--soft);font-style:italic;margin:0}
+.cue{color:var(--rust);font-weight:600}
+code{font:14px var(--mono);overflow-wrap:anywhere}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:start;vertical-align:top;padding:8px 10px 8px 0;border-bottom:1px solid var(--rule);overflow-wrap:break-word}
+thead th,tbody th{font:400 12px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+tbody th{width:11em}
+figure{margin:0 0 14px}
+figure img{display:block;max-width:100%;max-height:70vh;width:auto;height:auto;border:1px solid var(--rule);border-radius:8px}
 </style></head><body>
 <div class="bar"><div class="w"><span class="lab">OnCue story</span><div class="end"><span class="st">{{status: Draft | In review | Approved <date>}}</span><button id="th" type="button">Dark mode</button></div></div></div>
 <main class="w">
@@ -87,6 +101,6 @@ footer{border-top:1px solid var(--rule);padding:24px 0 48px}
 </section>
 </main>
 <footer><div class="w"><span class="lab">Made with OnCue</span></div></footer>
-<script>{const b=document.getElementById('cp'),m=document.getElementById('msg'),p=document.getElementById('pr');b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(p.textContent);m.textContent='Prompt copied.'}catch(_){const r=document.createRange();r.selectNodeContents(p);const s=getSelection();s.removeAllRanges();s.addRange(r);m.textContent='Copy was blocked; the prompt is selected, copy it by hand.'}})}
+<script>{const b=document.getElementById('cp'),m=document.getElementById('msg'),p=document.getElementById('pr');if(b)b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(p.textContent);m.textContent='Prompt copied.'}catch(_){const r=document.createRange();r.selectNodeContents(p);const s=getSelection();s.removeAllRanges();s.addRange(r);m.textContent='Copy was blocked; the prompt is selected, copy it by hand.'}})}
 {const d=document.documentElement,t=document.getElementById('th'),k='oncue-story-theme',q=matchMedia('(prefers-color-scheme: dark)');let v=null;try{v=localStorage.getItem(k)}catch(_){}const now=()=>/^(light|dark)$/.test(d.dataset.theme||'')?d.dataset.theme:(q.matches?'dark':'light'),show=()=>{const o=now()==='dark'?'light':'dark';t.textContent=o==='dark'?'Dark mode':'Light mode';t.setAttribute('aria-label','Switch to '+o+' mode')};if(v==='light'||v==='dark')d.dataset.theme=v;show();q.addEventListener('change',show);new MutationObserver(show).observe(d,{attributes:true,attributeFilter:['data-theme']});t.addEventListener('click',()=>{const o=now()==='dark'?'light':'dark';d.dataset.theme=o;try{localStorage.setItem(k,o)}catch(_){}show()})}</script>
 </body></html>

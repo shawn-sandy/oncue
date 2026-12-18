@@ -5,7 +5,7 @@
 //   node ledger.mjs init   <video folder> [--ceiling 2000]
 //   node ledger.mjs may    <video folder> <id> <kind> <estimate>   exit 0 allowed, 3 refused
 //   node ledger.mjs charge <video folder> <id> <credits>            the charge the tool reported
-//   node ledger.mjs decide <video folder> <entry.json>              append one fork to decisions.md
+//   node ledger.mjs decide <video folder> <entry.json>              append one fork to decisions.md and rebuild build/decisions.html
 //   node ledger.mjs raise  <video folder> <new ceiling>             only when the person says so
 //   node ledger.mjs status <video folder>
 //
@@ -16,6 +16,7 @@
 import { appendFileSync, existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { writePage } from "../../story/scripts/page.mjs";
 
 export const DEFAULT_CEILING = 2000;
 export const MARGIN = 0.2;
@@ -107,8 +108,9 @@ export function raise(dir, { ceiling }) {
   return { ceiling, spent: book.spent, left: Math.max(0, ceiling - committed(book)), stopped: book.stopped };
 }
 
-/** One line per field, so a person can read it and the record skill can show it.
- * @param {string} dir @param {Decision} d */
+/** One line per field, so a person can read it and the record skill can show it. Rebuilds the
+ * decisions page from it, so the page and decisions.md never differ. @param {string} dir @param {Decision} d
+ * @returns {string | null} the page's path, or null when the page could not be rebuilt (the entry is saved; never decide again) */
 export function decide(dir, d) {
   if (!d.fork || !Array.isArray(d.options) || !d.pick || !d.reason) throw new Error("a decision needs fork, options, pick and reason");
   const file = join(dir, "decisions.md");
@@ -126,6 +128,8 @@ export function decide(dir, d) {
     "",
   ].join("\n");
   appendFileSync(file, head + body);
+  try { return writePage("decisions", dir); }
+  catch (e) { console.error(`decision saved to decisions.md, but the page was not rebuilt: ${e instanceof Error ? e.message : e}`); return null; }
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -152,7 +156,8 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
     } else if (cmd === "decide") {
       const [entry] = rest;
       if (!entry) throw new Error(usage);
-      decide(dir, JSON.parse(readFileSync(entry, "utf8")));
+      const page = decide(dir, JSON.parse(readFileSync(entry, "utf8")));
+      if (page) console.log(`decisions page: ${page}`);
     } else if (cmd === "raise") {
       const [ceiling] = rest;
       if (ceiling === undefined) throw new Error(usage);
