@@ -46,9 +46,9 @@ test("a mono voice gains 3 dB only when the engine panned it into a stereo mix",
   assert.equal(panGain(1, 1), 0, "no music: the engine keeps the mix mono");
   assert.equal(panGain(2, 2), 0);
   assert.ok(Math.abs(panGain(2, 1) - 3.01) < 0.01);
-  const at = voiceInMix([{ t: 0.1, m: -30 }, { t: 0.2, m: -20 }], 0.3, 0);
-  assert.equal(at(0.5), -20, "the voice is delayed by the lead");
-  assert.equal(at(0.1), -120, "before the lead there is no voice");
+  const at = voiceInMix([{ t: 0.1, m: -30 }, { t: 0.2, m: -20 }], 3);
+  assert.equal(at(0.2), -17, "a frame reads at its own time, with the gain");
+  assert.equal(at(0.5), -120, "past the voice's last frame there is no voice");
 });
 
 test("an effect is timed and placed at its sync point, not where its file starts", () => {
@@ -69,6 +69,27 @@ test("a timeline with no scenes stops with a clear message", { skip: !hasFfmpeg 
   const r = spawnSync(process.execPath, [script, v], { encoding: "utf8" });
   assert.equal(r.status, 1);
   assert.match(r.stderr, /no scenes/i);
+});
+
+test("narration at the very start is not counted as a sound effect", { skip: !hasFfmpeg && "ffmpeg is not installed" }, () => {
+  // The engine delays the voice by the lead; ebur128 reads nothing for its first 0.4 s, so the voice must be measured
+  // with the lead already applied, or the opening narration looks like effect energy just after it starts.
+  const v = join(dir, "003-s-opening");
+  mkdirSync(join(v, "build"), { recursive: true });
+  writeFileSync(join(v, "short.json"), JSON.stringify({ lines: [{ vo: "Hello." }] }));
+  writeFileSync(join(v, "build", "timeline.json"), JSON.stringify({ lead: 0.3, tail: 0.5, duration: 4, scenes: [{ start: 0, end: 4 }] }));
+  writeFileSync(join(v, "words.json"), JSON.stringify({ words: [{ text: "Hello.", type: "word", start: 0, end: 3 }] }));
+  writeFileSync(join(v, "build", "foley-takes.json"), JSON.stringify([{ role: "tick", beat: 1, slot: "headline", at: 0.35, start: 0.35, trim: 0, gain: -12 }]));
+  const voice = spawnSync("ffmpeg", ["-y", "-v", "error", "-f", "lavfi", "-i", "sine=f=300:d=3", "-c:a", "pcm_s16le", join(v, "voiceover.wav")], { encoding: "utf8" });
+  assert.equal(voice.status, 0, voice.stderr);
+  // The render: the voice delayed by the lead, as the engine mixes it with no music; no effect sound at all.
+  const mk = spawnSync("ffmpeg", ["-y", "-v", "error", "-f", "lavfi", "-i", "color=c=blue:s=64x64:d=4:r=10", "-i", join(v, "voiceover.wav"),
+    "-filter_complex", "[1:a]adelay=300:all=1,apad[a]", "-map", "0:v", "-map", "[a]", "-t", "4", "-c:v", "libx264", "-pix_fmt", "yuv420p", join(v, "short.mp4")], { encoding: "utf8" });
+  assert.equal(mk.status, 0, mk.stderr);
+  const r = spawnSync(process.execPath, [script, v, "--voice", join(v, "voiceover.wav")], { encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+  const m = JSON.parse(readFileSync(join(v, "build", "critique", "measurements.json"), "utf8"));
+  assert.ok(m.effects[0].overVoice < -10, `a silent effect over the opening narration measured ${m.effects[0].overVoice} dB over the voice`);
 });
 
 test("with no arguments it prints usage and fails", () => {

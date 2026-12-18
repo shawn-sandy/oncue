@@ -37,9 +37,9 @@ export function parseEbur128(log) {
   return { frames, integrated: num(/I:\s*(-?[\d.]+) LUFS/), truePeak: num(/Peak:\s*(-?[\d.]+|-inf) dBFS/) };
 }
 
-/** @param {string} file */
-function loudness(file) {
-  const r = spawnSync("ffmpeg", ["-nostats", "-hide_banner", "-i", file, "-map", "0:a:0", "-af", "ebur128=peak=true:framelog=info", "-f", "null", "-"], { encoding: "utf8", maxBuffer: 1 << 28 });
+/** @param {string} file @param {string} [before] filters to run ahead of the meter */
+function loudness(file, before = "") {
+  const r = spawnSync("ffmpeg", ["-nostats", "-hide_banner", "-i", file, "-map", "0:a:0", "-af", `${before}ebur128=peak=true:framelog=info`, "-f", "null", "-"], { encoding: "utf8", maxBuffer: 1 << 28 });
   if (r.error || r.status !== 0) throw new Error(`ffmpeg could not measure ${file}: ${r.error?.message ?? r.stderr.trim().split("\n").pop()}`);
   return parseEbur128(r.stderr);
 }
@@ -72,12 +72,13 @@ export function silences(frames, from, to) {
 export const panGain = (mixChannels, voiceChannels) => (mixChannels === 2 && voiceChannels === 1 ? 10 * Math.log10(2) : 0);
 
 /**
- * The voice as it sits in the mix at each mix frame: the engine mixes it at unity, delayed by the lead.
- * -120 where the voice file has no frame.
- * @param {Frame[]} voice @param {number} lead @param {number} gain from panGain
+ * The voice as it sits in the mix at each mix frame: the engine mixes it at unity. Measure the voice with the lead
+ * delay already applied, so its frames line up with the render's and the meter's first 0.4 s, which read nothing,
+ * fall on the same silent lead-in in both. -120 where the voice has no frame.
+ * @param {Frame[]} voice measured with the lead applied @param {number} gain from panGain
  */
-export function voiceInMix(voice, lead, gain) {
-  return (/** @type {number} */ t) => { const v = voice[Math.round((t - lead) * 10) - 1]; return v ? v.m + gain : -120; };
+export function voiceInMix(voice, gain) {
+  return (/** @type {number} */ t) => { const v = voice[Math.round(t * 10) - 1]; return v ? v.m + gain : -120; };
 }
 
 /** What is left of the mix's loudness once the voice's power is taken out, in LUFS; -120 when nothing is left. */
@@ -161,7 +162,7 @@ export function measure(folder, opts = {}) {
     const raw = readJson(wordsPath);
     const words = (Array.isArray(raw) ? raw : raw.words ?? []).filter((/** @type {{ type?: string }} */ w) => !w.type || w.type === "word");
     const speaking = (/** @type {number} */ t) => words.some((/** @type {{ start: number, end: number }} */ w) => w.start <= t - tl.lead && t - tl.lead <= w.end);
-    const voiceAt = voiceInMix(loudness(voicePath).frames, tl.lead, panGain(channels(video), channels(voicePath)));
+    const voiceAt = voiceInMix(loudness(voicePath, `adelay=${Math.round(tl.lead * 1000)}:all=1,`).frames, panGain(channels(video), channels(voicePath)));
     voiceBed = voiceOverBed(mix.frames, voiceAt, speaking);
     speech = median(mix.frames.filter((f) => speaking(f.t)).map((f) => voiceAt(f.t)));
     const takesPath = join(folder, "build", "foley-takes.json");
