@@ -283,9 +283,11 @@ OnCue stops at `short.mp4`. A second plugin in this repository, [OnAir](plugins/
 
 ## Visual storyboard editing
 
-Ask “design my storyboard” or “open a visual storyboard editor for this Short.” Explicit surface choices come first, followed by an existing project editor. Otherwise the workflow defaults to Sites in ChatGPT, local HTML in Codex, or a Design canvas in Claude, only when the corresponding capabilities are available. Missing capabilities fall back to local HTML or a beat table and JSON, with the limitation stated. Planning-only requests do not create an editor.
+Ask “design my storyboard” or “open a visual storyboard editor for this Short.” Explicit surface choices come first, followed by an existing project editor. Otherwise the workflow defaults to Sites in ChatGPT, local project review in Codex, or a Design canvas in Claude, only when the corresponding capabilities are available. Missing capabilities fall back to local HTML or a beat table and JSON, with the limitation stated. Planning-only requests do not create an editor.
 
-The new `storyboard-editor` skill provides a self-contained HTML editor you can open locally. In ChatGPT sessions with Sites available, ask for a hosted storyboard editor; the skill follows the installed Sites workflow. Hosting is optional and does not require embedding your storyboard in a public page.
+In Codex, [project review](plugins/oncue/skills/storyboard-editor/SKILL.md#project-review) opens the selected spec on loopback with locked narration and beat order. Refresh preview for engine stills, edit scene copy, save the validated draft and refresh before approving. This requires a working engine and Chromium.
+
+For standalone editing, the `storyboard-editor` skill provides a self-contained HTML editor you can open locally. In ChatGPT sessions with Sites available, ask for a hosted storyboard editor; the skill follows the installed Sites workflow. Hosting is optional and does not require embedding your storyboard in a public page.
 
 Import `short.json`, select a scene, and edit its existing fields, brand colors, format and theme. Unlock narration and beat order to reorder, duplicate or delete beats; recorded narration may then need re-recording or re-alignment. Export JSON to save: edits stay in browser memory, with no autosave or server storage. Pictures selected for previews are not packaged with the export; retain their relative asset paths.
 
@@ -296,6 +298,10 @@ The editor previews supported layouts approximately. It does not support arbitra
 In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` in the working folder, or else the most recently changed `short.json` up to four folders below it, skipping `node_modules`, `build`, `dist` and hidden folders). A pane opens beside the chat with the spec's format, all eleven theme keys, and the brand name, logo, colours and fonts. A pick or an Enter writes that one field back to `short.json` and runs the engine's `check`; Render stills runs `stills`, with `words.json` and `voiceover.mp3` when both sit beside the spec. The beats are listed by kind only: narration, beat order and cue words are neither shown nor edited. Each edit replaces the file in one step, so nothing reads it half written. If the file changed since the pane read it, the edit is refused and the pane reloads. That check is not atomic: a change that lands between the check and the write is overwritten. The pane runs the plugin's own engine; set the `enginePath` option in `/config` to use another copy, such as a workspace engine from new-project. An installed plugin's engine has no packages of its own, so when a run fails for a missing package and `oncue-engine/` in the working folder has its packages installed, the pane offers a Use workspace engine button: pressing it runs the same command again with that engine, and later runs keep it.
 
 ## Changelog
+
+### 2.55.0 (2026-12-17)
+
+- Review project storyboards in a local browser with engine stills, validated scene text edits, backups and revision-specific approvals.
 
 ### 2.54.1 (2026-12-17)
 
