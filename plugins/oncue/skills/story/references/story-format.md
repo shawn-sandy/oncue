@@ -53,6 +53,10 @@ in one or two sentences. When a fictional person is used, say so. Direct promo a
 <The one thing the video asks its viewer to do, with the exact link,
 command or name. It is not part of the story.>
 
+## Script prompt
+<The prompt to start the script, written by "The script prompt" below, in a text fence.
+Rewrite it whenever the title, status, shape, tone, purpose or length changes.>
+
 ## Social post
 <A general post for social media that describes what the video is about: one short paragraph, condensed from the Story. Plain words, no beat numbers, timings or labels. No link (The ask holds it) and no hashtags. It claims nothing the Story does not.>
 
@@ -97,6 +101,9 @@ story_url:
 ## The ask
 <One concrete CTA with an accurate destination.>
 
+## Script prompt
+<The prompt to start the script, written by "The script prompt" below, in a text fence.>
+
 ## Facts used
 - <Claim and its source>
 
@@ -114,13 +121,13 @@ Leave out Open questions when there are none. Keep Facts used even when it is sh
 
 ## The published page
 
-One self-contained page a teammate can read in a minute and comment on. Build it from [the story page template](story-page.html): fill its placeholders from `story.md` and keep its CSS, layout and script unchanged, so every story looks the same. The template lays out:
+One self-contained page a teammate can read in a minute and comment on. Build it with `node <skills>/story/scripts/page.mjs story <story folder>`: it fills [the page template](story-page.html) from `story.md` and keeps its CSS, layout and script unchanged, so every story, and every other private page OnCue makes for a video, looks the same. A section missing from `story.md` shows "Not recorded". The template lays out:
 
 - A header with the title, then the shape, purpose, tone, the video's target length, the word count and status as small labels. Show `approved` with its date.
 - The Logline, set apart, directly under the header.
 - The Story as the main column, set as a piece of reading: a comfortable measure, generous type, plain paragraphs. No labels beside or above the paragraphs.
 - The ask, set apart after the story.
-- The script prompt after the ask, in its own block with a "Copy prompt" button, as below.
+- The script prompt after the ask, from the `## Script prompt` section, in its own block with a "Copy prompt" button, as below. A `story.md` without that section, written before it existed, gets the prompt built from its front matter by the same recipe.
 - Who it's for, Facts used (with links) and Open questions below, quieter than the story. Mark each `[YOUR FACT]` so it cannot be missed.
 
 Keep the title of the page the same across republishes so the URL and its comments stay with the story.

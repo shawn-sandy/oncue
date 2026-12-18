@@ -81,6 +81,8 @@ At each fork, in this order:
    node <skills>/director/scripts/ledger.mjs decide <video folder> <entry.json>
    ```
 
+   Each `decide` also rebuilds the decisions page, `build/decisions.html`, from `decisions.md` with the OnCue page template, so the page and its Markdown never differ and no step is needed to make it.
+
 4. **Act.** Run the stage skill with the pick. When it costs credits, follow the paid-call rule first.
 
 A fork a series guide fixes has one option: log it as fixed by the guide and act.
@@ -110,8 +112,9 @@ When a call is refused or the run is stopped, finish every free stage that does 
 When the render is done:
 
 1. Build the production record with the [record](../record/SKILL.md) skill; it lists every decision.
-2. Show the person the video, the review page and the record, with one line each for the name, story shape, voice and music, and the credits spent against the ceiling (`ledger.mjs status`).
-3. Tell them any pick can be changed by its Redo line, such as "redo the cover with idea 2".
+2. Publish the decisions page, `build/decisions.html`, as a private page when the session can publish HTML; share it no further. Reuse the URL on the `Decisions page:` line of `NOTES.md` so a rebuild updates the same page, or record a new one there. Without a publishing tool, give the person `decisions.md`, which holds the same content. Do the same when a run stops before the render.
+3. Show the person the video, the review page, the decisions page and the record, with one line each for the name, story shape, voice and music, and the credits spent against the ceiling (`ledger.mjs status`).
+4. Tell them any pick can be changed by its Redo line, such as "redo the cover with idea 2".
 
 ### Redoing a pick
 
