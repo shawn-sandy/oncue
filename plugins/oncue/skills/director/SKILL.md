@@ -1,6 +1,6 @@
 ---
 name: director
-description: Direct a whole OnCue video from one idea, a vertical Short or a 16:9 YouTube video. Runs one kickoff interview, then makes every creative choice itself (name, story shape, beats, cover, voice, sound kit, music), weighing three options at each, logging the pick, reason and cost in decisions.md, and keeping spend under a credit ceiling (2,000 by default). Stops only at kickoff and at the finished render for review. Use when the user says "direct it", "director mode", "you decide", "run it on your own" or "make the whole video without asking me".
+description: Direct a whole OnCue video from one idea, a vertical Short or a 16:9 YouTube video. Runs one kickoff interview, then makes every creative choice itself (name, story shape, beats, cover, voice, sound kit, music), weighing three options at each, logging the pick, reason and cost in decisions.md, and keeping spend under a credit ceiling (2,000 by default). Stops only at kickoff and at the finished render, with a critique of it, for review. Use when the user says "direct it", "director mode", "you decide", "run it on your own" or "make the whole video without asking me".
 compatibility: 'Everything the explainer-video skill needs, plus Node.js 22+ for the bundled ledger script and write access to the video folder.'
 argument-hint: '[idea] [ceiling in credits]'
 ---
@@ -113,8 +113,11 @@ When the render is done:
 
 1. Build the production record with the [record](../record/SKILL.md) skill; it lists every decision.
 2. Publish the decisions page, `build/decisions.html`, as a private page when the session can publish HTML; share it no further. Reuse the URL on the `Decisions page:` line of `NOTES.md` so a rebuild updates the same page, or record a new one there. Without a publishing tool, give the person `decisions.md`, which holds the same content. Do the same when a run stops before the render.
-3. Show the person the video, the review page, the decisions page and the record, with one line each for the name, story shape, voice and music, and the credits spent against the ceiling (`ledger.mjs status`).
-4. Tell them any pick can be changed by its Redo line, such as "redo the cover with idea 2".
+3. Critique the render with the [critique](../critique/SKILL.md) skill. It is free and changes nothing: it makes no paid call, so it never goes through the ledger, and the spend stays what it was.
+4. Show the person the video, the review page, the decisions page, the record and the critique, with one line each for the name, story shape, voice and music, the credits spent against the ceiling (`ledger.mjs status`), and the critique's count of findings by severity.
+5. Tell them any pick can be changed by its Redo line, such as "redo the cover with idea 2", and ask the critique's one question: work through the ticked findings, or will they paste the redo lines themselves. Fix nothing until they answer.
+
+A run stopped before the render has nothing to critique; say so in the report.
 
 ### Redoing a pick
 

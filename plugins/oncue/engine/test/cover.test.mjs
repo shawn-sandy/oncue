@@ -123,7 +123,8 @@ test("the headline words and the logo disc swell on the headline cue, then settl
   const probe = await open(await page([hook, list]));
   const scale = (/** @type {string} */ m) => (m === "none" ? 1 : Number(m.slice(7).split(",")[0]));
   const [word] = await probe(1.15, ".hookline .p", "transform"), [disc] = await probe(1.15, ".pz-pulse", "transform");
-  assert.ok(scale(String(word)) > 1.02, `first word at the cue is ${word}`);
+  // A long word's swell is capped (0.05 em a side) so it never runs into the next word: "Explainer" swells only a little.
+  assert.ok(scale(String(word)) > 1.01, `first word at the cue is ${word}`);
   assert.ok(scale(String(disc)) > 1.02, `disc at the cue is ${disc}`);
   for (const m of await probe(2.8, ".hookline .p, .pz-pulse", "transform")) assert.equal(scale(m), 1, "settled after the cue");
 });
