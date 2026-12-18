@@ -48,7 +48,7 @@ node dist/cli.js check <folder>/short.json
 
 When Node or the engine is unavailable, return the draft spec and beat table, state that validation and stills were not run, and continue text planning. Otherwise, `check` validates every field and prints the beats with an estimated length. Fix what it names, contrast warnings included. It does not open the logo, so confirm that file exists.
 
-For "design my storyboard" or interactive editing, apply [storyboard surface routing](../setup/SKILL.md#storyboard-surface-routing) before choosing a tool. It honors explicit choices, reuses the project's editor, then selects a capability-checked host default. Browser editor routes use [storyboard-editor](../storyboard-editor/SKILL.md); canvas routes use the instructions below. Do not create an editor for a planning-only request. Return here with the edited spec for validation and engine stills.
+For "design my storyboard", interactive editing or reviewing boards in a project editor, apply [storyboard surface routing](../setup/SKILL.md#storyboard-surface-routing) before choosing a tool. It honors explicit choices, reuses the project's editor, then selects a capability-checked host default. Browser editor routes use [storyboard-editor](../storyboard-editor/SKILL.md); canvas routes use the instructions below. Do not create an editor for a planning-only request. Return here with the edited spec for validation and engine stills.
 
 ## 4. Show the storyboard
 
