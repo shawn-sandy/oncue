@@ -104,10 +104,10 @@ Then read it back as a stranger would: can they say the story in one sentence, a
 
 Show the story in the reply, then share it so the team can comment:
 
-1. **Publish it (preferred).** When the session has a tool that publishes HTML pages, publish the story as one page, laid out by "The published page" in [the story format](references/story-format.md). Reuse the story URL in `story.md` (or in `NOTES.md`) instead of making a second page; record a new URL in `story.md`, and in `NOTES.md` when the folder has one.
+1. **Publish it (preferred).** When the session has a tool that publishes HTML pages, build the page from `story.md` with `node <skills>/story/scripts/page.mjs story <story folder>`, which writes `build/story.html` from [the page template](references/story-page.html) as "The published page" in [the story format](references/story-format.md) lays it out, and publish that file as the page. Never hand-fill the template. Rebuild it the same way before every republish. Reuse the story URL in `story.md` (or in `NOTES.md`) instead of making a second page; record a new URL in `story.md`, and in `NOTES.md` when the folder has one.
 2. **Otherwise** give the story in the reply and the path to `story.md`, and say comments are unavailable this way.
 
-Every shared story carries its **script prompt**: a short prompt the person can copy and paste into a new session, days later, to start the script. Write it by "The script prompt" in [the story format](references/story-format.md), put it on the published page with a copy button, and give it in the reply when the page cannot be published. With no page and no saved file, the prompt includes the story itself.
+Every shared story carries its **script prompt**: a short prompt the person can copy and paste into a new session, days later, to start the script. Write it by "The script prompt" in [the story format](references/story-format.md) into the `## Script prompt` section of `story.md`, so the page and the file carry the same prompt; the page shows it with a copy button. Give it in the reply when the page cannot be published. With no page and no saved file, the prompt includes the story itself.
 
 Set `status: in-review` once it is shared. Tell the person the settings, the word count, any `[YOUR FACT]` still open, and that the team can comment on the page.
 

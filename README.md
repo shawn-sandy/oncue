@@ -300,10 +300,14 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.56.1 (2026-12-18)
+### 2.57.1 (2026-12-18)
 
 - Importing a `.pptx` deck now works on Windows: paths inside the file are built with forward slashes.
 - A series guide written on Windows records its `Reference:` folder with forward slashes, the same as on macOS and Linux.
+
+### 2.57.0 (2026-12-18)
+
+- Every private page OnCue makes for a video is built from the one story page template, `story/references/story-page.html`, by `story/scripts/page.mjs`: the story page, the production record, the beat review page and the director's decisions page now share its look, light and dark toggle and structure, with their content unchanged. The template gained table, figure, sub-heading, code and "Not recorded" styles for those pages, and its copy button script runs only on pages that have the button. Each page has a Markdown copy beside `short.json`: `story.md`, `production.md`, `review.md` and `decisions.md`. The story page is built by the script instead of by hand, and `story.md` gains a `## Script prompt` section so the file and the page carry the same prompt. The director's ledger rebuilds the decisions page on every `decide`, and the director publishes it privately at the end of a run. The beat review page is rebuilt from the engine's stills by `preview/scripts/review.mjs`; the engine is unchanged. The production record no longer takes the brand's colors.
 
 ### 2.56.0 (2026-12-18)
 
