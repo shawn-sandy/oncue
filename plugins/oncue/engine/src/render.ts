@@ -47,6 +47,17 @@ interface Anim {
   text: string;
   /** draw only: the shapes whose stroke is revealed, each normalised to pathLength 1. */
   strokes: SVGGeometryElement[];
+  /** pulse only: how far it swells past 1 at its peak. */
+  swell: number;
+}
+
+/**
+ * A word swells from its own centre, so a long one grows into the space beside it ("Hand it" read "Handit"). Cap its
+ * growth at 0.05 em a side: two neighbours then take 0.1 em of a headline's 0.18 em space. Anything else swells 12%.
+ */
+function swellOf(el: HTMLElement): number {
+  if (!el.matches(".w > .p") || el.offsetWidth === 0) return 0.12;
+  return Math.min(0.12, (0.1 * parseFloat(getComputedStyle(el).fontSize)) / el.offsetWidth);
 }
 
 /**
@@ -128,6 +139,7 @@ function setup(tl: TimelineB): (t: number) => void {
         spot: el.hasAttribute("data-spot"),
         text: fx === "type" ? (el.textContent ?? "") : "",
         strokes: fx === "draw" ? strokesOf(el) : [],
+        swell: fx === "pulse" ? swellOf(el) : 0,
       };
     });
   });
@@ -235,8 +247,8 @@ function setup(tl: TimelineB): (t: number) => void {
           case "left": { s.opacity = String(e); const f = `translateX(${(1 - e) * -120}px)`; s.transform = depthMode ? tip(a.fx, e, f) : f; break; }
           case "right": { s.opacity = String(e); const f = `translateX(${(1 - e) * 120}px)`; s.transform = depthMode ? tip(a.fx, e, f) : f; break; }
           case "pop": { const b = p >= 1 ? 1 : backOut(p); s.opacity = String(clamp01(p * 2)); const f = `scale(${0.55 + 0.45 * b})`; s.transform = depthMode ? tip(a.fx, e, f) : f; break; }
-          // A bump: 1 before the cue and once settled, up to 1.12 halfway through.
-          case "pulse": s.transform = `scale(${(1 + 0.12 * Math.sin(Math.PI * p)).toFixed(4)})`; break;
+          // A bump: 1 before the cue and once settled, up to 1 + swell halfway through.
+          case "pulse": s.transform = `scale(${(1 + a.swell * Math.sin(Math.PI * p)).toFixed(4)})`; break;
           case "drawY": s.transform = `scaleY(${easeInOut(p)})`; break;
           case "drawX": s.transform = `scaleX(${easeInOut(p)})`; break;
           case "draw": {

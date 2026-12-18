@@ -33,6 +33,15 @@
  *   .content / .center / .free                     the box a scene's content must fit (the fit guard shrinks it otherwise)
  *   .free --safe-t / --safe-b               the safe area an html beat's fill is measured against
  */
+/**
+ * A word swells from its own centre, so a long one grows into the space beside it ("Hand it" read "Handit"). Cap its
+ * growth at 0.05 em a side: two neighbours then take 0.1 em of a headline's 0.18 em space. Anything else swells 12%.
+ */
+function swellOf(el) {
+    if (!el.matches(".w > .p") || el.offsetWidth === 0)
+        return 0.12;
+    return Math.min(0.12, (0.1 * parseFloat(getComputedStyle(el).fontSize)) / el.offsetWidth);
+}
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
 const easeOut = (x) => 1 - Math.pow(1 - x, 3);
 const easeInOut = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
@@ -87,6 +96,7 @@ function setup(tl) {
                 spot: el.hasAttribute("data-spot"),
                 text: fx === "type" ? (el.textContent ?? "") : "",
                 strokes: fx === "draw" ? strokesOf(el) : [],
+                swell: fx === "pulse" ? swellOf(el) : 0,
             };
         });
     });
@@ -222,9 +232,9 @@ function setup(tl) {
                         s.transform = depthMode ? tip(a.fx, e, f) : f;
                         break;
                     }
-                    // A bump: 1 before the cue and once settled, up to 1.12 halfway through.
+                    // A bump: 1 before the cue and once settled, up to 1 + swell halfway through.
                     case "pulse":
-                        s.transform = `scale(${(1 + 0.12 * Math.sin(Math.PI * p)).toFixed(4)})`;
+                        s.transform = `scale(${(1 + a.swell * Math.sin(Math.PI * p)).toFixed(4)})`;
                         break;
                     case "drawY":
                         s.transform = `scaleY(${easeInOut(p)})`;

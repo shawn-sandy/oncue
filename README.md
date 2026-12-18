@@ -304,6 +304,7 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 ### 2.57.0 (2026-12-18)
 
 - New critique skill: after a video is rendered it gives a checklist of findings, each with what is wrong, why it matters, severity, timestamp, a suggested fix and a redo line to paste. It judges the story against `story.md` and its facts, each beat's picture against its line, and the music and sound effects from free local measurements made by `scripts/measure.mjs` (loudness, true peak, silences, the voice over the music, each effect against the voice), and says they were not judged by ear. It writes `critique.md` beside `short.json` and a private page, makes no paid call and changes nothing until the person chooses. The director runs it after every render; a video made by hand gets one only when asked.
+- Fix: a hook headline no longer runs its words together when they swell on its cue ("Hand it over." read "Handitover."). Each word's swell is capped so it grows at most 0.05 em into the space beside it; short words still swell to 1.12.
 
 ### 2.56.0 (2026-12-18)
 
