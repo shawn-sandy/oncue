@@ -206,3 +206,10 @@ test("decide keeps the entry and reports, never throws, when the page cannot be 
     assert.ok(readFileSync(join(dir, "decisions.md"), "utf8").includes("Pick: a"));
   } finally { cleanup(dir); }
 });
+
+test("front matter comments in the story-format style are dropped, so settings read as saved", () => {
+  const commented = story.replace("status: approved", "status: approved        # draft | in-review | approved").replace("format: s", "format: p # widescreen").replace("target_seconds: 45", "target_seconds: 45     # seconds");
+  const html = storyPage(commented.replace(/## Script prompt\n```text\n[^`]*```\n\n/, ""));
+  assert.ok(html.includes('<span class="st">Approved 2026-12-18</span>'), "a commented status was not read as approved");
+  assert.ok(html.includes("45-second widescreen video (1920x1080)"), "a commented format or length leaked into the prompt");
+});

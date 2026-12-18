@@ -45,7 +45,7 @@ export function md(text) {
 
 /** Front matter fields and level-two sections of a Markdown file. @param {string} text */
 export function parseMarkdown(text) {
-  const front = Object.fromEntries([...(text.match(/^---\n([\s\S]*?)\n---/)?.[1] ?? "").matchAll(/^(\w+):[ \t]*(.*?)[ \t]*$/gm)].map((m) => [m[1], m[2]]));
+  const front = Object.fromEntries([...(text.match(/^---\n([\s\S]*?)\n---/)?.[1] ?? "").matchAll(/^(\w+):[ \t]*(.*?)(?:[ \t]+#(?:[ \t].*)?)?[ \t]*$/gm)].map((m) => [m[1], m[2]]));
   /** @param {string} name */
   const section = (name) => text.match(new RegExp(`^## ${name}\\n+([\\s\\S]*?)(?=\\n## |(?![\\s\\S]))`, "m"))?.[1].trim() ?? "";
   return { front, section, heading: text.match(/^# (.+)$/m)?.[1].trim() ?? "" };
