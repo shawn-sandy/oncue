@@ -215,3 +215,23 @@ test("the word count handles a bare array and skips spacing entries, like the en
     for (const out of [renderRecord(d), renderMarkdown(d)]) assert.ok(out.includes("5.0 s, 2 words"), "wrong word count");
   }
 });
+
+test("the director's decisions are listed fork by fork, or named as not recorded", () => {
+  const decisions = "# Decisions\n\nEvery creative choice.\n\n## Story shape\n\n- Options: explainer; problem and fix; quiet win\n- Pick: problem and fix\n- Reason: The idea is a fix.\n- Cost: free\n\n## Cover idea\n\n- Options: a; b; c\n- Pick: b\n- Reason: Clearest subject.\n- Cost: 130 credits\n";
+  const withLog = project({ "videos/001-s-demo/short.json": short, "videos/001-s-demo/decisions.md": decisions });
+  const without = project({ "videos/001-s-demo/short.json": short });
+  try {
+    const d = loadRecord(join(withLog, "videos/001-s-demo"));
+    const html = renderRecord(d), mdText = renderMarkdown(d);
+    assert.match(html, /<a href="#decisions">Decisions<\/a>/);
+    assert.match(html, /<h2 id="decisions">Decisions<\/h2>\s*<p>Every creative choice\.<\/p>\s*<h3>Story shape<\/h3>/);
+    assert.match(html, /<li>Cost: 130 credits<\/li>/);
+    assert.match(mdText, /## Decisions\n\nEvery creative choice\.\n\n## Story shape/);
+    const bare = loadRecord(join(without, "videos/001-s-demo"));
+    assert.match(renderRecord(bare), /<h2 id="decisions">Decisions<\/h2>\s*<p class="none">Not recorded<\/p>/);
+    assert.match(renderMarkdown(bare), /## Decisions\n\nNot recorded/);
+  } finally {
+    rmSync(withLog, { recursive: true, force: true });
+    rmSync(without, { recursive: true, force: true });
+  }
+});
