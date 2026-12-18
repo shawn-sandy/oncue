@@ -213,3 +213,10 @@ test("front matter comments in the story-format style are dropped, so settings r
   assert.ok(html.includes('<span class="st">Approved 2026-12-18</span>'), "a commented status was not read as approved");
   assert.ok(html.includes("45-second widescreen video (1920x1080)"), "a commented format or length leaked into the prompt");
 });
+
+test("an empty section stays empty instead of swallowing the next heading", () => {
+  const html = storyPage(story.replace("A <widget> saves the day.\n", "").replace(/(## Script prompt\n)```text\n[^`]*```\n/, "$1"));
+  assert.ok(html.includes('<p class="log">Not recorded</p>'), "empty logline took the next section");
+  assert.ok(html.includes("Story status: approved on 2026-12-18"), "empty Script prompt did not fall back to the derived prompt");
+  assert.ok(html.includes("<p>First paragraph.</p>"), "story lost");
+});

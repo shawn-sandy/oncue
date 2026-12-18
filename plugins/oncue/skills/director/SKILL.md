@@ -38,7 +38,7 @@ When the answers are in, say back the plan in three or four lines (idea, format 
 The handover is the person's yes, given in this conversation at kickoff, for this video only. It covers the story (promotional stories included) and the beats. Record it in the video's `NOTES.md` with the date and their words. It does not cover:
 
 - a claim the facts do not support: cut it or mark it `[YOUR FACT]`, exactly as the story skill does;
-- publishing or uploading anything;
+- publishing anything publicly or uploading it (the run's private pages, which no one else can see, need no handover);
 - any other video, even in the same series.
 
 Without the handover, the director still makes every other choice, but stops at the story and at the beats like the gated pipeline does, and continues when the person approves.
@@ -81,7 +81,7 @@ At each fork, in this order:
    node <skills>/director/scripts/ledger.mjs decide <video folder> <entry.json>
    ```
 
-   Each `decide` also rebuilds the decisions page, `build/decisions.html`, from `decisions.md` with the OnCue page template, so the page and its Markdown never differ and no step is needed to make it.
+   Each `decide` also rebuilds the decisions page, `build/decisions.html`, from `decisions.md` with the OnCue page template, so the page and its Markdown never differ and no step is needed to make it. When `decide` says the decision was saved but the page was not rebuilt, never run `decide` again for that fork: fix the cause and rebuild the page alone with `node <skills>/story/scripts/page.mjs decisions <video folder>` before it is published.
 
 4. **Act.** Run the stage skill with the pick. When it costs credits, follow the paid-call rule first.
 
@@ -131,7 +131,7 @@ A redo changes that fork and what depends on it, nothing else. Log it as a new e
 
 ## What this skill does not do
 
-- It does not publish, upload or post anything.
+- It does not publish anything publicly, upload or post. Its review page, decisions page and production record are private pages shared with no one.
 - It does not skip the truth rules: open facts stay open and unsupported claims are cut.
 - It does not buy options to compare them, or repeat a generation to retry.
 - It does not run without being asked: a plain video request is gated as always.
