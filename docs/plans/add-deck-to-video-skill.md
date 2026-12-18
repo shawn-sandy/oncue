@@ -152,11 +152,11 @@ Then walk it as a person would, on a machine with LibreOffice and poppler: `node
 
 - Does a Google Slides export as .pptx keep speaker notes?
   ```text
-  In /Users/shawns-work/repos/oncue, ask the person for one real .pptx downloaded from Google Slides that has speaker notes. Unzip a copy in a scratch folder (never the original) and check whether ppt/notesSlides/ exists and whether the notes text is in the body placeholder. Report yes or no, and if no, recommend how the deck-to-video skill should tell users to get notes in. Do not edit any file in the repo.
+  In the oncue repo, ask the person for one real .pptx downloaded from Google Slides that has speaker notes. Unzip a copy in a scratch folder (never the original) and check whether ppt/notesSlides/ exists and whether the notes text is in the body placeholder. Report yes or no, and if no, recommend how the deck-to-video skill should tell users to get notes in. Do not edit any file in the repo.
   ```
 - Should the output be letterboxed for portrait targets such as Shorts?
   ```text
-  In /Users/shawns-work/repos/oncue/plugins/oncue/engine/src/assemble.ts (once it exists), recommend whether assemble should accept a --format WxH option that letterboxes a 16:9 deck onto a 1080x1920 canvas, reusing the size rules in src/spec.ts (even sides, 320 to 4096, long side at most 2.4x short). Recommend one approach with reasoning and the smallest design that avoids blurry text. Do not write code.
+  In plugins/oncue/engine/src/assemble.ts (once it exists), recommend whether assemble should accept a --format WxH option that letterboxes a 16:9 deck onto a 1080x1920 canvas, reusing the size rules in src/spec.ts (even sides, 320 to 4096, long side at most 2.4x short). Recommend one approach with reasoning and the smallest design that avoids blurry text. Do not write code.
   ```
 - Can the Drive connector export a Google Slides file read-only?
   ```text
@@ -168,10 +168,10 @@ Then walk it as a person would, on a machine with LibreOffice and poppler: `node
 - Add burned-in captions from the word timings
   Most Shorts are watched muted and the word timestamps already exist.
   ```text
-  In /Users/shawns-work/repos/oncue, add an optional --captions flag to `node dist/cli.js assemble` that burns captions into the MP4 using words.json, reusing the timings in engine/src/timeline.ts. Add tests in engine/test, rebuild dist with npm run build, bump plugins/oncue/.claude-plugin/plugin.json by a minor version and add a README changelog entry. Verify by running npm run engine:test and npm run validate, and grab one frame with ffmpeg to confirm the caption text appears.
+  In the oncue repo, add an optional --captions flag to `node dist/cli.js assemble` that burns captions into the MP4 using words.json, reusing the timings in engine/src/timeline.ts. Add tests in engine/test, rebuild dist with npm run build, bump plugins/oncue/.claude-plugin/plugin.json by a minor version and add a README changelog entry. Verify by running npm run engine:test and npm run validate, and grab one frame with ffmpeg to confirm the caption text appears.
   ```
 - Wish list: carry slide builds and transitions into the video
   Slide animations are dropped today; this is speculative.
   ```text
-  In /Users/shawns-work/repos/oncue, write a short proposal in docs/proposals/ on whether slide builds and transitions from a .pptx could be reproduced in the assembled video, with the XML elements involved and a recommended cut line. Do not write engine code. Verify the proposal's claims against a real .pptx unzipped in a scratch folder.
+  In the oncue repo, write a short proposal in docs/proposals/ on whether slide builds and transitions from a .pptx could be reproduced in the assembled video, with the XML elements involved and a recommended cut line. Do not write engine code. Verify the proposal's claims against a real .pptx unzipped in a scratch folder.
   ```

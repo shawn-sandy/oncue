@@ -93,20 +93,30 @@ Say "go ahead without stopping" to skip the check-ins.
 
 ### What you get
 
+The plain layout, one folder beside the engine:
+
 ```text
 oncue-engine/        the assistant's copy of the engine; every command runs from here
 my-short/
   short.json         the spec: beats, scenes, cue words, brand
+  NOTES.md           review URL, chosen take, music pick and credit (the skills read and write it)
   story.md           the story behind the video: purpose, tone, status and the prose (story skill; the engine never reads it)
   research.md        sources, facts, topic ideas and visual ideas (research skill; the engine never reads it)
   logo.png
   images/            pictures for image beats (visuals skill): beat-03.png, ...
+  shots.md           the shot list of an illustrated video (illustrate skill)
+  cover.json, cover/ the story cover and its PNGs and loops (cover skill)
+  music.json         the chosen background track's credit; the track itself is music.<ext> (music skill)
+  foley.json         the sound-effect kit and where each sound lands (foley skill)
   voiceover.mp3      the chosen take (voiceover-take1.mp3, words-take1.json, ... while you choose)
   words.json         word timestamps for that take
   deck.pptx          editable 9:16 or 16:9 deck, voiceover in the speaker notes
   short.mp4          the spec's size (1080×1920, 1920×1080 or custom), 30fps, H.264 with AAC audio
   build/             scenes/, timeline.json and fit.json (rewritten each run), stills/ (new frames are added, old ones stay)
+  publish/           the post kit: captions, platform copy, blog draft and review pages (onair plugin's prepare skill)
 ```
+
+The [new-project skill](plugins/oncue/skills/new-project/SKILL.md) sets up a media workspace instead: one `oncue-engine/` at the root and, for each video, a numbered folder `projects/<project>/videos/NNN-F-slug/` (`F` is `s` for a 1080×1920 short or `p` for a 1920×1080 presentation) holding these same files, with logos and fonts shared in `projects/<project>/assets/`.
 
 `short.json` is the source of truth. To change the copy, edit it (or ask the assistant to) and rebuild; an edit made only in the `.pptx` leaves the deck and the video out of step.
 
@@ -154,6 +164,7 @@ Each stage is its own skill, so you can stop after any of them or start from an 
 | [setup](plugins/oncue/skills/setup/SKILL.md) | "set up OnCue", "update OnCue" | The plugin version and how to update or share it; Node, ffmpeg, Playwright and ElevenLabs checked, the engine installed, and which outputs are ready |
 | [new-project](plugins/oncue/skills/new-project/SKILL.md) | "set up a video project for Gleaner", "start the next short in this project" | A media workspace, a project folder and a numbered folder per video, with every file of a video beside its `short.json`, one shared engine and builds and renders gitignored |
 | [explainer-video](plugins/oncue/skills/explainer-video/SKILL.md) | "make an explainer short about our CLI" | The whole pipeline, with check-ins at the beats and the voice |
+| [director](plugins/oncue/skills/director/SKILL.md) | "direct a Short about our CLI", "you decide, run it on your own" | The whole video from one idea after a single kickoff interview: three options weighed at every choice, each pick logged with its reason and cost in `decisions.md`, every paid call budgeted under a credit ceiling (2,000 by default), and one stop at the end to review the render |
 | [update](plugins/oncue/skills/update/SKILL.md) | "update 03", "update the pricing short", "update video 12 voice" | A voiced or rendered video found by its number or name, then re-rendered or given new beats or a new voice; narration edited after recording is named before rendering, and old outputs are kept in `previous/<date>/` |
 | [series](plugins/oncue/skills/series/SKILL.md) | "start a series from 005", "add an episode to Built on cue about pricing" | A series guide written from a finished video, with its look, cover and art style, voice, sound effects and music copied from that video's files; then each new episode built from the guide, with a new cover picture in the series art style and an optional faint wash of that cover behind every beat |
 | [codecast](plugins/oncue/skills/codecast/SKILL.md) | "make a video of PR 42", "explain this pull request as a Short" | A pull request read with the GitHub CLI and boiled down to the changes that matter (bots left out, reviewers as initials, secrets masked and flagged), told in the code walkthrough shape, with each change as a code beat: the removed lines fold away and the new lines type themselves in |
@@ -178,12 +189,12 @@ Each stage is its own skill, so you can stop after any of them or start from an 
 
 ## How it works
 
-1. **Storyboard.** The assistant writes the beats into `short.json`: each beat's voiceover line, a scene (`hook`, `list`, `card`, `chat`, `steps`, `grid`, `media`, `image`, `html` or `cta`), and for each element the word it should enter on. It also sets the look: brand colours and fonts, and an optional `theme` for corners, type size, spacing, background and header, taken from your words, a DESIGN.md, design tokens, Figma, a reference image or a site, or found in an earlier Short, the project's stylesheets or host-specific Design Systems when their supported tool is available. See [the spec reference](plugins/oncue/skills/storyboard/references/spec.md).
+1. **Storyboard.** The assistant writes the beats into `short.json`: each beat's voiceover line, a scene (`hook`, `list`, `card`, `chat`, `steps`, `grid`, `media`, `image`, `picture`, `screen`, `code`, `html` or `cta`), and for each element the word it should enter on. It also sets the look: brand colours and fonts, and an optional `theme` for corners, type size, spacing, background and header, taken from your words, a DESIGN.md, design tokens, Figma, a reference image or a site, or found in an earlier Short, the project's stylesheets or host-specific Design Systems when their supported tool is available. See [the spec reference](plugins/oncue/skills/storyboard/references/spec.md).
 2. **Voiceover.** The ElevenLabs connector reads the whole script in one take for a consistent voice, then transcribes it with word timestamps.
 3. **Deck.** The engine writes real PowerPoint text and shapes in your brand colours, on a 9:16 or 16:9 slide by the spec's orientation.
 4. **Video.** Each scene is an HTML page stepped frame by frame in headless Chromium at the spec's size; a scene too big for its frame is shrunk to fit, with a warning, with entrances on cue words, a typing effect, spotlight glows, drawn lines, scene transitions and a progress bar. ffmpeg encodes the frames and lays in the voice, and a background track under it when you add one.
 
-The worked example is a generic sample Short about OnCue itself: [examples/sample/short.json](plugins/oncue/engine/examples/sample/short.json). It uses every scene kind except `image` and `html`, and the default look, and ships without a voiceover, so its stills and video are timed from the script.
+The worked example is a generic sample Short about OnCue itself: [examples/sample/short.json](plugins/oncue/engine/examples/sample/short.json). It uses `hook`, `list`, `card`, `chat`, `steps`, `grid`, `media` and `cta`, not `image`, `picture`, `screen`, `code` or `html`, and the default look, and ships without a voiceover, so its stills and video are timed from the script.
 
 ## Where your videos are saved
 
@@ -259,7 +270,7 @@ To work on the engine, run `npm install` and then `npm run build` in its folder.
 npm ci                    # install the marketplace validator dependency
 npm run validate          # manifests, skill requirements/wording, recursive links, validator fixtures, Claude validation
 npm run engine:typecheck  # strict TypeScript check of the engine
-npm run engine:test       # node:test suites; the browser ones skip without Chromium, as in CI
+npm run engine:test       # node:test suites; the browser ones skip locally without Chromium, but CI installs Chromium and ffmpeg and sets ONCUE_REQUIRE_BROWSER=1, so there they must run
 claude plugin eval plugins/oncue --scaffold --allow-tools Write Edit --trust-plugin   # scored skill evals; run locally before a PR
 ```
 
@@ -273,9 +284,11 @@ OnCue stops at `short.mp4`. A second plugin in this repository, [OnAir](plugins/
 
 ## Visual storyboard editing
 
-Ask “design my storyboard” or “open a visual storyboard editor for this Short.” Explicit surface choices come first, followed by an existing project editor. Otherwise the workflow defaults to Sites in ChatGPT, local HTML in Codex, or a Design canvas in Claude, only when the corresponding capabilities are available. Missing capabilities fall back to local HTML or a beat table and JSON, with the limitation stated. Planning-only requests do not create an editor.
+Ask “design my storyboard” or “open a visual storyboard editor for this Short.” Explicit surface choices come first, followed by an existing project editor. Otherwise the workflow defaults to Sites in ChatGPT, local project review in Codex, or a Design canvas in Claude, only when the corresponding capabilities are available. Missing capabilities fall back to local HTML or a beat table and JSON, with the limitation stated. Planning-only requests do not create an editor.
 
-The new `storyboard-editor` skill provides a self-contained HTML editor you can open locally. In ChatGPT sessions with Sites available, ask for a hosted storyboard editor; the skill follows the installed Sites workflow. Hosting is optional and does not require embedding your storyboard in a public page.
+In Codex, [project review](plugins/oncue/skills/storyboard-editor/SKILL.md#project-review) opens the selected spec on loopback with locked narration and beat order. Refresh preview for engine stills, edit scene copy, save the validated draft and refresh before approving. This requires a working engine and Chromium.
+
+For standalone editing, the `storyboard-editor` skill provides a self-contained HTML editor you can open locally. In ChatGPT sessions with Sites available, ask for a hosted storyboard editor; the skill follows the installed Sites workflow. Hosting is optional and does not require embedding your storyboard in a public page.
 
 Import `short.json`, select a scene, and edit its existing fields, brand colors, format and theme. Unlock narration and beat order to reorder, duplicate or delete beats; recorded narration may then need re-recording or re-alignment. Export JSON to save: edits stay in browser memory, with no autosave or server storage. Pictures selected for previews are not packaged with the export; retain their relative asset paths.
 
@@ -286,6 +299,30 @@ The editor previews supported layouts approximately. It does not support arbitra
 In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` in the working folder, or else the most recently changed `short.json` up to four folders below it, skipping `node_modules`, `build`, `dist` and hidden folders). A pane opens beside the chat with the spec's format, all eleven theme keys, and the brand name, logo, colours and fonts. A pick or an Enter writes that one field back to `short.json` and runs the engine's `check`; Render stills runs `stills`, with `words.json` and `voiceover.mp3` when both sit beside the spec. The beats are listed by kind only: narration, beat order and cue words are neither shown nor edited. Each edit replaces the file in one step, so nothing reads it half written. If the file changed since the pane read it, the edit is refused and the pane reloads. That check is not atomic: a change that lands between the check and the write is overwritten. The pane runs the plugin's own engine; set the `enginePath` option in `/config` to use another copy, such as a workspace engine from new-project. An installed plugin's engine has no packages of its own, so when a run fails for a missing package and `oncue-engine/` in the working folder has its packages installed, the pane offers a Use workspace engine button: pressing it runs the same command again with that engine, and later runs keep it.
 
 ## Changelog
+
+### 2.56.0 (2026-12-18)
+
+- New director skill: hand OnCue one idea and a credit ceiling, answer one kickoff interview, and it makes every creative choice itself, weighing three options at each, logging picks in `decisions.md`, budgeting every paid call through a ledger script, and stopping only to show the finished render. The production record lists the decisions. Story, series, explainer-video and voiceover accept the director's approval handover, given at kickoff for one video; without it, the gates are unchanged.
+
+### 2.55.0 (2026-12-17)
+
+- Review project storyboards in a local browser with engine stills, validated scene text edits, backups and revision-specific approvals.
+
+### 2.54.2 (2026-12-17)
+
+- Prefer built-in artwork generation and reference edits in ChatGPT and Codex. Keep narration independent and ask before switching providers.
+
+### 2.54.1 (2026-12-17)
+
+- `check` now parses an html beat's markup instead of matching it against patterns, and allows only listed elements and attributes (layout, text, tables and static SVG). An event handler is refused however it is separated from the tag, `srcset` is refused, and `src` and SVG `href` values may not hide a remote address behind character references or backslashes. The video page is written from the checked markup, so it holds exactly what `check` allowed. An exported SVG's `xmlns` and URLs written as text, which the old patterns refused, are now allowed.
+- Because of that list, `check` now refuses html beat markup that moves or plays by itself and used to pass: SVG `<animate>`, `<animateTransform>`, `<animateMotion>` and `<set>`, and `<marquee>`, `<video>` and `<audio>`. It also refuses an unquoted `data-cue` with no entry in `cues`, an empty `data-cue`, an empty `data-fx` and a `data-screen` attribute (the screen beat's own wiring), which passed `check` and then stopped the render.
+- `check` refuses a card's `tags` or an html beat's `points` that is not a list of strings, and an html beat's `cues` that is not an object. Before, a string there passed `check` and crashed `deck`, `stills` or `video`.
+- The record, series, codecast, music and voiceover scripts (`record.mjs`, `guide.mjs`, `digest.mjs`, `openverse.mjs`, `download.mjs`) run when launched through a symlinked folder. Before, they exited 0 having done nothing.
+- `/oncue-settings` no longer writes a `short.json` the engine refuses: clearing `brand.name`, `brand.logo`, `fonts.sans`, `fonts.mono`, `deckFonts.head` or `deckFonts.body` is refused, and so is a `theme.wash` while no hook beat has `storyCover`.
+
+### 2.54.0 (2026-12-17)
+
+- `cover.mjs --write` and `art-beat.mjs --write` check the edited spec with the engine's `loadSpec` before replacing `short.json`. Before, `cover.mjs` could add `cover` to a hook that already has `storyCover`, and `art-beat.mjs` could turn the storyCover hook into an html beat while `theme.wash` was set; either left a `short.json` that `check` rejected. Now a failing edit prints the engine's message, exits non-zero and leaves `short.json` unchanged.
 
 ### 2.53.0 (2026-12-17)
 
@@ -662,7 +699,7 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 - A slide whose first word would be found inside an earlier slide is recorded as its own clip instead of having its notes reworded; `recording-plan.json` lists the takes.
 - Engine: new `import`, `narration` and `assemble` commands that need no browser; `jszip` is now a declared dependency. Rendering slides needs LibreOffice and poppler, or slide images passed with `--pages`.
 
-### 1.10.0 (2026-11-02)
+### 1.10.0 (2026-11-18)
 
 - Automatically route interactive storyboard requests by explicit choice, existing editor and verified host capabilities; preserve editor references for reuse.
 - Add storyboard-editor: a portable browser editor with a capability-gated Sites workflow, JSON round trips, existing scene fields, brand/theme controls and narration/order locks.

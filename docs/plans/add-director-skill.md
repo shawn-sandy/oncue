@@ -1,5 +1,5 @@
 ---
-status: todo
+status: in-progress
 type: feature
 created: 2026-12-17
 repo-name: oncue

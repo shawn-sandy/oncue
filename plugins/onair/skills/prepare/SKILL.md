@@ -37,7 +37,7 @@ node <skills>/prepare/scripts/prepare.mjs <video folder>
 | `publish/captions.srt` | `words.json`, shifted by the render's lead (`build/timeline.json`), in cues of at most 42 characters and about 3 seconds |
 | `publish/copy.md` | `short.json` title, `music.json` credit, every URL in `research.md`, with marked spots to write for four groups: YouTube; Instagram (also TikTok); LinkedIn and Facebook; X, Threads and Bluesky |
 | `publish/blog.md` | a blog post draft with marked spots, and the `Facts used` bullets from `story.md` when it has them |
-| `publish/checks.json` | `short.mp4` exists, its size from `format`, its length from ffprobe; a Reel must be vertical and 3 to 90 s, a vertical YouTube Short at most 3 minutes; `covers`, the path of the `16x9` and `9x16` cover PNGs (in `cover/`, or beside `short.mp4` in a library folder), or `null` |
+| `publish/checks.json` | `short.mp4` exists, its size from `format`, its length from ffprobe; a Reel must be vertical and 3 s to 3 minutes (Instagram recommends no longer Reel to new audiences), a vertical YouTube Short at most 3 minutes; `covers`, the path of the `16x9` and `9x16` cover PNGs (in `cover/`, or beside `short.mp4` in a library folder), or `null` |
 
 A second run rebuilds the captions and checks and keeps `copy.md` and `blog.md`; `--force` rewrites both and drops the approval. Exit 1 means no `short.json` or a malformed JSON file (the message names it).
 

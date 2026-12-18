@@ -124,7 +124,7 @@ A requested change of tone, purpose or shape is a rewrite: read the new file (or
 
 ## 7. Approve
 
-Only the person, in this conversation, approves a story. On their yes: set `status: approved` and the date in `story.md`, republish so the page shows it and its script prompt says the story is approved, and note it in `NOTES.md`. A story with an open `[YOUR FACT]` can be approved, but say which facts are open; they become open facts in the storyboard.
+Only the person, in this conversation, approves a story, or hands that approval to the [director](../director/SKILL.md) at its kickoff for this one video. A handover is recorded in `NOTES.md` with the date and the person's words; with it, the director approves the story and sets `approved_by: director` beside the date. It covers promotional stories too. It does not cover a claim the facts do not support, which is still cut or marked, and it never carries over to another video. On a yes: set `status: approved` and the date in `story.md`, republish so the page shows it and its script prompt says the story is approved, and note it in `NOTES.md`. A story with an open `[YOUR FACT]` can be approved, but say which facts are open; they become open facts in the storyboard.
 
 ## 8. Hand off to the script
 
@@ -136,6 +136,6 @@ Only the person, in this conversation, approves a story. On their yes: set `stat
 - **The shape file's "In the storyboard" notes** (or the story's `shape_notes` for a built shape), for the scene kinds that suit each part of the arc, and the purpose file's notes for what the ending must leave the viewer with.
 - **The tone file's "In the voiceover" notes**, for the [voiceover](../voiceover/SKILL.md) skill's voice and pace.
 
-For a promotional story (purpose promote or either promo shape), honor persisted `status: approved` for the current revision, including in a new conversation. Do not reset an unchanged approved story. If the current revision is not approved, stop and ask the person to explicitly approve the actual story in this conversation; keep status in-review and do not offer to bypass it. A request to write and immediately script an unseen story is not approval. For other stories, if the story is not approved, say so and ask once whether to script it anyway. After the storyboard is written, the story is at the Scripted stage.
+For a promotional story (purpose promote or either promo shape), honor persisted `status: approved` for the current revision, including in a new conversation. Do not reset an unchanged approved story. A director approval (`approved_by: director`) backed by a handover in that video's `NOTES.md` counts as approval of the current revision. If the current revision is not approved, stop and ask the person to explicitly approve the actual story in this conversation; keep status in-review and do not offer to bypass it. A request to write and immediately script an unseen story is not approval. For other stories, if the story is not approved, say so and ask once whether to script it anyway. After the storyboard is written, the story is at the Scripted stage.
 
 End with what you wrote or changed, the settings (with the shape and why), the status, the open `[YOUR FACT]` items, and one next step.

@@ -27,7 +27,7 @@ Choose in this order:
 | Host | Preferred interactive surface | Required evidence |
 | --- | --- | --- |
 | ChatGPT | Hosted editor via Sites | Sites tools and installed Sites workflow are available; use [storyboard-editor](../storyboard-editor/SKILL.md) |
-| Codex | Local HTML editor | Writable project folder and a browser/file preview or downloadable HTML; use [storyboard-editor](../storyboard-editor/SKILL.md) |
+| Codex | Project review in the local browser | Reuse a running review for the selected spec or start [project review](../storyboard-editor/SKILL.md#project-review) with a writable project, built engine, Chromium and reachable loopback. Otherwise offer the standalone HTML editor. |
 | Claude | Design canvas | An available Artifact tool explicitly supports the Design type; follow the canvas instructions in [storyboard](../storyboard/SKILL.md) |
 | Claude, no Design type | Published review page | The Artifact tool publishes HTML but lacks the Design type; publish `build/stills/` as the commentable review page, as [animate-short](../animate-short/SKILL.md) sections 1 and 2 describe |
 | Other, unknown, or preferred surface unavailable | Local HTML editor, then beat table and JSON | Use local HTML only with writable files and preview/download support; otherwise return the text storyboard |
@@ -130,6 +130,10 @@ node dist/cli.js stills examples/sample/short.json
 Open a frame from `examples/sample/build/stills/`: it must show the styled scene, not a blank page. The sample has no voiceover, so its frames are timed from the script. Record browser-launch or sandbox permission failures as unverified rendering; an installed package alone is not ready. Do not render the full example video during setup.
 
 `theme.backdrop: "space"` also needs WebGL. To check it, copy `examples/sample/short.json` and `logo.png` to a scratch folder, add `"theme": { "backdrop": "space" }`, and run `stills` on the copy. A frame that shows a field of points behind the cards means WebGL works; `Scenes page failed to start: backdrop failed to start` means it does not, and every other output is unaffected.
+
+## Image tool defaults
+
+In ChatGPT and Codex prefer the available built-in image tool for generation and reference edits unless a provider was explicitly selected. Check the specific operation. On other hosts ask for a provider. When unavailable explain and ask, including after tool failures. Follow [image routing](../visuals/references/image-routing.md). Setup only checks capability. Keep ElevenLabs voice setup independent.
 
 ## 6. ElevenLabs and downloads
 

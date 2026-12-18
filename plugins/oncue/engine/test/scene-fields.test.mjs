@@ -48,6 +48,8 @@ test("null in an optional cue or part counts as unset", () => {
   load({ ...valid.cta, pill: null })();
   load({ ...valid.steps, steps: [{ title: "S", cue: null }], result: null })();
   load({ ...valid.hook, sub: null })();
+  load({ ...valid.card, card: { title: "C", rows: [], tags: null } })();
+  load({ kind: "html", kicker: "K", title: "T", html: "<p>x</p>", points: null, cues: null })();
 });
 
 // 2.15.1 rendered an empty list for these kinds (deck and stills), so it stays allowed; only steps crashes on one.
@@ -84,6 +86,13 @@ for (const [label, scene, field] of [
   ["cue with nth 0", { ...valid.hook, headlineCue: { word: "two", nth: 0 } }, "lines[0].scene.headlineCue.nth"],
   ["cue with a text offset", { ...valid.hook, headlineCue: { word: "two", offset: "1" } }, "lines[0].scene.headlineCue.offset"],
   ["item cue as a bare string", { ...valid.list, items: [{ icon: "FiLayers", title: "A", cue: "two" }] }, "lines[0].scene.items[0].cue"],
+  // scenes.ts and deck.ts call .map and .length on these, so a string crashed the render after check passed.
+  ["card whose tags is a string", { ...valid.card, card: { title: "C", rows: [], tags: "a, b" } }, "lines[0].scene.card.tags"],
+  ["card with a tag that is a number", { ...valid.card, card: { title: "C", rows: [], tags: ["a", 5] } }, "lines[0].scene.card.tags[1]"],
+  ["html whose points is a string", { kind: "html", kicker: "K", title: "T", html: "<p>x</p>", points: "one" }, "lines[0].scene.points"],
+  ["html with a point that is a number", { kind: "html", kicker: "K", title: "T", html: "<p>x</p>", points: [5] }, "lines[0].scene.points[0]"],
+  ["html whose cues is a string", { kind: "html", kicker: "K", title: "T", html: "<p>x</p>", cues: "a" }, "lines[0].scene.cues"],
+  ["html whose cues is a list", { kind: "html", kicker: "K", title: "T", html: "<p>x</p>", cues: [] }, "lines[0].scene.cues"],
   ["html cue without a word", { kind: "html", kicker: "K", title: "T", html: '<p data-cue="a">x</p>', cues: { a: {} } }, "lines[0].scene.cues.a.word"],
 ]) {
   test(`refuses a ${label}, naming ${field}`, () => {

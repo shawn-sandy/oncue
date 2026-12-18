@@ -7,7 +7,7 @@
 // pasted with one tap on a phone. The review page shows every section of copy.md with its character counts
 // against LIMITS; the blog page shows the post to read, with Copy as Markdown, Copy as plain text and a Copy
 // button per section. Exit 0 written, 1 no publish/copy.md, 2 wrong arguments.
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { LIMITS, checkCopy, copyFields, measure, videoFolder } from "./prepare.mjs";
@@ -136,7 +136,7 @@ export function writePages(path) {
   return written;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const rest = process.argv.slice(2);
   if (rest.length !== 1 || rest[0]?.startsWith("-")) { console.error("usage: review-page.mjs <video folder>"); process.exit(2); }
   try { for (const f of writePages(resolve(/** @type {string} */ (rest[0])))) console.log(`wrote ${f}`); }
