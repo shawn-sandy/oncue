@@ -1,7 +1,7 @@
 ---
 name: cover
 description: Design a story's cover, a poster of the story built from art, a subject cut-out and a bold title in the project's own brand, rendered as PNGs for 9:16, 4:5, 1:1 and 16:9 and, when asked, as short silent loops. A cover stands on its own as a promo for the video or its topic, with or without a video, and the video can open on it. Use when the user asks for a cover, poster, thumbnail or promo graphic for a story, Short or video, such as "make a cover for this story", "design a poster for the Short", "make a YouTube thumbnail", "add motion to the cover", "start the video on the cover", "match the video to the cover" or "restyle the cover".
-compatibility: 'Read and write access to the project folder. Node.js 22+, the bundled engine with Playwright Chromium to render, and ffmpeg for motion loops. Generated art needs an image-generation tool such as the ElevenLabs creative tools; the person''s own photos need none.'
+compatibility: 'Read and write access to the project folder. Node.js 22+, the bundled engine with Playwright Chromium to render, and ffmpeg for motion loops. Generated art needs an image-generation tool; the person''s own photos need none.'
 argument-hint: '[path to the project folder or cover.json] [9:16|4:5|1:1|16:9] [motion]'
 ---
 
@@ -51,8 +51,8 @@ The art is one picture, the plate, plus an optional subject cut-out layered over
 
 1. **Ask where the art comes from, every time**: generated art, the person's photos, or a mix. Do not assume.
 2. **Photos**: copy them into `images/` beside `cover.json` as PNG or JPEG.
-3. **Generated art only: budget first.** Ask for a credit budget, estimate each call (`creative_generate_image` with `estimate_only` on the ElevenLabs connector) and stop before any call that would pass it, retries included. Generate on one flow, show the results, let the person choose, and download the chosen `full_res_url` (Node `fetch`; inside a sandbox set `NODE_USE_ENV_PROXY=1`) into `images/`. The cover and an illustrated video's pictures share `brand.art`, so they match.
-4. Name the files `images/cover-art.<ext>` and `images/cover-subject.png`.
+3. **Generated or edited art.** Follow [image routing](../visuals/references/image-routing.md) before choosing a tool. Match the project art style in `brand.art`.
+4. Use versioned names such as `images/cover-art-v2.png` and `images/cover-subject-v2.png`. Reference the chosen files in cover.json.
 
 ## 5. Write and render
 

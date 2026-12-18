@@ -57,7 +57,7 @@ Use the first source that fits:
    ```
 
    This uses the same `ONCUE_CHROMIUM_PATH` selection as stills. If the engine or browser is unavailable, keep the diagram source and report PNG generation as unverified; do not claim it rendered. Use 1080×1080 for a portrait Short and 1920×1080 for a landscape video, so the diagram fills most of its frame. When it stands in for something real, say so in the caption, such as "Diagram" or "Illustration".
-3. **An image-generation tool, only when the session has one.** Name the tool, say it may spend credits, and ask before generating. Use it for generic, illustrative scenes only, never for anything under Truth rules.
+3. **An image-generation tool, only when the session has one.** Follow [image routing](../visuals/references/image-routing.md) for generation and edits. Use it for generic, illustrative scenes only, never for anything under Truth rules.
 4. **An openly licensed image** (public domain, CC0, CC BY, CC BY-SA, or a site licence such as Unsplash's or Pexels'). Record its title, author, licence and link under Credits in `research.md`, and put an attribution in the caption when the licence asks for one. A picture whose licence you could not confirm may still be placed, but flag it under Credits and in your delivery note as needing a check before publishing.
 
 ## Two lanes: diagram and art
@@ -78,11 +78,11 @@ node <skill folder>/scripts/diagram.mjs <folder>/short.json <beat> --layout flow
 node <skill folder>/scripts/art-beat.mjs <folder>/short.json <beat> <image> --write
 ```
 
-`art-beat.mjs` places a picture you already have; it generates nothing. It re-encodes to a JPEG of at most 1600 px and refuses, with the measured size, a picture that stays over 150 KB, because html beats take pictures only as `data:` URIs inside `short.json`. To make the picture with the ElevenLabs connector, in this order:
+`art-beat.mjs` places a picture you already have; it generates nothing. It re-encodes to a JPEG of at most 1600 px and refuses, with the measured size, a picture that stays over 150 KB, because html beats take pictures only as `data:` URIs inside `short.json`.
 
-1. Call `creative_generate_image` with `estimate_only` and tell the person the credits it would spend. Ask before generating.
-2. Build each art beat's prompt with the engine, which follows the project's art style (`brand.art`; the storyboard skill's theme reference, `../storyboard/references/theme.md`, Art style, says how to ask for one): `node dist/cli.js art <folder>/short.json --shot "<what it shows>"`. It adds the brand colours, the framing and the things to avoid, including text, logos and interfaces (Truth rules). Generate one flow so the pictures match.
-3. Read the results with `creative_get_generations`, let the person choose, and download the chosen `full_res_url` with Node `fetch` (inside a sandbox set `NODE_USE_ENV_PROXY=1`).
+1. Follow [image routing](../visuals/references/image-routing.md) for generation or reference edits.
+2. Build each art beat's prompt with the engine, which follows the project's art style (`brand.art`; the storyboard skill's theme reference, `../storyboard/references/theme.md`, Art style, says how to ask for one): `node dist/cli.js art <folder>/short.json --shot "<what it shows>"`. It adds the brand colours, the framing and the things to avoid, including text, logos and interfaces (Truth rules).
+3. Show the options and verify the selected local image.
 4. Run `art-beat.mjs` on the downloaded file. Smooth, painterly art compresses well; fine grain does not.
 
 Then `check`, and run `stills --at <time>` at each cue time of a diagram beat to see its branches arrive, and at the end of an art beat to see the headline on the picture. Under `theme.transition` `3d` the diagram's rows tip in like built-in cards. An art beat covers any `theme.backdrop` on its own beat, on purpose: the picture is the mood there. In the deck, an `html` beat shows only its `points`, so both lanes write the beat's own text there.

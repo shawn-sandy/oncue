@@ -283,9 +283,11 @@ OnCue stops at `short.mp4`. A second plugin in this repository, [OnAir](plugins/
 
 ## Visual storyboard editing
 
-Ask “design my storyboard” or “open a visual storyboard editor for this Short.” Explicit surface choices come first, followed by an existing project editor. Otherwise the workflow defaults to Sites in ChatGPT, local HTML in Codex, or a Design canvas in Claude, only when the corresponding capabilities are available. Missing capabilities fall back to local HTML or a beat table and JSON, with the limitation stated. Planning-only requests do not create an editor.
+Ask “design my storyboard” or “open a visual storyboard editor for this Short.” Explicit surface choices come first, followed by an existing project editor. Otherwise the workflow defaults to Sites in ChatGPT, local project review in Codex, or a Design canvas in Claude, only when the corresponding capabilities are available. Missing capabilities fall back to local HTML or a beat table and JSON, with the limitation stated. Planning-only requests do not create an editor.
 
-The new `storyboard-editor` skill provides a self-contained HTML editor you can open locally. In ChatGPT sessions with Sites available, ask for a hosted storyboard editor; the skill follows the installed Sites workflow. Hosting is optional and does not require embedding your storyboard in a public page.
+In Codex, [project review](plugins/oncue/skills/storyboard-editor/SKILL.md#project-review) opens the selected spec on loopback with locked narration and beat order. Refresh preview for engine stills, edit scene copy, save the validated draft and refresh before approving. This requires a working engine and Chromium.
+
+For standalone editing, the `storyboard-editor` skill provides a self-contained HTML editor you can open locally. In ChatGPT sessions with Sites available, ask for a hosted storyboard editor; the skill follows the installed Sites workflow. Hosting is optional and does not require embedding your storyboard in a public page.
 
 Import `short.json`, select a scene, and edit its existing fields, brand colors, format and theme. Unlock narration and beat order to reorder, duplicate or delete beats; recorded narration may then need re-recording or re-alignment. Export JSON to save: edits stay in browser memory, with no autosave or server storage. Pictures selected for previews are not packaged with the export; retain their relative asset paths.
 
@@ -297,10 +299,18 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.54.2 (2026-12-17)
+### 2.55.1 (2026-12-17)
 
 - Importing a `.pptx` deck now works on Windows: paths inside the file are built with forward slashes.
 - A series guide written on Windows records its `Reference:` folder with forward slashes, the same as on macOS and Linux.
+
+### 2.55.0 (2026-12-17)
+
+- Review project storyboards in a local browser with engine stills, validated scene text edits, backups and revision-specific approvals.
+
+### 2.54.2 (2026-12-17)
+
+- Prefer built-in artwork generation and reference edits in ChatGPT and Codex. Keep narration independent and ask before switching providers.
 
 ### 2.54.1 (2026-12-17)
 
