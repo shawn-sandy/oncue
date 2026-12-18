@@ -301,10 +301,14 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.57.0 (2026-12-18)
+### 2.58.0 (2026-12-18)
 
 - New critique skill: after a video is rendered it gives a checklist of findings, each with what is wrong, why it matters, severity, timestamp, a suggested fix and a redo line to paste. It judges the story against `story.md` and its facts, each beat's picture against its line, and the music and sound effects from free local measurements made by `scripts/measure.mjs` (loudness, true peak, silences, the voice over the music, each effect against the voice), and says they were not judged by ear. It writes `critique.md` beside `short.json` and a private page, makes no paid call and changes nothing until the person chooses. The director runs it after every render; a video made by hand gets one only when asked.
 - Fix: a hook headline no longer runs its words together when they swell on its cue ("Hand it over." read "Handitover."). Each word's swell is capped so it grows at most 0.05 em into the space beside it; short words still swell to 1.12.
+
+### 2.57.0 (2026-12-18)
+
+- Every private page OnCue makes for a video is built from the one story page template, `story/references/story-page.html`, by `story/scripts/page.mjs`: the story page, the production record, the beat review page and the director's decisions page now share its look, light and dark toggle and structure, with their content unchanged. The template gained table, figure, sub-heading, code and "Not recorded" styles for those pages, and its copy button script runs only on pages that have the button. Each page has a Markdown copy beside `short.json`: `story.md`, `production.md`, `review.md` and `decisions.md`. The story page is built by the script instead of by hand, and `story.md` gains a `## Script prompt` section so the file and the page carry the same prompt. The director's ledger rebuilds the decisions page on every `decide`, and the director publishes it privately at the end of a run. The beat review page is rebuilt from the engine's stills by `preview/scripts/review.mjs`; the engine is unchanged. The production record no longer takes the brand's colors.
 
 ### 2.56.0 (2026-12-18)
 

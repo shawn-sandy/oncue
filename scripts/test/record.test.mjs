@@ -71,7 +71,7 @@ test("beats carry their times, sounds their counts, music its credit, the prompt
 test("brand colors and format sizes cannot break out into markup", () => {
   const bad = { ...short, format: { width: "<img src=x>", height: 1920 }, brand: { ...short.brand, colors: { ...short.brand.colors, ground: "red}</style><script>alert(1)</script><style>" } } };
   const html = renderRecord({ project: "p", video: "001-s-demo", short: bad });
-  assert.ok(!html.includes("<script>"), "a brand color injected a script tag");
+  assert.ok(!html.includes("red}</style>"), "a brand color reached the page");
   assert.ok(!html.includes("<img src=x>"), "a format size injected an img tag");
 });
 
@@ -135,6 +135,7 @@ test("the command writes build/production.html, and exits non-zero for a bad fol
     const ok = spawnSync(process.execPath, [script, dir], { encoding: "utf8" });
     assert.equal(ok.status, 0, ok.stderr);
     assert.ok(existsSync(join(dir, "build", "production.html")));
+    assert.ok(existsSync(join(dir, "production.md")), "the page's Markdown copy is not beside short.json");
     assert.equal(spawnSync(process.execPath, [script, join(root, "nope")], { encoding: "utf8" }).status, 1);
     assert.equal(spawnSync(process.execPath, [script, dir, "--out"], { encoding: "utf8" }).status, 2);
   } finally {
@@ -156,13 +157,14 @@ test("the markdown record has every section, escapes table pipes and says Not re
   assert.ok((bare.match(/Not recorded/g) ?? []).length >= 6, "missing sections should each say Not recorded");
 });
 
-test("--format md writes production.md; an unknown format exits 2", () => {
+test("--format md writes production.md beside short.json; an unknown format exits 2", () => {
   const script = fileURLToPath(new URL("../../plugins/oncue/skills/record/scripts/record.mjs", import.meta.url));
   const root = project({ "videos/001-s-demo/short.json": short });
   try {
     const dir = join(root, "videos/001-s-demo");
     assert.equal(spawnSync(process.execPath, [script, dir, "--format", "md"], { encoding: "utf8" }).status, 0);
-    assert.ok(existsSync(join(dir, "build", "production.md")));
+    assert.ok(existsSync(join(dir, "production.md")));
+    assert.ok(!existsSync(join(dir, "build", "production.html")), "--format md built a page");
     assert.equal(spawnSync(process.execPath, [script, dir, "--format", "pdf"], { encoding: "utf8" }).status, 2);
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -188,13 +190,6 @@ test("a story missing its logline or facts says Not recorded, in HTML and Markdo
 test("story headings match only at the start of a line and at level two", () => {
   const html = renderRecord({ project: "p", video: "v", short, story: "### Logline\n\nWrong.\n\nsee ## The ask here\n\n## Logline\n\nRight.\n" });
   assert.ok(html.includes('<p class="log">Right.</p>') && !html.includes("Wrong."));
-});
-
-test("hex accepts only valid lengths, and the header text stays readable on a light accent", () => {
-  const page = (/** @type {Record<string, string>} */ c) => renderRecord({ project: "p", video: "v", short: { ...short, brand: { colors: c } } });
-  assert.ok(!page({ ground: "#12345" }).includes("#12345"), "5-digit hex passed");
-  assert.ok(page({ accent: "#ffe14d" }).includes("header{background:var(--accent);color:#000"), "light accent kept white text");
-  assert.ok(page({ accent: "#c7342b" }).includes("header{background:var(--accent);color:#fff"), "dark accent lost white text");
 });
 
 test("a backslash in a Markdown table cell is escaped, so it cannot swallow the pipe after it", () => {

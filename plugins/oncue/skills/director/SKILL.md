@@ -38,7 +38,7 @@ When the answers are in, say back the plan in three or four lines (idea, format 
 The handover is the person's yes, given in this conversation at kickoff, for this video only. It covers the story (promotional stories included) and the beats. Record it in the video's `NOTES.md` with the date and their words. It does not cover:
 
 - a claim the facts do not support: cut it or mark it `[YOUR FACT]`, exactly as the story skill does;
-- publishing or uploading anything;
+- publishing anything publicly or uploading it (the run's private pages, which no one else can see, need no handover);
 - any other video, even in the same series.
 
 Without the handover, the director still makes every other choice, but stops at the story and at the beats like the gated pipeline does, and continues when the person approves.
@@ -81,6 +81,8 @@ At each fork, in this order:
    node <skills>/director/scripts/ledger.mjs decide <video folder> <entry.json>
    ```
 
+   Each `decide` also rebuilds the decisions page, `build/decisions.html`, from `decisions.md` with the OnCue page template, so the page and its Markdown never differ and no step is needed to make it. When `decide` says the decision was saved but the page was not rebuilt, never run `decide` again for that fork: fix the cause and rebuild the page alone with `node <skills>/story/scripts/page.mjs decisions <video folder>` before it is published.
+
 4. **Act.** Run the stage skill with the pick. When it costs credits, follow the paid-call rule first.
 
 A fork a series guide fixes has one option: log it as fixed by the guide and act.
@@ -110,9 +112,10 @@ When a call is refused or the run is stopped, finish every free stage that does 
 When the render is done:
 
 1. Build the production record with the [record](../record/SKILL.md) skill; it lists every decision.
-2. Critique the render with the [critique](../critique/SKILL.md) skill. It is free and changes nothing: it makes no paid call, so it never goes through the ledger, and the spend stays what it was.
-3. Show the person the video, the review page, the record and the critique, with one line each for the name, story shape, voice and music, the credits spent against the ceiling (`ledger.mjs status`), and the critique's count of findings by severity.
-4. Tell them any pick can be changed by its Redo line, such as "redo the cover with idea 2", and ask the critique's one question: work through the ticked findings, or will they paste the redo lines themselves. Fix nothing until they answer.
+2. Publish the decisions page, `build/decisions.html`, as a private page when the session can publish HTML; share it no further. Reuse the URL on the `Decisions page:` line of `NOTES.md` so a rebuild updates the same page, or record a new one there. Without a publishing tool, give the person `decisions.md`, which holds the same content. Do the same when a run stops before the render.
+3. Critique the render with the [critique](../critique/SKILL.md) skill. It is free and changes nothing: it makes no paid call, so it never goes through the ledger, and the spend stays what it was.
+4. Show the person the video, the review page, the decisions page, the record and the critique, with one line each for the name, story shape, voice and music, the credits spent against the ceiling (`ledger.mjs status`), and the critique's count of findings by severity.
+5. Tell them any pick can be changed by its Redo line, such as "redo the cover with idea 2", and ask the critique's one question: work through the ticked findings, or will they paste the redo lines themselves. Fix nothing until they answer.
 
 A run stopped before the render has nothing to critique; say so in the report.
 
@@ -131,7 +134,7 @@ A redo changes that fork and what depends on it, nothing else. Log it as a new e
 
 ## What this skill does not do
 
-- It does not publish, upload or post anything.
+- It does not publish anything publicly, upload or post. Its review page, decisions page and production record are private pages shared with no one.
 - It does not skip the truth rules: open facts stay open and unsupported claims are cut.
 - It does not buy options to compare them, or repeat a generation to retry.
 - It does not run without being asked: a plain video request is gated as always.

@@ -21,7 +21,7 @@ Run after the final render, so the lengths, takes and times are the finished one
 node <skills>/record/scripts/record.mjs <video folder> [--format html|md] [--out <file>]
 ```
 
-It writes `<video folder>/build/production.html` (or `production.md` with `--format md`) and prints the path.
+It writes the page to `<video folder>/build/production.html`, built from the OnCue page template every private page uses (`../story/references/story-page.html`), and the same record as Markdown to `production.md` beside `short.json`, then prints the page's path. With `--format md` it writes only `production.md`.
 
 | Section | Read from |
 | --- | --- |
@@ -45,7 +45,7 @@ A render with no `build/timeline.json` shows dashes for times; run `stills` or `
 ## 3. Publish it, or fall back to Markdown
 
 1. **Publish the page (preferred).** When the session has a tool that publishes HTML pages, build the HTML and publish `build/production.html` as the page. It starts private to the person; do not share it further. Reuse the production record URL already in `NOTES.md` so a rebuild updates the same page, and record a new URL there on a `Production record:` line.
-2. **No publishing tool, or the publish fails: write Markdown.** Run the script again with `--format md`, tell the person the page was not published and why, and give them `build/production.md`. Keep its path on the `Production record:` line of `NOTES.md` instead of a URL.
+2. **No publishing tool, or the publish fails: use the Markdown.** `production.md` beside `short.json` is already written; tell the person the page was not published and why, and give them that file. Keep its path on the `Production record:` line of `NOTES.md` instead of a URL.
 
 Say which one happened. The page can hold the person's original request, so never publish it anywhere but their own private page.
 
