@@ -70,7 +70,7 @@ For "add an episode to Built on cue about X". Ask for the topic if none was give
 
 ## The gates
 
-Stop and wait for the person at each of these, even when they said to go ahead:
+Stop and wait for the person at each of these, even when they said to go ahead. The one exception is a [director](../director/SKILL.md) run: with the person's handover from its kickoff, recorded in `NOTES.md`, the director makes the story, beats, cover and music picks itself and logs them, and spend is governed by its ledger and ceiling instead of the cost per episode. Without the handover, the story and beats gates still stop.
 
 - **Story**: approved before any script.
 - **Beats**: approved on the review page (the explainer-video skill's beat review gate, shown by the [preview](../preview/SKILL.md) skill) before any recording or cover generation. A contact sheet or beat list in chat does not count.

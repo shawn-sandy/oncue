@@ -37,6 +37,7 @@ export function loadRecord(dir, video = basename(resolve(dir))) {
   return {
     project, video, short,
     story: read(join(dir, "story.md")), prompt: read(join(dir, "prompt.md")), notes: read(join(dir, "NOTES.md")),
+    decisions: read(join(dir, "decisions.md")),
     foley: json(join(dir, "foley.json")), takes: json(join(dir, "build", "foley-takes.json")),
     timeline: json(join(dir, "build", "timeline.json")), music: json(join(dir, "music.json")),
     words: json(join(dir, "words.json")), voiceSeconds: seconds(join(dir, "voiceover.mp3")),
@@ -161,7 +162,7 @@ code{overflow-wrap:anywhere;font-family:ui-monospace,monospace}
 .credits li{margin-bottom:6px}
 </style></head><body>
 <header><div class="w"><h1>${esc(short.title ?? d.video)}</h1><p>${esc(d.project)} &middot; ${esc(d.video)} &middot; ${size} &middot; production record</p></div></header>
-<nav class="w"><a href="#record">Record</a><a href="#prompt">Prompt</a><a href="#story">Story</a><a href="#beats">Beats</a><a href="#voiceover">Voiceover</a><a href="#sfx">Sound effects</a><a href="#music">Music</a><a href="#credits">Credits</a><a href="#notes">Notes</a></nav>
+<nav class="w"><a href="#record">Record</a><a href="#prompt">Prompt</a><a href="#story">Story</a><a href="#beats">Beats</a><a href="#voiceover">Voiceover</a><a href="#sfx">Sound effects</a><a href="#music">Music</a><a href="#decisions">Decisions</a><a href="#credits">Credits</a><a href="#notes">Notes</a></nav>
 <main class="w">
 <h2 id="record">Record</h2>
 <div class="scroll"><table><tbody>
@@ -187,6 +188,8 @@ ${voiceLine || d.voiceSeconds ? `<p>${esc(voiceLine ?? "Voice not recorded")}${d
 ${d.foley ? `<p>Preset: ${esc(d.foley.preset ?? "custom")}${d.takes ? ` &middot; ${d.takes.length} takes placed` : ""}</p><div class="scroll"><table><thead><tr><th>Role</th><th>Sound</th><th>Level</th><th>Takes</th></tr></thead><tbody>${kit}</tbody></table></div>` : NONE}
 <h2 id="music">Music</h2>
 ${d.music ? `<div class="scroll"><table><tbody>${row("Track", esc(d.music.title ?? ""))}${row("Artist", esc(d.music.creator ?? ""))}${row("License", d.music.licenseUrl ? inline(d.music.licenseUrl) : esc(d.music.license ?? ""))}${row("Source", d.music.page ? inline(d.music.page) : "Not recorded")}${row("Credit line", esc(d.music.credit ?? ""))}</tbody></table></div>` : NONE}
+<h2 id="decisions">Decisions</h2>
+${d.decisions ? md(d.decisions.replace(/^# .*\n/, "")) : NONE}
 <h2 id="credits">Credits</h2>
 <ul class="credits">${credits.map((x) => `<li>${inline(x)}</li>`).join("")}</ul>
 <h2 id="notes">Notes</h2>
@@ -233,6 +236,7 @@ ${sec("Beats", beats.length && table(["#", "Time", "Scene", "Narration", "On scr
 ${sec("Voiceover", (voiceLine || d.voiceSeconds) && `${voiceLine ?? "Voice not recorded"}${d.voiceSeconds ? ` \u00b7 ${d.voiceSeconds.toFixed(1)} s` : ""}`)}
 ${sec("Sound effects", d.foley && `Preset: ${d.foley.preset ?? "custom"}${d.takes ? ` \u00b7 ${d.takes.length} takes placed` : ""}\n\n${kit.length ? table(["Role", "Sound", "Level", "Takes"], kit) : ""}`)}
 ${sec("Music", m && table(["Field", "Value"], [["Track", m.title], ["Artist", m.creator], ["License", m.licenseUrl ?? m.license], ["Source", m.page ?? NR], ["Credit line", m.credit]]))}
+${sec("Decisions", d.decisions && strip(d.decisions))}
 ${sec("Credits", credits.map((x) => `- ${x}`).join("\n"))}
 ${sec("Notes", d.notes && strip(d.notes))}`;
 }
