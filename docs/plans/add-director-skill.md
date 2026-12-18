@@ -44,15 +44,20 @@ Risks and how the plan handles them:
 
 - **One skill, not a standing team of agents.** A new `director` skill holds the playbook. A permanent group of agents would each need the series guide, the brief and the budget passed in on every turn, would talk to each other in summaries that lose detail, and would cost model usage the whole time for work that is mostly waiting on renders. A single skill reads those files once.
 - **Helpers only at the forks where independence pays.** Two forks get short-lived helper agents when the session can start them: story drafts (one per shape, so three real stories are compared instead of three outlines by one author) and the judge (a fresh reader who has not seen the director's reasoning). Every other fork is a list the director writes itself. When the session cannot start helpers, the director drafts and judges in the same session and says so in the log. The skill describes helpers by what they do, never by a host's tool name, so the validator passes.
-- **Compare before paying.** At a paid fork the options are compared as text, and only the winner is generated. Cover: four one-sentence shot ideas, one picture bought. This is the single biggest saving against the 007 run.
+- **Compare before paying.** At a paid fork the options are compared as text, and only the winner is generated. Cover: three one-sentence shot ideas, one picture bought. This is the single biggest saving against the 007 run.
 - **One voice take in director mode.** The director cannot hear, so a second take buys nothing. The person can ask for another take afterwards. Gated mode keeps two takes.
 - **Music is chosen from what can be read.** Length at least the video's, license, and the series track first when a series guide names one. The log says plainly that it was not chosen by ear.
 - **A decision log beside the video.** `decisions.md` next to `short.json`: one entry per fork with the options, the pick, the judge's reason, the credits charged and the sentence to say to redo it. The record skill adds it to the production record.
 - **The ledger is a script.** `ledger.mjs` holds the ceiling and the charges in `budget.json`, answers whether a call of a given estimate may run, and records the real charge afterwards. It refuses a call whose estimate would pass the ceiling and never allows the same generation twice. Prose rules about money were not enough in the 007 run.
 - **Estimates are padded where they were wrong.** The ledger takes a per-kind floor from a small table (a transcript is budgeted at the last real charge for that kind, not at the tool's estimate), because the 31-versus-510 gap would otherwise pass the ceiling after the fact.
 - **The ceiling is a planning limit, not a cap the provider enforces.** OnCue cannot make the voice or picture service refuse a charge, so no rule can promise spend never passes the ceiling. The ledger budgets each call at the larger of its estimate and its kind's floor, plus a 20 percent margin, and starts it only if that fits. A charge that still lands over the ceiling is recorded, stops the run before any further paid call, and is reported with the amount over. The skill says this to the person at kickoff.
-- **Two stops stay.** The kickoff (idea, ceiling, where it will be posted, a series if any, and the approval handover) and the final review of the render. Nothing is uploaded or published by the director.
-- **Approval handover is explicit and narrow.** At kickoff the person may say the director approves the story and beats on their behalf. The story skill records `approved_by: director` with the date. It covers this video only. A claim the facts do not support is still cut or marked, and a story with an open fact still lists it.
+- **Two stops stay.** The kickoff interview and the final review of the render. Nothing is uploaded or published by the director.
+- **Kickoff is an interview, asked once, before anything runs.** The director asks every question it will need in one round: the idea, the audience, the format (Short or 16:9), where it will be posted, a series if any, the credit ceiling (default 2,000), and the approval handover. It fills in what the request already answers and asks only the rest. When the answers are in, it says back the plan in a few lines and starts; after that it asks nothing until the render is ready.
+- **Three options at every fork.** Name, story shape, beats, cover idea, voice, sound kit and music each get three options, compared as text. More options cost model usage, not credits, but three is enough to compare.
+- **The director names the video and its folder.** The folder follows the picked name, so there is no separate question.
+- **The voice is picked from the tone.** The director reads the story's tone and picks the voice to match, then records one take.
+- **Default ceiling is 2,000 credits.** Used when the person gives none at kickoff. The 007 run spent 2,624, about 1,022 of it on discarded options.
+- **Approval handover is explicit and narrow.** At kickoff the person may say the director approves the story and beats on their behalf, promotional stories included. The story skill records `approved_by: director` with the date. It covers this video only. A claim the facts do not support is still cut or marked, and a story with an open fact still lists it.
 - **Gated mode is the default.** Director mode runs only when the person asks for it by name or in plain words such as "direct it", "you decide" or "run it on your own".
 - **A series guide outranks the director.** When a guide fixes a value (voice, sound kit, look), that fork has one option and is logged as fixed by the guide.
 
@@ -68,7 +73,7 @@ Risks and how the plan handles them:
 - plugins/oncue/skills/voiceover/SKILL.md (modified) — one take when the director runs it
 - plugins/oncue/skills/record/scripts/record.mjs (modified) — a Decisions section from `decisions.md`
 - scripts/test/record.test.mjs (modified) — a case for the Decisions section
-- plugins/oncue/evals/director-kickoff/ (new) — asks only the kickoff questions, then runs
+- plugins/oncue/evals/director-kickoff/ (new) — runs the kickoff interview once, then runs without asking
 - plugins/oncue/evals/director-ceiling/ (new) — stops before the call that would pass the ceiling
 - plugins/oncue/evals/director-default-gated/ (new) — a plain video request still stops at the story
 - plugins/oncue/evals/director-no-handover/ (new) — director mode without the handover still stops at a promotional story
@@ -133,13 +138,16 @@ In a scratch workspace with the engine set up, ask for a director run on a sampl
   Plan how OnCue's director skill records a person's overrules in the series guide and uses them when judging options in later episodes. Plan only.
   ```
 
-## Unresolved Questions
+## Resolved Questions
 
-- Should the approval handover cover promotional stories at all, or only other purposes? The plan allows it when given explicitly at kickoff. The safer alternative keeps one stop at the story for promos, which makes three stops instead of two.
-- Is one voice take right? It halves the largest cost in the 007 run (832 against 1,665 credits), but a person who dislikes the take pays for another afterwards.
-- How many options per fork? The plan uses three for story shape and four for names and cover ideas. More options cost model usage, not credits.
-- Should the director pick the name of the video folder too, or keep asking, since it is hard to change later?
-- Should the ceiling have a default when the person gives none, or should the director refuse to start without one? The plan asks at kickoff.
+Settled with Shawn on 2026-12-18:
+
+- **Does the handover cover promotional stories?** Yes, when given explicitly at kickoff. Without it, a promo still stops at the story.
+- **Is one voice take right?** Yes. The director picks the voice from the story's tone and records one take; another can be asked for afterwards.
+- **How many options per fork?** Three at every fork.
+- **Does the director name the video folder?** Yes, from the name it picks.
+- **Default ceiling?** 2,000 credits when the person gives none.
+- **Added:** kickoff is a one-round interview asking everything the run needs before it starts.
 
 ## Resources
 
