@@ -48,3 +48,11 @@ test('news requests rank the news shape first, and it reaches the storyboard', (
   assert.match(format, /news needs none either/);
   assert.match(storyboard, /For news, keep the headline as the hook/);
 });
+
+test('a newsroom tone exists and is the news shape\'s default', () => {
+  const newsroom = read('story/references/tones/newsroom.md');
+  assert.match(newsroom, /^# Tone: newsroom/);
+  assert.match(newsroom, /## In the voiceover/);
+  assert.match(skill, /"news anchor", "like the news" → `newsroom`/);
+  assert.match(skill, /or `newsroom` for the news shape/);
+});
