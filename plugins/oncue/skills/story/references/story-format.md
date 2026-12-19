@@ -18,6 +18,10 @@ shape_reason:          # why this shape, when it was picked rather than asked fo
 host:                  # vlog only: none (voiceover over B-roll, default) | generated
 vlog_flavour:          # vlog only: build-log | thinking-out-loud | quick-explainer | reaction | custom
 explainer_hook:        # explainer only: why-it-matters | how-to | tip | question
+news_kind:             # news only: real (researched, default) | fictional (made up or satire, labelled)
+news_stories:          # news only: 1 for a single story, 2 or more for a roundup
+news_photos:           # news only: own | generated | mix (default)
+news_as_of:            # news only, when real: the date the stories were researched
 format: s              # s (9:16 Short) or p (16:9 video), when known
 target_seconds: 60     # narrative example; for promote use 30 when unspecified (15–45 typical)
 words: 310             # Story words; 250–400 for narrative shapes, shorter direct-promo brief allowed
@@ -43,11 +47,15 @@ the beats chosen from the shape's pool, and a sign-off. For the
 explainer shape, the Story is plain third-person prose about one idea:
 a hook (why it matters, how to, a tip or a question), the pieces
 chosen from the shape's pool, and a takeaway sentence. No main
-character is needed; a person may appear only inside the example.>
+character is needed; a person may appear only inside the example.
+For the news shape, the Story is plain third-person reporting prose:
+a headline, each story told with the pieces chosen from the shape's
+pool, and a sign-off. One story or a roundup; real people appear only
+as the news names them.>
 
 ## Who it's for
 <The audience of the video, and why this person's moment is theirs too,
-in one or two sentences. When a fictional person is used, say so. Direct promo and explainer need no character.>
+in one or two sentences. When a fictional person is used, say so. Direct promo and explainer need no character, and news needs none either.>
 
 ## The ask
 <The one thing the video asks its viewer to do, with the exact link,
@@ -62,6 +70,7 @@ Rewrite it whenever the title, status, shape, tone, purpose or length changes.>
 
 ## Facts used
 - <fact as the story states it>. Source: <URL, or file path and section>
+  (news: also the source's date, as "Source: <outlet>, <date>, <URL>")
 
 ## Open questions
 - [YOUR FACT] <what is missing>
