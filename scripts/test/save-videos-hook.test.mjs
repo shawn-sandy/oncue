@@ -6,10 +6,10 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const hook = fileURLToPath(new URL("../../plugins/oncue/skills/animate-short/scripts/save-videos-hook.mjs", import.meta.url));
-const { worthSaving } = await import(hook);
+const { worthSaving } = await import(pathToFileURL(hook).href);
 
 const HOUR = 3_600_000;
 
@@ -68,7 +68,7 @@ test("a session in the home folder never sweeps it, even when home is a checkout
   const repo = repoWithVideo(dir);
   const r = spawnSync(process.execPath, [hook], {
     input: JSON.stringify({ cwd: repo }), encoding: "utf8",
-    env: { ...process.env, HOME: repo, ONCUE_VIDEOS: dest, CLAUDE_PLUGIN_DATA: dir, ONCUE_SAVE_SETTLE_MS: "0" },
+    env: { ...process.env, HOME: repo, USERPROFILE: repo, ONCUE_VIDEOS: dest, CLAUDE_PLUGIN_DATA: dir, ONCUE_SAVE_SETTLE_MS: "0" },
   });
   assert.equal(r.status, 0);
   assert.equal(r.stdout, "");
@@ -87,7 +87,7 @@ test("the hook copies a finished video and reports one line per saved video", ()
   assert.equal(readFileSync(join(dest, "p/001-s-a/short.mp4"), "utf8"), "final");
   const { systemMessage } = JSON.parse(r.stdout);
   assert.equal(systemMessage.split("\n").length, 1);
-  assert.match(systemMessage, /p\/001-s-a\/short\.mp4/);
+  assert.match(systemMessage, /p[\\/]001-s-a[\\/]short\.mp4/);
 }));
 
 test("the hook is silent when there is nothing new to save", () => inTemp((dir, dest, run) => {
@@ -172,7 +172,7 @@ test("a home folder that is a git checkout does not make its subfolders checkout
   writeFileSync(join(video, "short.mp4"), "x");
   const r = spawnSync(process.execPath, [hook], {
     input: JSON.stringify({ cwd: join(home, "Downloads") }), encoding: "utf8",
-    env: { ...process.env, HOME: home, ONCUE_VIDEOS: dest, CLAUDE_PLUGIN_DATA: dir, ONCUE_SAVE_SETTLE_MS: "0" },
+    env: { ...process.env, HOME: home, USERPROFILE: home, ONCUE_VIDEOS: dest, CLAUDE_PLUGIN_DATA: dir, ONCUE_SAVE_SETTLE_MS: "0" },
   });
   assert.equal(r.status, 0);
   assert.ok(!existsSync(dest), "nothing should be saved");

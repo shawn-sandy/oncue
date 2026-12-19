@@ -188,7 +188,7 @@ test("a folder that fails to save is reported and the rest are still saved", { s
 const put = (path, body) => { mkdirSync(join(path, ".."), { recursive: true }); writeFileSync(path, body); };
 /** Every file under dir, relative and sorted. @param {string} dir @returns {string[]} */
 const tree = (dir) => !existsSync(dir) ? [] : readdirSync(dir, { recursive: true, withFileTypes: true })
-  .filter((d) => d.isFile()).map((d) => join(d.parentPath, d.name).slice(dir.length + 1)).sort();
+  .filter((d) => d.isFile()).map((d) => join(d.parentPath, d.name).slice(dir.length + 1).replaceAll("\\", "/")).sort();
 
 test("saves projects/<project>/renders/<name>.mp4 into its own folder, <repo>/<project>/<name>/<name>.mp4", () => inTemp((src, dest, run) => {
   assert.equal(spawnSync("git", ["init", "-q", src]).status, 0);
@@ -229,7 +229,7 @@ test("a dry run prints a table and copies nothing", () => inTemp((src, dest, _ru
   const r = dry(src);
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, /^copy\s+.*001-s-a\.mp4/m);
-  assert.match(r.stdout, /^copy\s+.*002-s-b\/short\.mp4/m);
+  assert.match(r.stdout, /^copy\s+.*002-s-b[\\/]short\.mp4/m);
   assert.match(r.stdout, /2 to copy/);
   assert.ok(!existsSync(dest), "nothing should be copied");
 }));
@@ -335,7 +335,7 @@ test("a changed cover keeps the earlier saved copy beside it, and an unchanged o
 test("a dry run lists covers and writes nothing", () => inTemp((src, dest, _run, dry) => {
   videoWithCover(src);
   const r = dry(src);
-  assert.match(r.stdout, /^copy +.*cover\/cover-9x16\.png +p\/001-s-a\/cover-9x16\.png$/m);
+  assert.match(r.stdout, /^copy +.*cover[\\/]cover-9x16\.png +p[\\/]001-s-a[\\/]cover-9x16\.png$/m);
   assert.ok(!existsSync(dest));
 }));
 
@@ -386,7 +386,7 @@ test("a video's publish inputs and post kit are saved with it, and a post record
   writeFileSync(join(v, "publish/log.json"), JSON.stringify({ posts: [yt] }));
   const r = run(src);
   assert.equal(r.status, 0, r.stderr);
-  assert.match(r.stdout, /^copied: .*publish\/log\.json$/m);
+  assert.match(r.stdout, /^copied: .*publish[\\/]log\.json$/m);
   const out = join(dest, "p/001-s-a");
   for (const [f, body] of Object.entries(files)) assert.equal(readFileSync(join(out, f), "utf8"), body, f);
   assert.equal(readFileSync(join(out, "short.json"), "utf8"), "{}");
@@ -480,7 +480,7 @@ test("renders layout: a dry run lists the cover from scripts/<name>/cover", () =
   renderWithScripts(src);
   const r = dry(src);
   assert.equal(r.status, 0, r.stderr);
-  assert.match(r.stdout, /^copy +projects\/demo\/scripts\/001-s-x\/cover\/cover-9x16\.png +src\/demo\/001-s-x\/001-s-x-cover-9x16\.png$/m);
+  assert.match(r.stdout, /^copy +projects[\\/]demo[\\/]scripts[\\/]001-s-x[\\/]cover[\\/]cover-9x16\.png +src[\\/]demo[\\/]001-s-x[\\/]001-s-x-cover-9x16\.png$/m);
   assert.ok(!existsSync(dest));
 }));
 
@@ -591,7 +591,8 @@ for (const link of ["scripts", "scripts/001-s-x"]) {
   }));
 }
 
-test("renders layout: file names in the index front matter are quoted", () => inTemp((src, dest, run) => {
+// A colon cannot be in a Windows file name, and the colon is what this test is about.
+test("renders layout: file names in the index front matter are quoted", { skip: process.platform === "win32" }, () => inTemp((src, dest, run) => {
   assert.equal(spawnSync("git", ["init", "-q", src]).status, 0);
   put(join(src, "projects/demo/renders/demo #1: x.mp4"), "render");
   put(join(src, "projects/demo/scripts/demo #1: x/short.json"), "{}");

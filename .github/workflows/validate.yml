@@ -36,3 +36,26 @@ jobs:
         run: npm run engine:test
         env:
           ONCUE_REQUIRE_BROWSER: "1"
+
+  # The same checks on Windows. A separate job, not a matrix, so the `validate` check keeps its name.
+  windows:
+    if: github.event_name == 'pull_request'  # not again after merging
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      # ffmpeg and Chromium, so the video rendering tests run here instead of skipping.
+      - run: choco install ffmpeg -y --no-progress
+      - run: npm ci
+      - run: npm run validate
+      - run: npm run engine:typecheck
+      - run: npx playwright install chromium
+        working-directory: plugins/oncue/engine
+      - run: npm run engine:test
+        env:
+          ONCUE_REQUIRE_BROWSER: "1"

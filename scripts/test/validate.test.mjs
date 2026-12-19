@@ -78,7 +78,7 @@ test("checks nested Markdown references for host assumptions and broken links", 
   for (const text of ["Use claude.ai settings.", "See [missing](./absent.md). "]) {
     const run = validate({ refs: { "nested/guide.md": text } });
     assert.notEqual(run.status, 0);
-    assert.match(run.stderr, /nested\/guide.md/);
+    assert.match(run.stderr, /nested[\\/]guide\.md/);
   }
 });
 

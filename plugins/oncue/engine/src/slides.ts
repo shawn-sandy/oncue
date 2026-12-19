@@ -5,7 +5,7 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { basename, dirname, extname, join, resolve } from "node:path";
+import { basename, dirname, extname, join, posix, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import JSZip from "jszip";
 
@@ -100,9 +100,9 @@ async function readPptx(zip: JSZip): Promise<Omit<Slide, "page">[]> {
   const read = async (path: string): Promise<string> => (await zip.file(path)?.async("string")) ?? "";
   /** Relationship id → target, for the rels file beside `part`. */
   const rels = async (part: string): Promise<{ id: string; type: string; target: string }[]> =>
-    [...(await read(join(dirname(part), "_rels", `${basename(part)}.rels`))).matchAll(/<Relationship\b[^>]*>/g)].map(([tag]) => {
+    [...(await read(posix.join(posix.dirname(part), "_rels", `${basename(part)}.rels`))).matchAll(/<Relationship\b[^>]*>/g)].map(([tag]) => {
       const target = attr(tag, "Target") ?? "";
-      return { id: attr(tag, "Id") ?? "", type: attr(tag, "Type") ?? "", target: target.startsWith("/") ? target.slice(1) : join(dirname(part), target) };
+      return { id: attr(tag, "Id") ?? "", type: attr(tag, "Type") ?? "", target: target.startsWith("/") ? target.slice(1) : posix.join(posix.dirname(part), target) };
     });
   const text = (xml: string): string => paragraphs(xml, /<a:p\b[^>]*>([\s\S]*?)<\/a:p>/g, (p) => [...p.replace(/<a:br\b[^>]*\/>/g, "<a:t>\n</a:t>").matchAll(/<a:t\b[^>]*>([^<]*)<\/a:t>/g)].map((t) => t[1]).join(""));
 

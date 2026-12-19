@@ -336,7 +336,8 @@ test("a post made from the library still counts when the gate is given the sourc
   assert.equal(again.status, 1, "a second upload must be refused");
 }));
 
-test("a vertical video up to 3 minutes is a Reel; a longer one is flagged", () => inVideo((folder, _run, root) => {
+// Skipped on Windows: the stand-in ffprobe is a #!/bin/sh script found through a ":"-joined PATH, neither of which Windows runs.
+test("a vertical video up to 3 minutes is a Reel; a longer one is flagged", { skip: process.platform === "win32" }, () => inVideo((folder, _run, root) => {
   // A stand-in ffprobe that reports the length under test, so no real video or ffmpeg is needed.
   const bin = join(root, "bin");
   mkdirSync(bin);

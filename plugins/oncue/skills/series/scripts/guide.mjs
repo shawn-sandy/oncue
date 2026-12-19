@@ -18,7 +18,7 @@
  * guide exists; 2 usage; 3 several or no matches (every series printed as JSON, so the caller asks).
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
-import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const NONE = "Not recorded.";
@@ -62,7 +62,7 @@ export function buildGuide(folder, name, project = dirname(dirname(folder))) {
   const storyFront = story?.match(/^---\n([\s\S]*?)\n---/)?.[1]?.split("\n").filter((l) => /^(purpose|tone|shape|format):/.test(l));
 
   // A video outside the project gets an absolute path: a relative one would climb out of the workspace.
-  const ref = relative(project, folder);
+  const ref = relative(project, folder).split(sep).join("/");
   const out = [`# ${name}`, "", `Reference: ${ref.startsWith("..") || isAbsolute(ref) ? folder : ref}`, "",
     "This guide is the recipe for every episode. When it and the reference folder disagree, the folder is right: copy from its files, then fix this guide.", ""];
 
