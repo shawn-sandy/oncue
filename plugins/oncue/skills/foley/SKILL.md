@@ -23,7 +23,7 @@ If it is missing, say so and offer to install it: `pip install "earshot @ git+ht
 
 ## 2. Make the kit
 
-Pick a preset from the story's tone when `story.md` has one (`calm` for calm or document, `lively` for energetic, playful or promote), from what the person asks for, or `calm`, and say which:
+Pick a preset from the story's tone when `story.md` has one (`calm` for calm, newsroom or document, `lively` for energetic, playful or promote), from what the person asks for, or `calm`, and say which:
 
 ```bash
 node <skills>/foley/scripts/kit.mjs presets
