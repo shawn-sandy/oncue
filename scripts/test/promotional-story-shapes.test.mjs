@@ -63,7 +63,7 @@ test('unapproved promo cannot be scripted', () => {
 test('behavioral scenarios have executable prompts and graders', () => {
   const evals = new URL('../../plugins/oncue/evals/', import.meta.url);
   const cases = readdirSync(evals).filter(name => /^(promo-|story-baseline)/.test(name));
-  assert.equal(cases.filter(name => name.startsWith('story-baseline')).length, 13);
+  assert.equal(cases.filter(name => name.startsWith('story-baseline')).length, 14);
   for (const name of cases) {
     const folder = new URL(`${name}/`, evals);
     const prompt = readFileSync(new URL('prompt.md', folder), 'utf8');

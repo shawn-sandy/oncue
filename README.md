@@ -301,6 +301,12 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
+### 2.59.0 (2026-12-18)
+
+- New news story shape for breaking and latest news, such as a product launch or release. The news is the main character, so no named person is needed. Only the headline and the sign-off are fixed; each story's middle is chosen from a piece pool (what happened, key details, why it matters, context, what's next, reaction). It carries one story in depth or a roundup (`news_stories`), with no fixed length per story. Real news (`news_kind: real`, the default) is researched before writing, every fact keeps its source and date, `news_as_of` records when it was checked, and each story's source line goes on screen. Made-up news (`news_kind: fictional`) skips research and is labelled satire or fiction in the logline, the social post and on screen. Pictures are the person's photos, generated illustrations captioned "Illustration", or a mix (`news_photos`, default `mix`), and the cover has no preset news style: the cover skill designs it from what the person describes, or their own image. Requests for news, the latest or a roundup rank it first; the interview asks only for story count and picture source, each with a default.
+- New newsroom tone: crisp, neutral, news-anchor delivery that leads with the news, attributes every claim and avoids hype and anchor cliches. It is the news shape's default tone and is listed first for news in the interview; any other tone still works with news. Its voiceover notes ask for a clear, confident anchor voice at a brisk, steady pace.
+- New `story-baseline-news` eval.
+
 ### 2.58.0 (2026-12-18)
 
 - New critique skill: after a video is rendered it gives a checklist of findings, each with what is wrong, why it matters, severity, timestamp, a suggested fix and a redo line to paste. It judges the story against `story.md` and its facts, each beat's picture against its line, and the music and sound effects from free local measurements made by `scripts/measure.mjs` (loudness, true peak, silences, the voice over the music, each effect against the voice), and says they were not judged by ear. It writes `critique.md` beside `short.json` and a private page, makes no paid call and changes nothing until the person chooses. The director runs it after every render; a video made by hand gets one only when asked. Its page is built from `critique.md` with the shared page template by `node story/scripts/page.mjs critique <folder>`, like the story and decisions pages.
