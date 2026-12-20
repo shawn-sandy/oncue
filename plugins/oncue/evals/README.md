@@ -1,6 +1,6 @@
 # Story behavior regressions
 
-Run the 11 promotional, 12 original-shape, 3 visual-notes and 1 series-question scenarios from the repository root:
+Run the 11 promotional, 12 original-shape, 3 visual-notes, 1 series-question and 1 press-kit scenarios from the repository root:
 
 ```bash
 npm run eval:story -- --runs 1 --keep-temp

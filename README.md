@@ -183,6 +183,7 @@ Each stage is its own skill, so you can stop after any of them or start from an 
 | [music](plugins/oncue/skills/music/SKILL.md) | "add music to this Short", "find a calm track for the video" | Three CC0 or CC BY tracks from Openverse that fit the story's tone and run at least as long as the video; the one you pick is downloaded with its credit line and mixed under the voiceover, lowered while the narrator speaks |
 | [foley](plugins/oncue/skills/foley/SKILL.md) | "add sound effects", "put a whoosh on the scene changes" | A small kit rendered with earshot on your CPU (a whoosh, tick, pop, title hit and success sound), placed by the engine on every scene change and cue word, over the voiceover and any music |
 | [record](plugins/oncue/skills/record/SKILL.md) | "make a production record", "credits sheet for this video" | One page for a finished video: the original request, story, every beat with its time, voiceover, sound effects, music and credit line, and notes, built from the files beside `short.json` |
+| [press-kit](plugins/oncue/skills/press-kit/SKILL.md) | "make a press kit for 012", "EPK", "promo kit" | The public face of a finished video: a page and a zip with the logline, a synopsis, watch links, the 16:9 and (for a Short) 9:16 covers, stills, a ready social post and credits, built from what already exists, at no cost |
 | [critique](plugins/oncue/skills/critique/SKILL.md) | "critique this video", "what should I fix in 008" | A checklist of findings for a rendered video: the story against its facts, each beat's picture against its line, the music and the sound effects (from free local measurements, not by ear), each with severity, timestamp, a suggested fix and a redo line to paste; saved as `critique.md` and a private page, with nothing changed until you choose. The director runs it after every render; otherwise only when asked |
 | [collect-videos](plugins/oncue/skills/collect-videos/SKILL.md) | "collect my videos", "save my videos before I delete worktrees" | Every finished render in every checkout and worktree under a folder, listed in a dry-run table, then copied into the video library on your yes; renders already there, byte for byte, are skipped |
 | [vertical-deck](plugins/oncue/skills/vertical-deck/SKILL.md) | "make the 9:16 slides" or "make a 16:9 deck" | An editable .pptx, voiceover in the speaker notes |
@@ -301,10 +302,18 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.61.1 (2026-12-18)
+### 2.62.1 (2026-12-18)
 
 - Importing a `.pptx` deck now works on Windows: paths inside the file are built with forward slashes.
 - A series guide written on Windows records its `Reference:` folder with forward slashes, the same as on macOS and Linux.
+
+### 2.62.0 (2026-12-20)
+
+- New press-kit skill: the public face of a finished video. `presskit.mjs build <folder>` writes a page from the OnCue page template (title, logline, a synopsis written to `press-kit.md`, public watch links from `publish/log.json`, covers, up to six review stills, a social post with a copy button, credits) and `build/press-kit.zip` with the covers, stills and text files. It generates nothing and spends no credits, names any missing piece instead of showing "Not recorded", and never reads the notes, critique, decisions or review comments; lines with an open `[YOUR FACT]` are dropped.
+- Covers always include 16:9, and 9:16 for a Short: a full cover render adds them to any `formats` list (`requiredFormats`/`coverFormats` in the engine). Both are crops of the same art, so they cost nothing. `presskit.mjs covers <folder>` reports a missing size, and the kit re-renders it from the existing art.
+- The kit includes OnAir's approved blog draft (`publish/blog.md`) as `blog.md`, and otherwise points to OnAir's prepare skill, which drafts the post and drops it into an Astro or other Markdown site as an unpublished post. Stills come only from the current render (`build/timeline.json`), never from frames an earlier render left behind.
+- The director builds the press kit after the critique, at no cost and with no extra stop, and shows it with the finished video.
+- New `press-kit` eval and tests for the kit, its zip, its leave-out rules and the cover formats.
 
 ### 2.61.0 (2026-12-20)
 

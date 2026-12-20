@@ -122,7 +122,8 @@ test("renderCover writes a still per format and a silent loop, and nothing else"
   const loaded = cover.loadCover(file);
   const out = join(dir, "render");
   mkdirSync(out, { recursive: true });
-  const [r] = await cover.renderCover(loaded, out, engine, { motion: true, fps: 10 });
+  // --formats renders exactly the sizes named; a full render would add the required 16:9 (cover-formats.test.mjs).
+  const [r] = await cover.renderCover(loaded, out, engine, { formats: ["1:1"], motion: true, fps: 10 });
   assert.ok(r && existsSync(r.png) && r.mp4 && existsSync(r.mp4));
   assert.equal(r.fits, true);
   const { width, height } = await sharp(r.png).metadata();
