@@ -47,7 +47,9 @@ Every video keeps a 16:9 cover, and a Short keeps a 9:16 one too, so they can be
 node <skill folder>/scripts/presskit.mjs build <video folder> [--video-url <url>]
 ```
 
-It writes `build/press-kit/index.html` from the OnCue page template, with the pictures beside it, and `build/press-kit.zip` (covers, stills, `synopsis.txt`, `social-post.txt`, `credits.txt`, `press-kit.md`), then prints what it included and what is missing. The watch links are the public posts in `publish/log.json` (unlisted ones never), or `--video-url`. Stills are up to six review frames from `build/stills/`; with none, the [preview](../preview/SKILL.md) skill renders them for free.
+It writes `build/press-kit/index.html` from the OnCue page template, with the pictures beside it, and `build/press-kit.zip` (covers, stills, `synopsis.txt`, `social-post.txt`, `credits.txt`, `press-kit.md`), then prints what it included and what is missing. The watch links are the public posts in `publish/log.json` (unlisted ones never), or `--video-url`. Stills are up to six frames of the current render, named from `build/timeline.json` as the review page lists them, so frames left in `build/stills/` by an earlier render never appear; with none, the [preview](../preview/SKILL.md) skill renders them for free.
+
+The blog post comes from the OnAir plugin, not from here: when its `prepare` skill has drafted `publish/blog.md` and the post kit is approved, the kit includes the draft as `blog.md` and says so on the page; OnAir's prepare step drops it into the person's site (an Astro content collection or any Markdown site) as an unpublished post. Without an approved draft, say the blog post comes from OnAir's prepare skill and offer to run it.
 
 Say each missing piece in one line with how to get it. A missing piece is left out of the page; the kit never shows "Not recorded".
 
@@ -60,3 +62,4 @@ When the session can publish HTML pages, publish `build/press-kit/index.html` wi
 - Generate art, stills, audio or copy that the story does not support.
 - Read or quote `NOTES.md`, `critique.md`, `decisions.md`, review comments, takes or costs.
 - Post anything publicly or upload the video.
+- Write its own blog post: that is OnAir's prepare skill, whose approved draft the kit includes.

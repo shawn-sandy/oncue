@@ -306,6 +306,7 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 - New press-kit skill: the public face of a finished video. `presskit.mjs build <folder>` writes a page from the OnCue page template (title, logline, a synopsis written to `press-kit.md`, public watch links from `publish/log.json`, covers, up to six review stills, a social post with a copy button, credits) and `build/press-kit.zip` with the covers, stills and text files. It generates nothing and spends no credits, names any missing piece instead of showing "Not recorded", and never reads the notes, critique, decisions or review comments; lines with an open `[YOUR FACT]` are dropped.
 - Covers always include 16:9, and 9:16 for a Short: a full cover render adds them to any `formats` list (`requiredFormats`/`coverFormats` in the engine). Both are crops of the same art, so they cost nothing. `presskit.mjs covers <folder>` reports a missing size, and the kit re-renders it from the existing art.
+- The kit includes OnAir's approved blog draft (`publish/blog.md`) as `blog.md`, and otherwise points to OnAir's prepare skill, which drafts the post and drops it into an Astro or other Markdown site as an unpublished post. Stills come only from the current render (`build/timeline.json`), never from frames an earlier render left behind.
 - The director builds the press kit after the critique, at no cost and with no extra stop, and shows it with the finished video.
 - New `press-kit` eval and tests for the kit, its zip, its leave-out rules and the cover formats.
 

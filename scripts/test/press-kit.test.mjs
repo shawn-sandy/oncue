@@ -25,7 +25,9 @@ test("build writes the page, pictures and zip, and leaves internal files and ope
   const dir = folder({
     "short.json": short(1080, 1920), "story.md": story, "press-kit.md": kit,
     "cover/cover-9x16.png": PNG, "cover/cover-16x9.png": PNG,
-    "build/stills/frame-1.png": PNG, "build/stills/frame-2.png": PNG,
+    "build/timeline.json": JSON.stringify({ scenes: [{ start: 0, end: 2 }, { start: 2, end: 5 }] }),
+    "build/stills/frame-1.88s.png": PNG, "build/stills/frame-4.88s.png": PNG, "build/stills/frame-9.99s.png": PNG,
+    "publish/copy.md": "# Post kit\n\nApproved: 2026-12-20\n", "publish/blog.md": "# Two buttons, two jobs\n\nA post body.\n",
     "music.json": JSON.stringify({ credit: "Music: \"Track\" by Someone, CC BY 4.0" }),
     "publish/log.json": JSON.stringify({ posts: [{ platform: "youtube", url: "https://youtu.be/abc", visibility: "public", date: "2026-12-20" }, { platform: "instagram", url: "https://instagram.com/p/x", visibility: "unlisted", date: "2026-12-20" }] }),
     "NOTES.md": "# Notes\nSECRET-NOTE internal take 3\n", "critique.md": "SECRET-CRITIQUE pacing is off\n",
@@ -36,12 +38,12 @@ test("build writes the page, pictures and zip, and leaves internal files and ope
     const out = JSON.parse(r.stdout);
     assert.deepEqual(out.missing, []);
     const html = readFileSync(out.page, "utf8");
-    for (const s of ["Nine minutes to spare", "A volunteer finds the back button.", "A short synopsis for readers.", "https://youtu.be/abc", "cover-16x9.png", "frame-2.png", "CC BY 4.0", "Built on Cue", "Copy post"]) assert.ok(html.includes(s), `page lacks ${s}`);
-    for (const s of ["SECRET", "YOUR FACT", "instagram.com", "launch date"]) assert.ok(!html.includes(s), `page leaks ${s}`);
+    for (const s of ["Nine minutes to spare", "A volunteer finds the back button.", "A short synopsis for readers.", "https://youtu.be/abc", "cover-16x9.png", "frame-4.88s.png", "Two buttons, two jobs", "CC BY 4.0", "Built on Cue", "Copy post"]) assert.ok(html.includes(s), `page lacks ${s}`);
+    for (const s of ["SECRET", "YOUR FACT", "instagram.com", "launch date", "frame-9.99s"]) assert.ok(!html.includes(s), `page leaks ${s}`);
     assert.ok(existsSync(join(dir, "build/press-kit/cover-9x16.png")));
     const listing = execFileSync("python3", ["-c", "import sys,zipfile;z=zipfile.ZipFile(sys.argv[1]);assert z.testzip() is None;print('\\n'.join(z.namelist()));print(z.read('synopsis.txt').decode())", out.zip], { encoding: "utf8" });
-    for (const s of ["covers/cover-9x16.png", "covers/cover-16x9.png", "stills/frame-1.png", "social-post.txt", "credits.txt", "press-kit.md", "A short synopsis"]) assert.ok(listing.includes(s), `zip lacks ${s}`);
-    assert.ok(!listing.includes("YOUR FACT") && !listing.includes("SECRET"));
+    for (const s of ["covers/cover-9x16.png", "covers/cover-16x9.png", "stills/frame-1.88s.png", "blog.md", "social-post.txt", "credits.txt", "press-kit.md", "A short synopsis"]) assert.ok(listing.includes(s), `zip lacks ${s}`);
+    assert.ok(!listing.includes("YOUR FACT") && !listing.includes("SECRET") && !listing.includes("frame-9.99s"), "stale or internal content in the zip");
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
@@ -49,7 +51,7 @@ test("missing pieces are named, not invented; covers reports what a Short or a w
   const dir = folder({ "short.json": short(1080, 1920), "story.md": story.replace(/## Social post[\s\S]*?(?=## Facts)/, ""), "press-kit.md": kit, "cover/cover-9x16.png": PNG });
   try {
     const out = JSON.parse(run(["build", dir]).stdout);
-    assert.deepEqual(out.missing, ["cover 16:9", "stills (build/stills)", "a public video link (publish/log.json or --video-url)", "social post (story.md)"]);
+    assert.deepEqual(out.missing, ["cover 16:9", "stills (build/stills)", "a public video link (publish/log.json or --video-url)", "social post (story.md)", "blog post (draft it with OnAir's prepare skill)"]);
     assert.ok(!readFileSync(out.page, "utf8").includes("Not recorded"));
     const c = run(["covers", dir]);
     assert.equal(c.status, 3);
