@@ -29,14 +29,11 @@ function readJson(file) {
   try { return JSON.parse(readFileSync(file, "utf8")); } catch (e) { throw new Error(`${file}: ${e instanceof Error ? e.message : e}`); }
 }
 
-/** Text with every line that holds an open fact, and every HTML comment, removed. Comments are stripped until
- * none is left (a nested "<!<!-- -->--" leaves another behind), then any stray marker. The page escapes all text anyway.
+/** Text without the lines an author left for the kit's builder: any line holding an open "[YOUR FACT]" or an
+ * HTML comment marker (the skill's own notes). Whole lines are dropped, nothing is parsed; the page escapes all text.
  * @param {string} text */
 export function scrub(text) {
-  let out = text, prev;
-  do { prev = out; out = out.replace(/<!--[\s\S]*?-->/g, ""); } while (out !== prev);
-  out = out.replace(/<!--|-->/g, "");
-  return out.split("\n").filter((l) => !/\[YOUR FACT\]/i.test(l)).join("\n").trim();
+  return text.split("\n").filter((l) => !l.toUpperCase().includes("[YOUR FACT]") && !l.includes("<!--") && !l.includes("-->") && !l.includes("--!>")).join("\n").trim();
 }
 
 /** The cover formats a video must have: 16:9 always, and 9:16 for a vertical video. @param {string} dir */

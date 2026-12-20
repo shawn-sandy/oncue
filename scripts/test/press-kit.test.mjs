@@ -70,8 +70,11 @@ test("build refuses without a story or a synopsis", () => {
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test("scrub leaves no comment marker, even from nested comments", async () => {
+test("scrub drops whole lines with comment markers or open facts, nested or not", async () => {
   const { scrub } = await import("../../plugins/oncue/skills/press-kit/scripts/presskit.mjs");
-  for (const t of ["a <!<!-- x -->-- b --> c", "a <!-- <!-- x --> b --> c", "<!---->x<!--"]) assert.ok(!/<!--|-->/.test(scrub(t)), t);
-  assert.equal(scrub("keep\n[YOUR FACT] drop\nkeep too"), "keep\nkeep too");
+  for (const t of ["a <!<!-- x -->-- b --> c", "a <!-- <!-- x --> b --> c", "<!---->x<!--", "x --!> y"]) {
+    const out = scrub(`keep\n${t}`);
+    assert.equal(out, "keep", t);
+  }
+  assert.equal(scrub("keep\n[your fact] drop\nkeep too"), "keep\nkeep too");
 });
