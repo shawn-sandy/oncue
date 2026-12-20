@@ -300,6 +300,25 @@ ${cover.cta ? `<div class="foot"><span class="cta">${esc(cover.cta)}</span></div
   return page;
 }
 
+/**
+ * The formats every cover keeps, whatever cover.json lists: a 16:9 thumbnail always, and the 9:16 cover too
+ * when the video beside it is vertical (a Short). Both are crops of the same art, so they cost nothing extra.
+ */
+export function requiredFormats(dir: string): CoverFormat[] {
+  const short = join(dir, "short.json");
+  if (!existsSync(short)) return ["16:9"];
+  try {
+    const format = (JSON.parse(readFileSync(short, "utf8")) as { format?: { width?: number; height?: number } }).format;
+    return format?.width !== undefined && format.height !== undefined && format.height > format.width ? ["9:16", "16:9"] : ["16:9"];
+  } catch { return ["16:9"]; }
+}
+
+/** The formats a full render makes: cover.json's list (all four when unset) plus the required ones, in the usual order. */
+export function coverFormats(loaded: LoadedCover): CoverFormat[] {
+  const want = new Set<CoverFormat>([...(loaded.cover.formats ?? FORMAT_NAMES), ...requiredFormats(loaded.dir)]);
+  return FORMAT_NAMES.filter((f) => want.has(f));
+}
+
 export interface CoverResult { format: CoverFormat; png: string; mp4?: string; scale: number; fits: boolean }
 
 interface CoverWindow { renderAt: (t: number) => void; ready?: boolean; bootError?: string; FIT?: { scale: number; fits: boolean } }
@@ -309,7 +328,8 @@ interface CoverWindow { renderAt: (t: number) => void; ready?: boolean; bootErro
  * Pages are built in a scratch folder, so the outputs folder holds only what the person keeps.
  */
 export async function renderCover(loaded: LoadedCover, outDir: string, engineRoot: string, opts: { formats?: CoverFormat[]; motion?: boolean; fps?: number } = {}): Promise<CoverResult[]> {
-  const formats = opts.formats ?? loaded.cover.formats ?? FORMAT_NAMES;
+  // --formats re-renders just the named ones; a full render always keeps the required formats.
+  const formats = opts.formats ?? coverFormats(loaded);
   const fps = opts.fps ?? 30;
   const seconds = loaded.cover.motion?.seconds ?? 6;
   mkdirSync(outDir, { recursive: true });
