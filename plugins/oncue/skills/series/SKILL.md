@@ -1,6 +1,6 @@
 ---
 name: series
-description: Make OnCue videos as a series that look, sound and read alike. Start a series from a finished video, writing a series guide whose look, cover style, art style, voice, sound effects and music are copied from that video's files, or add the next episode to a named series, following its guide with a new cover picture in the series art style and an optional faint wash of that cover behind every beat. Use when the user says "start a series from 005", "make this video a series", "add an episode to Built on cue about X", "the next video in the series", or wants a video "like" an earlier one.
+description: Make OnCue videos as a series that look, sound and read alike. Start a series from a finished video, writing a series guide whose look, cover style, art style, voice, sound effects and music are copied from that video's files, or add the next episode to a named series, following its guide with a new cover picture in the series art style and an optional faint wash of that cover behind every beat. Use when the user says "start a series from 005", "make this video a series", "add an episode to Built on cue about X", "the next video in the series", "what series do I have", "another one like 011", or wants a video "like" an earlier one. Lists every series with its episode count and finds the series a video belongs to.
 compatibility: 'Read and write access to the workspace and Node.js 22+ for the bundled scripts. Episodes need what the explainer-video, cover, voiceover, foley and music skills need; the faint cover background needs ffmpeg.'
 argument-hint: '[series name] [episode topic] | start [video number or name]'
 ---
@@ -36,6 +36,26 @@ It matches the name, ignoring case and punctuation, against each guide's file sl
 | 0 | One match, printed as JSON (`name`, `project`, `file`) | Say the series, its project and its reference video, and go on |
 | 3 | Several or none; every series is printed | List them as `name (project)` and ask which. Never pick one yourself. With none at all, offer to start one (section 2) |
 | 2 | Wrong arguments | Fix the command |
+
+### List the series, or find a video's series
+
+For "what series do I have" or "list my series":
+
+```bash
+node <skill folder>/scripts/guide.mjs list <workspace>
+```
+
+It prints every series as JSON, with its project, guide file, reference video and episode count: the reference plus each video in the project whose `story.md` names the series in its `series:` front matter. Show them as `name (project): N episodes`. An empty list means there is no series yet; offer to start one (section 2).
+
+For "another one like 011" or "the next one after the last video", find that video's folder by number or name as the [update](../update/SKILL.md) skill's section 1 does, then:
+
+```bash
+node <skill folder>/scripts/guide.mjs of <video folder>
+```
+
+Exit 0 prints its series; go on as if the person had named it. Exit 3 with `"series": null` means a one-off: say so, and offer to start a series from it (section 2) or make a one-off like it. Exit 3 with `matches` means its story names a series that matches several guides: list them and ask.
+
+A project may hold any number of series, each with its own guide; a video belongs to at most one, the one its `story.md` names.
 
 ## 2. Start a series from a finished video
 

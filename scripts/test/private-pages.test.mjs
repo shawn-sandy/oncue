@@ -167,6 +167,18 @@ test("the story page shows Visual notes and the series, and the fallback prompt 
   assert.ok(fallback.includes("Series: Built on Cue, guide projects/demo/series/built-on-cue.md: follow it.") && fallback.includes("Visual notes as suggested scene kinds"), "fallback prompt lacks the series or the visual notes");
 });
 
+test("Visual notes carry the Story's hash, and an edited story shows them as out of date", async () => {
+  const { storyHash, visualsState } = await import("../../plugins/oncue/skills/story/scripts/page.mjs");
+  const hash = storyHash("First paragraph.\n\nSecond paragraph.");
+  const withNotes = (h) => story.replace("## Who it's for", `## Visual notes\nStory hash: ${h}\n\n- **A moment**: kind \`card\`, source none.\n\n## Who it's for`);
+  assert.equal(visualsState(withNotes(hash)).state, "fresh");
+  assert.equal(storyHash("First   paragraph.\nSecond paragraph."), storyHash("First paragraph. Second paragraph."), "reflowing changed the hash");
+  const edited = withNotes(hash).replace("Second paragraph.", "A new second paragraph.");
+  assert.equal(visualsState(edited).state, "stale");
+  assert.ok(storyPage(edited).includes("<mark>Out of date</mark>") && !storyPage(withNotes(hash)).includes("Out of date"), "stale notice wrong");
+  assert.equal(visualsState(story).state, "none");
+});
+
 test("the review page keeps the engine's beat content: frames, times and cue words", () => {
   const dir = folder();
   try {
