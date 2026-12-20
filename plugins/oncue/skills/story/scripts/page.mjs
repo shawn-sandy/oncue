@@ -24,8 +24,9 @@ export const readText = (p) => (existsSync(p) ? readFileSync(p, "utf8").replace(
 
 // One pass, so a link is never made inside code or inside another link.
 /** @param {unknown} t @returns {string} */
-export const inline = (t) => esc(t).replace(/`([^`]+)`|\[([^\]]+)\]\((https?:[^)\s]+)\)|(https?:\/\/[^\s<]*[^\s<.,;:!?)])/g,
-  (/** @type {string} */ _, /** @type {string} */ code, /** @type {string} */ label, /** @type {string} */ href, /** @type {string} */ url) => code ? `<code>${code}</code>` : label ? `<a href="${href}">${label}</a>` : `<a href="${url}">${url}</a>`);
+export const inline = (t) => esc(t).replace(/`([^`]+)`|\[([^\]]+)\]\((https?:[^)\s]+)\)|(https?:\/\/[^\s<]*[^\s<.,;:!?)])|\*\*([^*`]+)\*\*/g,
+  (/** @type {string} */ _, /** @type {string} */ code, /** @type {string} */ label, /** @type {string} */ href, /** @type {string} */ url, /** @type {string} */ bold) =>
+    code ? `<code>${code}</code>` : label ? `<a href="${href}">${label}</a>` : url ? `<a href="${url}">${url}</a>` : `<strong>${bold}</strong>`);
 
 /** Just enough Markdown for notes, checklists and logs: headings, list items with checkboxes, paragraphs.
  * @param {string} text @returns {string} */
@@ -79,14 +80,16 @@ export function templatePage({ label, title, search, status, body }) {
 }
 
 /** The script prompt by "The script prompt" in story-format.md, for a story.md that has no Script prompt section.
- * @param {Record<string, string>} f front matter @param {string} title @param {string} [file] story.md's path */
-export function scriptPrompt(f, title, file) {
+ * @param {Record<string, string>} f front matter @param {string} title @param {string} [file] story.md's path
+ * @param {boolean} [visuals] whether story.md has Visual notes */
+export function scriptPrompt(f, title, file, visuals = false) {
   const promo = f.purpose === "promote" || /promo/.test(f.shape ?? "");
   const status = f.status === "approved" ? `approved${f.approved ? ` on ${f.approved}` : ""}` : promo ? "still in review: approve this story before scripting" : "still in review: ask me before scripting it";
   const shape = f.shape === "custom" && f.shape_notes ? f.shape_notes : f.shape || "Not recorded";
   return [`Write a script for the OnCue story "${title}".`, "",
-    ...(f.story_url ? [`Story page: ${f.story_url}`] : []), ...(file ? [`Story file: ${file}`] : []), `Story status: ${status}`, "",
-    `Use the OnCue storyboard skill with the story as its source. Keep the logline, ${f.shape === "direct-promo" ? "the offer, sourced benefits and optional verified proof" : "the central change"}, and the single ask, and follow the story's shape (${shape}). Write new narration for the ear; do not paste the story's sentences. Make it a ${f.target_seconds || "Not recorded"}-second ${f.format === "p" ? "widescreen video (1920x1080)" : "vertical Short (1080x1920)"}, tone ${f.tone || "Not recorded"}, purpose ${f.purpose || "Not recorded"}. Show me the beats before recording any audio.`].join("\n");
+    ...(f.story_url ? [`Story page: ${f.story_url}`] : []), ...(file ? [`Story file: ${file}`] : []), `Story status: ${status}`,
+    ...(f.series ? [`Series: ${f.series}${f.series_guide ? `, guide ${f.series_guide}` : ""}: follow it.`] : []), "",
+    `Use the OnCue storyboard skill with the story as its source${visuals ? ", and the story's Visual notes as suggested scene kinds and image prompts" : ""}. Keep the logline, ${f.shape === "direct-promo" ? "the offer, sourced benefits and optional verified proof" : "the central change"}, and the single ask, and follow the story's shape (${shape}). Write new narration for the ear; do not paste the story's sentences. Make it a ${f.target_seconds || "Not recorded"}-second ${f.format === "p" ? "widescreen video (1920x1080)" : "vertical Short (1080x1920)"}, tone ${f.tone || "Not recorded"}, purpose ${f.purpose || "Not recorded"}. Show me the beats before recording any audio.`].join("\n");
 }
 
 /** The story page, from story.md, as story-format.md lays it out. @param {string} text story.md @param {string} [file] its path, for the script prompt */
@@ -96,14 +99,16 @@ export function storyPage(text, file) {
   const approved = f.status === "approved";
   const status = approved ? `Approved${f.approved ? ` ${f.approved}` : ""}` : f.status === "in-review" ? "In review" : "Draft";
   const meta = [f.target_seconds && `${esc(f.target_seconds)} s ${f.format === "p" ? "video" : "Short"}`, f.words && `${esc(f.words)} words`].filter(Boolean);
-  const story = section("Story"), prompt = section("Script prompt").replace(/^```\w*\n([\s\S]*?)\n```$/, "$1") || scriptPrompt(f, title, file);
+  const story = section("Story"), visuals = section("Visual notes");
+  const prompt = section("Script prompt").replace(/^```\w*\n([\s\S]*?)\n```$/, "$1") || scriptPrompt(f, title, file, Boolean(visuals));
   const yourFact = (/** @type {string} */ h) => h.replace(/\[YOUR FACT\]\s*/g, "<mark>Your fact</mark> ");
   const notes = (/** @type {string} */ id, /** @type {string} */ name, /** @type {string} */ body) => pageSection(id, name, body ? yourFact(md(body)) : NOT_RECORDED, "notes");
   const body = [
-    pageHeader({ kicker: [f.shape, f.purpose, f.tone].filter(Boolean).map(esc).join(" &middot; "), title, lede: inline(section("Logline")) || "Not recorded", meta }),
+    pageHeader({ kicker: [f.series, f.shape, f.purpose, f.tone].filter(Boolean).map(esc).join(" &middot; "), title, lede: inline(section("Logline")) || "Not recorded", meta }),
     `<div class="story">\n${story ? story.split(/\n\s*\n/).map((p) => `<p>${inline(p.replace(/\s*\n\s*/g, " "))}</p>`).join("\n") : NOT_RECORDED}\n</div>`,
     pageSection("ask", "The ask", `<p class="ask">${inline(section("The ask")) || "Not recorded"}</p>`),
     pageSection("prompt", "Script prompt", `<div class="pw">\n<div class="ph"><p>${approved ? `Approved${f.approved ? ` on ${esc(f.approved)}` : ""}: ready to script.` : "In review: approve the story before scripting."}</p><button id="cp" type="button">Copy prompt</button></div>\n<pre id="pr">${esc(prompt)}</pre>\n</div>\n<p id="msg" role="status"></p>`),
+    visuals ? notes("visuals", "Visual notes", visuals) : "",
     notes("who", "Who it's for", section("Who it's for")),
     notes("facts", "Facts used", section("Facts used")),
     section("Open questions") ? notes("questions", "Open questions", section("Open questions")) : "",

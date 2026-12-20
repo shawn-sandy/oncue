@@ -22,6 +22,8 @@ news_kind:             # news only: real (researched, default) | fictional (made
 news_stories:          # news only: 1 for a single story, 2 or more for a roundup
 news_photos:           # news only: own | generated | mix (default)
 news_as_of:            # news only, when real: the date the stories were researched
+series:                # for a series episode: the series name
+series_guide:          # for a series episode: the guide's path from the workspace root
 format: s              # s (9:16 Short) or p (16:9 video), when known
 target_seconds: 60     # narrative example; for promote use 30 when unspecified (15–45 typical)
 words: 310             # Story words; 250–400 for narrative shapes, shorter direct-promo brief allowed
@@ -64,6 +66,9 @@ command or name. It is not part of the story.>
 ## Script prompt
 <The prompt to start the script, written by "The script prompt" below, in a text fence.
 Rewrite it whenever the title, status, shape, tone, purpose or length changes.>
+
+## Visual notes
+<Written by "Visual notes" below: the art style line, then one item per key moment.>
 
 ## Social post
 <A general post for social media that describes what the video is about: one short paragraph, condensed from the Story. Plain words, no beat numbers, timings or labels. No link (The ask holds it) and no hashtags. It claims nothing the Story does not.>
@@ -113,6 +118,9 @@ story_url:
 ## Script prompt
 <The prompt to start the script, written by "The script prompt" below, in a text fence.>
 
+## Visual notes
+<Written by "Visual notes" below. No character: show the offer, the product and the action.>
+
 ## Facts used
 - <Claim and its source>
 
@@ -123,6 +131,26 @@ story_url:
 Keep the story in review until explicit approval; do not script or storyboard an unapproved promo.
 
 Leave out Open questions when there are none. Keep Facts used even when it is short: reviewers check the story against it.
+
+## Visual notes
+
+The look the story hands forward: suggestions the storyboard and illustrate skills start from, written as text only. Nothing is generated for them.
+
+```markdown
+## Visual notes
+Art style: <the series guide's or the project's brand.art, in its words | the person's words | not set>
+Series: <series name> (<guide path>)   # only for a series episode
+
+- **<The moment, in a few words>**: kind `picture`, source generated. Prompt: <one or two sentences: what the frame shows, its subject, setting and framing>.
+- **<A software moment>**: kind `image`, source own. Capture: <the screen and the state to screenshot>.
+- **<A list or a comparison>**: kind `steps`, source none.
+```
+
+- One item per key moment, in the story's order, usually four to eight. A moment is something a viewer would see: a place, an action, a screen, the central change, the ending.
+- `kind` is a scene kind from the storyboard's spec reference (Scene kinds). Prefer `picture` for the story's people and moments, `image` for the person's screenshots and photos, and a fixed kind (`card`, `steps`, `code` and so on) where text says it better.
+- `source` is `own`, `generated` or `none`. Every `generated` picture has a Prompt; every `own` picture has a Capture line saying what to shoot or screenshot.
+- Prompts follow the art style line, describe a clean, modern frame, never a cartoon, and never ask for words inside the picture. A generated picture shows people, places, objects and moments, never a screen's contents, a real person or a logo (the visuals skill's Truth rules): a product's screen is an `own` screenshot, and a real person in the news only the person's own photo.
+- The follow-up's answers are written here, replacing the defaults they settle. Nothing in Visual notes changes the Story or the status.
 
 ## Counting
 
@@ -137,6 +165,7 @@ One self-contained page a teammate can read in a minute and comment on. Build it
 - The Story as the main column, set as a piece of reading: a comfortable measure, generous type, plain paragraphs. No labels beside or above the paragraphs.
 - The ask, set apart after the story.
 - The script prompt after the ask, from the `## Script prompt` section, in its own block with a "Copy prompt" button, as below. A `story.md` without that section, written before it existed, gets the prompt built from its front matter by the same recipe.
+- Visual notes, when the story has them, as a list after the script prompt: each moment with its kind, source and prompt.
 - Who it's for, Facts used (with links) and Open questions below, quieter than the story. Mark each `[YOUR FACT]` so it cannot be missed.
 
 Keep the title of the page the same across republishes so the URL and its comments stay with the story.
@@ -152,12 +181,13 @@ Story page: <story_url>
 Story file: <path to story.md from the workspace root>, if it is there
 Story status: <approved on <date> | still in review: ask me before scripting it>
 
-Use the OnCue storyboard skill with the story as its source. Keep the logline, <the central change for narrative shapes | the offer, sourced benefits and optional verified proof for direct-promo>, and the single ask, and follow the story's shape (<shape>). Write new narration for the ear; do not paste the story's sentences. Make it a <target_seconds>-second <vertical Short (1080x1920) | widescreen video (1920x1080)>, tone <tone>, purpose <purpose>. Show me the beats before recording any audio.
+Use the OnCue storyboard skill with the story as its source, and the story's Visual notes as suggested scene kinds and image prompts. Keep the logline, <the central change for narrative shapes | the offer, sourced benefits and optional verified proof for direct-promo>, and the single ask, and follow the story's shape (<shape>). Write new narration for the ear; do not paste the story's sentences. Make it a <target_seconds>-second <vertical Short (1080x1920) | widescreen video (1920x1080)>, tone <tone>, purpose <purpose>. Show me the beats before recording any audio.
 ```
 
 - For promotional stories (purpose promote or either promo shape), the status line must say "still in review: approve this story before scripting" until explicit approval; never suggest bypassing approval.
+- For a series episode, add a line after the Story status: "Series: <series name>, guide <series_guide>: follow it."
 - Fill every field from `story.md`. For a custom shape, put its `shape_notes` in place of the file name. Leave out the Story file line when the story was never saved to a file, and the Story page line when it was never published.
-- When there is neither a page nor a file, the prompt has to carry the story itself, or a new session has nothing to script. Add the Logline, the whole Story and The ask to the end of the prompt, under a line that says "The story:", exactly as approved.
+- When there is neither a page nor a file, the prompt has to carry the story itself, or a new session has nothing to script. Add the Logline, the whole Story and The ask to the end of the prompt, under a line that says "The story:", exactly as approved. When the story has Visual notes, add them after it, under a line that says "Visual notes:", exactly as written.
 - The Story status line is part of the copied text, so a new session knows whether to ask before scripting. Above the prompt, also say in one line whether the story is approved; while it is in review, do not hide the prompt.
 - The button copies the prompt's exact text with `navigator.clipboard.writeText` inside its click handler. When that is refused, select the prompt's text and say so, so it can be copied by hand. Say "Prompt copied." only when the copy succeeded.
 - Republish after any change to the title, the status, the shape, the tone, the purpose or the length, so the prompt never describes an older story.

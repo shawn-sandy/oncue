@@ -155,6 +155,18 @@ test("the story page carries story.md's content: escaped logline, paragraphs, pr
   assert.ok(!storyPage(story.replace(/## Open questions[\s\S]*/, "")).includes("Open questions"), "an empty Open questions section was kept");
 });
 
+test("the story page shows Visual notes and the series, and the fallback prompt mentions them", () => {
+  const notes = "\n## Visual notes\nArt style: line-art\n\n- **The desk at dawn**: kind `picture`, source generated. Prompt: a volunteer at an empty desk.\n";
+  const withNotes = story.replace("title: The demo", "title: The demo\nseries: Built on Cue\nseries_guide: projects/demo/series/built-on-cue.md").replace("## Who it's for", `${notes.trim()}\n\n## Who it's for`);
+  const html = storyPage(withNotes);
+  assertFromTemplate(html, "story");
+  assert.ok(html.includes('id="visuals"') && html.includes("<strong>The desk at dawn</strong>") && html.includes("<code>picture</code>"), "visual notes not rendered");
+  assert.ok(html.includes("Built on Cue &middot; problem-and-fix"), "series not in the kicker");
+  assert.ok(!storyPage(story).includes('id="visuals"'), "an empty Visual notes section was shown");
+  const fallback = storyPage(withNotes.replace(/## Script prompt[\s\S]*?(?=## )/, ""));
+  assert.ok(fallback.includes("Series: Built on Cue, guide projects/demo/series/built-on-cue.md: follow it.") && fallback.includes("Visual notes as suggested scene kinds"), "fallback prompt lacks the series or the visual notes");
+});
+
 test("the review page keeps the engine's beat content: frames, times and cue words", () => {
   const dir = folder();
   try {

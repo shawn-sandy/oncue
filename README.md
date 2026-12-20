@@ -301,10 +301,17 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.59.1 (2026-12-18)
+### 2.60.1 (2026-12-18)
 
 - Importing a `.pptx` deck now works on Windows: paths inside the file are built with forward slashes.
 - A series guide written on Windows records its `Reference:` folder with forward slashes, the same as on macOS and Linux.
+
+### 2.60.0 (2026-12-20)
+
+- Stories now carry Visual notes: for each key moment, a suggested scene kind, where its picture comes from (your own screenshot or photo, generated, or none) and a text-only image prompt in the project's art style. Nothing is generated and nothing costs credits; the storyboard starts its scene kinds from them, and the illustrate skill seeds `shots.md` from the prompts, marked `planned`. The story page shows them.
+- After the first draft is shared, the story skill asks an optional follow-up of at most three questions, only about gaps the story raised: a picture's source, a missing art style, or a moment to show or skip. It never re-asks a setting already decided, changes only the Visual notes, and is skipped for "just write it", director and unattended runs.
+- A story for a named series reads that series' guide first: its shape, tone, purpose, length, art style and scene kinds count as settled, the image prompts follow its art style, and the story records `series` and `series_guide`. The script prompt passes the series on.
+- New `story-visual-notes`, `story-follow-up` and `story-series` evals.
 
 ### 2.59.0 (2026-12-18)
 
