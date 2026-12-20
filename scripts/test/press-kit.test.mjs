@@ -67,3 +67,9 @@ test("build refuses without a story or a synopsis", () => {
     assert.match(r.stderr, /press-kit\.md: not found/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test("scrub leaves no comment marker, even from nested comments", async () => {
+  const { scrub } = await import("../../plugins/oncue/skills/press-kit/scripts/presskit.mjs");
+  for (const t of ["a <!<!-- x -->-- b --> c", "a <!-- <!-- x --> b --> c", "<!---->x<!--"]) assert.ok(!/<!--|-->/.test(scrub(t)), t);
+  assert.equal(scrub("keep\n[YOUR FACT] drop\nkeep too"), "keep\nkeep too");
+});
