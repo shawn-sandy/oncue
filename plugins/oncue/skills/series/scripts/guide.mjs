@@ -5,6 +5,8 @@
  *
  *   node guide.mjs init <video folder> --name "<series name>" [--out <file>]
  *   node guide.mjs find <workspace> "<series name>"
+ *   node guide.mjs list <workspace>
+ *   node guide.mjs of <video folder>
  *
  * init copies values from the video's files (short.json, cover.json, foley.json, music.json,
  * NOTES.md, story.md) and writes "Not recorded" for any that is missing; it never overwrites.
@@ -14,7 +16,13 @@
  * guide when, ignoring case and punctuation, it equals the file slug or project folder name, or is
  * contained in the guide's first heading.
  *
- * Exit: 0 written, or exactly one match (printed as JSON); 1 a file is missing or malformed, or the
+ * list prints every series as JSON with its reference video folder and its episodes: the reference
+ * plus each video in the project whose story.md front matter names the series (`series:`).
+ *
+ * of prints the series a video belongs to: the one its story.md names, or the one whose reference
+ * it is. A one-off prints {"series": null} and exits 3, as does a name that matches several.
+ *
+ * Exit: 0 written, listed, or exactly one match (printed as JSON); 1 a file is missing or malformed, or the
  * guide exists; 2 usage; 3 several or no matches (every series printed as JSON, so the caller asks).
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
@@ -135,6 +143,64 @@ export function listSeries(workspace) {
   return all;
 }
 
+/** The series name a video's story.md records, if any. @param {string} folder */
+export function storySeries(folder) {
+  const front = readText(join(folder, "story.md"))?.match(/^---\n([\s\S]*?)\n---/)?.[1];
+  const v = front?.match(/^series:[ \t]*(.*?)[ \t]*(?:#.*)?$/m)?.[1]?.replace(/^["']|["']$/g, "").trim();
+  return v || undefined;
+}
+
+/** The folder a guide's Reference line names, resolved from its project, if it exists.
+ * @param {{ project: string, file: string }} s @param {string} workspace */
+export function referenceOf(s, workspace) {
+  const ref = readText(s.file)?.match(/^Reference:[ \t]*(\S.*?)\s*$/m)?.[1];
+  if (!ref) return undefined;
+  const dir = isAbsolute(ref) ? ref : join(workspace, "projects", s.project, ref);
+  return existsSync(dir) ? realpathSync(dir) : undefined;
+}
+
+/** Every series with its reference video and episode folders.
+ * @param {string} workspace */
+export function seriesWithEpisodes(workspace) {
+  return listSeries(workspace).map((s) => {
+    const reference = referenceOf(s, workspace);
+    const videos = join(workspace, "projects", s.project, "videos");
+    /** @type {Set<string>} */
+    const episodes = new Set(reference ? [reference] : []);
+    if (existsSync(videos)) {
+      for (const d of readdirSync(videos, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort()) {
+        const named = storySeries(join(videos, d));
+        if (named && matchSeries([s], named).length) episodes.add(realpathSync(join(videos, d)));
+      }
+    }
+    return { ...s, reference, episodes: [...episodes].sort() };
+  });
+}
+
+/** The workspace root above a folder: the nearest folder holding projects/. @param {string} folder */
+export function workspaceOf(folder) {
+  for (let dir = resolve(folder); ; dir = dirname(dir)) {
+    if (existsSync(join(dir, "projects"))) return dir;
+    if (dirname(dir) === dir) return undefined;
+  }
+}
+
+/** The series a video belongs to: its story.md's named series, else the guide it is the reference of.
+ * @param {string} folder @returns {{ series: ReturnType<typeof listSeries>[number] | null, matches?: ReturnType<typeof listSeries> }} */
+export function seriesOf(folder) {
+  const workspace = workspaceOf(folder);
+  if (!workspace) return { series: null };
+  const all = listSeries(workspace);
+  const named = storySeries(folder);
+  if (named) {
+    const hits = matchSeries(all, named);
+    return hits.length === 1 ? { series: /** @type {ReturnType<typeof listSeries>[number]} */ (hits[0]) } : { series: null, matches: hits };
+  }
+  const real = realpathSync(resolve(folder));
+  const ref = all.filter((s) => referenceOf(s, workspace) === real);
+  return ref.length === 1 ? { series: /** @type {ReturnType<typeof listSeries>[number]} */ (ref[0]) } : { series: null, ...(ref.length ? { matches: ref } : {}) };
+}
+
 /** @param {ReturnType<typeof listSeries>} all @param {string} asked */
 export function matchSeries(all, asked) {
   const want = slug(asked);
@@ -153,6 +219,17 @@ function main(argv) {
       if (hits.length === 1) { console.log(JSON.stringify(hits[0])); return 0; }
       console.log(JSON.stringify({ matches: hits.length, series: all }));
       return 3;
+    }
+    if (cmd === "list" && a && rest.length === 0) {
+      const ws = resolve(a);
+      console.log(JSON.stringify(seriesWithEpisodes(ws).map((s) => ({ name: s.name, project: s.project, file: s.file, reference: s.reference ?? null, episodes: s.episodes.length }))));
+      return 0;
+    }
+    if (cmd === "of" && a && rest.length === 0) {
+      if (!existsSync(resolve(a))) throw new Error(`${resolve(a)}: not found`);
+      const found = seriesOf(a);
+      console.log(JSON.stringify(found));
+      return found.series ? 0 : 3;
     }
     if (cmd === "init" && a) {
       /** @type {Record<string, string>} */
@@ -183,7 +260,7 @@ function main(argv) {
 }
 
 function usage() {
-  console.error('usage: node guide.mjs init <video folder> --name "<series name>" [--out <file>]\n       node guide.mjs find <workspace> "<series name>"');
+  console.error('usage: node guide.mjs init <video folder> --name "<series name>" [--out <file>]\n       node guide.mjs find <workspace> "<series name>"\n       node guide.mjs list <workspace>\n       node guide.mjs of <video folder>');
   return 2;
 }
 

@@ -6,9 +6,11 @@
 //   node page.mjs story     <folder>   story.md        -> <folder>/build/story.html
 //   node page.mjs decisions <folder>   decisions.md    -> <folder>/build/decisions.html
 //   node page.mjs critique  <folder>   critique.md     -> <folder>/build/critique.html
+//   node page.mjs visuals   <folder>   story.md's Visual notes: fresh (0), stale (4) or none (3)
 //
 // The Markdown file each page is read from stays beside short.json; it holds the same content.
 // The production record (record skill) and the beat review page (preview skill) use templatePage too.
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { basename, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -92,6 +94,20 @@ export function scriptPrompt(f, title, file, visuals = false) {
     `Use the OnCue storyboard skill with the story as its source${visuals ? ", and the story's Visual notes as suggested scene kinds and image prompts" : ""}. Keep the logline, ${f.shape === "direct-promo" ? "the offer, sourced benefits and optional verified proof" : "the central change"}, and the single ask, and follow the story's shape (${shape}). Write new narration for the ear; do not paste the story's sentences. Make it a ${f.target_seconds || "Not recorded"}-second ${f.format === "p" ? "widescreen video (1920x1080)" : "vertical Short (1080x1920)"}, tone ${f.tone || "Not recorded"}, purpose ${f.purpose || "Not recorded"}. Show me the beats before recording any audio.`].join("\n");
 }
 
+/** The Story section's fingerprint, written into Visual notes as "Story hash:" so later edits show.
+ * Whitespace is folded, so reflowing a paragraph is not a change. @param {string} story */
+export const storyHash = (story) => createHash("sha256").update(story.replace(/\s+/g, " ").trim()).digest("hex").slice(0, 8);
+
+/** Whether story.md's Visual notes were written for its current Story.
+ * @param {string} text story.md @returns {{ state: "none" | "fresh" | "stale" | "unhashed", hash: string, notes?: string }} */
+export function visualsState(text) {
+  const { section } = parseMarkdown(text);
+  const hash = storyHash(section("Story")), visuals = section("Visual notes");
+  if (!visuals) return { state: "none", hash };
+  const notes = visuals.match(/^Story hash:[ \t]*([0-9a-f]{8})\s*$/m)?.[1];
+  return { state: notes === undefined ? "unhashed" : notes === hash ? "fresh" : "stale", hash, ...(notes ? { notes } : {}) };
+}
+
 /** The story page, from story.md, as story-format.md lays it out. @param {string} text story.md @param {string} [file] its path, for the script prompt */
 export function storyPage(text, file) {
   const { front: f, section, heading } = parseMarkdown(text);
@@ -108,7 +124,7 @@ export function storyPage(text, file) {
     `<div class="story">\n${story ? story.split(/\n\s*\n/).map((p) => `<p>${inline(p.replace(/\s*\n\s*/g, " "))}</p>`).join("\n") : NOT_RECORDED}\n</div>`,
     pageSection("ask", "The ask", `<p class="ask">${inline(section("The ask")) || "Not recorded"}</p>`),
     pageSection("prompt", "Script prompt", `<div class="pw">\n<div class="ph"><p>${approved ? `Approved${f.approved ? ` on ${esc(f.approved)}` : ""}: ready to script.` : "In review: approve the story before scripting."}</p><button id="cp" type="button">Copy prompt</button></div>\n<pre id="pr">${esc(prompt)}</pre>\n</div>\n<p id="msg" role="status"></p>`),
-    visuals ? notes("visuals", "Visual notes", visuals) : "",
+    visuals ? pageSection("visuals", "Visual notes", `${visualsState(text).state === "stale" ? "<p><mark>Out of date</mark> The story changed after these notes were written: refresh them before scripting.</p>\n" : ""}${yourFact(md(visuals))}`, "notes") : "",
     notes("who", "Who it's for", section("Who it's for")),
     notes("facts", "Facts used", section("Facts used")),
     section("Open questions") ? notes("questions", "Open questions", section("Open questions")) : "",
@@ -158,8 +174,13 @@ export function writePage(kind, dir) {
 // realpath: Node resolves import.meta.url through symlinks, argv[1] keeps the path as launched.
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [kind, dir] = process.argv.slice(2);
+  if (kind === "visuals" && dir) {
+    const v = visualsState(readText(join(dir, "story.md")) ?? "");
+    console.log(JSON.stringify(v));
+    process.exit(v.state === "stale" ? 4 : v.state === "none" ? 3 : 0);
+  }
   if ((kind !== "story" && kind !== "decisions" && kind !== "critique") || !dir) {
-    console.error("usage: node page.mjs story|decisions|critique <folder>");
+    console.error("usage: node page.mjs story|decisions|critique|visuals <folder>");
     process.exit(2);
   }
   try { console.log(writePage(kind, dir)); }

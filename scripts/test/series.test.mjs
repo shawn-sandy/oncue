@@ -190,3 +190,44 @@ test("the guide records the reference's theme.wash, or asks for one", () => {
     } finally { rmSync(root, { recursive: true, force: true }); }
   }
 });
+
+test("list counts each series' episodes, two series in one project kept apart; of finds a video's series", () => {
+  const guide = (name, ref) => `# ${name}\n\nReference: ${ref}\n`;
+  const story = (series) => `---\ntitle: x\n${series ? `series: ${series}\n` : ""}status: draft\n---\n\n# x\n`;
+  const root = workspace({
+    "projects/oncue/series/built-on-cue.md": guide("Built on cue", "videos/001-s-ref"),
+    "projects/oncue/series/volunteer-basics.md": guide("Volunteer Basics", "videos/010-s-vb"),
+    "projects/oncue/videos/001-s-ref/story.md": story(""),
+    "projects/oncue/videos/002-s-next/story.md": story("Built on cue"),
+    "projects/oncue/videos/003-s-again/story.md": story("built-on-cue"),
+    "projects/oncue/videos/010-s-vb/story.md": story("Volunteer Basics"),
+    "projects/oncue/videos/011-s-vb2/story.md": story("Volunteer Basics"),
+    "projects/oncue/videos/020-s-oneoff/story.md": story(""),
+  });
+  try {
+    const r = run(guideCli, ["list", root]);
+    assert.equal(r.status, 0, r.stderr);
+    const all = JSON.parse(r.stdout);
+    assert.deepEqual(all.map((s) => [s.name, s.episodes]), [["Built on cue", 3], ["Volunteer Basics", 2]]);
+    assert.ok(all[0].reference.endsWith("001-s-ref"));
+
+    const of = (v) => run(guideCli, ["of", join(root, "projects/oncue/videos", v)]);
+    for (const [v, name] of [["011-s-vb2", "Volunteer Basics"], ["001-s-ref", "Built on cue"], ["003-s-again", "Built on cue"]]) {
+      const o = of(v);
+      assert.equal(o.status, 0, `${v}: ${o.stderr}`);
+      assert.equal(JSON.parse(o.stdout).series.name, name);
+    }
+    const none = of("020-s-oneoff");
+    assert.equal(none.status, 3);
+    assert.deepEqual(JSON.parse(none.stdout), { series: null });
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test("list prints an empty array for a workspace with no series", () => {
+  const root = workspace({ "projects/oncue/videos/001-s-a/story.md": "---\ntitle: a\n---\n" });
+  try {
+    const r = run(guideCli, ["list", root]);
+    assert.equal(r.status, 0);
+    assert.deepEqual(JSON.parse(r.stdout), []);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
