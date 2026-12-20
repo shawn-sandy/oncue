@@ -301,6 +301,13 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
+### 2.60.0 (2026-12-20)
+
+- Stories now carry Visual notes: for each key moment, a suggested scene kind, where its picture comes from (your own screenshot or photo, generated, or none) and a text-only image prompt in the project's art style. Nothing is generated and nothing costs credits; the storyboard starts its scene kinds from them, and the illustrate skill seeds `shots.md` from the prompts, marked `planned`. The story page shows them.
+- After the first draft is shared, the story skill asks an optional follow-up of at most three questions, only about gaps the story raised: a picture's source, a missing art style, or a moment to show or skip. It never re-asks a setting already decided, changes only the Visual notes, and is skipped for "just write it", director and unattended runs.
+- A story for a named series reads that series' guide first: its shape, tone, purpose, length, art style and scene kinds count as settled, the image prompts follow its art style, and the story records `series` and `series_guide`. The script prompt passes the series on.
+- New `story-visual-notes`, `story-follow-up` and `story-series` evals.
+
 ### 2.59.0 (2026-12-18)
 
 - New news story shape for breaking and latest news, such as a product launch or release. The news is the main character, so no named person is needed. Only the headline and the sign-off are fixed; each story's middle is chosen from a piece pool (what happened, key details, why it matters, context, what's next, reaction). It carries one story in depth or a roundup (`news_stories`), with no fixed length per story. Real news (`news_kind: real`, the default) is researched before writing, every fact keeps its source and date, `news_as_of` records when it was checked, and each story's source line goes on screen. Made-up news (`news_kind: fictional`) skips research and is labelled satire or fiction in the logline, the social post and on screen. Pictures are the person's photos, generated illustrations captioned "Illustration", or a mix (`news_photos`, default `mix`), and the cover has no preset news style: the cover skill designs it from what the person describes, or their own image. Requests for news, the latest or a roundup rank it first; the interview asks only for story count and picture source, each with a default.

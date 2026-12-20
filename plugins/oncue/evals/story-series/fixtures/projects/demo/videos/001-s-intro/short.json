@@ -1,0 +1,14 @@
+{
+  "title": "Meet the tool",
+  "format": { "width": 1080, "height": 1920 },
+  "brand": {
+    "name": "Demo",
+    "colors": { "accent": "#2563EB" },
+    "art": { "style": "line-art", "notes": "fine ink lines, soft morning light, one accent colour", "avoid": ["laptops"] }
+  },
+  "beats": [
+    { "vo": "Meet the tool.", "scene": { "kind": "hook", "headline": "Meet the tool" } },
+    { "vo": "Here is how it works.", "scene": { "kind": "picture", "title": "How it works" } },
+    { "vo": "Try it today.", "scene": { "kind": "cta", "headline": "Try it today" } }
+  ]
+}
