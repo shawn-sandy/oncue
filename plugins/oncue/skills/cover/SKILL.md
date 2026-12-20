@@ -32,7 +32,7 @@ Ask the person to describe the cover in their own words: the moment it shows, th
 | Main image | a person, an object, a place, or the person's own photo |
 | Mood | energetic, calm, playful, tense, serious; sets the light and colour weight of the art |
 | Art source | generated art, the person's photos, or a mix |
-| Formats | any of 9:16, 4:5, 1:1, 16:9 (all four by default) |
+| Formats | any of 9:16, 4:5, 1:1, 16:9 (all four by default). 16:9 is always kept, and 9:16 too for a Short: a full render adds them to any list, so every video has covers for both kinds of platform |
 | Motion | still only, or a loop: the art pushes in or drifts and the subject floats |
 
 Write the title, an optional kicker (series or number), tagline (one line, about 70 characters) and call to action from the brief and `story.md`. Mark one to three accent words in the title with `{braces}`. Show the words and the choices back in a few lines, and ask for changes before sourcing any art.
@@ -63,6 +63,8 @@ node dist/cli.js cover <folder>/cover.json            # a PNG per format in <fol
 node dist/cli.js cover <folder>/cover.json --motion   # also a silent loop MP4 per format
 node dist/cli.js cover <folder>/cover.json --formats 9:16,16:9
 ```
+
+A full render always includes 16:9, and 9:16 when the video beside the cover is vertical, whatever `formats` lists: each is a crop of the same art plate, so the extra size costs nothing. `--formats` re-renders only the sizes named, for a fix to one of them.
 
 Errors name the field to fix (`cover.json art.src: file not found`). Read every warning:
 

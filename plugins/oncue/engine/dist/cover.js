@@ -7,6 +7,8 @@ exports.COVER_MOVES = exports.COVER_FORMATS = exports.COVER_LAYOUTS = void 0;
 exports.loadCover = loadCover;
 exports.checkCoverPictures = checkCoverPictures;
 exports.writeCoverPage = writeCoverPage;
+exports.requiredFormats = requiredFormats;
+exports.coverFormats = coverFormats;
 exports.renderCover = renderCover;
 exports.parseFormats = parseFormats;
 exports.coverBrand = coverBrand;
@@ -304,11 +306,33 @@ ${cover.cta ? `<div class="foot"><span class="cta">${(0, markup_1.esc)(cover.cta
     return page;
 }
 /**
+ * The formats every cover keeps, whatever cover.json lists: a 16:9 thumbnail always, and the 9:16 cover too
+ * when the video beside it is vertical (a Short). Both are crops of the same art, so they cost nothing extra.
+ */
+function requiredFormats(dir) {
+    const short = (0, node_path_1.join)(dir, "short.json");
+    if (!(0, node_fs_1.existsSync)(short))
+        return ["16:9"];
+    try {
+        const format = JSON.parse((0, node_fs_1.readFileSync)(short, "utf8")).format;
+        return format?.width !== undefined && format.height !== undefined && format.height > format.width ? ["9:16", "16:9"] : ["16:9"];
+    }
+    catch {
+        return ["16:9"];
+    }
+}
+/** The formats a full render makes: cover.json's list (all four when unset) plus the required ones, in the usual order. */
+function coverFormats(loaded) {
+    const want = new Set([...(loaded.cover.formats ?? FORMAT_NAMES), ...requiredFormats(loaded.dir)]);
+    return FORMAT_NAMES.filter((f) => want.has(f));
+}
+/**
  * Renders each format: a PNG still at t = 0 and, with motion, a silent H.264 loop of motion.seconds at fps.
  * Pages are built in a scratch folder, so the outputs folder holds only what the person keeps.
  */
 async function renderCover(loaded, outDir, engineRoot, opts = {}) {
-    const formats = opts.formats ?? loaded.cover.formats ?? FORMAT_NAMES;
+    // --formats re-renders just the named ones; a full render always keeps the required formats.
+    const formats = opts.formats ?? coverFormats(loaded);
     const fps = opts.fps ?? 30;
     const seconds = loaded.cover.motion?.seconds ?? 6;
     (0, node_fs_1.mkdirSync)(outDir, { recursive: true });

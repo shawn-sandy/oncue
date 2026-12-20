@@ -1,0 +1,16 @@
+{
+  "title": "Two back buttons",
+  "format": {
+    "width": 1080,
+    "height": 1920
+  },
+  "lines": [
+    {
+      "vo": "Two back buttons.",
+      "scene": {
+        "kind": "hook",
+        "headline": "Two back buttons"
+      }
+    }
+  ]
+}
