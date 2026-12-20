@@ -139,6 +139,7 @@ The look the story hands forward: suggestions the storyboard and illustrate skil
 ```markdown
 ## Visual notes
 Art style: <the series guide's or the project's brand.art, in its words | the person's words | not set>
+Story hash: <the hash page.mjs visuals prints for the Story these notes were written for>
 Series: <series name> (<guide path>)   # only for a series episode
 
 - **<The moment, in a few words>**: kind `picture`, source generated. Prompt: <one or two sentences: what the frame shows, its subject, setting and framing>.
@@ -150,6 +151,7 @@ Series: <series name> (<guide path>)   # only for a series episode
 - `kind` is a scene kind from the storyboard's spec reference (Scene kinds). Prefer `picture` for the story's people and moments, `image` for the person's screenshots and photos, and a fixed kind (`card`, `steps`, `code` and so on) where text says it better.
 - `source` is `own`, `generated` or `none`. Every `generated` picture has a Prompt; every `own` picture has a Capture line saying what to shoot or screenshot.
 - Prompts follow the art style line, describe a clean, modern frame, never a cartoon, and never ask for words inside the picture. A generated picture shows people, places, objects and moments, never a screen's contents, a real person or a logo (the visuals skill's Truth rules): a product's screen is an `own` screenshot, and a real person in the news only the person's own photo.
+- `Story hash:` ties the notes to the Story they were written for. `node <skills>/story/scripts/page.mjs visuals <story folder>` prints the current hash and exits 0 when the notes match, 4 when the Story changed after them (stale), and 3 when there are no notes. Notes without a hash, written before it existed, count as current. When the Story changes, refresh the notes and write the new hash; the page shows stale notes as out of date.
 - The follow-up's answers are written here, replacing the defaults they settle. Nothing in Visual notes changes the Story or the status.
 
 ## Counting

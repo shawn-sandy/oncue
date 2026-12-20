@@ -24,7 +24,7 @@ Ask everything the run needs in one round, before anything runs. Read the reques
 | Format | A vertical Short (1080×1920) or a 16:9 YouTube video (1920×1080)? | Vertical |
 | Length | Under 30 s, 30 to 60 s, or longer? | 30 to 60 s |
 | Where it goes | Where will it be posted? | Not needed to run; note it as unknown |
-| Series | Is it an episode of a series? | No series |
+| Series | Only when the project has a series (`guide.mjs list`, series skill): is it an episode of one of them? List them by name, plus "No, a one-off" | No series |
 | Ceiling | How many credits may it spend? | 2,000 |
 | Approval handover | May the director approve the story and beats on your behalf for this video? | No: the run stops at the story and at the beats |
 | Facts | Any fact, link or call to action it must use? | None; open facts are marked, never invented |

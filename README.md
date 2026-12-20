@@ -301,10 +301,18 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.60.1 (2026-12-18)
+### 2.61.1 (2026-12-18)
 
 - Importing a `.pptx` deck now works on Windows: paths inside the file are built with forward slashes.
 - A series guide written on Windows records its `Reference:` folder with forward slashes, the same as on macOS and Linux.
+
+### 2.61.0 (2026-12-20)
+
+- A new story in a project that has a series asks once whether it is part of one, listing the project's series by name plus "No, a one-off" as the default. Projects with no series never see the question, and the director asks it in its kickoff only when the project has a series.
+- A series can be found from loose wording: "another one like 011" or "same as the last one" finds that video and uses its series. New `guide.mjs of <video folder>` returns the series a video belongs to (the one its `story.md` names, or the one it is the reference of), or none for a one-off.
+- New `guide.mjs list <workspace>`: every series with its project, reference video and episode count, for "what series do I have". A project can hold any number of series.
+- Visual notes record a `Story hash:` for the Story they were written for. When the Story changes afterwards, the story page marks the notes out of date, and the storyboard and illustrate skills ask before using them; `page.mjs visuals <folder>` checks it (exit 4 when stale). Refreshing them is text only.
+- New `series-start-question` eval and tests for `list`, `of` and the stale check.
 
 ### 2.60.0 (2026-12-20)
 
