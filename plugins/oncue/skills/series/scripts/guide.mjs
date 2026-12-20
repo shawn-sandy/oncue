@@ -162,15 +162,18 @@ export function referenceOf(s, workspace) {
 /** Every series with its reference video and episode folders.
  * @param {string} workspace */
 export function seriesWithEpisodes(workspace) {
-  return listSeries(workspace).map((s) => {
+  const all = listSeries(workspace);
+  return all.map((s) => {
     const reference = referenceOf(s, workspace);
     const videos = join(workspace, "projects", s.project, "videos");
     /** @type {Set<string>} */
     const episodes = new Set(reference ? [reference] : []);
     if (existsSync(videos)) {
       for (const d of readdirSync(videos, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort()) {
+        // Resolve against every guide in the project first, so "Basics" counts only for Basics, not Basics Advanced.
         const named = storySeries(join(videos, d));
-        if (named && matchSeries([s], named).length) episodes.add(realpathSync(join(videos, d)));
+        const hits = named ? matchSeries(all.filter((g) => g.project === s.project), named) : [];
+        if (hits.length === 1 && hits[0]?.file === s.file) episodes.add(realpathSync(join(videos, d)));
       }
     }
     return { ...s, reference, episodes: [...episodes].sort() };

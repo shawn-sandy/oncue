@@ -231,3 +231,17 @@ test("list prints an empty array for a workspace with no series", () => {
     assert.deepEqual(JSON.parse(r.stdout), []);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
+
+test("an episode of a series counts only for that series, not one whose name contains it", () => {
+  const root = workspace({
+    "projects/p/series/basics.md": "# Basics\n\nReference: videos/001-s-a\n",
+    "projects/p/series/basics-advanced.md": "# Basics Advanced\n\nReference: videos/009-s-z\n",
+    "projects/p/videos/001-s-a/story.md": "---\ntitle: a\n---\n",
+    "projects/p/videos/002-s-b/story.md": "---\ntitle: b\nseries: Basics\n---\n",
+    "projects/p/videos/009-s-z/story.md": "---\ntitle: z\n---\n",
+  });
+  try {
+    const all = JSON.parse(run(guideCli, ["list", root]).stdout);
+    assert.deepEqual(all.map((s) => [s.name, s.episodes]).sort(), [["Basics Advanced", 1], ["Basics", 2]]);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
