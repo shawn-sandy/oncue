@@ -1,6 +1,6 @@
 ---
 name: story
-description: Write, revise or approve an OnCue story before scripting a video. Use for "write a story", "explain how this works", "tell it as a mystery", "a letter about this feature", "make it a vlog", "a news roundup", "breaking news about X", "apply the feedback", or "write a script for this story". Also use for "promote a service", "write a promo", "advertise this offer", and "write a direct promo". Create a story or creative brief for approval before promotional copy. Stories use a requested or selected shape, purpose (inform, document, announce, promote) and tone (energetic, calm, playful, newsroom). Narrative shapes follow a fictional person's moment; the explainer shape makes one idea simple and clear; the news shape reports researched latest news, one story or a roundup; direct promos use a character-free offer-led brief. Ask a short interview for missing settings, save story.md and share it for review. Promotional stories require explicit approval of the actual story before scripting.
+description: Write, revise or approve an OnCue story before scripting a video. Use for "write a story", "explain how this works", "tell it as a mystery", "a letter about this feature", "make it a vlog", "a news roundup", "breaking news about X", "apply the feedback", or "write a script for this story". Also for "promote a service", "write a promo" or "a direct promo". Stories use a requested or selected shape, purpose (inform, document, announce, promote) and tone (energetic, calm, playful, newsroom). Narrative shapes follow a fictional person's moment; explainer makes one idea clear; news reports researched latest news; direct promos use an offer-led brief. Interview for missing settings, save story.md with Visual notes (scene kinds, text-only image prompts), share it for review, then an optional follow-up on pictures and style. Series stories follow the series guide. Promotional stories require explicit approval of the actual story before scripting.
 compatibility: 'Read supplied material; web search for outside claims; write access to save story.md. An HTML publishing tool to share the story for comments; without one the story is returned in the reply. No engine, Node or browser needed.'
 argument-hint: '[tone] [purpose] [shape or style] story about <subject>, or path to story.md'
 ---
@@ -40,6 +40,10 @@ For the vlog shape, also ask (still within four questions) whether it should sho
 For the explainer shape, the hook angle (why it matters, how to, a tip, or the question) comes from the person's words when they give one; otherwise pick it and say which. Do not spend an interview question on it.
 
 For the news shape, also ask (still within four questions) how many stories (one in depth, or a roundup) and where the pictures come from (the person's photos, generated illustrations, or a mix), unless their words already say. Every answer has a default, so "just make it" works: count the stories they named, `news_photos: mix`, and `news_kind: real` and tone `newsroom` unless they say it is made up, satire or a parody. Do not ask about the cover's look here; that is the cover skill's, with no preset news style.
+
+### A story for a series
+
+When the person says the story is for a series ("for Built on Cue", "the next Volunteer Basics", "an episode of X"), find the series before the interview with the [series](../series/SKILL.md) skill's `guide.mjs find`, as its section 1 does: several matches or none mean a question, never a guess. Read the guide in full, then the reference video it names; when the two disagree, the reference video is right. The guide decides the story's shape, length, tone and purpose when it records them, and the art style (its `brand.art`), scene kinds and cover style for Visual notes (step 4). Count every value it records as an answer: never ask about it, in the interview or the follow-up. Record `series: <series name>` and `series_guide: <guide path>` in the front matter.
 
 Skip the interview when the request already sets all three, when the person says "just write it" or "you choose", or when nobody can answer (a scheduled or unattended run). Then use the fallbacks and pick the shape as below. Otherwise ask and wait: write no `story.md` until the person answers.
 
@@ -103,6 +107,12 @@ For the `explainer` shape, the idea is the main character. Write plain third-per
 
 Before sharing, audit every factual assertion in the Logline, Story, Social post, Who it's for and The ask against Facts used. Write the Social post last, from the finished Story, so it condenses what was checked. Remove or mark unsupported details in any section; a cautious Story does not excuse an invented claim in the Logline.
 
+### Visual notes
+
+Last, write the `## Visual notes` section by "Visual notes" in [the story format](references/story-format.md): the look the story hands to the storyboard. For each key moment of the story, in its order (usually four to eight), give a recommended scene kind from the storyboard's Scene kinds (`picture`, `image`, `card`, `steps`, `code`, `html` and so on), the picture's source (`own` for the person's screenshot or photo, `generated`, or `none` for a beat with no picture) and, for every picture, an image prompt: one or two plain sentences of what the frame shows, its subject, setting and framing, in words a picture can be made from. Write prompts in the art style that applies, in this order: the series guide's, the project's `brand.art` (from an existing `short.json` in the project, or its `DESIGN.md`), then the person's words. With none, write them style-neutral and record `Art style: not set`. Prompts describe a clean, modern frame, never a cartoon, and never text baked into the picture. A software moment shown from the person's own screenshots is `own`, with the screen and the state to capture in place of a prompt.
+
+Visual notes are text only. Generate no picture, fetch no image and spend nothing for them: pictures are made later by the illustrate, visuals and cover skills, after the beats are reviewed. They never change the Story, its word count or its status, and they are suggestions: the storyboard and illustrate skills still choose.
+
 Then read it back as a stranger would: can they say the story in one sentence, and is that sentence the Logline? Could it be read out as the video's narration? If it could, it is a script: for narrative shapes go back to the person and the moment; for the explainer, go back to prose about the idea, with its comparison, parts and example told rather than narrated; for direct-promo describe the offer-led creative direction instead of writing spoken copy. Does it open the way the shape opens, and not the way the project's last story opened?
 
 ## 5. Publish it for comments
@@ -115,6 +125,18 @@ Show the story in the reply, then share it so the team can comment:
 Every shared story carries its **script prompt**: a short prompt the person can copy and paste into a new session, days later, to start the script. Write it by "The script prompt" in [the story format](references/story-format.md) into the `## Script prompt` section of `story.md`, so the page and the file carry the same prompt; the page shows it with a copy button. Give it in the reply when the page cannot be published. With no page and no saved file, the prompt includes the story itself.
 
 Set `status: in-review` once it is shared. Tell the person the settings, the word count, any `[YOUR FACT]` still open, and that the team can comment on the page.
+
+### The follow-up
+
+After the first draft is shared, ask a short follow-up about the gaps the story itself raised, so the look is settled before anyone scripts it. Ask only what the Visual notes could not answer from the request, `story.md`, the project's `brand.art` or the series guide, at most three questions, with the question tool when the session has one, each with a default and room for the person's own words:
+
+- **Picture source** for a moment that could be either: "The volunteer at the desk: your own photo, or generated?"
+- **Art style**, only when `Art style: not set`: two or three styles that suit the story, plus "describe your own".
+- **A moment to show or skip**, when the story has more key moments than the video's length holds.
+
+Never ask again about the purpose, tone, shape, length or anything the interview, `story.md`, `brand.art` or the series guide already settled. With no gaps, ask nothing and say the visual notes are complete. Write the answers into Visual notes, update their prompts and republish to the same URL. The answers change only Visual notes: never the Story, its status or its approval.
+
+Skip the follow-up, and keep your own picks in Visual notes, when the person said "just write it" or "you choose", in a [director](../director/SKILL.md) run, and when nobody can answer (a scheduled or unattended run). The person can skip it in a word; then keep the defaults. It is optional and never a gate: approval does not wait for it.
 
 ## 6. Revise from comments
 
@@ -140,6 +162,8 @@ Only the person, in this conversation, approves a story, or hands that approval 
 - **`target_seconds` and `format`** from `story.md` set the video's length and frame size.
 - **The shape file's "In the storyboard" notes** (or the story's `shape_notes` for a built shape), for the scene kinds that suit each part of the arc, and the purpose file's notes for what the ending must leave the viewer with.
 - **The tone file's "In the voiceover" notes**, for the [voiceover](../voiceover/SKILL.md) skill's voice and pace.
+- **The story's Visual notes**: suggested scene kinds for the storyboard's beats, and image prompts and picture sources the [illustrate](../illustrate/SKILL.md) skill starts its shot list from. Suggestions only; the beats still pass their review before anything is generated.
+- **The series**, when `series_guide` is set: the storyboard and later stages follow that guide, as the [series](../series/SKILL.md) skill does.
 
 For a promotional story (purpose promote or either promo shape), honor persisted `status: approved` for the current revision, including in a new conversation. Do not reset an unchanged approved story. A director approval (`approved_by: director`) backed by a handover in that video's `NOTES.md` counts as approval of the current revision. If the current revision is not approved, stop and ask the person to explicitly approve the actual story in this conversation; keep status in-review and do not offer to bypass it. A request to write and immediately script an unseen story is not approval. For other stories, if the story is not approved, say so and ask once whether to script it anyway. After the storyboard is written, the story is at the Scripted stage.
 
