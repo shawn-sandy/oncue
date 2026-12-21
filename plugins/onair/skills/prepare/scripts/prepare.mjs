@@ -13,7 +13,7 @@
 // --check-copy measures the written copy against each platform's limits (LIMITS) and lists any marker left.
 // Exit 0 written or within limits, 1 no short.json, malformed JSON or copy over a limit, 2 wrong arguments.
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, openSync, readFileSync, readSync, closeSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -22,12 +22,14 @@ const MAX_CHARS = 42, MAX_SECONDS = 3;
 /**
  * Each platform's limits, checked 2026-12-17. A group shares one draft in copy.md: the section named here.
  * Every limit is a character count except `tags`, a hashtag count. `with` names a field the connector pastes after
- * this one (a blank line between), so the limit applies to both together. `count: "x"` uses X's weighted count.
- * @type {{ platform: string, section: string, field: string, limit: number, unit?: "tags", with?: string, count?: "x" }[]}
+ * this one (a blank line between), so the limit applies to both together. `count: "x"` uses X's weighted count;
+ * `count: "tags"` YouTube's tag count (tagsLength). `optional` fields may be missing: a kit approved before them.
+ * @type {{ platform: string, section: string, field: string, limit: number, unit?: "tags", with?: string, count?: "x" | "tags", optional?: true }[]}
  */
 export const LIMITS = [
   { platform: "YouTube", section: "YouTube", field: "Title", limit: 100 },
   { platform: "YouTube", section: "YouTube", field: "Description", limit: 5000, with: "Hashtags" },
+  { platform: "YouTube", section: "YouTube", field: "Tags", limit: 500, count: "tags", optional: true },
   { platform: "Instagram", section: "Instagram", field: "Caption", limit: 2200, with: "Hashtags" },
   { platform: "Instagram", section: "Instagram", field: "Hashtags", limit: 30, unit: "tags" },
   { platform: "TikTok", section: "Instagram", field: "Caption", limit: 2200, with: "Hashtags" },
@@ -140,6 +142,25 @@ export function xLength(text) {
 }
 
 /**
+ * The length YouTube counts for a comma-separated Tags line: each tag, the commas between them, and two quote marks
+ * around a tag with a space in it, which Studio adds. @param {string} text
+ */
+export function tagsLength(text) {
+  const tags = text.split(",").map((t) => t.trim()).filter(Boolean);
+  // ponytail: counts the quotes Studio adds to a multi-word tag, so a line that passes here never overflows the box.
+  return tags.reduce((n, t) => n + [...t].length + (/\s/.test(t) ? 2 : 0), 0) + Math.max(0, tags.length - 1);
+}
+
+/** Whether a file starts as a PNG or a JPEG does. A folder or an unreadable file is neither. @param {string} p */
+const isImage = (p) => {
+  const b = Buffer.alloc(8);
+  try { const fd = openSync(p, "r"); try { readSync(fd, b, 0, 8, 0); } finally { closeSync(fd); } } catch { return false; }
+  return b.toString("hex") === "89504e470d0a1a0a" || b.toString("hex", 0, 3) === "ffd8ff";
+};
+// YouTube's thumbnail limit, checked 2026-12-21 (support.google.com/youtube/answer/72431).
+const THUMB_BYTES = 2 * 1024 * 1024;
+
+/**
  * The size of one LIMITS entry in a section's fields, measured on the text the connector pastes.
  * @param {typeof LIMITS[number]} l @param {Record<string, string>} f @returns {number | null} null when the field is missing
  */
@@ -148,6 +169,7 @@ export function measure(l, f) {
   if (text === undefined) return null;
   if (l.unit === "tags") return (text.match(/#[\p{L}\p{N}_]+/gu) ?? []).length;
   const extra = l.with && f[l.with] ? `\n\n${f[l.with]}` : "";
+  if (l.count === "tags") return tagsLength(text);
   return l.count === "x" ? xLength(text + extra) : [...(text + extra)].length;
 }
 
@@ -162,7 +184,7 @@ export function checkCopy(md) {
     const f = fields[l.section];
     if (!f) continue;
     const size = measure(l, f);
-    if (size === null) { problems.push(`${l.platform}: no ${l.field} in the "${l.section}" section`); continue; }
+    if (size === null) { if (!l.optional) problems.push(`${l.platform}: no ${l.field} in the "${l.section}" section`); continue; }
     if (size > l.limit) problems.push(`${l.platform}: ${l.field}${l.with && f[l.with] ? ` with ${l.with.toLowerCase()}` : ""} is ${size} ${l.unit === "tags" ? "hashtags" : "characters"}; the limit is ${l.limit}`);
   }
   return { problems: [...new Set(problems)], markers: (md.match(/<!-- write:/g) ?? []).length };
@@ -203,13 +225,19 @@ export function prepare(path, { force = false } = {}) {
   if (height <= width) instagram.push(`a Reel must be vertical; this video is ${width}x${height}`);
   // Instagram takes Reels up to 20 minutes but recommends none over 3 to new audiences (help.instagram.com/2720958398006062, checked 2026-12-17).
   if (length !== null && (length < 3 || length > 180)) instagram.push(`a Reel runs 3 s to 3 minutes; this video is ${length.toFixed(1)} s`);
+  // In a video folder the covers are in cover/; in a library folder they sit beside short.mp4.
+  const covers = Object.fromEntries(["16x9", "9x16"].map((f) => [f, [`cover/cover-${f}.png`, `cover-${f}.png`].find((p) => existsSync(join(dir, p))) ?? null]));
+  // The thumbnail is always the cover in the video's own shape, used as it is: none means no upload.
+  const shape = portrait ? "9x16" : "16x9", cover = covers[shape];
+  if (!cover) youtube.push(`no ${shape} cover (cover/cover-${shape}.png) for the thumbnail: render it with oncue's cover skill`);
+  else if (!isImage(join(dir, cover))) youtube.push(`${cover} is not a PNG or JPEG, so YouTube will not take it as the thumbnail`);
+  else if (statSync(join(dir, cover)).size >= THUMB_BYTES) youtube.push(`${cover} is ${(statSync(join(dir, cover)).size / 1048576).toFixed(1)} MB; a YouTube thumbnail must be under 2 MB`);
   const checks = {
     video: { file: "short.mp4", exists, seconds: length, width, height, aspect: portrait ? "portrait" : "landscape" },
     captions: { file: "captions.srt", cues: list.length, lead },
-    // In a video folder the covers are in cover/; in a library folder they sit beside short.mp4.
-    covers: Object.fromEntries(["16x9", "9x16"].map((f) => [f, [`cover/cover-${f}.png`, `cover-${f}.png`].find((p) => existsSync(join(dir, p))) ?? null])),
+    covers,
     platforms: {
-      youtube: { ok: youtube.length === 0, kind: portrait ? "short" : "video", problems: youtube },
+      youtube: { ok: youtube.length === 0, kind: portrait ? "short" : "video", thumbnail: cover, problems: youtube, warnings: /** @type {string[]} */ ([]) },
       instagram: { ok: instagram.length === 0, kind: "reel", problems: instagram },
     },
   };
@@ -239,6 +267,10 @@ ${facts ? `\n${facts}\n` : ""}
 ### Hashtags
 
 ${portrait ? "#Shorts " : ""}<!-- write: three to five hashtags -->
+
+### Tags
+
+<!-- write: four or five tags, comma-separated, specific first: the product, the feature or command shown, the topic -->
 
 ## Instagram
 
@@ -287,12 +319,17 @@ ${storyList ? `\n## Facts used\n\n${storyList}\n` : ""}`;
   const out = join(dir, "publish"), written = [], kept = [];
   mkdirSync(out, { recursive: true });
   writeFileSync(join(out, "captions.srt"), srt(list));
-  writeFileSync(join(out, "checks.json"), JSON.stringify(checks, null, 2) + "\n");
-  written.push("publish/captions.srt", "publish/checks.json");
+  written.push("publish/captions.srt");
   for (const [name, text] of /** @type {const} */ ([["copy.md", copy], ["blog.md", blog]])) {
     if (force || !existsSync(join(out, name))) { writeFileSync(join(out, name), text); written.push(`publish/${name}`); }
     else kept.push(`publish/${name}`);
   }
+  // Warnings, not problems: a kit approved before tags existed must still upload.
+  const tags = copyFields(read(join(out, "copy.md")) ?? "").YouTube?.Tags;
+  if (!tags) checks.platforms.youtube.warnings.push("copy.md has no Tags line in the YouTube block, or it is empty: the video uploads without tags");
+  else if (tagsLength(tags) > 500) checks.platforms.youtube.warnings.push(`the YouTube tags are ${tagsLength(tags)} characters; YouTube allows 500`);
+  writeFileSync(join(out, "checks.json"), JSON.stringify(checks, null, 2) + "\n");
+  written.push("publish/checks.json");
   return { folder: dir, written, kept, checks };
 }
 
@@ -314,6 +351,6 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
     console.log(`video folder: ${folder}`);
     console.log(`written: ${written.join(", ")}`);
     if (kept.length) console.log(`kept (already there; --force rewrites): ${kept.join(", ")}`);
-    for (const [name, p] of Object.entries(checks.platforms)) console.log(`${name}: ${p.ok ? "ready" : p.problems.join("; ")}`);
+    for (const [name, p] of Object.entries(checks.platforms)) console.log(`${name}: ${p.ok ? "ready" : p.problems.join("; ")}${p.warnings?.length ? ` (warning: ${p.warnings.join("; ")})` : ""}`);
   } catch (e) { console.error(e instanceof Error ? e.message : e); process.exit(1); }
 }
