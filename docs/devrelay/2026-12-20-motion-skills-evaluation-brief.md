@@ -1,5 +1,5 @@
 ---
-status: approved
+status: in-progress
 created: 2026-12-20
 artifact: 1ab64b22-197b-4039-bc99-bc8e0e31baf6
 ---
@@ -21,11 +21,11 @@ artifact: 1ab64b22-197b-4039-bc99-bc8e0e31baf6
 - Non-goals: building the integration, forking the repo, or re-rendering the full video library.
 
 **Acceptance criteria:**
-- [ ] Repo installed in a test session, with the version or commit recorded, and nothing outside the test session modified.
-- [ ] At least two skills run on one finished video, with before/after stills or clips saved for comparison.
-- [ ] Each tried skill is checked against the project's design system, with overrides or conflicts listed (or "none found").
-- [ ] License (MIT) confirmed and every paid-plan or API-key requirement listed, with whether the tried skills work without them.
-- [ ] Proposal states go or no-go on a blueprint, with reasons tied to the observed results.
+- [x] Repo installed in a test session, with the version or commit recorded, and nothing outside the test session modified.
+- [x] At least two skills run on one finished video, with before/after stills or clips saved for comparison.
+- [x] Each tried skill is checked against the project's design system, with overrides or conflicts listed (or "none found").
+- [x] License (MIT) confirmed and every paid-plan or API-key requirement listed, with whether the tried skills work without them.
+- [x] Proposal states go or no-go on a blueprint, with reasons tied to the observed results.
 
 **Delivery:** A one-page proposal plus the saved before/after samples. Approval is needed again before any blueprint or integration work starts.
 
