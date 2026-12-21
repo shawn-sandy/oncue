@@ -102,6 +102,12 @@ test("where to watch and follow: a public post with a known channel links both",
   assert.deepEqual(out.missing.filter((/** @type {string} */ m) => m.startsWith("channel")), []);
 });
 
+test("a link with parentheses or an ampersand stays whole in press-kit.md and the page", () => {
+  const { md, html } = project([{ ...yt, url: "https://example.com/a_(b)?x=1&y=2" }], { youtube: { handle: "@BuiltOnCue" } });
+  assert.ok(md.includes("[YouTube](https://example.com/a_%28b%29?x=1&y=2)"), md);
+  assert.ok(html.includes('href="https://example.com/a_%28b%29?x=1&amp;y=2"'), "page link is cut short");
+});
+
 test("an unlisted post never appears, nor its channel, and the section is left out", () => {
   const { out, md, html } = project([{ ...yt, url: "https://youtube.com/shorts/UNLISTED", visibility: "unlisted" }], { youtube: { channel: "Built on cue", handle: "@BuiltOnCue" } });
   for (const t of [md, html]) {

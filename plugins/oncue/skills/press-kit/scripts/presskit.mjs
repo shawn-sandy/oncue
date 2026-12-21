@@ -103,7 +103,9 @@ export function channelLinks(dir, links) {
  * @param {{ links: { platform: string, url: string }[], channels: { platform: string, url: string }[] }} k */
 export function watchSection(k) {
   if (!k.links.length && !k.channels.length) return "";
-  return ["## Where to watch and follow", "", ...k.links.map((l) => `- Watch on [${label(l.platform)}](${l.url})`), ...k.channels.map((c) => `- Follow on [${label(c.platform)}](${c.url})`)].join("\n");
+  // Parentheses would end the Markdown link early; their percent-encoded form is the same address.
+  const u = (/** @type {string} */ url) => url.replace(/\(/g, "%28").replace(/\)/g, "%29");
+  return ["## Where to watch and follow", "", ...k.links.map((l) => `- Watch on [${label(l.platform)}](${u(l.url)})`), ...k.channels.map((c) => `- Follow on [${label(c.platform)}](${u(c.url)})`)].join("\n");
 }
 
 /** The kit's content, gathered from the folder. @param {string} dir @param {{ videoUrl?: string }} [opt] */
