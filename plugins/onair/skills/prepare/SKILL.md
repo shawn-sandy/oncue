@@ -37,7 +37,7 @@ node <skills>/prepare/scripts/prepare.mjs <video folder>
 | `publish/captions.srt` | `words.json`, shifted by the render's lead (`build/timeline.json`), in cues of at most 42 characters and about 3 seconds |
 | `publish/copy.md` | `short.json` title, `music.json` credit, every URL in `research.md`, with marked spots to write for four groups: YouTube; Instagram (also TikTok); LinkedIn and Facebook; X, Threads and Bluesky |
 | `publish/blog.md` | a blog post draft with marked spots, and the `Facts used` bullets from `story.md` when it has them |
-| `publish/checks.json` | `short.mp4` exists, its size from `format`, its length from ffprobe; a Reel must be vertical and 3 s to 3 minutes (Instagram recommends no longer Reel to new audiences), a vertical YouTube Short at most 3 minutes; `covers`, the path of the `16x9` and `9x16` cover PNGs (in `cover/`, or beside `short.mp4` in a library folder), or `null` |
+| `publish/checks.json` | `short.mp4` exists, its size from `format`, its length from ffprobe; a Reel must be vertical and 3 s to 3 minutes (Instagram recommends no longer Reel to new audiences), a vertical YouTube Short at most 3 minutes; `covers`, the path of the `16x9` and `9x16` cover PNGs (in `cover/`, or beside `short.mp4` in a library folder), or `null`. YouTube's `thumbnail` is the cover in the video's own shape (`9x16` for a Short, `16x9` otherwise): YouTube is not ready when that cover is missing, is not a PNG or JPEG, or is 2 MB or more. YouTube's `warnings` name a `copy.md` with no `### Tags` line, an empty one, or tags over 500 characters; a warning does not stop the upload |
 
 A second run rebuilds the captions and checks and keeps `copy.md` and `blog.md`; `--force` rewrites both and drops the approval. Exit 1 means no `short.json` or a malformed JSON file (the message names it).
 
@@ -50,6 +50,7 @@ Fill each `<!-- write: ... -->` spot in `publish/copy.md`, and remove the marker
 - Write from `story.md`, the `vo` lines of `short.json` and the facts in the file. Add no claim, number or name the video does not make.
 - YouTube description: what the video shows in the first line, then two short paragraphs at most. Keep the `Music:` line exactly as written. `Sources:` lists every link found in `research.md`: remove any that is not a source for something the video says, such as a review page or another private link, and say which you removed.
 - Hashtags: specific to the topic. Keep `#Shorts` where the script put it.
+- YouTube Tags: four or five, comma-separated on one line, drawn from `story.md`, `short.json`, `research.md` and the hashtags just chosen. Specific ones first: the product or plugin name, the feature or command the video shows, the topic. Add `youtube shorts` last, for a Short only, when there is room. No tag the video does not support, no competitor names, no trending terms that mislead. `--check-copy` counts them against YouTube's 500 characters (commas, and the quotes Studio adds around a tag with a space, included).
 - The title comes from `short.json`. Change it only when the person asks, and keep it within 100 characters.
 - Instagram (also TikTok): the first line makes someone stop scrolling, then one short paragraph; hashtags last, at most 30.
 - LinkedIn and Facebook: who this helps and the one thing to take away, in two or three short paragraphs; the link goes last.
@@ -76,7 +77,7 @@ node <skills>/prepare/scripts/review-page.mjs <video folder>
 
 It writes `publish/review.html`, every section of `copy.md` with each platform's character count and a Copy button on every field (and Copy all per section), and `publish/blog.html`, the blog draft laid out to read with Copy as Markdown, Copy as plain text and a Copy button per section. When the host can publish HTML pages, publish both, reusing the URLs recorded in the video's notes, and record new ones there; otherwise show `copy.md` and `blog.md` in the reply. Show the first few caption cues and the checks too. Ask the person to approve or change it. Apply changes, run `review-page.mjs` again, republish, and show it again.
 
-Only on a clear yes, replace the `Approved: no` line with `Approved: <today's date, YYYY-MM-DD>`. That one approval covers `copy.md` and `blog.md`. Any later edit to either puts it back to `Approved: no` until they say yes again.
+The tags are part of the copy: they are shown and approved with the rest. Only on a clear yes, replace the `Approved: no` line with `Approved: <today's date, YYYY-MM-DD>`. That one approval covers `copy.md` and `blog.md`. Any later edit to either puts it back to `Approved: no` until they say yes again.
 
 ## 5. Drop the blog draft in the project's site
 

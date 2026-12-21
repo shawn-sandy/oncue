@@ -1,5 +1,14 @@
 # Changelog
 
+### 0.5.0 (2026-12-21)
+
+- `prepare` drafts a `### Tags` line in the YouTube block of `copy.md`: four or five tags drawn from the video's own files, approved with the rest of the copy. `--check-copy` counts them against YouTube's 500 characters, commas and the quotes around a multi-word tag included.
+- `youtube` pastes the approved tags into Studio's Tags box under `Show more` and reads them back. It never writes or edits a tag.
+- `youtube` always sets the video's cover as the thumbnail: `cover/cover-9x16.png` for a Short, `cover/cover-16x9.png` for a 16:9 video, used as it is. `publish/checks.json` names it as `platforms.youtube.thumbnail`, and YouTube is not ready when that cover is missing, is not a PNG or JPEG, or is 2 MB or more. The cover file set is recorded in the video's notes.
+- `youtube` no longer waits for YouTube's checks. Once the file has uploaded it saves as Unlisted, then reads the Details page once for a copyright or policy notice and says if the checks were still running. An issue already shown on the Checks step still stops the upload, and going Public reads the Details page again first.
+- `youtube` publishes the subtitle track from the video's Languages page when the upload dialog's `Done` left it as a draft, and reads the Details page's `Notices` box for copyright or policy notices. The Studio landmarks are updated from a live upload on 2026-12-21: `Checks` is now `Initial check`, tags need Enter to become chips, and the Subtitles page is now `Languages`.
+- `publish/checks.json` has YouTube `warnings`: no Tags line or an empty one (a kit approved before this release still uploads), or tags over 500 characters.
+
 ### 0.4.1 (2026-12-17)
 
 - `log.mjs` given a video's source folder also reads the publish log of every library folder whose `video.md` names that source, under `$ONCUE_VIDEOS` (default `~/Movies/OnCue`). A post made from the library while the source was gone now stops the youtube and instagram gate, and is added to the source's records, so the video is not posted twice. Paths are compared with symlinks resolved, every library copy of a video is read, and a library that cannot be read exits 3 (records damaged) rather than 1 (not posted).
