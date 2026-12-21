@@ -183,7 +183,7 @@ Each stage is its own skill, so you can stop after any of them or start from an 
 | [music](plugins/oncue/skills/music/SKILL.md) | "add music to this Short", "find a calm track for the video" | Three CC0 or CC BY tracks from Openverse that fit the story's tone and run at least as long as the video; the one you pick is downloaded with its credit line and mixed under the voiceover, lowered while the narrator speaks |
 | [foley](plugins/oncue/skills/foley/SKILL.md) | "add sound effects", "put a whoosh on the scene changes" | A small kit rendered with earshot on your CPU (a whoosh, tick, pop, title hit and success sound), placed by the engine on every scene change and cue word, over the voiceover and any music |
 | [record](plugins/oncue/skills/record/SKILL.md) | "make a production record", "credits sheet for this video" | One page for a finished video: the original request, story, every beat with its time, voiceover, sound effects, music and credit line, and notes, built from the files beside `short.json` |
-| [press-kit](plugins/oncue/skills/press-kit/SKILL.md) | "make a press kit for 012", "EPK", "promo kit" | The public face of a finished video: a page and a zip with the logline, a synopsis, watch links, the 16:9 and (for a Short) 9:16 covers, stills, a ready social post and credits, built from what already exists, at no cost |
+| [press-kit](plugins/oncue/skills/press-kit/SKILL.md) | "make a press kit for 012", "EPK", "promo kit" | The public face of a finished video: a committed `media-kit/` folder with a page, the logline, a synopsis, watch and channel links, the 16:9 and (for a Short) 9:16 covers, stills, a ready social post and credits, built from what already exists, at no cost |
 | [critique](plugins/oncue/skills/critique/SKILL.md) | "critique this video", "what should I fix in 008" | A checklist of findings for a rendered video: the story against its facts, each beat's picture against its line, the music and the sound effects (from free local measurements, not by ear), each with severity, timestamp, a suggested fix and a redo line to paste; saved as `critique.md` and a private page, with nothing changed until you choose. The director runs it after every render; otherwise only when asked |
 | [collect-videos](plugins/oncue/skills/collect-videos/SKILL.md) | "collect my videos", "save my videos before I delete worktrees" | Every finished render in every checkout and worktree under a folder, listed in a dry-run table, then copied into the video library on your yes; renders already there, byte for byte, are skipped |
 | [vertical-deck](plugins/oncue/skills/vertical-deck/SKILL.md) | "make the 9:16 slides" or "make a 16:9 deck" | An editable .pptx, voiceover in the speaker notes |
@@ -302,10 +302,15 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.62.1 (2026-12-18)
+### 2.63.1 (2026-12-18)
 
 - Importing a `.pptx` deck now works on Windows: paths inside the file are built with forward slashes.
 - A series guide written on Windows records its `Reference:` folder with forward slashes, the same as on macOS and Linux.
+
+### 2.63.0 (2026-12-21)
+
+- The press kit is now a plain `media-kit/` folder beside `short.json`, meant to be committed, instead of `build/press-kit.zip`: `index.html` shows the pictures in `covers/` and `stills/` by relative path, beside `synopsis.txt`, `social-post.txt`, `credits.txt`, `press-kit.md` and, when OnAir's draft is approved, `blog.md`. A rebuild replaces the folder, so stale stills or an old blog draft never stay.
+- `press-kit.md` and the page end with "Where to watch and follow": each public post by platform, and the channel or profile of each platform with a public post, the YouTube channel from the `handle` in the project's `onair.json` and any other from a recorded `url`. Unlisted posts and their channels never appear; a missing channel address is named, never guessed.
 
 ### 2.62.0 (2026-12-20)
 

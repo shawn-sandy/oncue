@@ -79,10 +79,12 @@ test("copy.md carries the title, the music credit and each research source once,
   assert.ok(youtube.includes(URL_B) && !youtube.includes(`${URL_A})`), "source URL missing or carrying markdown punctuation");
   assert.match(youtube, /#Shorts/);
   assert.match(copy, /^Approved: no$/m);
-  assert.equal(copy.split("<!-- write:").length - 1, 6, "only the six spots to fill may carry the marker the connectors look for");
+  assert.equal(copy.split("<!-- write:").length - 1, 7, "only the seven spots to fill may carry the marker the connectors look for");
+  assert.match(youtube, /^### Tags\n\n<!-- write:/m, "the YouTube block needs a Tags spot to draft");
 }));
 
 test("a landscape video gets no #Shorts and is flagged as not a Reel", () => inVideo((folder, run) => {
+  putCover(folder, "16x9");
   assert.equal(run(prepare, folder).status, 0);
   assert.doesNotMatch(readFileSync(join(folder, "publish", "copy.md"), "utf8"), /#Shorts/);
   const checks = JSON.parse(readFileSync(join(folder, "publish", "checks.json"), "utf8"));
@@ -251,6 +253,96 @@ function saveToLibrary(root) {
   assert.equal(r.status, 0, r.stderr);
   return join(root, "library", "demo", "001-s-onair-test");
 }
+
+/** A cover file whose first bytes are a PNG's, padded to `bytes`. @param {string} folder @param {string} shape */
+function putCover(folder, shape, bytes = 64, head = PNG) {
+  mkdirSync(join(folder, "cover"), { recursive: true });
+  const b = Buffer.alloc(bytes); head.copy(b);
+  writeFileSync(join(folder, "cover", `cover-${shape}.png`), b);
+}
+const PNG = Buffer.from("89504e470d0a1a0a", "hex");
+/** @param {string} folder */
+const youtubeChecks = (folder) => JSON.parse(readFileSync(join(folder, "publish", "checks.json"), "utf8")).platforms.youtube;
+
+test("a Short without its 9x16 cover is blocked for YouTube, and names the cover skill; a 16x9 cover does not stand in", () => inVideo((folder, run) => {
+  putCover(folder, "16x9");
+  assert.equal(run(prepare, folder).status, 0);
+  const yt = youtubeChecks(folder);
+  assert.equal(yt.ok, false);
+  assert.match(yt.problems.join(" "), /9x16.*cover skill/);
+  putCover(folder, "9x16");
+  assert.equal(run(prepare, folder).status, 0);
+  assert.equal(youtubeChecks(folder).ok, true, JSON.stringify(youtubeChecks(folder)));
+  assert.equal(youtubeChecks(folder).thumbnail, "cover/cover-9x16.png");
+}));
+
+test("a cover over 2 MB or not a PNG or JPEG is blocked, not sent to YouTube", () => inVideo((folder, run) => {
+  putCover(folder, "9x16", 2 * 1024 * 1024 + 1);
+  assert.equal(run(prepare, folder).status, 0);
+  assert.match(youtubeChecks(folder).problems.join(" "), /2\.0 MB.*under 2 MB/);
+  putCover(folder, "9x16", 64, Buffer.from("GIF89a"));
+  assert.equal(run(prepare, folder).status, 0);
+  assert.match(youtubeChecks(folder).problems.join(" "), /not a PNG or JPEG/);
+  putCover(folder, "9x16", 64, Buffer.from("ffd8ffe0", "hex"));
+  assert.equal(run(prepare, folder).status, 0);
+  assert.equal(youtubeChecks(folder).ok, true, "a JPEG is a valid thumbnail");
+}));
+
+test("a kit approved before tags still uploads, with a warning; tags over 500 characters warn too", () => inVideo((folder, run) => {
+  putCover(folder, "9x16");
+  assert.equal(run(prepare, folder).status, 0);
+  const file = join(folder, "publish", "copy.md"), copy = readFileSync(file, "utf8");
+  assert.deepEqual(youtubeChecks(folder).warnings, [], "a fresh kit has its Tags spot");
+  writeFileSync(file, copy.replace(/### Tags\n\n.*\n/, ""));
+  assert.equal(run(prepare, folder).status, 0);
+  assert.equal(youtubeChecks(folder).ok, true, "a missing Tags line must not block an approved kit");
+  assert.match(youtubeChecks(folder).warnings.join(" "), /no Tags line/);
+  writeFileSync(file, copy.replace(/(### Tags\n\n).*\n/, `$1${Array(60).fill("model picker").join(", ")}\n`));
+  assert.equal(run(prepare, folder).status, 0);
+  assert.equal(youtubeChecks(folder).ok, true);
+  assert.match(youtubeChecks(folder).warnings.join(" "), /tags are \d+ characters; YouTube allows 500/);
+}));
+
+test("a cover of exactly 2 MB is blocked: YouTube wants it under 2 MB", () => inVideo((folder, run) => {
+  putCover(folder, "9x16", 2 * 1024 * 1024);
+  assert.equal(run(prepare, folder).status, 0);
+  assert.equal(youtubeChecks(folder).ok, false);
+  assert.match(youtubeChecks(folder).problems.join(" "), /under 2 MB/);
+}));
+
+test("a cover path that is a folder is reported, not a crash that leaves an old checks.json", () => inVideo((folder, run) => {
+  mkdirSync(join(folder, "cover", "cover-9x16.png"), { recursive: true });
+  const r = run(prepare, folder);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(youtubeChecks(folder).problems.join(" "), /not a PNG or JPEG/);
+}));
+
+test("a cover beside short.mp4, as in a library folder, is the thumbnail", () => inVideo((folder, run) => {
+  const b = Buffer.alloc(64); PNG.copy(b);
+  writeFileSync(join(folder, "cover-9x16.png"), b);
+  assert.equal(run(prepare, folder).status, 0);
+  assert.equal(youtubeChecks(folder).thumbnail, "cover-9x16.png");
+  assert.equal(youtubeChecks(folder).ok, true);
+}));
+
+test("an empty Tags line warns, like a missing one", () => inVideo((folder, run) => {
+  putCover(folder, "9x16");
+  assert.equal(run(prepare, folder).status, 0);
+  const file = join(folder, "publish", "copy.md");
+  writeFileSync(file, readFileSync(file, "utf8").replace(/(### Tags\n\n).*\n/, "$1\n"));
+  assert.equal(run(prepare, folder).status, 0);
+  assert.equal(youtubeChecks(folder).ok, true);
+  assert.match(youtubeChecks(folder).warnings.join(" "), /Tags line/);
+}));
+
+test("YouTube's tag length counts the commas and the quotes around a tag with a space", async () => {
+  const { tagsLength, checkCopy } = await import(new URL("../../plugins/onair/skills/prepare/scripts/prepare.mjs", import.meta.url).href);
+  assert.equal(tagsLength("oncue, claude code"), 5 + 1 + 11 + 2);
+  assert.equal(tagsLength(" a ,b,, "), 3, "blank tags and padding are not counted");
+  const tags = (/** @type {string} */ line) => `## YouTube\n\nTitle: t\n\n### Description\n\nd\n\n### Hashtags\n\n#a\n\n### Tags\n\n${line}\n`;
+  assert.deepEqual(checkCopy(tags(Array(100).fill("abcd").join(","))).problems, [], "100 four-letter tags and 99 commas is 499");
+  assert.match(checkCopy(tags(Array(101).fill("abcd").join(","))).problems.join(" "), /YouTube: Tags is 504 characters; the limit is 500/);
+});
 
 test("checks.json names the covers it finds in cover/", () => inVideo((folder, run) => {
   mkdirSync(join(folder, "cover"));
