@@ -93,7 +93,7 @@ export function channelLinks(dir, links) {
   const unknown = [];
   for (const p of new Set(links.map((l) => l.platform).filter((p) => p !== "video"))) {
     const c = cfg[p], handle = typeof c?.handle === "string" ? c.handle.trim().replace(/^@/, "") : "";
-    const url = typeof c?.url === "string" && /^https?:\/\//.test(c.url) ? c.url : p === "youtube" && /^[\w.-]+$/.test(handle) ? `https://youtube.com/@${handle}` : "";
+    const url = typeof c?.url === "string" && /^https?:\/\//.test(c.url) ? c.url : p === "youtube" && /^[\p{L}\p{M}\p{N}_.·-]+$/u.test(handle) ? `https://youtube.com/@${encodeURIComponent(handle)}` : "";
     if (url) channels.push({ platform: p, url }); else unknown.push(p);
   }
   return { channels, unknown };

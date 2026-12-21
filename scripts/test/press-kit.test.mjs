@@ -108,6 +108,15 @@ test("a link with parentheses or an ampersand stays whole in press-kit.md and th
   assert.ok(html.includes('href="https://example.com/a_%28b%29?x=1&amp;y=2"'), "page link is cut short");
 });
 
+test("a YouTube handle with non-ASCII letters links, encoded; a handle with a space is never guessed", () => {
+  const good = project([yt], { youtube: { handle: "@café·tv" } });
+  assert.ok(good.md.includes("(https://youtube.com/@caf%C3%A9%C2%B7tv)"), good.md);
+  assert.ok(!good.out.missing.includes("channel link for YouTube"));
+  const bad = project([yt], { youtube: { handle: "@two words" } });
+  assert.ok(!bad.md.includes("youtube.com/@"));
+  assert.ok(bad.out.missing.includes("channel link for YouTube"));
+});
+
 test("an unlisted post never appears, nor its channel, and the section is left out", () => {
   const { out, md, html } = project([{ ...yt, url: "https://youtube.com/shorts/UNLISTED", visibility: "unlisted" }], { youtube: { channel: "Built on cue", handle: "@BuiltOnCue" } });
   for (const t of [md, html]) {
