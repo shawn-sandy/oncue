@@ -1,13 +1,13 @@
 ---
 name: press-kit
-description: Build the press kit for a finished OnCue video, a vertical Short or a 16:9 YouTube video - one public-facing page and a download bundle with the title, logline, a synopsis, the watch links, the covers (16:9 always, and 9:16 for a Short), a few stills, a ready social post and the credits. Reuses what the story, cover, preview and music skills made; generates nothing and spends no credits. Use when the user asks for a press kit, an EPK, a promo kit, a media kit or "something to promote 012". The internal production log is the record skill.
-compatibility: 'Node.js 22+ for the bundled script. The engine (`dist/cli.js cover`) only to re-render a missing cover size from existing art. An HTML publishing tool (optional) to share the page; without one the page and zip stay in the folder.'
+description: Build the press kit for a finished OnCue video, a vertical Short or a 16:9 YouTube video - one public-facing page and a media-kit folder with the title, logline, a synopsis, the watch and channel links, the covers (16:9 always, and 9:16 for a Short), a few stills, a ready social post and the credits. Reuses what the story, cover, preview and music skills made; generates nothing and spends no credits. Use when the user asks for a press kit, an EPK, a promo kit, a media kit or "something to promote 012". The internal production log is the record skill.
+compatibility: 'Node.js 22+ for the bundled script. The engine (`dist/cli.js cover`) only to re-render a missing cover size from existing art. An HTML publishing tool (optional) to share the page; without one the page stays in media-kit/.'
 argument-hint: '[video number, name or folder]'
 ---
 
 # Press Kit
 
-The press kit is the video's public face: what someone promoting it needs, on one page and in one download. It is the outward twin of the [record](../record/SKILL.md) skill, which stays the private log of how the video was made. Keep them apart: nothing from the record, the critique, the decisions log, the notes or a review reaches the kit.
+The press kit is the video's public face: what someone promoting it needs, on one page and in one folder. It is the outward twin of the [record](../record/SKILL.md) skill, which stays the private log of how the video was made. Keep them apart: nothing from the record, the critique, the decisions log, the notes or a review reaches the kit.
 
 Everything in it already exists. The kit gathers; it never generates a picture, records audio or spends credits.
 
@@ -47,7 +47,16 @@ Every video keeps a 16:9 cover, and a Short keeps a 9:16 one too, so they can be
 node <skill folder>/scripts/presskit.mjs build <video folder> [--video-url <url>]
 ```
 
-It writes `build/press-kit/index.html` from the OnCue page template, with the pictures beside it, and `build/press-kit.zip` (covers, stills, `synopsis.txt`, `social-post.txt`, `credits.txt`, `press-kit.md`), then prints what it included and what is missing. The watch links are the public posts in `publish/log.json` (unlisted ones never), or `--video-url`. Stills are up to six frames of the current render, named from `build/timeline.json` as the review page lists them, so frames left in `build/stills/` by an earlier render never appear; with none, the [preview](../preview/SKILL.md) skill renders them for free.
+It replaces the folder `media-kit/` beside `short.json` and prints what it included and what is missing:
+
+- `index.html`, the page from the OnCue page template, which shows the pictures from `covers/` and `stills/` by relative path, so no picture is stored twice
+- `covers/` (every cover size that exists) and `stills/`
+- `synopsis.txt`, `social-post.txt`, `credits.txt` and `press-kit.md`
+- `blog.md`, only when OnAir's approved draft exists
+
+A rebuild empties the folder first, so nothing from an earlier build (an old `blog.md`, stills of an earlier render) is left behind; nothing outside `media-kit/` changes. The folder is meant to be committed with the project, so the kit travels with the repo: it holds only these files, no video and no extra copies. Check that the project's `.gitignore` does not hide it.
+
+`press-kit.md` and the page end with **Where to watch and follow**: a link to each public post in `publish/log.json` (or `--video-url`), labelled by platform, and a link to the channel or profile of each platform with a public post. The YouTube channel is built from the `handle` in the project's `onair.json` (the folder above `videos/`), as `https://youtube.com/@handle`; any platform's profile comes from a `url` there, such as `{ "tiktok": { "url": "https://www.tiktok.com/@name" } }`. Unlisted and private posts never appear, and neither does a channel whose only post is one of them. A channel address is never guessed: a platform with a public post and no recorded address is left out and named in the missing list as "channel link for <platform>". With no public post, the section is left out. Stills are up to six frames of the current render, named from `build/timeline.json` as the review page lists them, so frames left in `build/stills/` by an earlier render never appear; with none, the [preview](../preview/SKILL.md) skill renders them for free.
 
 The blog post comes from the OnAir plugin, not from here: when its `prepare` skill has drafted `publish/blog.md` and the post kit is approved, the kit includes the draft as `blog.md` and says so on the page; OnAir's prepare step drops it into the person's site (an Astro content collection or any Markdown site) as an unpublished post. Without an approved draft, say the blog post comes from OnAir's prepare skill and offer to run it.
 
@@ -55,7 +64,7 @@ Say each missing piece in one line with how to get it. A missing piece is left o
 
 ## 5. Share it
 
-When the session can publish HTML pages, publish `build/press-kit/index.html` with its pictures at the same names, as a private page the person shares when they choose, and record its URL in `press-kit.md` as `Page: <url>`; reuse that URL on later builds. Send `press-kit.zip` as a file. Publishing the page is not posting the video: posting stays with the OnAir plugin, after the person's yes.
+Show the folder's path and list what is in it, then the missing pieces. When the session can publish HTML pages, publish `media-kit/index.html` with its `covers/` and `stills/` at the same paths, as a private page the person shares when they choose, and record its URL in `press-kit.md` beside `short.json` as `Page: <url>`; reuse that URL on later builds. Publishing the page is not posting the video: posting stays with the OnAir plugin, after the person's yes.
 
 ## What this skill does not do
 

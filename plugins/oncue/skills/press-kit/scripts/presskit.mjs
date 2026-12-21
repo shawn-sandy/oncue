@@ -8,10 +8,11 @@
 // build reads story.md (title, logline, social post, series), press-kit.md (Synopsis and an optional
 // How it was made, written by the skill), the covers in cover/, the current render's stills in build/stills/
 // (named from build/timeline.json), OnAir's approved blog draft in publish/blog.md,
-// music.json's credit line and the published links in publish/log.json. It writes
-//   build/press-kit/index.html   the page, with its pictures beside it, from the shared OnCue page template
-//   build/press-kit.zip          covers, stills, synopsis.txt, social-post.txt, credits.txt and press-kit.md
-// and prints {page, zip, included, missing} as JSON. It never reads NOTES.md, critique.md, decisions.md or
+// music.json's credit line, the public posts in publish/log.json and the channel addresses in the project's
+// onair.json (the folder above videos/). It replaces media-kit/ beside short.json, a folder meant to be committed:
+//   index.html (the page, from the shared OnCue page template), covers/, stills/, synopsis.txt, social-post.txt,
+//   credits.txt, press-kit.md (with "Where to watch and follow") and blog.md when OnAir's draft is approved
+// and prints {folder, included, missing} as JSON. It never reads NOTES.md, critique.md, decisions.md or
 // review notes, and drops any line holding an open "[YOUR FACT]", so nothing internal reaches the kit.
 //
 // covers prints the cover formats the video must have (16:9 always, 9:16 too for a Short) and which are missing.
@@ -19,7 +20,7 @@
 // Exit: 0 built (or no cover missing), 1 a required file is missing or malformed, 2 usage, 3 covers missing.
 import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { basename, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { esc, inline, md, pageHeader, pageSection, parseMarkdown, readText, templatePage } from "../../story/scripts/page.mjs";
 
@@ -76,6 +77,35 @@ export function blogDraft(dir) {
   return { state: "ready", text: blog, title: blog.match(/^# (.+)$/m)?.[1]?.trim() ?? "Blog post" };
 }
 
+const LABELS = /** @type {Record<string, string>} */ ({ youtube: "YouTube", instagram: "Instagram", tiktok: "TikTok", linkedin: "LinkedIn", facebook: "Facebook", x: "X", video: "Video" });
+/** @param {string} p */
+const label = (p) => LABELS[p] ?? p.charAt(0).toUpperCase() + p.slice(1);
+
+/** The channel or profile of each platform that has a public post, from the project's onair.json (the folder
+ * holding videos/ or scripts/): YouTube's from its handle, any platform's from a recorded `url`. Never guessed:
+ * a platform with a public post and no recorded address is returned in unknown.
+ * @param {string} dir @param {{ platform: string }[]} links */
+export function channelLinks(dir, links) {
+  const cfg = readJson(join(resolve(dir), "..", "..", "onair.json")) ?? {};
+  /** @type {{ platform: string, url: string }[]} */
+  const channels = [];
+  /** @type {string[]} */
+  const unknown = [];
+  for (const p of new Set(links.map((l) => l.platform).filter((p) => p !== "video"))) {
+    const c = cfg[p], handle = typeof c?.handle === "string" ? c.handle.trim().replace(/^@/, "") : "";
+    const url = typeof c?.url === "string" && /^https?:\/\//.test(c.url) ? c.url : p === "youtube" && /^[\w.-]+$/.test(handle) ? `https://youtube.com/@${handle}` : "";
+    if (url) channels.push({ platform: p, url }); else unknown.push(p);
+  }
+  return { channels, unknown };
+}
+
+/** The "Where to watch and follow" section as Markdown, or "" with nothing to show.
+ * @param {{ links: { platform: string, url: string }[], channels: { platform: string, url: string }[] }} k */
+export function watchSection(k) {
+  if (!k.links.length && !k.channels.length) return "";
+  return ["## Where to watch and follow", "", ...k.links.map((l) => `- Watch on [${label(l.platform)}](${l.url})`), ...k.channels.map((c) => `- Follow on [${label(c.platform)}](${c.url})`)].join("\n");
+}
+
 /** The kit's content, gathered from the folder. @param {string} dir @param {{ videoUrl?: string }} [opt] */
 export function loadKit(dir, opt = {}) {
   const storyText = readText(join(dir, "story.md"));
@@ -89,12 +119,14 @@ export function loadKit(dir, opt = {}) {
   /** @type {{ platform: string, url: string }[]} */
   const links = Array.isArray(log?.posts) ? log.posts.filter((/** @type {any} */ p) => p?.visibility === "public" && typeof p.url === "string").map((/** @type {any} */ p) => ({ platform: String(p.platform), url: String(p.url) })) : [];
   if (opt.videoUrl) links.unshift({ platform: "video", url: opt.videoUrl });
+  const { channels, unknown } = channelLinks(dir, links);
   const music = readJson(join(dir, "music.json"));
   const required = requiredCovers(dir), covers = coverFiles(dir), blog = blogDraft(dir);
   const missing = [
     ...required.filter((f) => !covers.some((c) => c.format === f)).map((f) => `cover ${f}`),
     ...(pickStills(dir).length ? [] : ["stills (build/stills)"]),
     ...(links.length ? [] : ["a public video link (publish/log.json or --video-url)"]),
+    ...unknown.map((p) => `channel link for ${label(p)}`),
     ...(scrub(story.section("Social post")) ? [] : ["social post (story.md)"]),
     ...(blog.state === "ready" ? [] : [blog.state === "none" ? "blog post (draft it with OnAir's prepare skill)" : "blog post (approve OnAir's post kit and finish publish/blog.md)"]),
   ];
@@ -105,7 +137,7 @@ export function loadKit(dir, opt = {}) {
     made: scrub(kit.section("How it was made")),
     social: scrub(story.section("Social post")),
     series: story.front.series || "",
-    covers, stills: pickStills(dir), links,
+    covers, stills: pickStills(dir), links, channels,
     credits: [music?.credit, "Made with OnCue"].filter((c) => typeof c === "string" && c.trim()).map(String),
     kitText: scrub(kitText),
     blog,
@@ -115,15 +147,15 @@ export function loadKit(dir, opt = {}) {
 
 /** The page's HTML, with pictures referenced by file name beside it. @param {ReturnType<typeof loadKit>} k */
 export function renderKit(k) {
-  const img = (/** @type {string} */ f, /** @type {string} */ alt) => `<figure><img src="${esc(basename(f))}" alt="${esc(alt)}" loading="lazy"><figcaption>${esc(basename(f))}</figcaption></figure>`;
+  const img = (/** @type {string} */ f, /** @type {string} */ sub, /** @type {string} */ alt) => `<figure><img src="${esc(`${sub}/${basename(f)}`)}" alt="${esc(alt)}" loading="lazy"><figcaption>${esc(basename(f))}</figcaption></figure>`;
   const body = [
     pageHeader({ kicker: [k.series].filter(Boolean).map(esc).join(""), title: k.title, lede: inline(k.logline) || "", meta: [] }),
     pageSection("synopsis", "Synopsis", md(k.synopsis)),
-    k.links.length ? pageSection("watch", "Watch", `<ul>${k.links.map((l) => `<li>${esc(l.platform)}: ${inline(l.url)}</li>`).join("")}</ul>`) : "",
-    k.covers.length ? pageSection("covers", "Covers", k.covers.map((c) => img(c.file, `Cover, ${c.format}`)).join("\n")) : "",
-    k.stills.length ? pageSection("stills", "Stills", k.stills.map((s, i) => img(s, `Still ${i + 1}`)).join("\n")) : "",
+    watchSection(k) ? pageSection("watch", "Where to watch and follow", md(watchSection(k).replace(/^## .*\n\n/, ""))) : "",
+    k.covers.length ? pageSection("covers", "Covers", k.covers.map((c) => img(c.file, "covers", `Cover, ${c.format}`)).join("\n")) : "",
+    k.stills.length ? pageSection("stills", "Stills", k.stills.map((s, i) => img(s, "stills", `Still ${i + 1}`)).join("\n")) : "",
     k.social ? pageSection("social", "Social post", `<div class="pw"><div class="ph"><p>Ready to post.</p><button id="cp" type="button">Copy prompt</button></div>\n<pre id="pr">${esc(k.social)}</pre>\n</div>\n<p id="msg" role="status"></p>`) : "",
-    k.blog.state === "ready" ? pageSection("blog", "Blog post", `<p>${esc(k.blog.title)}: the approved draft is in the download as <code>blog.md</code>. OnAir's prepare skill can drop it into your site as an unpublished post.</p>`) : "",
+    k.blog.state === "ready" ? pageSection("blog", "Blog post", `<p>${esc(k.blog.title)}: the approved draft is in this folder as <code>blog.md</code>. OnAir's prepare skill can drop it into your site as an unpublished post.</p>`) : "",
     k.made ? pageSection("made", "How it was made", md(k.made), "notes") : "",
     pageSection("credits", "Credits", `<ul>${k.credits.map((c) => `<li>${inline(c)}</li>`).join("")}</ul>`, "notes"),
   ].filter(Boolean).join("\n");
@@ -131,56 +163,30 @@ export function renderKit(k) {
   return templatePage({ label: "OnCue press kit", title: k.title, body: body.replace(">Copy prompt<", ">Copy post<"), search: `The press kit for ${k.title}: synopsis, covers, stills, a ready social post and credits.` });
 }
 
-// ---- A minimal zip writer (stored, no compression): PNGs are already compressed. ----
-const CRC = new Uint32Array(256).map((_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
-/** @param {Buffer} buf */
-const crc32 = (buf) => { let c = 0xffffffff; for (const b of buf) c = (/** @type {number} */ (CRC[(c ^ b) & 0xff])) ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
-
-/** A zip archive of the given entries. @param {{ name: string, data: Buffer }[]} entries */
-export function zip(entries) {
-  /** @type {Buffer[]} */
-  const parts = [], central = [];
-  let offset = 0;
-  for (const { name, data } of entries) {
-    const n = Buffer.from(name, "utf8"), crc = crc32(data);
-    const local = Buffer.alloc(30);
-    local.writeUInt32LE(0x04034b50, 0); local.writeUInt16LE(20, 4); local.writeUInt16LE(0x0800, 6); local.writeUInt16LE(0, 8);
-    local.writeUInt32LE(0, 10); local.writeUInt32LE(crc, 14); local.writeUInt32LE(data.length, 18); local.writeUInt32LE(data.length, 22);
-    local.writeUInt16LE(n.length, 26); local.writeUInt16LE(0, 28);
-    const cen = Buffer.alloc(46);
-    cen.writeUInt32LE(0x02014b50, 0); cen.writeUInt16LE(20, 4); cen.writeUInt16LE(20, 6); cen.writeUInt16LE(0x0800, 8); cen.writeUInt16LE(0, 10);
-    cen.writeUInt32LE(0, 12); cen.writeUInt32LE(crc, 16); cen.writeUInt32LE(data.length, 20); cen.writeUInt32LE(data.length, 24);
-    cen.writeUInt16LE(n.length, 28); cen.writeUInt32LE(offset, 42);
-    parts.push(local, n, data); central.push(cen, n);
-    offset += 30 + n.length + data.length;
-  }
-  const cd = Buffer.concat(central), end = Buffer.alloc(22);
-  end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(entries.length, 8); end.writeUInt16LE(entries.length, 10);
-  end.writeUInt32LE(cd.length, 12); end.writeUInt32LE(offset, 16);
-  return Buffer.concat([...parts, cd, end]);
-}
-
-/** Write the page, its pictures and the zip. @param {string} dir @param {{ videoUrl?: string }} [opt] */
+/** Replace media-kit/ beside short.json with the page, its pictures and the text files. The page links the
+ * pictures in covers/ and stills/, so nothing is copied twice. @param {string} dir @param {{ videoUrl?: string }} [opt] */
 export function buildKit(dir, opt = {}) {
   const k = loadKit(dir, opt);
-  const out = join(dir, "build", "press-kit");
+  const out = join(dir, "media-kit");
   rmSync(out, { recursive: true, force: true });
-  mkdirSync(out, { recursive: true });
-  for (const f of [...k.covers.map((c) => c.file), ...k.stills]) copyFileSync(f, join(out, basename(f)));
-  writeFileSync(join(out, "index.html"), renderKit(k));
-  const text = (/** @type {string} */ s) => Buffer.from(`${s.trim()}\n`, "utf8");
+  const text = (/** @type {string} */ s) => `${s.trim()}\n`;
+  const watch = watchSection(k);
+  /** @type {[string, string | { from: string }][]} */
   const entries = [
-    ...k.covers.map((c) => ({ name: `covers/${basename(c.file)}`, data: readFileSync(c.file) })),
-    ...k.stills.map((s) => ({ name: `stills/${basename(s)}`, data: readFileSync(s) })),
-    { name: "synopsis.txt", data: text(`${k.title}\n\n${k.logline}\n\n${k.synopsis}`) },
-    ...(k.social ? [{ name: "social-post.txt", data: text(k.social) }] : []),
-    { name: "credits.txt", data: text(k.credits.join("\n")) },
-    { name: "press-kit.md", data: text(k.kitText) },
-    ...(k.blog.state === "ready" ? [{ name: "blog.md", data: text(scrub(k.blog.text)) }] : []),
+    ["index.html", renderKit(k)],
+    ...k.covers.map((c) => /** @type {[string, { from: string }]} */ ([`covers/${basename(c.file)}`, { from: c.file }])),
+    ...k.stills.map((s) => /** @type {[string, { from: string }]} */ ([`stills/${basename(s)}`, { from: s }])),
+    ["synopsis.txt", text(`${k.title}\n\n${k.logline}\n\n${k.synopsis}`)],
+    ...(k.social ? [/** @type {[string, string]} */ (["social-post.txt", text(k.social)])] : []),
+    ["credits.txt", text(k.credits.join("\n"))],
+    ["press-kit.md", text(watch ? `${k.kitText}\n\n${watch}` : k.kitText)],
+    ...(k.blog.state === "ready" ? [/** @type {[string, string]} */ (["blog.md", text(scrub(k.blog.text))])] : []),
   ];
-  const zipFile = join(dir, "build", "press-kit.zip");
-  writeFileSync(zipFile, zip(entries));
-  return { page: join(out, "index.html"), zip: zipFile, included: entries.map((e) => e.name), missing: k.missing };
+  for (const [name, body] of entries) {
+    mkdirSync(dirname(join(out, name)), { recursive: true });
+    if (typeof body === "string") writeFileSync(join(out, name), body); else copyFileSync(body.from, join(out, name));
+  }
+  return { folder: out, included: entries.map(([name]) => name), missing: k.missing };
 }
 
 /** @param {string[]} argv */

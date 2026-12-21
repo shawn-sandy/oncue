@@ -1,8 +1,8 @@
 // @ts-check
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,7 +21,10 @@ const story = `---\ntitle: Nine minutes to spare\nseries: Built on Cue\nstatus: 
 const kit = "# Press kit\n\n## Synopsis\nA short synopsis for readers.\n[YOUR FACT] the launch date\n\n## How it was made\nMade with OnCue in an afternoon.\n";
 const run = (/** @type {string[]} */ args) => spawnSync(process.execPath, [cli, ...args], { encoding: "utf8" });
 
-test("build writes the page, pictures and zip, and leaves internal files and open facts out", () => {
+/** Every file under dir, as relative paths. @param {string} dir @returns {string[]} */
+const files = (dir) => readdirSync(dir, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => join(e.parentPath, e.name).slice(dir.length + 1)).sort();
+
+test("build writes the media-kit folder, no zip, and leaves internal files and open facts out", () => {
   const dir = folder({
     "short.json": short(1080, 1920), "story.md": story, "press-kit.md": kit,
     "cover/cover-9x16.png": PNG, "cover/cover-16x9.png": PNG,
@@ -36,15 +39,84 @@ test("build writes the page, pictures and zip, and leaves internal files and ope
     const r = run(["build", dir]);
     assert.equal(r.status, 0, r.stderr);
     const out = JSON.parse(r.stdout);
-    assert.deepEqual(out.missing, []);
-    const html = readFileSync(out.page, "utf8");
-    for (const s of ["Nine minutes to spare", "A volunteer finds the back button.", "A short synopsis for readers.", "https://youtu.be/abc", "cover-16x9.png", "frame-4.88s.png", "Two buttons, two jobs", "CC BY 4.0", "Built on Cue", "Copy post"]) assert.ok(html.includes(s), `page lacks ${s}`);
-    for (const s of ["SECRET", "YOUR FACT", "instagram.com", "launch date", "frame-9.99s"]) assert.ok(!html.includes(s), `page leaks ${s}`);
-    assert.ok(existsSync(join(dir, "build/press-kit/cover-9x16.png")));
-    const listing = execFileSync("python3", ["-c", "import sys,zipfile;z=zipfile.ZipFile(sys.argv[1]);assert z.testzip() is None;print('\\n'.join(z.namelist()));print(z.read('synopsis.txt').decode())", out.zip], { encoding: "utf8" });
-    for (const s of ["covers/cover-9x16.png", "covers/cover-16x9.png", "stills/frame-1.88s.png", "blog.md", "social-post.txt", "credits.txt", "press-kit.md", "A short synopsis"]) assert.ok(listing.includes(s), `zip lacks ${s}`);
-    assert.ok(!listing.includes("YOUR FACT") && !listing.includes("SECRET") && !listing.includes("frame-9.99s"), "stale or internal content in the zip");
+    assert.equal(out.folder, join(dir, "media-kit"));
+    assert.deepEqual(out.missing, ["channel link for YouTube"]);
+    const kitDir = join(dir, "media-kit");
+    assert.deepEqual(files(kitDir), ["blog.md", "covers/cover-16x9.png", "covers/cover-9x16.png", "credits.txt", "index.html", "press-kit.md", "social-post.txt", "stills/frame-1.88s.png", "stills/frame-4.88s.png", "synopsis.txt"]);
+    const html = readFileSync(join(kitDir, "index.html"), "utf8");
+    for (const s of ["Nine minutes to spare", "A volunteer finds the back button.", "A short synopsis for readers.", "https://youtu.be/abc", 'src="covers/cover-16x9.png"', 'src="stills/frame-4.88s.png"', "Two buttons, two jobs", "CC BY 4.0", "Built on Cue", "Copy post"]) assert.ok(html.includes(s), `page lacks ${s}`);
+    const text = files(kitDir).filter((f) => !f.endsWith(".png")).map((f) => readFileSync(join(kitDir, f), "utf8")).join("\n");
+    for (const s of ["SECRET", "YOUR FACT", "instagram.com", "launch date", "frame-9.99s"]) assert.ok(!text.includes(s), `kit leaks ${s}`);
+    assert.ok(readFileSync(join(kitDir, "synopsis.txt"), "utf8").includes("A short synopsis"));
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("no zip is written anywhere", () => {
+  const dir = folder({ "short.json": short(1920, 1080), "story.md": story, "press-kit.md": kit });
+  try {
+    const out = JSON.parse(run(["build", dir]).stdout);
+    assert.equal(out.zip, undefined);
+    assert.deepEqual(files(dir).filter((f) => f.endsWith(".zip")), []);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("a rebuild removes files the kit no longer includes and touches nothing outside media-kit", () => {
+  const dir = folder({
+    "short.json": short(1920, 1080), "story.md": story, "press-kit.md": kit, "cover/cover-16x9.png": PNG,
+    "build/timeline.json": JSON.stringify({ scenes: [{ start: 0, end: 2 }] }), "build/stills/frame-1.88s.png": PNG,
+    "publish/copy.md": "Approved: 2026-12-20\n", "publish/blog.md": "# Post\n", "keep.txt": "mine",
+  });
+  try {
+    run(["build", dir]);
+    assert.ok(existsSync(join(dir, "media-kit/blog.md")) && existsSync(join(dir, "media-kit/stills/frame-1.88s.png")));
+    rmSync(join(dir, "publish/blog.md"));
+    writeFileSync(join(dir, "build/timeline.json"), JSON.stringify({ scenes: [{ start: 0, end: 4 }] }));
+    writeFileSync(join(dir, "build/stills/frame-3.88s.png"), PNG);
+    run(["build", dir]);
+    assert.deepEqual(files(join(dir, "media-kit")).filter((f) => f === "blog.md" || f.startsWith("stills/")), ["stills/frame-3.88s.png"]);
+    assert.equal(readFileSync(join(dir, "keep.txt"), "utf8"), "mine");
+    assert.ok(existsSync(join(dir, "build/stills/frame-1.88s.png")));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+/** A project with videos/<video>, an optional onair.json, and the given posts. @param {object[]} posts @param {object} [onair] */
+function project(posts, onair) {
+  const root = folder({
+    "videos/001-a/short.json": short(1080, 1920), "videos/001-a/story.md": story, "videos/001-a/press-kit.md": kit,
+    "videos/001-a/publish/log.json": JSON.stringify({ posts }),
+    ...(onair ? { "onair.json": JSON.stringify(onair) } : {}),
+  });
+  const r = run(["build", join(root, "videos/001-a")]);
+  assert.equal(r.status, 0, r.stderr);
+  const md = readFileSync(join(root, "videos/001-a/media-kit/press-kit.md"), "utf8"), html = readFileSync(join(root, "videos/001-a/media-kit/index.html"), "utf8");
+  rmSync(root, { recursive: true, force: true });
+  return { out: JSON.parse(r.stdout), md, html };
+}
+const yt = { platform: "youtube", url: "https://youtube.com/shorts/pub1", visibility: "public", date: "2026-12-20" };
+
+test("where to watch and follow: a public post with a known channel links both", () => {
+  const { out, md, html } = project([yt, { platform: "tiktok", url: "https://tiktok.com/@me/video/1", visibility: "public", date: "2026-12-20" }], { youtube: { channel: "Built on cue", handle: "@BuiltOnCue" }, tiktok: { url: "https://www.tiktok.com/@me" } });
+  assert.match(md, /## Where to watch and follow/);
+  for (const s of ["[YouTube](https://youtube.com/shorts/pub1)", "[TikTok](https://tiktok.com/@me/video/1)", "(https://youtube.com/@BuiltOnCue)", "(https://www.tiktok.com/@me)"]) assert.ok(md.includes(s), `press-kit.md lacks ${s}`);
+  for (const s of ['href="https://youtube.com/shorts/pub1"', 'href="https://youtube.com/@BuiltOnCue"', 'href="https://www.tiktok.com/@me"']) assert.ok(html.includes(s), `page lacks ${s}`);
+  assert.deepEqual(out.missing.filter((/** @type {string} */ m) => m.startsWith("channel")), []);
+});
+
+test("an unlisted post never appears, nor its channel, and the section is left out", () => {
+  const { out, md, html } = project([{ ...yt, url: "https://youtube.com/shorts/UNLISTED", visibility: "unlisted" }], { youtube: { channel: "Built on cue", handle: "@BuiltOnCue" } });
+  for (const t of [md, html]) {
+    assert.ok(!t.includes("UNLISTED"), "unlisted post link leaked");
+    assert.ok(!t.includes("@BuiltOnCue"), "channel of an unlisted-only post leaked");
+    assert.ok(!t.includes("Where to watch and follow") && !t.includes("Not recorded"));
+  }
+  assert.ok(!out.missing.some((/** @type {string} */ m) => m.startsWith("channel")));
+});
+
+test("with no onair.json the post links stay and the missing channel is named, never guessed", () => {
+  const { out, md } = project([yt]);
+  assert.ok(md.includes("[YouTube](https://youtube.com/shorts/pub1)"));
+  assert.ok(!/youtube\.com\/@/.test(md));
+  assert.ok(out.missing.includes("channel link for YouTube"));
 });
 
 test("missing pieces are named, not invented; covers reports what a Short or a widescreen video lacks", () => {
@@ -52,7 +124,7 @@ test("missing pieces are named, not invented; covers reports what a Short or a w
   try {
     const out = JSON.parse(run(["build", dir]).stdout);
     assert.deepEqual(out.missing, ["cover 16:9", "stills (build/stills)", "a public video link (publish/log.json or --video-url)", "social post (story.md)", "blog post (draft it with OnAir's prepare skill)"]);
-    assert.ok(!readFileSync(out.page, "utf8").includes("Not recorded"));
+    assert.ok(!readFileSync(join(out.folder, "index.html"), "utf8").includes("Not recorded"));
     const c = run(["covers", dir]);
     assert.equal(c.status, 3);
     assert.deepEqual(JSON.parse(c.stdout).missing, ["16:9"]);
