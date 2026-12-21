@@ -6,6 +6,9 @@ decision: no-go
 
 # Proposal: iart-ai/motion-skills for OnCue
 
+**Superseded by** [iart-skills/motion-recheck.md](iart-skills/motion-recheck.md), which re-judges these 10 skills
+against the corrected premise. The verdict below is kept as the record of the first evaluation.
+
 **Decision: no-go on an integration blueprint.** The skills' good advice is already something OnCue's engine
 can do from `short.json` alone, and the skills that bring something new conflict with OnCue's look or a
 project's design system. Two rules are worth copying into OnCue's own skill prose instead (see the end).
