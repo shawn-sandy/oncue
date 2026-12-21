@@ -173,3 +173,18 @@ test("each use or port row links evidence files that exist", () => {
       );
   }
 });
+
+test("the roadmap's verdict counts match the lane docs", () => {
+  const roadmap = readFileSync(join(dir, "roadmap.md"), "utf8");
+  for (const verdict of VERDICTS) {
+    const cell = roadmap.match(
+      new RegExp(`^\\| \`${verdict}\` +\\| (\\d+) `, "m"),
+    );
+    assert.ok(cell, `roadmap.md has no count row for ${verdict}`);
+    assert.equal(
+      Number(cell[1]),
+      rows().filter((r) => r.verdict === verdict).length,
+      `${verdict} count`,
+    );
+  }
+});

@@ -19,8 +19,8 @@ worth acting on. The detail, the licences and the costs are in the five lane doc
 | `blocked`        | 8      | Waits on a capability OnCue does not have            |
 | `skip`           | 31     | Already covered, out of scope, or clashes with OnCue |
 
-The counts come from `node --test docs/devrelay/iart-skills/coverage.test.mjs`, which fails if any skill is
-missing, listed twice, or has a verdict outside these six.
+`node --test docs/devrelay/iart-skills/coverage.test.mjs` fails if any skill is missing, listed twice, or has a
+verdict outside these six, or if the counts in this table stop matching the lane docs.
 
 ## How to read the evidence
 
