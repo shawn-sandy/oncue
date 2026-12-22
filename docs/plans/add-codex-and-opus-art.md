@@ -4,7 +4,7 @@ type: feature
 created: 2026-12-21
 repo-name: oncue
 artifact: 7ff84207-1b3f-413e-9689-b7a65b829cb3
-published: bdf2b9084e86
+published: fd4fad83213c
 ---
 
 # Blueprint: Make OnCue pictures with Codex or Opus, not only ElevenLabs
@@ -80,7 +80,7 @@ Risks:
 - **A ChatGPT session may not report its version, or may report it wrongly.** Mitigation: show the version being relied on when asking to make a picture, so the person can correct it.
 - **ChatGPT cannot be tested from here.** Mitigation: step 19 is a live run by someone with ChatGPT access. Until it passes, the guide and README say "untested".
 - **The handoff is untested.** No helper has drawn a cover picture and passed it back yet. Mitigation: step 1 tests it before anything is built on it.
-- **A helper can stop early or report a file that is not there.** Mitigation: the calling skill checks that the file exists, is a PNG and has the requested size before using it, and reports a failure without starting another one.
+- **A helper can stop early or report a file that is not there.** Mitigation: the calling skill checks that the file exists and is a PNG before using it, and reports a failure without starting another one. It also reads the real size: a smaller picture in the right shape is used with a note, and a wrong shape goes to the person's choice, as in the next risk.
 - **Codex is not on every machine.** It needs the Codex command-line tool and the person's own sign-in. Mitigation: offer it only when a free check finds both.
 - **Codex rejects a model.** The test machine's default, `gpt-6.3-astra`, was refused on a ChatGPT sign-in; `gpt-5.6-luna` worked. Mitigation: report the refusal and ask for a model. Never hard-code one.
 - **Codex changes its command line or built-in tool.** Mitigation: one script owns the call, and a missing image is always reported as a failure.
