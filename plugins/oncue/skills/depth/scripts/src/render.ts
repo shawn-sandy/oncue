@@ -1,9 +1,9 @@
 /** node dist/render.js <depth.json> [--video] : stills as PNG, and with --video an MP4, beside the spec. */
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseSpec, type Spec } from "./spec.js";
 
@@ -29,6 +29,10 @@ const html = `<!doctype html><style>body{margin:0}canvas{display:block}</style>
 <script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
 <body><script type="module" src="/app/scene.js"></script></body>`;
 
+/** Every file under root, keyed by the URL that serves it. A request only picks a key, so it can never name a path. */
+const served = (prefix: string, root: string): [string, string][] =>
+  readdirSync(root, { recursive: true, encoding: "utf8" }).map((f) => [prefix + f.split(sep).join("/"), join(root, f)]);
+
 async function main(): Promise<void> {
   const [file, ...flags] = process.argv.slice(2);
   if (!file) throw new Error("usage: node dist/render.js <depth.json> [--video]");
@@ -36,12 +40,15 @@ async function main(): Promise<void> {
   const spec: Spec = parseSpec(JSON.parse(readFileSync(specPath, "utf8")));
   mkdirSync(out, { recursive: true });
 
+  const files = new Map<string, string>([
+    ...served("/app/", here),
+    ...served("/three/", three),
+    ...spec.parts.map((part, i): [string, string] => [`/model/${i}.stl`, resolve(dir, part.stl)]),
+  ]);
   const server = createServer((req, res) => {
     const url = (req.url ?? "/").split("?")[0] ?? "/";
-    const model = /^\/model\/(\d+)\.stl$/.exec(url), part = model ? spec.parts[Number(model[1])] : undefined;
-    const path = part ? resolve(dir, part.stl)
-      : url.startsWith("/app/") ? join(here, url.slice(5))
-      : url.startsWith("/three/") ? join(three, url.slice(7)) : null;
+    const path = url === "/" ? null : files.get(url);
+    if (path === undefined) { res.writeHead(404).end(); return; }
     try {
       const body = path ? readFileSync(path) : html;
       res.writeHead(200, { "content-type": path?.endsWith(".js") ? "text/javascript" : path ? "application/octet-stream" : "text/html" }).end(body);
@@ -62,7 +69,8 @@ async function main(): Promise<void> {
       await page.evaluate((at: number) => window.drawAt(at), t);
       await page.screenshot({ path });
     };
-    for (const t of spec.stills) await shot(t, join(out, `still-${t.toFixed(1)}s.png`));
+    // one decimal when that says the whole time, else every digit, so close times never share a file
+    for (const t of spec.stills) await shot(t, join(out, `still-${Number(t.toFixed(1)) === t ? t.toFixed(1) : String(t)}s.png`));
     if (flags.includes("--video")) {
       const frames = join(out, "frames");
       mkdirSync(frames, { recursive: true });
