@@ -38,4 +38,10 @@ created: 2026-12-22
 
 **Delivery:** A branch and pull request in the OnCue repo with test results and one rendered example. You decide the merge.
 
+**Notes (follow-up, as of 2026-12-22):**
+
+- Decide the open questions above: default model, new skill or existing one, and whether loop/slow is in the first version.
+- Approve or change this draft before building.
+- It is in pull request #156, so merging that brings it in while still a draft. Add to the description: "Also includes a DRAFT, not approved, brief for generated video clips in clip beats."
+
 **Approval:** Not requested yet. This is a draft for review.

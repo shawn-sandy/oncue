@@ -37,4 +37,12 @@ created: 2026-12-22
 
 **Follow-up (not in this brief):** A small website where a user signs in, deploys their videos and changes their settings. It is a bigger piece of work and gets its own plan.
 
+**Notes (follow-up, as of 2026-12-22):**
+
+- Nothing is built. You are building this yourself.
+- This brief is in pull request #156, along with the draft clip brief, so merging brings in both.
+- The pull request description could not be edited from the session. Add: "Also includes a DRAFT, not approved, brief for generated video clips in clip beats."
+- Untried: sending from the page to Claude, the band's Save, and brand colors or fonts in a mod.
+- Parked: showing the settings page inside the mod.
+
 **Approval:** Approved by Shawn, 2026-12-22.
