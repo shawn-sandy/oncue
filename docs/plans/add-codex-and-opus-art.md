@@ -1,10 +1,10 @@
 ---
-status: todo
+status: approved
 type: feature
 created: 2026-12-21
 repo-name: oncue
 artifact: 7ff84207-1b3f-413e-9689-b7a65b829cb3
-published: 6209612d2d49
+published: 34d9b8e3b721
 ---
 
 # Blueprint: Make OnCue pictures with Codex or Opus, not only ElevenLabs
@@ -154,8 +154,8 @@ Risks:
 - plugins/oncue/skills/visuals/SKILL.md (modified): drawn art in the source list, the saved choice, the handoff link; compatibility line
 - scripts/test/image-routing.test.mjs (modified): provider list tests
 - scripts/test/codex-image.test.mjs (new): script tests with a stand-in `codex`
-- README.md (modified): the 2.64.0 changelog entry (step 16), then the setup and usage sections named in step 20
-- plugins/oncue/.claude-plugin/plugin.json (modified): version 2.64.0
+- README.md (modified): the 2.65.0 changelog entry (step 16), then the setup and usage sections named in step 20
+- plugins/oncue/.claude-plugin/plugin.json (modified): version 2.65.0
 
 ## Steps
 
@@ -185,7 +185,7 @@ Risks:
 
 ### Phase: VERIFY
 
-16. Add the 2.64.0 changelog entry to `README.md` and set the version to 2.64.0 in `plugins/oncue/.claude-plugin/plugin.json`. Why: moves "the repository's gates pass"; this changes what the skills do. Verify: `npm run validate` exits 0 with the new tests counted and none skipped.
+16. Add the 2.65.0 changelog entry to `README.md` and set the version to 2.65.0 in `plugins/oncue/.claude-plugin/plugin.json`. Why: moves "the repository's gates pass"; this changes what the skills do. Verify: `npm run validate` exits 0 with the new tests counted and none skipped.
 17. With the person's yes for one Codex picture, run the cover skill from the edited plugin twice on a scratch copy of video 005, once per provider. Why: moves both cover criteria through the real skills instead of stand-ins. Verify: each run gives four PNGs, the session's tool calls include no ElevenLabs call, and the original 005 folder is unchanged.
 18. With the person's yes for one more Codex picture, use the edited plugin on the same scratch copy to place one picture beat per provider: both through the illustrate skill, which owns full-frame `picture` beats. Why: moves "a picture beat works with either provider"; steps 1 to 17 only prove covers. Verify: `check` exits 0, a still of each beat shows the picture filling its frame as intended, the narration is unchanged, `NOTES.md` holds a record for each picture, and the capability table is corrected wherever steps 1, 17 or 18 showed something different.
 19. Have someone with ChatGPT access import the branch and ask for one cover, then for a second with a saved choice of Opus. Record the date, ChatGPT version, plan, picture size and what the engine could do. Why: moves "in ChatGPT, OnCue uses only ChatGPT's own tool and follows the guards" from wording to evidence. Verify: the version was 5.6 or higher, a try on an older version (if one can still be selected) made nothing, only the built-in tool ran, it asked before each picture, and the capability table holds the observed results. If nobody can run it, leave this step open and keep "untested" in the guide and README.
