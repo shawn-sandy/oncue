@@ -10,7 +10,7 @@ compatibility: 'Writable project files. Node.js 22+, npm, Playwright with a laun
 
 ## What works today
 - **Stills in a video:** a rendered PNG goes into a `picture` beat, and the engine's camera moves across it.
-- **Moving clips:** `--video` writes an MP4. OnCue's engine has no video beat yet, so the clip cannot go inside an OnCue render. Say so. Join it in an editor, or propose an engine change.
+- **Moving clips in a video:** `--video` writes an MP4 that goes into a `clip` beat, which plays it behind a title, caption and cards.
 
 ## When 3D earns its place
 Use it where the idea has a shape: layers, parts inside a whole, a flow between pieces, a physical product. One or two beats a video. Plain advice or lists stay as cards.
@@ -46,12 +46,18 @@ If Playwright is installed globally, prefix `NODE_PATH=$(npm root -g)`.
 
 Open every still and look: nothing cropped, text areas clear, colors distinct.
 
-## 4. Put a still in the video
-Copy the PNG beside `short.json` and set that beat's scene. Change no `vo`.
+## 4. Put it in the video
+Copy the PNG or MP4 beside `short.json` and set that beat's scene. Change no `vo`. A still:
 
 ```json
 { "kind": "picture", "src": "layers.png", "alt": "An app's screen, logic and data layers pulled apart",
   "camera": { "move": "in", "amount": "subtle" }, "title": "Three layers" }
+```
+A clip, with words on top (fields in the [spec](../storyboard/references/spec.md)). Make `duration` about the beat's length, and set the camera's `lift` so the model clears the cards:
+
+```json
+{ "kind": "clip", "src": "clip.mp4", "alt": "The layers turning and pulling apart", "title": "Three {layers}",
+  "cards": [{ "title": "Screen", "cue": { "word": "screen" } }] }
 ```
 Then run the engine's `check` and `stills`, and look at the beat.
 

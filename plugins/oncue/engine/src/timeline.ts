@@ -7,7 +7,7 @@ import type { Spec } from "./spec";
 import { slots, typingSeconds } from "./cues";
 
 export interface Word { text: string; type?: string; start: number; end: number }
-export interface SceneTiming { start: number; end: number; cues: Record<string, number> }
+export interface SceneTiming { start: number; end: number; cues: Record<string, number>; clip?: { count: number; fps: number } }
 export interface Timeline { lead: number; tail: number; duration: number; scenes: SceneTiming[]; warnings: string[] }
 
 /** Anything with one voiceover line per beat or slide: a Spec, or a deck's narration. */

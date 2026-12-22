@@ -178,7 +178,7 @@ Each stage is its own skill, so you can stop after any of them or start from an 
 | [visuals](plugins/oncue/skills/visuals/SKILL.md) | "add a diagram of how it works to beat 3", "use my screenshot in beat 4" | `image` beats from your screenshots, drawn diagrams, a generation tool or licensed pictures, with alt text, a cue word and credits; safe after the voiceover |
 | [effects](plugins/oncue/skills/effects/SKILL.md) | "blur between scenes", "add a space backdrop", "make the arrow in beat 4 draw itself" | The edit in `short.json` (theme transitions, backdrop and glow, or `data-fx` motion and cue timing in html beats), checked; no narration changes, so safe after the voiceover |
 | [threejs](plugins/oncue/skills/threejs/SKILL.md) | "3D card entrances", "a subtle 3D background" | 3D effects on the cards themselves: `theme.transition` `3d` swings each scene in on a hinge and tips its cards up into place on their cue words, and `theme.backdrop` `drift` adds a quiet field of slowly turning points; no illustrations and no narration changes |
-| [depth](plugins/oncue/skills/depth/SKILL.md) | "make a 3D explainer shot", "pull the model apart" | Lit, shadowed stills of a 3D model for `picture` beats, and orbit or exploded-view MP4 clips to join in an editor (the engine does not play clips yet) |
+| [depth](plugins/oncue/skills/depth/SKILL.md) | "make a 3D explainer shot", "pull the model apart" | Lit, shadowed stills of a 3D model for `picture` beats, and orbit or exploded-view MP4 clips for `clip` beats |
 | [preview](plugins/oncue/skills/preview/SKILL.md) | "preview it", "the review page is blank" | The review page with every beat's frame, time range and cue words, published for comments or served over local HTTP so the frames load |
 | [voiceover](plugins/oncue/skills/voiceover/SKILL.md) | "voice it with ElevenLabs" | Two takes as MP3, each with a word-level transcript |
 | [music](plugins/oncue/skills/music/SKILL.md) | "add music to this Short", "find a calm track for the video" | Three CC0 or CC BY tracks from Openverse that fit the story's tone and run at least as long as the video; the one you pick is downloaded with its credit line and mixed under the voiceover, lowered while the narrator speaks |
@@ -305,7 +305,8 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ### 2.64.0 (2026-12-22)
 
-- New depth skill: real 3D for explainers. Strict TypeScript scripts render STL models (from 3D Builds or elsewhere) with studio light, soft shadows, an orbit and an exploded view, as PNG stills for `picture` beats or as an MP4 clip. The engine does not play clips yet. Uses no paid credits.
+- New depth skill: real 3D for explainers. Strict TypeScript scripts render STL models (from 3D Builds or elsewhere) with studio light, soft shadows, an orbit and an exploded view, as PNG stills for `picture` beats or as an MP4 clip. Uses no paid credits.
+- New `clip` beat: a local MP4 fills the frame and plays behind a title, caption, up to four cards or custom html, each on its cue word, then holds its last frame. The deck shows the last frame with the words over it. A clip beat needs ffmpeg and ffprobe, even for stills.
 
 ### 2.63.0 (2026-12-21)
 

@@ -38,6 +38,7 @@ import { ART_FRAMES, artPrompt, type ArtFrame } from "./art";
 import { assemble, audioSeconds } from "./assemble";
 import { checkCoverPictures, loadCover, loadCoverBrand, parseFormats, renderCover, storyCovers } from "./cover";
 import { contactSheetHtml } from "./sheet";
+import { checkClips, unpackClips } from "./clips";
 import { renderStills, renderVideo, videoName, type Fit, type FoleyMix, type Size } from "./capture";
 import { loadFoley, placeFoley } from "./foley";
 import { deckSize, writeDeck } from "./deck";
@@ -82,6 +83,7 @@ async function prepare(loaded: LoadedSpec, opt: Record<string, string>): Promise
   mkdirSync(build, { recursive: true });
   const html = await writeScenes(loaded, join(build, "scenes"), ENGINE);
   const { tl, audio } = timeline(loaded, opt);
+  unpackClips(loaded, join(build, "scenes"), tl);
   writeFileSync(join(build, "timeline.json"), JSON.stringify(tl, null, 2));
   for (const w of tl.warnings) console.warn("warning:", w);
   return { html, tl, audio, build, size: { width: loaded.spec.format.width, height: loaded.spec.format.height } };
@@ -121,6 +123,7 @@ async function main(): Promise<void> {
   if (cmd === "stills") rmSync(reviewPage, { force: true });
   const loaded = loadSpec(resolve(specFile));
   await checkPictures(loaded);
+  checkClips(loaded);
   // A hook that opens on a story cover: its cover.json is checked in this video's brand, with its pictures.
   for (const { beat, loaded: lc } of storyCovers(loaded))
     for (const w of [...lc.warnings, ...await checkCoverPictures(lc)]) console.warn(`warning: beat ${beat + 1}'s story cover: ${w}`);

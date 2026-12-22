@@ -1,5 +1,5 @@
 ---
-status: draft
+status: done
 created: 2026-12-22
 ---
 
@@ -24,11 +24,11 @@ created: 2026-12-22
 
 **Acceptance criteria:**
 
-- [ ] `check` accepts a valid clip beat and names the field for a missing or unreadable file.
-- [ ] In a rendered MP4, frames at three times within the beat match the source clip's matching frames.
-- [ ] A clip shorter than its beat holds its last frame; a longer one does not change the video's length.
-- [ ] Capturing the same time twice, on different capture pages, gives the same picture.
-- [ ] Title, caption, cards and `html` content appear over the moving clip on their cue words, and stay readable and inside the frame at 9:16 and 16:9.
-- [ ] Stills and the deck show the last frame with that content, and the existing engine tests pass.
+- [x] `check` accepts a valid clip beat and names the field for a missing or unreadable file.
+- [x] In a rendered MP4, frames at three times within the beat match the source clip's matching frames.
+- [x] A clip shorter than its beat holds its last frame; a longer one does not change the video's length.
+- [x] Capturing the same time twice, on different capture pages, gives the same picture.
+- [x] Title, caption, cards and `html` content appear over the moving clip on their cue words, and stay readable and inside the frame at 9:16 and 16:9.
+- [x] Stills and the deck show the last frame with that content, and the existing engine tests pass.
 
 **Delivery:** One PR on shawn-sandy/oncue with tests, spec docs, the `depth` skill and a short demo render.
