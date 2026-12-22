@@ -31,11 +31,11 @@ created: 2026-12-22
 - [x] Title, caption, cards and `html` content appear over the moving clip on their cue words, and stay readable and inside the frame at 9:16 and 16:9.
 - [x] Stills and the deck show the last frame with that content, and the existing engine tests pass.
 
+**Delivery:** One PR on shawn-sandy/oncue with tests, spec docs, the `depth` skill and a short demo render.
+
 **Notes (follow-up, as of 2026-12-22):**
 
 - Merged in pull request #155. The release it should trigger has not been checked.
 - Site: the blog post and depth skill update are in oncue-app pull request #50. Merging should publish the post.
 - Site tests: 37 fail, the same with and without that change.
 - Promo stories: branch `claude/oncue-3d-promo-stories` in media-projects had no pull request.
-
-**Delivery:** One PR on shawn-sandy/oncue with tests, spec docs, the `depth` skill and a short demo render.
