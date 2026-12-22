@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.plain = exports.WIDE = exports.MAX_CODE_LINES = exports.CAMERA_AMOUNTS = exports.CAMERA_MOVES = exports.MAX_SCREEN_FOCUS = exports.COVER_STYLES = exports.HTML_STYLES = exports.TRANSITIONS = exports.BACKDROPS = exports.HEADERS = exports.DEFAULTS = exports.SCALES = void 0;
+exports.plain = exports.hasMarkup = exports.WIDE = exports.MAX_CLIP_CARDS = exports.MAX_CODE_LINES = exports.CAMERA_AMOUNTS = exports.CAMERA_MOVES = exports.MAX_SCREEN_FOCUS = exports.COVER_STYLES = exports.HTML_STYLES = exports.TRANSITIONS = exports.BACKDROPS = exports.HEADERS = exports.DEFAULTS = exports.SCALES = void 0;
 exports.look = look;
 exports.checkFormat = checkFormat;
 exports.stageFor = stageFor;
@@ -75,7 +75,9 @@ exports.CAMERA_MOVES = ["in", "out", "left", "right", "up", "down", "still"];
 /** How far the camera travels: subtle (6% zoom), medium (12%, the default) or strong (20%). */
 exports.CAMERA_AMOUNTS = { subtle: 0.06, medium: 0.12, strong: 0.2 };
 exports.MAX_CODE_LINES = 16;
-const KINDS = new Set(["hook", "list", "card", "chat", "steps", "grid", "media", "image", "picture", "screen", "code", "html", "cta"]);
+/** The most cards that fit over a clip. */
+exports.MAX_CLIP_CARDS = 4;
+const KINDS = new Set(["hook", "list", "card", "chat", "steps", "grid", "media", "image", "picture", "screen", "code", "html", "clip", "cta"]);
 const HEX = /^#[0-9a-fA-F]{6}$/;
 function fail(path, msg) { throw new Error(`short.json ${path}: ${msg}`); }
 function str(v, path) { if (typeof v !== "string" || !v.trim())
@@ -104,7 +106,7 @@ function stageFor(format) {
     return { wide, width: format.width / scale, height: format.height / scale, scale };
 }
 exports.WIDE = {
-    hook: "stack", list: "side", card: "side", chat: "side", steps: "side", grid: "top", media: "top", image: "side", picture: "top", screen: "top", code: "side", html: "side", cta: "stack",
+    hook: "stack", list: "side", card: "side", chat: "side", steps: "side", grid: "top", media: "top", image: "side", picture: "top", screen: "top", code: "side", html: "side", clip: "top", cta: "stack",
 };
 const CSS_BANNED = /@import|@keyframes|image-set|file:|\bsrc\s*\(|\b(?:animation|transition)(?:-[a-z]+)?\s*:|\b(?:https?:)?\/\/[\w-]+\.|expression\s*\(|url\(\s*(?!['"]?(?:data:|#))/i;
 const FX_NAMES = new Set(["up", "pop", "left", "right", "fade", "drawY", "drawX", "type", "draw", "write", "pulse"]);
@@ -129,6 +131,9 @@ function inlineStyleProblem(v) {
         ? "an inline style may not use a backslash or &, url() other than data:, transition, animation or remote URLs"
         : undefined;
 }
+/** True for a scene that draws the spec's own html: an html beat, or a clip beat with html on top. */
+const hasMarkup = (s) => s.kind === "html" || (s.kind === "clip" && s.html !== undefined);
+exports.hasMarkup = hasMarkup;
 /** Parses an html beat's markup against the allowlist (see html-fragment.ts); the renderer writes out these same tokens. */
 function htmlBeatTokens(html, at) {
     try {
@@ -159,7 +164,7 @@ function checkCss(css, at) {
  */
 function htmlStyleCss(spec, dir) {
     const v = spec.theme?.htmlStyle;
-    if (v === undefined && !spec.lines.some((l) => l.scene.kind === "html"))
+    if (v === undefined && !spec.lines.some((l) => (0, exports.hasMarkup)(l.scene)))
         return undefined;
     if (v !== undefined && (typeof v !== "string" || !v.trim()))
         fail("theme.htmlStyle", "must be a style name or a .css file path");
@@ -178,6 +183,10 @@ function checkHtmlScene(sc, at) {
     str(sc.kicker, `${at}.kicker`);
     str(sc.title, `${at}.title`);
     str(sc.html, `${at}.html`);
+    checkMarkup(sc, at);
+}
+/** The markup, css, cues and points an html beat or a clip's html overlay carries. */
+function checkMarkup(sc, at) {
     optStrList(sc.points, `${at}.points`);
     if (sc.cues != null && !isObj(sc.cues))
         fail(`${at}.cues`, "must be an object of named cues");
@@ -205,6 +214,25 @@ function checkHtmlScene(sc, at) {
         if (k === "start" || k === "line")
             fail(`${at}.cues.${k}`, "is a reserved cue name");
 }
+/** A clip beat's own rules; its file is checked by checkClips. */
+function checkClip(sc, at) {
+    if (sc.shade !== undefined && typeof sc.shade !== "boolean")
+        fail(`${at}.shade`, "must be true or false");
+    if ((sc.cards?.length ?? 0) > exports.MAX_CLIP_CARDS)
+        fail(`${at}.cards`, `takes at most ${exports.MAX_CLIP_CARDS} cards`);
+    if (sc.html === undefined) {
+        if (sc.css !== undefined || sc.cues !== undefined)
+            fail(`${at}.html`, "is required when css or cues is set");
+        return;
+    }
+    str(sc.html, `${at}.html`);
+    if (sc.cards !== undefined)
+        fail(`${at}.cards`, "replaces html; set one or the other, not both");
+    for (const k of Object.keys(sc.cues ?? {}))
+        if (/^(clip|title|caption|card\d+)$/.test(k))
+            fail(`${at}.cues.${k}`, "is a reserved cue name");
+    checkMarkup(sc, at);
+}
 const NEEDS = {
     hook: { text: ["headline"], opt: ["sub"] },
     list: { text: ["kicker", "title"], list: { at: "items", text: ["icon", "title"], opt: ["desc"] } },
@@ -213,6 +241,7 @@ const NEEDS = {
     steps: { text: ["kicker", "title"], list: { at: "steps", text: ["title"], opt: ["desc"], nonEmpty: true }, part: ["result", ["text"]] },
     grid: { text: ["kicker", "title"], list: { at: "tiles", text: ["icon", "label"] } },
     media: { text: ["kicker", "title"], list: { at: "moments", text: ["time", "label"] } },
+    clip: { text: [], opt: ["kicker", "title", "caption"], list: { at: "cards", text: ["title"], opt: ["icon", "desc"] } },
     cta: { text: ["headline"], opt: ["sub", "follow"], part: ["pill", ["icon", "text"]] },
     image: { text: ["kicker", "title"], opt: ["caption"] },
     picture: { text: [], opt: ["kicker", "title", "caption"] },
@@ -238,6 +267,8 @@ function checkScene(sc, kind, path) {
         if (needs.list) {
             const { at: f, text, opt = [], nonEmpty } = needs.list;
             const items = at(sc, f);
+            if (items === undefined && kind === "clip")
+                return checkCues(sc, path);
             if (!Array.isArray(items))
                 fail(`${path}.${f}`, "must be a list");
             if (nonEmpty && items.length === 0)
@@ -523,6 +554,17 @@ function loadSpec(file) {
             const f = (0, node_path_1.resolve)(dir, sc);
             if (!(0, node_fs_1.existsSync)(f) || !(0, node_fs_1.statSync)(f).isFile())
                 fail(at, `file not found: ${f} (paths are relative to short.json)`);
+        }
+        if (l.scene.kind === "clip") {
+            const at = `lines[${i}].scene`;
+            str(l.scene.src, `${at}.src`);
+            if (!/\.mp4$/i.test(l.scene.src))
+                fail(`${at}.src`, `must be an MP4 file, got "${l.scene.src}"`);
+            const clip = (0, node_path_1.resolve)(dir, l.scene.src);
+            if (!(0, node_fs_1.existsSync)(clip) || !(0, node_fs_1.statSync)(clip).isFile())
+                fail(`${at}.src`, `file not found: ${clip} (paths are relative to short.json)`);
+            str(l.scene.alt, `${at}.alt`);
+            checkClip(l.scene, at);
         }
         if (l.scene.kind === "picture")
             checkCamera(l.scene.camera, `lines[${i}].scene.camera`);

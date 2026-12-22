@@ -33,7 +33,7 @@
  *   .free --safe-t / --safe-b               the safe area an html beat's fill is measured against
  */
 
-interface SceneTimingB { start: number; end: number; cues: Record<string, number> }
+interface SceneTimingB { start: number; end: number; cues: Record<string, number>; clip?: { count: number; fps: number } }
 interface TimelineB { lead: number; duration: number; scenes: SceneTimingB[] }
 
 type Fx = "up" | "pop" | "left" | "right" | "fade" | "drawY" | "drawX" | "type" | "draw" | "write" | "pulse" | "key" | "grow" | "collapse" | "dim";
@@ -73,7 +73,7 @@ interface ScreenData { pw: number; ph: number; durs: number[]; pause: number; fo
 
 interface Win extends Window {
   TIMELINE?: TimelineB;
-  renderAt?: (t: number) => void;
+  renderAt?: (t: number) => unknown;
   ready?: boolean;
   FIT?: Fit[];
   /** Written into the page by scenes.ts when it has a screen beat (screen.ts). */
@@ -115,7 +115,7 @@ function tip(fx: Fx, e: number, flat: string): string {
   return `perspective(${LENS}px) ${flat} ${turn}`;
 }
 
-function setup(tl: TimelineB): (t: number) => void {
+function setup(tl: TimelineB): (t: number) => Promise<unknown> {
   const scenes = Array.from(document.querySelectorAll<HTMLElement>("#stage > section.scene"));
   if (scenes.length !== tl.scenes.length) throw new Error(`scenes: ${scenes.length} in markup, ${tl.scenes.length} in timeline`);
 
@@ -150,6 +150,12 @@ function setup(tl: TimelineB): (t: number) => void {
     const from = cue ? (timing.cues[cue] ?? timing.start) : timing.start;
     return { el, scene: i, from, move: el.dataset["cam"] ?? "in", amt: Number(el.dataset["camAmt"] ?? 0.12) };
   }));
+  // Clip beats: the frame to show depends only on the time, so any capture page gets the same picture.
+  const clips = scenes.flatMap((sc, i) => Array.from(sc.querySelectorAll<HTMLImageElement>("img[data-clip]"), (el) => {
+    const timing = tl.scenes[i]!;
+    if (!timing.clip) throw new Error(`scene ${i + 1}: its clip was not unpacked`);
+    return { el, dir: `clips/beat-${el.dataset["clip"]}`, from: timing.cues["clip"] ?? timing.start, ...timing.clip };
+  }));
   // Screen beats' cameras: the views are worked out once from the area's laid-out size, so each frame only looks one up.
   const w = window as Win;
   const screens = scenes.flatMap((sc, i) => Array.from(sc.querySelectorAll<HTMLElement>("[data-screen]"), (el) => {
@@ -173,7 +179,14 @@ function setup(tl: TimelineB): (t: number) => void {
   // Spotlight colour comes from the brand: --hl-rgb is "r, g, b".
   const hl = getComputedStyle(document.documentElement).getPropertyValue("--hl-rgb").trim() || "217, 138, 98";
 
-  return (t: number): void => {
+  return (t: number): Promise<unknown> => {
+    const loading: Promise<void>[] = [];
+    for (const c of clips) {
+      const n = Math.min(c.count - 1, Math.max(0, Math.floor((t - c.from) * c.fps + 1e-6))) + 1;
+      const src = `${c.dir}/${String(n).padStart(5, "0")}.jpg`;
+      // Capture waits for this, so a frame is never shot while its picture is still loading.
+      if (c.el.getAttribute("src") !== src) { c.el.setAttribute("src", src); loading.push(c.el.decode()); }
+    }
     // Ambient motion: drifting background light so no frame is ever static.
     blobs.forEach((b, i) => {
       const k = i + 1;
@@ -295,6 +308,7 @@ function setup(tl: TimelineB): (t: number) => void {
       }
     });
     w.drawBackdrop?.(t);
+    return Promise.all(loading);
   };
 }
 
@@ -410,13 +424,13 @@ function coversWash(box: HTMLElement, b: DOMRect): boolean {
  */
 function fit(): Fit[] {
   return Array.from(document.querySelectorAll<HTMLElement>("#stage > section.scene"), (sc, i): Fit => {
-    const box = sc.querySelector<HTMLElement>(".content, .center, .free");
+    const box = sc.querySelector<HTMLElement>(".clip-text") ?? sc.querySelector<HTMLElement>(".content, .center, .free");
     if (!box) return { scene: i + 1, scale: 1, fits: true };
     const b = box.getBoundingClientRect();
     // Measured before any shrinking: a scene shrunk to fit is full, not empty.
     // Portrait only: a landscape kit sets its head beside its body, so a short vertical span there is not dead space.
     const portrait = !document.getElementById("stage")?.classList.contains("wide");
-    const fill = { ...(portrait && box.classList.contains("free") ? { fill: fillOf(box, b, b.height / box.offsetHeight) } : {}), ...(box.classList.contains("free") && coversWash(box, b) ? { covers: true } : {}) };
+    const fill = { ...(portrait && box.classList.contains("free") && !box.classList.contains("clip-free") ? { fill: fillOf(box, b, b.height / box.offsetHeight) } : {}), ...(box.classList.contains("free") && coversWash(box, b) ? { covers: true } : {}) };
     const l = Math.max(0, b.left), t = Math.max(0, b.top), r = Math.min(innerWidth, b.right), btm = Math.min(innerHeight, b.bottom);
     const inside = (c: DOMRect): boolean => c.left >= l - 0.5 && c.top >= t - 0.5 && c.right <= r + 0.5 && c.bottom <= btm + 0.5;
     const c = extent(box);
@@ -445,6 +459,6 @@ function fit(): Fit[] {
   await backdropReady(w);
   if (w.bootError) return;
   w.renderAt = setup(tl);
-  w.renderAt(0);
+  await w.renderAt(0);
   w.ready = true;
 })();

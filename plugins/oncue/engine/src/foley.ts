@@ -93,6 +93,7 @@ export function slotShown(scene: Scene, slot: string): boolean {
     case "image": case "screen": return slot !== "caption" || scene.caption !== undefined;
     case "picture": return (slot !== "title" || scene.title !== undefined) && (slot !== "caption" || scene.caption !== undefined) && (slot !== "camera" || scene.camera !== undefined);
     case "code": return (slot !== "focus" || scene.code.some((l) => l.focus)) && (slot !== "review" || scene.review != null) && (slot !== "caption" || scene.caption != null);
+    case "clip": return slot !== "caption" || scene.caption !== undefined;
     case "cta": return (slot !== "pill" || scene.pill !== undefined) && (slot !== "sub" || scene.sub !== undefined) && (slot !== "follow" || scene.follow !== undefined);
     default: return true;
   }

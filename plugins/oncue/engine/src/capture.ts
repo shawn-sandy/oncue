@@ -8,7 +8,7 @@ import { foleyGraph, inputCount, withFoley, type Foley, type Placement } from ".
 import type { Browser, BrowserType, Page } from "playwright";
 import type { Timeline } from "./timeline";
 
-interface RenderWindow { renderAt: (t: number) => void; ready?: boolean; FIT?: Fit[]; bootError?: string }
+interface RenderWindow { renderAt: (t: number) => unknown; ready?: boolean; FIT?: Fit[]; bootError?: string }
 export interface Size { width: number; height: number }
 /** The fit guard's result per scene (render.ts): scale < 1 means the scene was shrunk to fit its frame; fill (portrait html beats only) is the share of the safe area's height its content spans; covers (html beats only) is set when the beat hides the cover wash. */
 export interface Fit { scene: number; scale: number; fits: boolean; fill?: number; covers?: boolean }

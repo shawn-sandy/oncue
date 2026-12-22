@@ -38,6 +38,14 @@ export function slots(scene: Scene): Slot[] {
     case "screen": return [{ id: "screen", cue: scene.screenCue }, ...scene.focus.map((f, i) => ({ id: `focus${i}`, cue: f.cue })), { id: "caption", cue: scene.captionCue }];
     case "code": return [{ id: "code", cue: scene.codeCue }, { id: "focus", cue: scene.focusCue }, { id: "review", cue: scene.review?.cue }, { id: "caption", cue: scene.captionCue }];
     case "html": return Object.entries(scene.cues ?? {}).map(([id, cue]) => ({ id, cue }));
+    // Only what is on screen takes a time, so an absent title never pushes the cards later.
+    case "clip": return [
+      ...(scene.startCue ? [{ id: "clip", cue: scene.startCue }] : []),
+      ...(scene.title ? [{ id: "title", cue: scene.titleCue }] : []),
+      ...(scene.cards ?? []).map((c, i) => ({ id: `card${i}`, cue: c.cue })),
+      ...(scene.caption ? [{ id: "caption", cue: scene.captionCue }] : []),
+      ...Object.entries(scene.cues ?? {}).map(([id, cue]) => ({ id, cue })),
+    ];
     case "cta": return [{ id: "sub", cue: scene.subCue }, { id: "pill", cue: scene.pill?.cue }, { id: "follow", cue: scene.followCue }];
   }
 }
