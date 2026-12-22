@@ -81,7 +81,7 @@ On a local machine, suggest Node 22+ from nodejs.org or the person's version man
 
 Run `ffmpeg -version` and `ffprobe -version` separately and inspect each exit code. Do not use a combined `command -v ffmpeg ffprobe`: it can hide one missing binary.
 
-Video encoding needs ffmpeg. Voice-timed stills and video also need ffprobe; the deck and estimated preview stills need neither. On a local machine, a single ffmpeg package usually supplies both (`brew install ffmpeg` or `sudo apt install ffmpeg`). Ask before installing system software; the person runs sudo themselves. In a managed container, report what is present and use only an available, permitted installation route. Do not assume npm metadata proves that a binary can install or run.
+Video encoding needs ffmpeg. Voice-timed stills and video also need ffprobe; the deck and estimated preview stills need neither, except for a spec with a `clip` beat, which needs both for `check`, stills, video and the deck. On a local machine, a single ffmpeg package usually supplies both (`brew install ffmpeg` or `sudo apt install ffmpeg`). Ask before installing system software; the person runs sudo themselves. In a managed container, report what is present and use only an available, permitted installation route. Do not assume npm metadata proves that a binary can install or run.
 
 ### LibreOffice and poppler, for decks made elsewhere
 

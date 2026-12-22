@@ -1,0 +1,11 @@
+{
+  "width": 1080, "height": 1920, "background": "#14161f", "duration": 5, "fps": 30,
+  "explodeAt": 1.0, "explodeFor": 1.8,
+  "camera": { "azimuth": [-38, 18], "elevation": 26, "zoom": 1.02, "lift": 0.08 },
+  "parts": [
+    { "stl": "data.stl",   "color": "#2dd4bf", "at": [0, 0, 0],  "explode": [0, 0, 0] },
+    { "stl": "logic.stl",  "color": "#f59e0b", "at": [0, 0, 22], "explode": [0, 0, 55] },
+    { "stl": "screen.stl", "color": "#e8e8f0", "at": [0, 0, 34], "explode": [0, 0, 110] }
+  ],
+  "stills": [0, 4.5]
+}

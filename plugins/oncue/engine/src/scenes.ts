@@ -13,7 +13,7 @@ import { iconSvg } from "./icons";
 import { esc, fontFile, rich } from "./markup";
 import { RING_PAUSE, screenAt, screenScale, screenViews, SCROLL_SECONDS, ZOOM_SECONDS } from "./screen";
 import type { CodeScene, Colors, CoverStyle, LoadedSpec, Rich, Scene, ScreenBox, ScreenScene } from "./spec";
-import { CAMERA_AMOUNTS, htmlBeatTokens, look, runs, stageFor, WIDE } from "./spec";
+import { CAMERA_AMOUNTS, hasMarkup, htmlBeatTokens, look, runs, stageFor, WIDE } from "./spec";
 import { serializeFragment } from "./html-fragment";
 
 
@@ -244,10 +244,21 @@ ${scene.caption ? `<div class="caption" ${fx("up", "caption")}>${rich(scene.capt
       return content(scene.kicker, scene.title, screenBody(scene, i, size!));
     case "code":
       return content(scene.kicker, scene.title, codeBody(scene, wide));
+    case "clip": {
+      // The frames are swapped in by render.ts; the words, cards and html sit on top, in that order from the back.
+      const words = !!(scene.title || scene.caption || scene.cards?.length);
+      const shade = scene.shade !== false && (words || scene.html !== undefined);
+      const cards = (scene.cards ?? []).map((k, j) => `<div class="clip-card" ${fx("up", `card${j}`)}>${k.icon ? `<span class="svg md">${iconSvg(k.icon, c.accent)}</span>` : ""}<div><div class="clip-title">${esc(k.title)}</div>${k.desc ? `<div class="clip-desc">${rich(k.desc)}</div>` : ""}</div></div>`).join("");
+      return `<div class="pic"><img data-clip="${i + 1}" alt=""></div>
+${shade ? `<div class="clip-shade"></div>` : ""}${scene.html !== undefined ? `<div class="free clip-free free-${i + 1}">${markup(scene.html, i)}</div>` : ""}
+${words ? `<div class="pic-text clip-text">${scene.kicker && scene.title ? `<div class="kicker" ${fx("up", "title")}>${esc(scene.kicker)}</div>` : ""}
+${scene.title ? `<h2 ${fx("up", "title", { delay: 0.1 })}>${rich(scene.title)}</h2>` : ""}${cards}
+${scene.caption ? `<div class="caption" ${fx("up", "caption")}>${rich(scene.caption)}</div>` : ""}</div>` : ""}`;
+    }
     case "html":
       // The model's own markup, full-bleed. {{icon:FiName}} becomes an inline icon in the current text colour.
       // Written from the checked tokens, not the raw string, so the page holds exactly what check allowed.
-      return `<div class="free free-${i + 1}">${serializeFragment(htmlBeatTokens(scene.html, `lines[${i}].scene`), (t) => t.replace(/\{\{icon:(\w+)\}\}/g, (_, n: string) => `<span class="oc-icon">${iconSvg(n, "currentColor")}</span>`))}</div>`;
+      return `<div class="free free-${i + 1}">${markup(scene.html, i)}</div>`;
     case "cta":
       return `<div class="center"><div data-float><img class="logo-lg" src="logo.png" alt="" ${fx("pop", undefined, { delay: 0.05, dur: 0.7 })}></div>
 <h1 class="cta" ${fx("up", undefined, { delay: 0.25 })}>${rich(scene.headline)}</h1>
@@ -256,6 +267,9 @@ ${scene.pill ? `<div class="pill" ${fx("pop", "pill", { spot: true })}><span cla
 ${scene.follow ? `<div class="follow" ${fx("up", "follow")}>${rich(scene.follow)}</div>` : ""}</div>`;
   }
 }
+
+/** A beat's own html, written from the checked tokens, with {{icon:FiName}} as an inline icon. */
+const markup = (html: string, i: number): string => serializeFragment(htmlBeatTokens(html, `lines[${i}].scene`), (t) => t.replace(/\{\{icon:(\w+)\}\}/g, (_, n: string) => `<span class="oc-icon">${iconSvg(n, "currentColor")}</span>`));
 
 let BRAND_LABEL = "";
 
@@ -275,7 +289,7 @@ export async function writeScenes(loaded: LoadedSpec, outDir: string, engineRoot
     faces.push(`@font-face{font-family:"Mono";src:url(fonts/mono-${w}.woff2) format("woff2");font-weight:${w}}`);
   }
   // The handwriting face for annotations ships only with pages that have an html beat, the one kind that can use it.
-  const hasHtml = spec.lines.some((l) => l.scene.kind === "html");
+  const hasHtml = spec.lines.some((l) => hasMarkup(l.scene));
   rmSync(join(outDir, "fonts", "hand-400.woff2"), { force: true });
   if (hasHtml) {
     copyFileSync(fontFile("caveat", 400, engineRoot), join(outDir, "fonts", "hand-400.woff2"));
@@ -336,7 +350,7 @@ export async function writeScenes(loaded: LoadedSpec, outDir: string, engineRoot
   const washDiv = wash ? `<div class="oc-wash"></div>` : "";
   const blobs = L.background ? `<div class="oc-blob oc-blob-1"></div><div class="oc-blob oc-blob-2"></div><div class="oc-blob oc-blob-3"></div>` : "";
   const sceneHtml = spec.lines.map((l, i) =>
-    `<!-- ${i + 1} · ${l.scene.kind} -->\n<section class="scene${l.scene.kind === "html" ? " is-html" : l.scene.kind === "picture" ? " is-picture" : ""}${stage.wide ? ` is-${WIDE[l.scene.kind]}` : ""}">${l.scene.kind === "hook" || l.scene.kind === "cta" || l.scene.kind === "html" || l.scene.kind === "picture" ? "" : brandRow}\n${body(l.scene, c, i, spec.brand.name, stories.find((x) => x.beat === i), stage.wide, sizes[i])}\n</section>`).join("\n\n");
+    `<!-- ${i + 1} · ${l.scene.kind} -->\n<section class="scene${l.scene.kind === "html" ? " is-html" : l.scene.kind === "picture" || l.scene.kind === "clip" ? " is-picture" : ""}${stage.wide ? ` is-${WIDE[l.scene.kind]}` : ""}">${l.scene.kind === "hook" || l.scene.kind === "cta" || l.scene.kind === "html" || l.scene.kind === "picture" || l.scene.kind === "clip" ? "" : brandRow}\n${body(l.scene, c, i, spec.brand.name, stories.find((x) => x.beat === i), stage.wide, sizes[i])}\n</section>`).join("\n\n");
 
   // Each html beat's css is nested under its own wrapper, so one beat's rules never reach another.
   // The style kit (theme.htmlStyle) is nested under every html beat and comes first. A beat's own css is nested under
@@ -345,7 +359,7 @@ export async function writeScenes(loaded: LoadedSpec, outDir: string, engineRoot
   // .st-note is the handwritten annotation label; it comes before the kit so a kit or a beat can restyle it.
   const note = hasHtml ? `.free .st-note{display:inline-block;font-family:"Hand",cursive;font-weight:400;font-size:1.15em;line-height:1.1;color:var(--muted)}\n` : "";
   const kit = note + (loaded.htmlCss !== undefined && hasHtml ? `.free{${loaded.htmlCss}}\n` : "");
-  const freeCss = kit + spec.lines.map((l, i) => l.scene.kind === "html" && l.scene.css ? `.free-${i + 1}.free-${i + 1}{${l.scene.css}}` : "").filter(Boolean).join("\n");
+  const freeCss = kit + spec.lines.map((l, i) => (l.scene.kind === "html" || l.scene.kind === "clip") && l.scene.css ? `.free-${i + 1}.free-${i + 1}{${l.scene.css}}` : "").filter(Boolean).join("\n");
   const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>${esc(spec.title)}</title>
 <style>
@@ -501,6 +515,13 @@ h2{font-size:${t(80)}}.hookline{font-size:${t(128)}}.cta{font-size:${t(120)}}
 .wide & .pic-scrim{height:50%}
 /* Brand colours are picked for the ground, not for a dark scrim: accents here are lifted toward white so they read. */
 .pic-text .kicker,.pic-text .acc{color:color-mix(in srgb,var(--hl) 35%,#fff)}.pic-text .caption{color:rgba(255,255,255,.9);font-size:${t(40)}}.pic-text .code{color:#fff}
+/* clip: the frames fill the screen; the shade and cards keep what sits on top readable over moving footage. */
+.clip-shade{position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.2),rgba(0,0,0,.4) 40%,rgba(0,0,0,.75))}
+.free.clip-free{box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start;padding:var(--safe-t) var(--safe-x) var(--safe-b);background:transparent}
+.clip-card{display:flex;align-items:center;gap:${d(24)};padding:${d(24)} ${d(30)};background:var(--card);color:var(--ink);border-radius:${r(28)};text-shadow:none}
+@media (orientation:landscape){.clip-card{width:44%}}
+.clip-card .svg{flex:none}.clip-title{font-size:${t(40)};font-weight:700;line-height:1.2}.clip-desc{font-size:${t(30)};line-height:1.3;color:var(--muted)}
+.pic-text .clip-card .acc{color:var(--accent)}
 /* A story cover as the hook (cover.json): the art full-bleed under the camera, the subject over it, a scrim in the
    ground colour under the words. Portrait keeps the words above the Shorts captions and buttons; landscape puts them
    on the left. The lockup is a .center so the fit guard shrinks a long headline. */

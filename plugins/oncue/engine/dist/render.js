@@ -106,6 +106,13 @@ function setup(tl) {
         const from = cue ? (timing.cues[cue] ?? timing.start) : timing.start;
         return { el, scene: i, from, move: el.dataset["cam"] ?? "in", amt: Number(el.dataset["camAmt"] ?? 0.12) };
     }));
+    // Clip beats: the frame to show depends only on the time, so any capture page gets the same picture.
+    const clips = scenes.flatMap((sc, i) => Array.from(sc.querySelectorAll("img[data-clip]"), (el) => {
+        const timing = tl.scenes[i];
+        if (!timing.clip)
+            throw new Error(`scene ${i + 1}: its clip was not unpacked`);
+        return { el, dir: `clips/beat-${el.dataset["clip"]}`, from: timing.cues["clip"] ?? timing.start, ...timing.clip };
+    }));
     // Screen beats' cameras: the views are worked out once from the area's laid-out size, so each frame only looks one up.
     const w = window;
     const screens = scenes.flatMap((sc, i) => Array.from(sc.querySelectorAll("[data-screen]"), (el) => {
@@ -131,6 +138,16 @@ function setup(tl) {
     // Spotlight colour comes from the brand: --hl-rgb is "r, g, b".
     const hl = getComputedStyle(document.documentElement).getPropertyValue("--hl-rgb").trim() || "217, 138, 98";
     return (t) => {
+        const loading = [];
+        for (const c of clips) {
+            const n = Math.min(c.count - 1, Math.max(0, Math.floor((t - c.from) * c.fps + 1e-6))) + 1;
+            const src = `${c.dir}/${String(n).padStart(5, "0")}.jpg`;
+            // Capture waits for this, so a frame is never shot while its picture is still loading.
+            if (c.el.getAttribute("src") !== src) {
+                c.el.setAttribute("src", src);
+                loading.push(c.el.decode());
+            }
+        }
         // Ambient motion: drifting background light so no frame is ever static.
         blobs.forEach((b, i) => {
             const k = i + 1;
@@ -297,6 +314,7 @@ function setup(tl) {
             }
         });
         w.drawBackdrop?.(t);
+        return Promise.all(loading);
     };
 }
 /**
@@ -419,14 +437,14 @@ function coversWash(box, b) {
  */
 function fit() {
     return Array.from(document.querySelectorAll("#stage > section.scene"), (sc, i) => {
-        const box = sc.querySelector(".content, .center, .free");
+        const box = sc.querySelector(".clip-text") ?? sc.querySelector(".content, .center, .free");
         if (!box)
             return { scene: i + 1, scale: 1, fits: true };
         const b = box.getBoundingClientRect();
         // Measured before any shrinking: a scene shrunk to fit is full, not empty.
         // Portrait only: a landscape kit sets its head beside its body, so a short vertical span there is not dead space.
         const portrait = !document.getElementById("stage")?.classList.contains("wide");
-        const fill = { ...(portrait && box.classList.contains("free") ? { fill: fillOf(box, b, b.height / box.offsetHeight) } : {}), ...(box.classList.contains("free") && coversWash(box, b) ? { covers: true } : {}) };
+        const fill = { ...(portrait && box.classList.contains("free") && !box.classList.contains("clip-free") ? { fill: fillOf(box, b, b.height / box.offsetHeight) } : {}), ...(box.classList.contains("free") && coversWash(box, b) ? { covers: true } : {}) };
         const l = Math.max(0, b.left), t = Math.max(0, b.top), r = Math.min(innerWidth, b.right), btm = Math.min(innerHeight, b.bottom);
         const inside = (c) => c.left >= l - 0.5 && c.top >= t - 0.5 && c.right <= r + 0.5 && c.bottom <= btm + 0.5;
         const c = extent(box);
@@ -457,6 +475,6 @@ function fit() {
     if (w.bootError)
         return;
     w.renderAt = setup(tl);
-    w.renderAt(0);
+    await w.renderAt(0);
     w.ready = true;
 })();

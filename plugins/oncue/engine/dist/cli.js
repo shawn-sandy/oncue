@@ -7,6 +7,7 @@ const art_1 = require("./art");
 const assemble_1 = require("./assemble");
 const cover_1 = require("./cover");
 const sheet_1 = require("./sheet");
+const clips_1 = require("./clips");
 const capture_1 = require("./capture");
 const foley_1 = require("./foley");
 const deck_1 = require("./deck");
@@ -52,6 +53,7 @@ async function prepare(loaded, opt) {
     (0, node_fs_1.mkdirSync)(build, { recursive: true });
     const html = await (0, scenes_1.writeScenes)(loaded, (0, node_path_1.join)(build, "scenes"), ENGINE);
     const { tl, audio } = timeline(loaded, opt);
+    (0, clips_1.unpackClips)(loaded, (0, node_path_1.join)(build, "scenes"), tl);
     (0, node_fs_1.writeFileSync)((0, node_path_1.join)(build, "timeline.json"), JSON.stringify(tl, null, 2));
     for (const w of tl.warnings)
         console.warn("warning:", w);
@@ -98,6 +100,7 @@ async function main() {
         (0, node_fs_1.rmSync)(reviewPage, { force: true });
     const loaded = (0, spec_1.loadSpec)((0, node_path_1.resolve)(specFile));
     await (0, spec_1.checkPictures)(loaded);
+    (0, clips_1.checkClips)(loaded);
     // A hook that opens on a story cover: its cover.json is checked in this video's brand, with its pictures.
     for (const { beat, loaded: lc } of (0, cover_1.storyCovers)(loaded))
         for (const w of [...lc.warnings, ...await (0, cover_1.checkCoverPictures)(lc)])
