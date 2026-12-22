@@ -4,7 +4,7 @@ type: feature
 created: 2026-12-21
 repo-name: oncue
 artifact: 7ff84207-1b3f-413e-9689-b7a65b829cb3
-published: b28c38a4b2d0
+published: 6209612d2d49
 ---
 
 # Blueprint: Make OnCue pictures with Codex or Opus, not only ElevenLabs
@@ -154,7 +154,7 @@ Risks:
 - plugins/oncue/skills/visuals/SKILL.md (modified): drawn art in the source list, the saved choice, the handoff link; compatibility line
 - scripts/test/image-routing.test.mjs (modified): provider list tests
 - scripts/test/codex-image.test.mjs (new): script tests with a stand-in `codex`
-- README.md (modified): requirements, usage and the 2.64.0 changelog entry
+- README.md (modified): the 2.64.0 changelog entry (step 16), then the setup and usage sections named in step 20
 - plugins/oncue/.claude-plugin/plugin.json (modified): version 2.64.0
 
 ## Steps
@@ -185,10 +185,11 @@ Risks:
 
 ### Phase: VERIFY
 
-16. Update `README.md` and set the version to 2.64.0 in `plugins/oncue/.claude-plugin/plugin.json`. Why: moves "the repository's gates pass"; this changes what the skills do. Verify: `npm run validate` exits 0 with the new tests counted and none skipped.
+16. Add the 2.64.0 changelog entry to `README.md` and set the version to 2.64.0 in `plugins/oncue/.claude-plugin/plugin.json`. Why: moves "the repository's gates pass"; this changes what the skills do. Verify: `npm run validate` exits 0 with the new tests counted and none skipped.
 17. With the person's yes for one Codex picture, run the cover skill from the edited plugin twice on a scratch copy of video 005, once per provider. Why: moves both cover criteria through the real skills instead of stand-ins. Verify: each run gives four PNGs, the session's tool calls include no ElevenLabs call, and the original 005 folder is unchanged.
 18. With the person's yes for one more Codex picture, use the edited plugin on the same scratch copy to place one picture beat per provider: both through the illustrate skill, which owns full-frame `picture` beats. Why: moves "a picture beat works with either provider"; steps 1 to 17 only prove covers. Verify: `check` exits 0, a still of each beat shows the picture filling its frame as intended, the narration is unchanged, `NOTES.md` holds a record for each picture, and the capability table is corrected wherever steps 1, 17 or 18 showed something different.
 19. Have someone with ChatGPT access import the branch and ask for one cover, then for a second with a saved choice of Opus. Record the date, ChatGPT version, plan, picture size and what the engine could do. Why: moves "in ChatGPT, OnCue uses only ChatGPT's own tool and follows the guards" from wording to evidence. Verify: the version was 5.6 or higher, a try on an older version (if one can still be selected) made nothing, only the built-in tool ran, it asked before each picture, and the capability table holds the observed results. If nobody can run it, leave this step open and keep "untested" in the guide and README.
+20. Update the setup and usage docs in `README.md` from what steps 17 to 19 showed. If step 19 has not run, do not wait for it; keep "untested" for ChatGPT. Requirements: Codex is optional, how to install it and sign in, and how each sign-in is billed. ChatGPT workspace import: the 5.6 minimum and the test status. Make your first Short: the "Who should make the pictures?" question. Without ElevenLabs: which pictures still work. Run one stage at a time: example requests and results for `setup`, `cover`, `illustrate`, `visuals` and `director`. Troubleshooting: Codex missing or signed out, a usage limit, a refused model and a wrong shape. Why: moves "someone new can set up and use the picture makers from the README alone"; step 16 only records the release. Verify: a fresh session given only the README and the installed plugin finds how to set up Codex, choose a picture maker and ask for a cover, and names nothing it had to guess. Each claim is checked against the finished skills, and `npm run validate` exits 0.
 
 ## Tests
 
@@ -209,6 +210,7 @@ Risks:
 - [ ] In ChatGPT below version 5.6, or when the version is unknown, OnCue makes no picture until the person switches, confirms the version or picks another source.
 - [ ] In ChatGPT, a usage limit, a wrong shape, an unsaved file or an engine that cannot run is reported plainly, with no retry, no API key and no title painted into the art.
 - [ ] The guide and README call ChatGPT pictures "untested" until a dated live run says otherwise.
+- [ ] Someone new can set up and use the picture makers from the README alone, and nothing in it disagrees with the skills.
 - [ ] Setup reports each picture maker the current product can use as ready, missing, blocked or not tested, gives the fix for each problem, and makes no picture.
 - [ ] Setup installs nothing for pictures without a yes, and never signs in or changes Codex settings.
 - [ ] Every interview, report and guide shows "OpenAI images (through Codex)", never "Codex" alone, as the picture choice, and says that Codex runs the job while OpenAI's image tool paints it.
@@ -238,6 +240,7 @@ Risks:
 10. Run setup before and after taking `codex` off `PATH`. The report must change from ready to missing, name the fix, and leave every other row as it was.
 11. Compare the original 005 folder with a listing taken before the runs. Nothing may differ.
 12. Run `npm run eval:director` after the person agrees to its usage. The director cases must not do worse than on `main`.
+13. Read the README sections named in step 20 beside the finished setup, cover, illustrate, visuals and director skills. Names, costs and limits must match.
 
 ## Follow-ups
 
