@@ -4,7 +4,7 @@ type: feature
 created: 2026-12-23
 repo: shawn-sandy/oncue
 artifact: aeeee8f1-ec53-4032-993c-bb37d3310ddb
-published: 3f6d2674cc57
+published: 552c2f3c7056
 ---
 
 # Blueprint: OnCam puts a presenter in front of OnCue's graphics
@@ -40,8 +40,9 @@ A creator with one idea gets a vertical Short in which an AI presenter opens, ha
 - The host is drawn inside the page from unpacked frames, the way `clip` beats are, instead of PR 100's ffmpeg overlay, because that overlay would cover the captions and the frames keep rendering a pure function of time.
 - PRs 99 and 100 are sources, not merges: the host design steps, portrait guide, stale-clip check and roles move over. Shawn closes them once OnCam ships.
 - The engine stays in OnCue. OnCam calls OnCue's skills by name and has no engine, because a second renderer means every fix lands twice.
+- The voice is Kokoro by default, which is free, with ElevenLabs as the paid choice (decided by Shawn on 2026-12-23). The host is lip-synced to that recording either way.
 - The default model is HeyGen Avatar 6 Turbo, because it was the cheapest talking-head model priced. The better model needs its own yes.
-- The budget for an average one-minute Short with the defaults is $3 (set by Shawn), about 16,500 ElevenLabs credits at his plan's rate. A key-moments Short needs about $1.37 of it, counting OnCue's 20% reserve, the voiceover and the transcript.
+- The budget for an average one-minute Short with the defaults is $3 (set by Shawn), about 16,500 ElevenLabs credits at his plan's rate. A key-moments Short needs about $1.37 of it, counting OnCue's 20% reserve and an ElevenLabs voiceover and transcript. With Kokoro it needs less.
 - OnCam estimates the whole video before anything paid is made. When the estimate is over $3, it says so, shows what drives the cost and asks before going on. A full-time Turbo host is about $4.07 with the reserve, so it always asks.
 - $5 is the hard stop: nothing goes past it unless the person raises it. New portraits are made once per project and priced separately.
 - The hook uses an OnCue picture with a camera move. A generated cinematic clip is made only when asked for, because it costs more than the presenter.
@@ -83,7 +84,7 @@ A creator with one idea gets a vertical Short in which an AI presenter opens, ha
 
 ### Lane: look-test (owns: docs/devrelay/oncam-look-test/**)
 
-1. Record about 15 seconds of host lines and generate four portraits with the prompt rules in PR 99's `references/portrait.md`, showing the price first. Why: moves "the presenter is accepted before the build"; the test needs a real face and voice. Verify: four portraits and one voice file exist, and the credits charged are in `docs/devrelay/oncam-look-test/notes.md`.
+1. Record about 15 seconds of host lines with Kokoro and generate four portraits with the prompt rules in PR 99's `references/portrait.md`, showing the price first. Why: moves "the presenter is accepted before the build"; the test needs a real face and voice. Verify: four portraits and one voice file exist, and the credits charged are in `docs/devrelay/oncam-look-test/notes.md`.
 2. Lip-sync the chosen portrait once with HeyGen Avatar 6 Turbo, then lay out one full-frame shot and one split-screen shot by hand with ffmpeg, captions included. Why: moves "the presenter is accepted before the build"; it proves the look and the price for under a dollar. Verify: a test MP4 plays with sound, `notes.md` records estimated and charged credits, and Shawn has said go or no-go.
 
 ### Lane: engine (owns: plugins/oncue/engine/**, plugins/oncue/skills/storyboard/references/spec.md; after: look-test)
