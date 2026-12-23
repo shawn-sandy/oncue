@@ -4,7 +4,7 @@ type: feature
 created: 2026-12-23
 repo: shawn-sandy/oncue
 artifact: 8a3130c0-5645-4804-8f18-8f6f33507bdc
-published: 414622b326a5
+published: 76cf93350fc8
 ---
 
 # Blueprint: OnCam picks the right engine for each job
@@ -87,7 +87,7 @@ A creator making an OnCam Short can keep ElevenLabs for everything, or name Hype
 4. Write `hyperframes-layout.mjs`: turn `short.json`, `words.json`, the host clip and its map into a HyperFrames project with host, split, picture and clip beats. Why: moves "HyperFrames makes a finished Short". Verify: tests check each beat's start and length against the timeline, and captions against ten word times.
 5. Have OnCue render any beat HyperFrames has no version of, and place it as a clip. Why: moves "HyperFrames makes a finished Short"; no OnCue scene type should be lost. Verify: a script with a `list` beat and a `code` beat renders fully, and two renders look the same, with a similarity score above 45 dB.
 
-6. Add the no-host mode: build a Short from a script, a website or a music track with HyperFrames' ready-made pieces, using the free voice or ElevenLabs. Why: moves "a video with no host can cost nothing". Verify: one website tour and one motion-graphics Short render with the free voice, the ledger shows $0, and `npx hyperframes check` reports no errors.
+6. Add the no-host mode by building the approved brief `2026-12-23-hyperframes-general-video-brief.md`, which has the full scope: make a Short from a script, a website or a music track with HyperFrames' ready-made pieces, using the free voice or ElevenLabs. Why: moves "a video with no host can cost nothing". Verify: one website tour and one motion-graphics Short render with the free voice, the ledger shows $0, and `npx hyperframes check` reports no errors.
 
 ### Lane: heygen (owns: plugins/oncam/engines/heygen.json, scripts/test/oncam-engine-heygen.test.mjs; after: contract)
 
