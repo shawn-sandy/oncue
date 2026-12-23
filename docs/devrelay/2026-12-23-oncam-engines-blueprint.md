@@ -4,7 +4,7 @@ type: feature
 created: 2026-12-23
 repo: shawn-sandy/oncue
 artifact: 8a3130c0-5645-4804-8f18-8f6f33507bdc
-published: b172c9fccd95
+published: 414622b326a5
 ---
 
 # Blueprint: OnCam picks the right engine for each job
@@ -110,7 +110,7 @@ A creator making an OnCam Short can keep ElevenLabs for everything, or name Hype
 - [ ] Every engine gives a cost estimate, including those that cannot quote a price.
 - [ ] Every price is in dollars before spending, saying no spends nothing, and a total over $3 across all engines asks first.
 - [ ] HyperFrames makes a finished Short with the host, split screen and word captions, at no charge.
-- [ ] A video with no host can cost nothing: asking for no presenter gives a finished Short with voice, captions and graphics, and no paid call.
+- [ ] A video with no host can cost nothing: asking for no presenter and the free voice gives a finished Short with voice, captions and graphics, and no paid call. With the default ElevenLabs voice, only the voice is charged, after its price and a yes.
 - [ ] HeyGen makes a host with matching lips from our own voice file, unless Shawn skips it.
 - [ ] Higgsfield makes a hook clip that OnCam places with words over it, unless Shawn skips it.
 - [ ] A realistic clip from any engine makes OnAir answer Yes to YouTube's altered-content question.
