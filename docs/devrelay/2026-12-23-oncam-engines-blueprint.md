@@ -4,7 +4,7 @@ type: feature
 created: 2026-12-23
 repo: shawn-sandy/oncue
 artifact: 8a3130c0-5645-4804-8f18-8f6f33507bdc
-published: e6d06548fa1b
+published: a1b7de3f6e49
 ---
 
 # Blueprint: OnCam picks the right engine for each job
@@ -77,9 +77,9 @@ A creator making an OnCam Short can keep the defaults, Kokoro for the voice and 
 
 ## Steps
 
-### Lane: contract (owns: plugins/oncam/engines/elevenlabs.json, plugins/oncam/scripts/engines.mjs, plugins/oncam/skills/**, scripts/test/oncam-engines.test.mjs)
+### Lane: contract (owns: plugins/oncam/engines/kokoro.json, plugins/oncam/engines/elevenlabs.json, plugins/oncam/scripts/engines.mjs, plugins/oncam/skills/**, scripts/test/oncam-engines.test.mjs)
 
-1. Write `engines.mjs` and `engines/elevenlabs.json`: choose an engine by job, estimate its cost in dollars, refuse one that cannot do the job, and write the record. Why: moves "the defaults are used unless another engine is named" and "every price is in dollars before spending". Verify: tests cover the default, a named engine, a saved project choice, a wrong job (Higgsfield as host) a two-engine total over $3 that asks, one over $5 that is refused, and an engine file with no rate, which fails the test.
+1. Write `engines.mjs`, `engines/kokoro.json` and `engines/elevenlabs.json`: choose an engine by job, estimate its cost in dollars, refuse one that cannot do the job, and write the record. Why: moves "the defaults are used unless another engine is named" and "every price is in dollars before spending". Verify: tests cover the defaults (Kokoro picked for the voice at $0, ElevenLabs for the host), a named engine, a saved project choice, a wrong job (Higgsfield as host) a two-engine total over $3 that asks, one over $5 that is refused, and an engine file with no rate, which fails the test.
 2. Change `perform`, `b-roll` and `assemble` to ask `engines.mjs` for the engine, let `script` and `produce` make a video with no host, and add a `setup` skill with a connection check and reference page for all four. Why: moves "the script does not change between engines". Verify: a default Short gives the same files as before this change, and asking for an engine that is not connected stops with what to do and no charge.
 
 ### Lane: hyperframes (owns: plugins/oncam/engines/hyperframes.json, plugins/oncam/scripts/hyperframes-layout.mjs, scripts/test/oncam-engine-hyperframes.test.mjs; after: contract)
