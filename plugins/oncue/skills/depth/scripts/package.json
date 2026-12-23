@@ -1,0 +1,4 @@
+{ "name": "oncue-depth", "private": true, "type": "module",
+  "scripts": { "build": "tsc -p .", "render": "node dist/render.js" },
+  "dependencies": { "three": "^0.187.0" },
+  "devDependencies": { "typescript": "^5.9.3", "@types/three": "^0.187.0", "@types/node": "^22" } }

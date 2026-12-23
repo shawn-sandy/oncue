@@ -169,6 +169,15 @@ export interface CodeReview { initials: string; text: string; line?: number; cue
  */
 export interface CodeScene { kind: "code"; kicker: string; title: Rich; file: string; lang?: string; code: CodeLine[]; codeCue?: Cue; focusCue?: Cue; review?: CodeReview; caption?: Rich; captionCue?: Cue }
 export const MAX_CODE_LINES = 16;
+/** A card shown over a clip. */
+export interface ClipCard { icon?: string; title: string; desc?: Rich; cue?: Cue }
+/**
+ * A local MP4 that fills the frame, cropped, from the beat's start (or startCue's word) and then holds its last frame;
+ * its sound is ignored. A title, caption, and either cards or custom html sit on top, over a shade unless shade is false.
+ */
+export interface ClipScene { kind: "clip"; src: string; alt: string; startCue?: Cue; shade?: boolean; kicker?: string; title?: Rich; titleCue?: Cue; caption?: Rich; captionCue?: Cue; cards?: ClipCard[]; html?: string; css?: string; cues?: Record<string, Cue>; points?: string[] }
+/** The most cards that fit over a clip. */
+export const MAX_CLIP_CARDS = 4;
 export interface CtaScene { kind: "cta"; headline: Rich; sub?: Rich; subCue?: Cue; pill?: { icon: string; text: string; cue?: Cue }; follow?: Rich; followCue?: Cue }
 
 /**
@@ -178,7 +187,7 @@ export interface CtaScene { kind: "cta"; headline: Rich; sub?: Rich; subCue?: Cu
  */
 export interface HtmlScene { kind: "html"; kicker: string; title: Rich; html: string; css?: string; cues?: Record<string, Cue>; points?: string[] }
 
-export type Scene = HookScene | ListScene | CardScene | ChatScene | StepsScene | GridScene | MediaScene | ImageScene | PictureScene | ScreenScene | CodeScene | HtmlScene | CtaScene;
+export type Scene = HookScene | ListScene | CardScene | ChatScene | StepsScene | GridScene | MediaScene | ImageScene | PictureScene | ScreenScene | CodeScene | HtmlScene | ClipScene | CtaScene;
 export type SceneKind = Scene["kind"];
 
 export interface Line {
@@ -207,7 +216,7 @@ export interface Spec {
 /** htmlCss is the html beats' style kit, read and checked by loadSpec; absent when the spec has no html beat and sets no htmlStyle. */
 export interface LoadedSpec { spec: Spec; dir: string; logoPath: string; htmlCss?: string }
 
-const KINDS: ReadonlySet<string> = new Set<SceneKind>(["hook", "list", "card", "chat", "steps", "grid", "media", "image", "picture", "screen", "code", "html", "cta"]);
+const KINDS: ReadonlySet<string> = new Set<SceneKind>(["hook", "list", "card", "chat", "steps", "grid", "media", "image", "picture", "screen", "code", "html", "clip", "cta"]);
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
 function fail(path: string, msg: string): never { throw new Error(`short.json ${path}: ${msg}`); }
@@ -242,7 +251,7 @@ export function stageFor(format: Format): Stage {
  */
 export type Arrangement = "side" | "top" | "stack";
 export const WIDE: { [K in SceneKind]: K extends "hook" | "cta" ? "stack" | "side" : "side" | "top" } = {
-  hook: "stack", list: "side", card: "side", chat: "side", steps: "side", grid: "top", media: "top", image: "side", picture: "top", screen: "top", code: "side", html: "side", cta: "stack",
+  hook: "stack", list: "side", card: "side", chat: "side", steps: "side", grid: "top", media: "top", image: "side", picture: "top", screen: "top", code: "side", html: "side", clip: "top", cta: "stack",
 };
 
 const CSS_BANNED = /@import|@keyframes|image-set|file:|\bsrc\s*\(|\b(?:animation|transition)(?:-[a-z]+)?\s*:|\b(?:https?:)?\/\/[\w-]+\.|expression\s*\(|url\(\s*(?!['"]?(?:data:|#))/i;
@@ -265,6 +274,9 @@ function inlineStyleProblem(v: string): string | undefined {
     ? "an inline style may not use a backslash or &, url() other than data:, transition, animation or remote URLs"
     : undefined;
 }
+
+/** True for a scene that draws the spec's own html: an html beat, or a clip beat with html on top. */
+export const hasMarkup = (s: Scene): boolean => s.kind === "html" || (s.kind === "clip" && s.html !== undefined);
 
 /** Parses an html beat's markup against the allowlist (see html-fragment.ts); the renderer writes out these same tokens. */
 export function htmlBeatTokens(html: string, at: string): Token[] {
@@ -292,7 +304,7 @@ function checkCss(css: string, at: string): void {
  */
 function htmlStyleCss(spec: Spec, dir: string): string | undefined {
   const v = spec.theme?.htmlStyle;
-  if (v === undefined && !spec.lines.some((l) => l.scene.kind === "html")) return undefined;
+  if (v === undefined && !spec.lines.some((l) => hasMarkup(l.scene))) return undefined;
   if (v !== undefined && (typeof v !== "string" || !v.trim())) fail("theme.htmlStyle", "must be a style name or a .css file path");
   const name = v ?? "basic";
   const custom = /\.css$/i.test(name);
@@ -306,6 +318,11 @@ function htmlStyleCss(spec: Spec, dir: string): string | undefined {
 
 function checkHtmlScene(sc: HtmlScene, at: string): void {
   str(sc.kicker, `${at}.kicker`); str(sc.title, `${at}.title`); str(sc.html, `${at}.html`);
+  checkMarkup(sc, at);
+}
+
+/** The markup, css, cues and points an html beat or a clip's html overlay carries. */
+function checkMarkup(sc: { html: string; css?: string; cues?: Record<string, Cue>; points?: string[] }, at: string): void {
   optStrList(sc.points, `${at}.points`);
   if (sc.cues != null && !isObj(sc.cues)) fail(`${at}.cues`, "must be an object of named cues");
   const tokens = htmlBeatTokens(sc.html, at);
@@ -327,6 +344,20 @@ function checkHtmlScene(sc: HtmlScene, at: string): void {
   for (const k of Object.keys(cues)) if (k === "start" || k === "line") fail(`${at}.cues.${k}`, "is a reserved cue name");
 }
 
+/** A clip beat's own rules; its file is checked by checkClips. */
+function checkClip(sc: ClipScene, at: string): void {
+  if (sc.shade !== undefined && typeof sc.shade !== "boolean") fail(`${at}.shade`, "must be true or false");
+  if ((sc.cards?.length ?? 0) > MAX_CLIP_CARDS) fail(`${at}.cards`, `takes at most ${MAX_CLIP_CARDS} cards`);
+  if (sc.html === undefined) {
+    if (sc.css !== undefined || sc.cues !== undefined) fail(`${at}.html`, "is required when css or cues is set");
+    return;
+  }
+  str(sc.html, `${at}.html`);
+  if (sc.cards !== undefined) fail(`${at}.cards`, "replaces html; set one or the other, not both");
+  for (const k of Object.keys(sc.cues ?? {})) if (/^(clip|title|caption|card\d+)$/.test(k)) fail(`${at}.cues.${k}`, "is a reserved cue name");
+  checkMarkup(sc as ClipScene & { html: string }, at);
+}
+
 /**
  * The fields each built-in kind draws, so `check` refuses what `deck`, `stills` and `video` would crash on.
  * text: required strings. opt: optional text, a string when set. list: the required array, the strings each entry
@@ -343,6 +374,7 @@ const NEEDS: Partial<Record<SceneKind, Needs>> = {
   steps: { text: ["kicker", "title"], list: { at: "steps", text: ["title"], opt: ["desc"], nonEmpty: true }, part: ["result", ["text"]] },
   grid: { text: ["kicker", "title"], list: { at: "tiles", text: ["icon", "label"] } },
   media: { text: ["kicker", "title"], list: { at: "moments", text: ["time", "label"] } },
+  clip: { text: [], opt: ["kicker", "title", "caption"], list: { at: "cards", text: ["title"], opt: ["icon", "desc"] } },
   cta: { text: ["headline"], opt: ["sub", "follow"], part: ["pill", ["icon", "text"]] },
   image: { text: ["kicker", "title"], opt: ["caption"] },
   picture: { text: [], opt: ["kicker", "title", "caption"] },
@@ -367,6 +399,7 @@ function checkScene(sc: Record<string, unknown>, kind: SceneKind, path: string):
     if (needs.list) {
       const { at: f, text, opt = [], nonEmpty } = needs.list;
       const items = at(sc, f);
+      if (items === undefined && kind === "clip") return checkCues(sc, path);
       if (!Array.isArray(items)) fail(`${path}.${f}`, "must be a list");
       if (nonEmpty && items.length === 0) fail(`${path}.${f}`, "needs at least one entry");
       items.forEach((it: unknown, i) => {
@@ -575,6 +608,15 @@ export function loadSpec(file: string): LoadedSpec {
       if (!/\.json$/i.test(sc)) fail(at, `must name a cover.json file, got "${sc}"`);
       const f = resolve(dir, sc);
       if (!existsSync(f) || !statSync(f).isFile()) fail(at, `file not found: ${f} (paths are relative to short.json)`);
+    }
+    if (l.scene.kind === "clip") {
+      const at = `lines[${i}].scene`;
+      str(l.scene.src, `${at}.src`);
+      if (!/\.mp4$/i.test(l.scene.src)) fail(`${at}.src`, `must be an MP4 file, got "${l.scene.src}"`);
+      const clip = resolve(dir, l.scene.src);
+      if (!existsSync(clip) || !statSync(clip).isFile()) fail(`${at}.src`, `file not found: ${clip} (paths are relative to short.json)`);
+      str(l.scene.alt, `${at}.alt`);
+      checkClip(l.scene, at);
     }
     if (l.scene.kind === "picture") checkCamera(l.scene.camera, `lines[${i}].scene.camera`);
     if (l.scene.kind === "image" || l.scene.kind === "picture" || l.scene.kind === "screen") {

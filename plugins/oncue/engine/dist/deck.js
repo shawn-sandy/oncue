@@ -10,6 +10,7 @@ exports.writeDeck = writeDeck;
  * voiceover in the speaker notes. The slide snaps to the two sizes its layouts are drawn for: 5.625×10 in
  * for portrait and square specs, 10×5.625 in for landscape ones, arranged per scene kind like the video (WIDE).
  */
+const clips_1 = require("./clips");
 const node_path_1 = require("node:path");
 const pptxgenjs_1 = __importDefault(require("pptxgenjs"));
 const sharp_1 = __importDefault(require("sharp"));
@@ -308,6 +309,31 @@ async function writeDeck(loaded, outFile) {
                     text(s, rt(scene.caption, { color: hex(c.muted) }), { x: M, y: top + fh + 0.1, w: CW, h: ch - 0.1, fontSize: 15, valign: "middle" });
                 return;
             }
+            case "clip": {
+                // The clip's last frame, cropped as the video frames it, with the words and cards over it.
+                const longest = 2400, [cw, ch] = W >= H ? [longest, Math.round((longest * H) / W)] : [Math.round((longest * W) / H), longest];
+                const bytes = await (0, sharp_1.default)((0, clips_1.lastFrame)((0, node_path_1.resolve)(loaded.dir, scene.src))).resize(cw, ch, { fit: "cover", position: "centre" }).jpeg({ quality: 92 }).toBuffer();
+                s.addImage({ data: `image/jpeg;base64,${bytes.toString("base64")}`, x: 0, y: 0, w: W, h: H, altText: scene.alt });
+                const rows = scene.cards ? scene.cards.map((k) => (k.desc ? `${k.title}: ${k.desc}` : k.title)) : (scene.points ?? []);
+                if (!scene.title && !scene.caption && !rows.length)
+                    return;
+                const foot = wide ? M : 1.4, tw = W - M * 2, rowH = 0.55;
+                let y = H - foot - (scene.title ? 1.3 : 0) - rows.length * rowH - (scene.caption ? 0.8 : 0);
+                if (scene.shade !== false)
+                    s.addShape(pres.ShapeType.rect, { x: 0, y: y - 0.35, w: W, h: H - y + 0.35, fill: { color: "000000", transparency: 40 }, line: { color: "000000", width: 0, transparency: 100 }, objectName: "scrim" });
+                const white = (r) => rt(r, { color: "FFFFFF" });
+                if (scene.title) {
+                    text(s, white(scene.title), { x: M, y, w: tw, h: 1.2, fontSize: 32, bold: true, fontFace: head, valign: "bottom" });
+                    y += 1.3;
+                }
+                for (const row of rows) {
+                    text(s, white(row), { x: M, y, w: tw, h: rowH, fontSize: 18, valign: "middle", bullet: true });
+                    y += rowH;
+                }
+                if (scene.caption)
+                    text(s, white(scene.caption), { x: M, y, w: tw, h: 0.8, fontSize: 16, valign: "middle" });
+                return;
+            }
             case "picture": {
                 // The picture covers the whole slide, cropped to the slide's shape around its centre as the video frames it,
                 // so it is never stretched. The title and caption sit low on a dark band, accents lifted toward white to read.
@@ -411,7 +437,7 @@ async function writeDeck(loaded, outFile) {
         const sc = line.scene;
         const arr = spec_1.WIDE[sc.kind];
         const { head: hb, titleSize, body } = contentBoxes(W, H, wide, arr);
-        if (sc.kind !== "hook" && sc.kind !== "cta" && sc.kind !== "picture")
+        if (sc.kind !== "hook" && sc.kind !== "cta" && sc.kind !== "picture" && sc.kind !== "clip")
             header(s, sc.kicker, sc.title, hb, titleSize);
         await slideFor(s, sc, body, arr);
         s.addNotes(line.vo);
