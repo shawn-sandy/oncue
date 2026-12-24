@@ -2,7 +2,7 @@
 // Run: node --test scripts/test/record.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { existsSync, readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
@@ -229,4 +229,14 @@ test("the director's decisions are listed fork by fork, or named as not recorded
     rmSync(withLog, { recursive: true, force: true });
     rmSync(without, { recursive: true, force: true });
   }
+});
+
+test("the ElevenLabs steps say to save the voice in NOTES.md, in a form the record can read", () => {
+  const skill = readFileSync(new URL("../../plugins/oncue/skills/voiceover/SKILL.md", import.meta.url), "utf8");
+  // The Kokoro section has its own step, so look only at the steps after it.
+  const steps = skill.slice(skill.indexOf("## 1. Get the script"));
+  const line = steps.match(/`(Voice and model: ElevenLabs [^`]+)`/)?.[1];
+  assert.ok(line, "no Voice and model line in the ElevenLabs steps");
+  assert.match(line, /voice_id/);
+  assert.match(renderRecord({ project: "p", video: "v", short, notes: `# N\n- ${line}\n` }), /<h2 id="voiceover">Voiceover<\/h2>\s*<p>ElevenLabs /);
 });

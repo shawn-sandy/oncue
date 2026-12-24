@@ -51,7 +51,7 @@ Free, and no transcription step: the voice reports where each word falls. Englis
 
    It writes `voiceover.mp3` and `words.json` beside `short.json`, the same two files as the other routes, and refuses to replace an existing take without `--replace`. There is one take: the same script always reads the same way. Direction tags such as `[excited]` are removed, never spoken; delete them from `vo` too before recording, because the narration check compares `vo` with what was said. For a deck project, save each script that `narration <folder> --approved` prints as a text file, with a blank line between slides, and run `speak` once per script with that recording's own file names from `recording-plan.json`: `speak <script.txt> --audio <folder>/voiceover-01.mp3 --words <folder>/words-01.json` for the first, `-02` for the second, and so on.
 3. **Fix a word it says wrongly** with a spelling the viewer never sees, then record again with `--replace`: `"voice": { "use": "kokoro", "say": { "Nguyen": "win" } }`. The key is the word as written in `vo`; leave `vo` alone.
-4. **Record the cost.** In `NOTES.md`, copy the `Voice and model:` line it prints, which ends in `$0`, and write `Credits spent: 0 ($0)` when nothing else was bought. The production record reads both.
+4. **Record the cost.** In `NOTES.md`, copy the whole `Voice and model:` line it prints, cost included, and write `Credits spent: 0` when nothing else was bought. The production record reads both.
 
 Continue at step 5.
 
@@ -96,6 +96,8 @@ node <skills>/voiceover/scripts/download.mjs "<words_download_url of that take's
 Signed URLs expire after about two hours. If the download is refused by the sandbox network (`storage.googleapis.com` blocked), say so and follow the current host's recovery instructions in the setup skill (`../setup/SKILL.md`), or ask the person to attach the MP3 and matching word timestamps. Do not try a different tool to bypass a refused download. When only the MP3 arrives and the required connector tools are available, attach it to the flow (`creative_attach_reference_file` for an attached file or link, `creative_upload_flow_reference` with `modality: "audio"` for a local file, then wire the returned node with `connect_from`) and transcribe it as in step 3; when the transcript text is in the tool result but the file can't be downloaded, write `words.json` yourself as `{ "words": [ { "text", "start", "end" } ] }` from the result.
 
 Keep both takes when the person hasn't chosen; name them `voiceover-take1.mp3` and `words-take1.json`, and so on.
+
+**Record the voice.** After an ElevenLabs recording, fill in `NOTES.md` beside the audio, with the name, id and model you used: `Voice and model: ElevenLabs "<voice name>" (voice_id <voice_id>), <model_id>`. Do this for every video, a reused voice included. `voice.use` saves only the provider, so without this line the project's next video can get a different narrator.
 
 ## 5. Check the timing
 
