@@ -306,6 +306,11 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
+### 2.66.1 (2026-12-24)
+
+- After an ElevenLabs recording, OnCue now writes the voice and model in the video's `NOTES.md`, so the next video in the project keeps the same narrator. Before, only the provider was saved.
+- Opening a skill with a file path no longer puts that path where a price of zero should be, in `voiceover`, `explainer-video`, `director` and `deck-to-video`. The validator now rejects a dollar sign before a digit in a `SKILL.md`.
+
 ### 2.66.0 (2026-12-23)
 
 - New free voice: Kokoro runs on your own computer with Node alone, with no account and no charge. `skills/voiceover/scripts/kokoro.mjs` installs it once (about 350 MB, into `~/.oncue/kokoro`), then `speak` writes the same `voiceover.mp3` and `words.json` as before. Word times come from the voice model, so nothing is transcribed. Direction tags such as `[excited]` are removed, never spoken.

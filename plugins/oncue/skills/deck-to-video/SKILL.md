@@ -66,7 +66,7 @@ It prints the script, the slides with no narration, an estimated length and a ro
 - **A slide's first word is also heard inside an earlier slide.** The narration is recorded as one continuous read and split at each slide's first word, so that slide would start too early. If the line was drafted, reword its opening and run `narration` again. If it is the person's notes, leave them alone: the plan already records that slide as its own clip, and the slides around it stay in continuous takes. Each extra recording is another take to pay for; say how many there are.
 - **A slide is marked `(notes)` but differs from the deck.** Restore the notes, or mark it `(drafted)` if the person asked for the change.
 - **A slide's notes look like a reminder to the presenter.** Ask the person as described above.
-- **A slide has words a voice may read wrongly,** such as `/triage-stats`, `YYYY-MM-DD`, `$0.00014`, `200K`, a web address, a command-line flag or a code name. Show the person the list and offer to write each as it should be heard ("two hundred thousand", "slash triage stats"). For a drafted line, rewrite it; for notes, change them only with the person's yes, and mark the slide `(drafted)`.
+- **A slide has words a voice may read wrongly,** such as `/triage-stats`, `YYYY-MM-DD`, a dollar amount such as 0.00014, `200K`, a web address, a command-line flag or a code name. Show the person the list and offer to write each as it should be heard ("two hundred thousand", "slash triage stats"). For a drafted line, rewrite it; for notes, change them only with the person's yes, and mark the slide `(drafted)`.
 
 ## 3. Preview without sound
 
@@ -108,4 +108,4 @@ ffmpeg -ss 5 -i <folder>/deck.mp4 -frames:v 1 <folder>/check-5s.png
 
 ## 7. Deliver
 
-Send the MP4 and say in a few lines: how many slides, which were narrated from notes and which from drafted lines, which voice, what it cost ($0 with the free voice, otherwise the credits), anything that was not verified (for example rendering fidelity on a slide), and that the original file is unchanged, with its checksum from `source-manifest.json`.
+Send the MP4 and say in a few lines: how many slides, which were narrated from notes and which from drafted lines, which voice, what it cost (nothing with the free voice, otherwise the credits), anything that was not verified (for example rendering fidelity on a slide), and that the original file is unchanged, with its checksum from `source-manifest.json`.

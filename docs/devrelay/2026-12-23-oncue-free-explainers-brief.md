@@ -1,8 +1,9 @@
 ---
-status: in-progress
+status: done
 created: 2026-12-23
 repo: shawn-sandy/oncue
 artifact: f9434c27-d254-4c45-b71e-a2f84840984e
+published: 04d335383758
 ---
 
 # Implementation brief: free explainers in OnCue, with a choice of voice
@@ -52,11 +53,11 @@ Before merging:
 
 **Acceptance criteria:**
 
-- [ ] A new project with no saved voice asks the voice question once, before any audio is made, with both descriptions. Where Kokoro can run and its download works, choosing it, or giving no preference, leads to a finished explainer with no paid call and $0 in the record, even when ElevenLabs is connected. Anywhere else, OnCue says so and offers ElevenLabs or a recording, and never switches to a paid voice by itself.
+- [x] A new project with no saved voice asks the voice question once, before any audio is made, with both descriptions. Where Kokoro can run and its download works, choosing it, or giving no preference, leads to a finished explainer with no paid call and $0 in the record, even when ElevenLabs is connected. Anywhere else, OnCue says so and offers ElevenLabs or a recording, and never switches to a paid voice by itself. Checked 2026-12-24 on Shawn's Mac with the installed 2.66.0: a new project asked once, before any audio, and choosing Kokoro gave a finished 24-second explainer for $0 with ElevenLabs connected. Shawn watched it and approved it. Not run live: giving no preference, and a computer that cannot run Kokoro.
 - [x] `check` finds every word of the sample script in the free voice's timings, and at least 9 of 10 sentence starts are within 0.1 seconds of the sound.
 - [x] Numbers, names and "OnCue" are said correctly in a test script, or can be fixed with a spelling the viewer never sees.
 - [x] If the download is refused or fails, OnCue says so in one line, keeps the script and storyboard, and offers ElevenLabs or a recording.
-- [ ] Choosing ElevenLabs in the interview, in words or in the settings pane saves the same choice. With it chosen, or already saved for a project or series, the question is not asked again and the voiceover steps and results are the same as before.
+- [x] Choosing ElevenLabs in the interview, in words or in the settings pane saves the same choice. With it chosen, or already saved for a project or series, the question is not asked again and the voiceover steps and results are the same as before. Checked 2026-12-24 with 2.66.0: all three ways saved the same field, a second video did not ask again, and both recordings had matching word timings, for about 255 credits. The second kept the same narrator only because the voice was noted by hand in `NOTES.md`; 2.66.1 makes that a step.
 - [x] `npm run validate` and the engine tests pass, including a free-voice timing file, and the deck and stills are made from it.
 
 **Delivery:** A branch and pull request in the OnCue repo, with the free sample video beside the paid one. You decide the merge.
