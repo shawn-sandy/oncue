@@ -116,7 +116,11 @@ for (const entry of market.plugins ?? []) {
     const file = join(skillsDir, name, "SKILL.md");
     check(`skill ${name}`, () => {
       need(existsSync(file), "SKILL.md is missing");
-      const fm = frontmatter(readFileSync(file, "utf8"));
+      const src = readFileSync(file, "utf8");
+      // A skill opened with arguments has them put in place of a dollar sign and digit, so a price turns into a path.
+      const slot = src.match(/\$\d\S*/);
+      need(!slot, `"${slot?.[0]}" is replaced by an argument when the skill is opened with one; write the amount in words`);
+      const fm = frontmatter(src);
       need(fm.name === name, `frontmatter name "${fm.name}" must match folder "${name}"`);
       need(fm.description && fm.description.length <= 1024, "description is required and at most 1024 characters");
       need(!/[<>]/.test(fm.description), "description must not contain angle brackets");

@@ -147,3 +147,13 @@ test("validates YAML in every marketplace plugin, not only OnCue", () => {
   assert.notEqual(r.status, 0);
   assert.match(r.stderr, /skill publish: invalid YAML frontmatter/);
 });
+
+test("rejects a dollar sign before a digit in SKILL.md, which a skill opened with arguments replaces", () => {
+  for (const body of ["It costs $0.", "Say `$0.00014` slowly.", "Use $1 here."]) {
+    const run = validate({ body });
+    assert.equal(run.status, 1, body);
+    assert.match(run.stdout + run.stderr, /argument/, body);
+  }
+  const fine = validate({ body: "Files live in $ONCUE_VIDEOS or ${HOME}.", refs: { "costs.md": "It costs $0." } });
+  assert.equal(fine.status, 0, fine.stdout + fine.stderr);
+});

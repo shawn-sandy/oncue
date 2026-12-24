@@ -56,11 +56,11 @@ When the person asks for the whole video to be made without them ("direct it", "
 2. Record the voiceover with the voice saved in `voice.use`; when none is saved, the [voiceover](../voiceover/SKILL.md#which-voice) skill asks first. Kokoro makes one take, free. With ElevenLabs, tell them the voice you picked, give them both takes, and pick one for timing (ask which they prefer if they are present; otherwise take the first and say so). The voice-timed stills rewrite the review page: open that page again by the preview skill's step 2 without rendering again, at the same URL when it was published, so they see the timed frames.
 3. Build the deck if they want a presentation or an editable source; it is quick.
 4. Render the video when its required capabilities are ready; otherwise report which outputs are available. Open the review page with the [preview](../preview/SKILL.md) skill and show it to the person first, even when no warnings printed, then the full render in the background. The review never blocks a requested render: when no preview route works here, say so and render.
-5. Deliver: send the MP4 (and the deck), save copies to the folder the person named when this session can write there, and say in one or two lines what they got, which take and voice, and what it cost: $0 for a free video, otherwise the credits spent.
+5. Deliver: send the MP4 (and the deck), save copies to the folder the person named when this session can write there, and say in one or two lines what they got, which take and voice, and what it cost: nothing for a free video, otherwise the credits spent.
 
 ### A free video
 
-When the voice is Kokoro, or the person asks for a free video, the whole run costs $0 and needs no account: drawn scenes or the person's own pictures, the drawn cover, Kokoro, Openverse music and earshot sound effects. Make no paid call, even when a paid tool is connected. When the project's saved voice is ElevenLabs, ask before any audio whether to use Kokoro for this one; never spend on the saved voice for a free request. Offer generated pictures or clips only when the person asks for them, with their cost, and wait for a yes.
+When the voice is Kokoro, or the person asks for a free video, the whole run costs nothing and needs no account: drawn scenes or the person's own pictures, the drawn cover, Kokoro, Openverse music and earshot sound effects. Make no paid call, even when a paid tool is connected. When the project's saved voice is ElevenLabs, ask before any audio whether to use Kokoro for this one; never spend on the saved voice for a free request. Offer generated pictures or clips only when the person asks for them, with their cost, and wait for a yes.
 
 ## The beat review gate
 

@@ -306,10 +306,15 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.66.1 (2026-12-18)
+### 2.66.2 (2026-12-18)
 
 - Importing a `.pptx` deck now works on Windows: paths inside the file are built with forward slashes.
 - A series guide written on Windows records its `Reference:` folder with forward slashes, the same as on macOS and Linux.
+
+### 2.66.1 (2026-12-24)
+
+- After an ElevenLabs recording, OnCue now writes the voice and model in the video's `NOTES.md`, so the next video in the project keeps the same narrator. Before, only the provider was saved.
+- Opening a skill with a file path no longer puts that path where a price of zero should be, in `voiceover`, `explainer-video`, `director` and `deck-to-video`. The validator now rejects a dollar sign before a digit in a `SKILL.md`.
 
 ### 2.66.0 (2026-12-23)
 
