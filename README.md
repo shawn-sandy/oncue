@@ -303,6 +303,10 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
+### 2.65.0 (2026-12-23)
+
+- Cover, illustrate, visuals and html beats now decide who makes a picture by what it shows. Objects and graphics may be drawn by the model as SVG, free. A picture with any person or character goes to an image-generation engine or uses a supplied picture, and is never drawn by hand unless the person asks for that after being told it will look worse.
+
 ### 2.64.0 (2026-12-22)
 
 - New depth skill: real 3D for explainers. Strict TypeScript scripts render STL models (from 3D Builds or elsewhere) with studio light, soft shadows, an orbit and an exploded view, as PNG stills for `picture` beats or as an MP4 clip. Uses no paid credits.
