@@ -47,7 +47,7 @@ const FILES = [
 export const PACKAGES = { "onnxruntime-web": "1.21.0", phonemizer: "1.2.1" };
 
 /** @typedef {{ text: string, start: number, end: number }} Word */
-/** @typedef {{ text: string, spoken: string, tail: string }} Said one script word, how it is read, and the pause mark after it */
+/** @typedef {{ text: string, spoken: string, tail: string, joined?: true }} Said one script word, how it is read, and the pause mark after it; `joined` when a dash ties it to the word before ("Wait—there") */
 /** @typedef {(text: string) => Promise<string>} Phonemize */
 
 /** The voice cannot be used here; the message is the one line to show the person. */
@@ -155,7 +155,8 @@ export function saidWords(vo, say = {}) {
   const own = new Map(Object.entries(say).map(([k, v]) => [plain(k), v]));
   /** @type {Said[]} */
   const out = [];
-  const texts = withoutDirections(vo).replace(/—/g, "— ").split(/\s+/).filter(Boolean);
+  const parts = withoutDirections(vo).split(/\s+/).filter(Boolean).map((w) => w.replace(/—/g, "— ").trim().split(" "));
+  const texts = parts.flat(), joined = parts.flatMap((p) => p.map((_, k) => k > 0));
   /** The currency of "$1.5 million", said after "million". */
   let owed = "";
   texts.forEach((text, at) => {
@@ -173,7 +174,7 @@ export function saidWords(vo, say = {}) {
     }
     // A mark standing alone, such as a dash, is a pause after the word before it.
     if (!spoken) { const last = out.at(-1); if (last && !last.tail) last.tail = tail; return; }
-    out.push({ text, spoken, tail });
+    out.push({ text, spoken, tail, ...(joined[at] && out.length ? { joined: true } : {}) });
   });
   return out;
 }
@@ -223,9 +224,9 @@ const forKokoro = (s) => s.replace(/ʲ/g, "j").replace(/r/g, "ɹ").replace(/x/g,
  * @param {Said[]} words @param {Phonemize} phonemize
  */
 export async function chunks(words, phonemize) {
-  /** @type {{ ph: string, words: { text: string, from: number, to: number }[] }[]} */
+  /** @type {{ ph: string, words: { text: string, from: number, to: number, joined: boolean }[] }[]} */
   const out = [];
-  let cur = { ph: "", words: /** @type {{ text: string, from: number, to: number }[]} */ ([]) };
+  let cur = { ph: "", words: /** @type {{ text: string, from: number, to: number, joined: boolean }[]} */ ([]) };
   for (let i = 0; i < words.length;) {
     let j = i;
     // ponytail: a clause with no pause mark for 40 words is cut there, or in half until it fits the model.
@@ -248,7 +249,7 @@ export async function chunks(words, phonemize) {
       const from = base + (starts[k] ?? 0);
       let to = base + (starts[k + 1] ?? clause.length);
       while (to > from + 1 && cur.ph[to - 1] === " ") to--;
-      cur.words.push({ text: w.text, from, to });
+      cur.words.push({ text: w.text, from, to, joined: !!w.joined });
     });
   }
   if (cur.words.length) out.push(cur);
@@ -317,7 +318,12 @@ export async function speak(beats, say, voice) {
       const r = await voice.read(c.ph);
       if (!r.audio.every(Number.isFinite)) throw new Error(`The voice model returned bad audio for "${vo.slice(0, 40)}". Nothing was saved.`);
       const t0 = samples / RATE, round = (/** @type {number} */ x) => Math.round(x * 1000) / 1000;
-      for (const w of c.words) words.push({ text: w.text, start: round(t0 + (r.marks[w.from] ?? 0)), end: round(t0 + (r.marks[w.to] ?? 0)) });
+      for (const w of c.words) {
+        const end = round(t0 + (r.marks[w.to] ?? 0)), last = words.at(-1);
+        // The timeline looks for whole written words, so the halves of "Wait—there" are saved as one.
+        if (w.joined && last) { last.text += w.text; last.end = end; }
+        else words.push({ text: w.text, start: round(t0 + (r.marks[w.from] ?? 0)), end });
+      }
       audio.push(r.audio);
       samples += r.audio.length;
     }

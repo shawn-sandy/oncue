@@ -14,6 +14,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PACKAGES, Unavailable, chunks, fetchChecked, readScript, saidWords, save, setup, speak, spokenForm, withoutDirections, wordStarts } from "../../skills/voiceover/scripts/kokoro.mjs";
 import specs from "../dist/spec.js";
+import timeline from "../dist/timeline.js";
 
 const script = fileURLToPath(new URL("../../skills/voiceover/scripts/kokoro.mjs", import.meta.url));
 const cli = fileURLToPath(new URL("../dist/cli.js", import.meta.url));
@@ -114,6 +115,15 @@ test("a spelling changes what is said and never what is written", async () => {
 
 test("a dash standing alone is a pause, not a word", () => {
   assert.deepEqual(saidWords("One plan — really").map((w) => [w.text, w.tail]), [["One", ""], ["plan", "—"], ["really", ""]]);
+});
+
+test("words joined by a dash pause between them but stay one written word, so the beat is still found", async () => {
+  const beats = ["Wait—there is more.", "Stop—go—now, please."];
+  const { words } = await speak(beats, {}, letters);
+  assert.deepEqual(words.map((w) => w.text), beats.join(" ").split(" "));
+  assert.ok(words.every((w, i) => w.end > w.start && w.start >= (words[i - 1]?.end ?? 0)), JSON.stringify(words));
+  const lines = beats.map((vo, i) => ({ ...sample.lines[i], vo, scene: { kind: "hook", title: "x" } }));
+  assert.equal(timeline.buildTimeline({ ...sample, lines }, words, 60).scenes.length, 2);
 });
 
 test("words the phonemizer runs together still get their own start", () => {
