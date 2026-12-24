@@ -1,6 +1,6 @@
 ---
 name: director
-description: Direct a whole OnCue video from one idea, a vertical Short or a 16:9 YouTube video. Runs one kickoff interview, then makes every creative choice itself (name, story shape, beats, cover, voice, sound kit, music), weighing three options at each, logging the pick, reason and cost in decisions.md, and keeping spend under a credit ceiling (2,000 by default). Stops only at kickoff and at the finished render, with a critique of it, for review. Use when the user says "direct it", "director mode", "you decide", "run it on your own" or "make the whole video without asking me".
+description: Direct a whole OnCue video from one idea, a vertical Short or a 16:9 YouTube video. Runs one kickoff interview, then makes every creative choice itself (name, story shape, beats, cover, voice, sound kit, music), weighing three options at each, logging the pick, reason and cost in decisions.md, and keeping spend under a credit ceiling (2,000 by default, 0 with the free voice). Stops only at kickoff and at the finished render, with a critique of it, for review. Use when the user says "direct it", "director mode", "you decide", "run it on your own" or "make the whole video without asking me".
 compatibility: 'Everything the explainer-video skill needs, plus Node.js 22+ for the bundled ledger script and write access to the video folder.'
 argument-hint: '[idea] [ceiling in credits]'
 ---
@@ -25,7 +25,8 @@ Ask everything the run needs in one round, before anything runs. Read the reques
 | Length | Under 30 s, 30 to 60 s, or longer? | 30 to 60 s |
 | Where it goes | Where will it be posted? | Not needed to run; note it as unknown |
 | Series | Only when the project has a series (`guide.mjs list`, series skill): is it an episode of one of them? List them by name, plus "No, a one-off" | No series |
-| Ceiling | How many credits may it spend? | 2,000 |
+| Voice | Which voice? The [voiceover](../voiceover/SKILL.md#which-voice) skill has the question and says when to skip it. Check first whether the free voice is installed (`kokoro.mjs status`); when it is not, ask for a yes to its 350 MB download in this same round | Kokoro, the free voice; say so in the plan. Without a yes to a download it needs, make everything up to the voice, then stop and report that |
+| Ceiling | How many credits may it spend? Skip it when the voice is Kokoro, unless they want generated pictures | 0 with Kokoro, otherwise 2,000 |
 | Approval handover | May the director approve the story and beats on your behalf for this video? | No: the run stops at the story and at the beats |
 | Facts | Any fact, link or call to action it must use? | None; open facts are marked, never invented |
 
@@ -61,8 +62,9 @@ Follow the [explainer-video](../explainer-video/SKILL.md) order of work, or the 
 - Each creative choice is a fork, made by the fork loop below. The forks, their stage skills and what each is compared on are in [forks.md](references/forks.md).
 - The story skill's interview is answered from the kickoff, not asked again.
 - The beat review page is still rendered and published or served, so the person can open it later; with the handover, the director approves it after checking every frame loads.
+- With Kokoro the run is free: start the ledger with `--ceiling 0`, or with the ceiling the person named, and make no paid call unless they asked for generated pictures. The cover is then the drawn one (the cover section of the [visuals](../visuals/SKILL.md) skill), and the final report says $0, or the ledger's actual spend when a picture was bought.
 - The voiceover records one take. The director cannot hear, so a second take buys nothing it can use.
-- The cover buys one picture: the winning idea.
+- The cover buys one picture: the winning idea. A free run buys none.
 - Music is picked from what can be read: length, license, mood words. The log says it was not chosen by ear.
 
 ### The fork loop

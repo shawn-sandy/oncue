@@ -570,3 +570,47 @@ test('a wash is refused while no hook opens on a story cover, and written once o
   expect(JSON.parse(files.get(PATH)!).theme.wash).toBe('faint')
   await again.unmount()
 })
+
+for (const surface of ['terminal', 'desktop'] as const) {
+  test(`${surface}: a voice pick is saved in short.json and checked, and records nothing`, { options: { enginePath: '/eng' } }, async ($, on) => {
+    const files = fresh()
+    const runs: string[][] = []
+    host(on as unknown as Hook, files, runs)
+
+    await $.command.run(OPEN)
+    const ui = await $.ui.mount({ ...PANE, surface })
+    expect(await ui.find({ type: 'Text', text: /already has a recording/ })).toBeUndefined()
+    const opened = runs.length
+    await ui.select({ key: 'voice.use', value: 'elevenlabs' })
+    const saved = JSON.parse(files.get(PATH)!)
+    expect(saved.voice).toEqual({ use: 'elevenlabs' })
+    expect(saved.lines).toEqual(SPEC.lines)
+    expect(runs.slice(opened)).toEqual([['node', '/eng/dist/cli.js', 'check', PATH]])
+
+    await ui.select({ key: 'voice.use', value: '(default)' })
+    expect('use' in JSON.parse(files.get(PATH)!).voice).toBe(false)
+    await ui.unmount()
+  })
+}
+
+test('changing the voice keeps the hidden spellings', async ($, on) => {
+  const files: Files = new Map([[PATH, `${JSON.stringify({ ...SPEC, voice: { use: 'kokoro', say: { Nguyen: 'win' } } }, null, 2)}\n`]])
+  host(on as unknown as Hook, files, [])
+
+  await $.command.run(OPEN)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await ui.select({ key: 'voice.use', value: 'recording' })
+  expect(JSON.parse(files.get(PATH)!).voice).toEqual({ use: 'recording', say: { Nguyen: 'win' } })
+  await ui.unmount()
+})
+
+test('a video that is already recorded says a new voice means recording again', async ($, on) => {
+  const files = fresh()
+  host(on as unknown as Hook, files, [])
+  on('fs.list', (() => ({ value: [{ name: 'voiceover-01.mp3', kind: 'file', size: 1, mtimeMs: 0, isLink: false }] })) as never)
+
+  await $.command.run(OPEN)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect(await ui.find({ type: 'Text', text: /already has a recording.*recording and rendering it again/ })).toBeDefined()
+  await ui.unmount()
+})

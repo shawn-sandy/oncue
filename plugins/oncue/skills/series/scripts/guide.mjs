@@ -80,7 +80,7 @@ export function buildGuide(folder, name, project = dirname(dirname(folder))) {
   out.push(storyFront?.length ? ["Front matter of the reference story:", "", ...storyFront.map((l) => `- \`${l}\``)].join("\n") : `Reference story: ${NONE}`);
   out.push("", `The reference narration runs ${words} words over ${lines.length} beats.`, "", `Shape and length for new episodes: ${TODO}`, "");
 
-  out.push("## Look", "", "Copy these from the reference `short.json` unchanged.", "", block({ format: short.format, brand: short.brand, theme: short.theme }), "");
+  out.push("## Look", "", "Copy these from the reference `short.json` unchanged.", "", block({ format: short.format, brand: short.brand, theme: short.theme, voice: short.voice }), "");
   out.push(`Scene kinds used: ${kinds.join(", ") || NONE}`, "");
   if (hook?.storyCover) out.push(`The hook beat opens on its story cover: \`"storyCover": "${hook.storyCover}"\`, with its headline equal to the cover's title.`, "");
 

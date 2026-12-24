@@ -1,7 +1,7 @@
 ---
 name: update
 description: Update an OnCue video that is already voiced or rendered, a vertical Short or a 16:9 YouTube video, found by its number or name across every project. Re-render it, redo its beats, redo its voice, or both, keeping the old outputs and never rendering narration that no longer matches its recording. Use when the user says "update 03", "update the pricing short", "update video 12 voice", "redo the beats on 004", or wants to refresh or change a finished video.
-compatibility: 'Read and write access to the workspace. Node.js 22+ and the bundled engine for the narration check and renders; Playwright Chromium for stills and video; ffmpeg and ffprobe for the video. A voice update needs the ElevenLabs creative tools or supplied audio with matching timestamps.'
+compatibility: 'Read and write access to the workspace. Node.js 22+ and the bundled engine for the narration check and renders; Playwright Chromium for stills and video; ffmpeg and ffprobe for the video. A voice update needs the free voice, the ElevenLabs creative tools or supplied audio with matching timestamps.'
 argument-hint: '<video number or name> [re-render|beats|voice]'
 ---
 
@@ -39,8 +39,8 @@ When the request already says `re-render`, `beats`, `voice`, or beats and voice,
 | --- | --- | --- |
 | Re-render only | Narration check, archive, stills, deck, video | Minutes of rendering, no credits |
 | Beats | Storyboard changes, review page approval, narration check, then render | No credits, unless a `vo` change needs a new recording and the person accepts it |
-| Voice | Voiceover (two takes, pick one), then render | About 2,800 ElevenLabs credits: about 1,100 a take for two takes, plus transcription |
-| Beats and voice | Beats, then voice, then render | About 2,800 credits |
+| Voice | Voiceover, then render | Kokoro: free, one take. ElevenLabs: about 2,800 credits, about 1,100 a take for two takes, plus transcription |
+| Beats and voice | Beats, then voice, then render | The same as Voice |
 
 Never choose voice by default, and never spend credits on a guess.
 
@@ -54,7 +54,7 @@ Never choose voice by default, and never spend credits on a guess.
    ```
 
    Use the transcript `NOTES.md` names when it is not `words.json`. Each `narration: beat N differs: said "…" / written "…"` line names a beat whose `vo` no longer matches what was recorded; `narration: recorded but in no beat, between beats N and M: "…"` (or `after the last beat`) quotes recorded words the script no longer has there: words cut from the end of beat N or the start of beat M, or a beat removed or moved. It exits 1 when any `narration:` line printed and 0 when every beat matches. Small transcription differences are allowed: numbers, percentages and prices spelled out or in digits, "OnCue" heard as "on cue", and one near-identical word ("plans" for "plan") in a beat of eight or more words. When it exits 1 and voice was not chosen, name those beats (both beats for a `between beats` line), say the transcript differs and what recording again costs, and ask: record again, or undo those `vo` edits. Never render a video whose narration no longer matches its audio. When they choose to undo, restore those lines and run the check again until it exits 0.
-3. **Voice.** Hand off to [voiceover](../voiceover/SKILL.md): two takes, pick one, as for a new video. Reuse the voice and model in `NOTES.md` unless the person asks for a new one. Archive (section 5) before saving the new takes.
+3. **Voice.** Hand off to [voiceover](../voiceover/SKILL.md), as for a new video (ElevenLabs makes two takes, pick one). Reuse the saved voice (`voice.use`, and the voice and model in `NOTES.md`) unless the person asks for a new one. Archive (section 5) before saving the new takes.
 
 ## 5. Archive before overwriting
 
