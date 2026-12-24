@@ -14,7 +14,7 @@
  */
 import { execFileSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
@@ -42,8 +42,9 @@ const FILES = [
   { path: `voices/${VOICE}.bin`, size: 522240, sha256: "d583ccff3cdca2f7fae535cb998ac07e9fcb90f09737b9a41fa2734ec44a8f0b" },
   { path: "tokenizer.json", size: 3497, sha256: "77a02c8e164413299b4b4c403b14f8e0e1c1b727db4d46a09d6327b861060a34" },
 ];
-/** The WebAssembly runtime: a quarter of the native one's download, and the same files work on every system. */
-const PACKAGES = { "onnxruntime-web": "1.21.0", phonemizer: "1.2.1" };
+/** The WebAssembly runtime: a quarter of the native one's download, and the same files work on every system.
+ * kokoro.lock.json pins these and all they pull in by hash. To change a version: run `npm install` in a folder with only these, copy its lock here. */
+export const PACKAGES = { "onnxruntime-web": "1.21.0", phonemizer: "1.2.1" };
 
 /** @typedef {{ text: string, start: number, end: number }} Word */
 /** @typedef {{ text: string, spoken: string, tail: string }} Said one script word, how it is read, and the pause mark after it */
@@ -94,8 +95,9 @@ export async function setup(dir, base = BASE) {
     if (!isReady(dir)) {
       console.log("installing the runtime (about 23 MB)");
       writeFileSync(join(dir, "package.json"), JSON.stringify({ private: true, dependencies: PACKAGES }, null, 2));
+      copyFileSync(new URL("kokoro.lock.json", import.meta.url), join(dir, "package-lock.json"));
       const win = process.platform === "win32";
-      execFileSync(win ? "npm.cmd" : "npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund", "--loglevel=error"], { cwd: dir, shell: win, stdio: ["ignore", "ignore", "pipe"] });
+      execFileSync(win ? "npm.cmd" : "npm", ["ci", "--ignore-scripts", "--no-audit", "--no-fund", "--loglevel=error"], { cwd: dir, shell: win, stdio: ["ignore", "ignore", "pipe"] });
     }
   } catch (e) {
     const err = /** @type {Error & { stderr?: Buffer }} */ (e);
@@ -343,19 +345,21 @@ export function readScript(file) {
 export function save(take, mp3, json) {
   for (const f of [mp3, json]) mkdirSync(dirname(f), { recursive: true });
   const pcm = Buffer.concat(take.audio.map((a) => Buffer.from(a.buffer, a.byteOffset, a.byteLength)));
-  const old = `${mp3}.old`, had = existsSync(mp3);
+  // Names nobody can guess: a link left at a known name in the project folder would be written through.
+  const id = randomUUID(), old = `${mp3}.${id}.old`, had = existsSync(mp3);
+  const part = (/** @type {string} */ f) => `${f}.${id}.part`;
   let moved = false;
   try {
-    execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "f32le", "-ar", String(RATE), "-ac", "1", "-i", "-", "-c:a", "libmp3lame", "-b:a", "160k", "-f", "mp3", `${mp3}.part`], { input: pcm });
-    writeFileSync(`${json}.part`, JSON.stringify({ words: take.words }, null, 1));
+    execFileSync("ffmpeg", ["-v", "error", "-n", "-f", "f32le", "-ar", String(RATE), "-ac", "1", "-i", "-", "-c:a", "libmp3lame", "-b:a", "160k", "-f", "mp3", part(mp3)], { input: pcm });
+    writeFileSync(part(json), JSON.stringify({ words: take.words }, null, 1), { flag: "wx" });
     if (had) renameSync(mp3, old);
     moved = true;
-    renameSync(`${mp3}.part`, mp3);
-    renameSync(`${json}.part`, json);
+    renameSync(part(mp3), mp3);
+    renameSync(part(json), json);
     rmSync(old, { force: true });
   } catch (e) {
     if (moved) { rmSync(mp3, { force: true }); if (had) renameSync(old, mp3); }
-    for (const f of [mp3, json]) rmSync(`${f}.part`, { force: true });
+    for (const f of [mp3, json]) rmSync(part(f), { force: true });
     const { code, syscall } = /** @type {NodeJS.ErrnoException} */ (e);
     if (code === "ENOENT" && syscall?.startsWith("spawn")) throw new Error("ffmpeg is needed to save the voiceover; install it, then run this again.");
     throw e;

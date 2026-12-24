@@ -8,11 +8,11 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createServer } from "node:http";
-import { copyFileSync, existsSync, mkdtempSync, readFileSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, mkdirSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Unavailable, chunks, fetchChecked, readScript, saidWords, save, setup, speak, spokenForm, withoutDirections, wordStarts } from "../../skills/voiceover/scripts/kokoro.mjs";
+import { PACKAGES, Unavailable, chunks, fetchChecked, readScript, saidWords, save, setup, speak, spokenForm, withoutDirections, wordStarts } from "../../skills/voiceover/scripts/kokoro.mjs";
 import specs from "../dist/spec.js";
 
 const script = fileURLToPath(new URL("../../skills/voiceover/scripts/kokoro.mjs", import.meta.url));
@@ -86,6 +86,19 @@ test("a save that fails halfway keeps the old take", (t) => {
   assert.deepEqual(readdirSync(dir).sort(), ["voiceover.mp3", "words.json"]);
 });
 
+test("a save never writes through a link left in the project folder, or over a file of its own naming", (t) => {
+  if (spawnSync("ffmpeg", ["-version"]).status !== 0) { t.skip("needs ffmpeg"); return; }
+  const dir = folder(), mp3 = join(dir, "voiceover.mp3"), json = join(dir, "words.json"), mine = join(folder(), "mine.txt");
+  writeFileSync(mine, "mine");
+  writeFileSync(mp3, "old take");
+  writeFileSync(`${mp3}.old`, "mine too");
+  try { for (const f of [mp3, json]) symlinkSync(mine, `${f}.part`); } catch { t.skip("cannot make links here"); return; }
+  save({ audio: [new Float32Array(2400).fill(0.1)], words: [], seconds: 0.1 }, mp3, json);
+  assert.equal(readFileSync(mine, "utf8"), "mine");
+  assert.equal(readFileSync(`${mp3}.old`, "utf8"), "mine too");
+  assert.deepEqual(JSON.parse(readFileSync(json, "utf8")), { words: [] });
+});
+
 test("the sound and the timings cannot be the same file", () => {
   const r = run("speak", write({}), "--audio", "x", "--words", "x");
   assert.equal(r.status, 2, r.stderr);
@@ -153,6 +166,15 @@ test("two downloads of one file at once do not break each other", () => withServ
   await Promise.all(Array.from({ length: 5 }, () => fetchChecked(`${base}ok`, file, sha)));
   assert.deepEqual(readdirSync(dir), ["voice.bin"]);
 }));
+
+test("every package the runtime pulls in is pinned by hash, for the versions setup asks for", () => {
+  const lock = JSON.parse(readFileSync(new URL("../../skills/voiceover/scripts/kokoro.lock.json", import.meta.url), "utf8"));
+  const { "": top, ...rest } = lock.packages;
+  assert.deepEqual(top.dependencies, PACKAGES);
+  const loose = Object.entries(rest).filter(([, p]) => !/^sha512-/.test(p.integrity ?? "") || !p.resolved?.startsWith("https://registry.npmjs.org/"));
+  assert.ok(Object.keys(rest).length > Object.keys(PACKAGES).length);
+  assert.deepEqual(loose.map(([name]) => name), []);
+});
 
 test("a refused or unreachable download is one line that offers the other two voices", () => withServer(async (base) => {
   for (const from of [base, "http://127.0.0.1:1/"]) {
