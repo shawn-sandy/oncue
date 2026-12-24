@@ -58,6 +58,11 @@ test("signs, currencies, ranges, initials and web addresses keep their meaning",
   for (const [written, said] of Object.entries(cases)) assert.equal(saidWords(written).map((w) => w.spoken).join(" "), said, written);
 });
 
+test("words that are also names inside JavaScript are read as words", () => {
+  for (const w of ["constructor", "toString", "valueOf"]) assert.equal(spokenForm(w), w);
+  assert.equal(spokenForm("e.g"), "for example");
+});
+
 test("a word that starts with a dot stays a word of its own", () => {
   assert.deepEqual(saidWords("Build it with .NET today").map((w) => w.text), ["Build", "it", "with", ".NET", "today"]);
 });
@@ -98,6 +103,20 @@ test("a save never writes through a link left in the project folder, or over a f
   assert.equal(readFileSync(mine, "utf8"), "mine");
   assert.equal(readFileSync(`${mp3}.old`, "utf8"), "mine too");
   assert.deepEqual(JSON.parse(readFileSync(json, "utf8")), { words: [] });
+});
+
+test("a take saved by another run while this one was recording is kept, unless replacing was asked for", (t) => {
+  if (spawnSync("ffmpeg", ["-version"]).status !== 0) { t.skip("needs ffmpeg"); return; }
+  const take = { audio: [new Float32Array(2400).fill(0.1)], words: [], seconds: 0.1 };
+  for (const there of ["voiceover.mp3", "words.json"]) {
+    const dir = folder(), mp3 = join(dir, "voiceover.mp3"), json = join(dir, "words.json");
+    writeFileSync(join(dir, there), "theirs");
+    assert.throws(() => save(take, mp3, json, false), /already exist/);
+    assert.equal(readFileSync(join(dir, there), "utf8"), "theirs");
+    assert.deepEqual(readdirSync(dir), [there]);
+    save(take, mp3, json, true);
+    assert.deepEqual(JSON.parse(readFileSync(json, "utf8")), { words: [] });
+  }
 });
 
 test("the sound and the timings cannot be the same file", () => {

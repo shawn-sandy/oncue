@@ -111,7 +111,7 @@ export const withoutDirections = (s) => s.replace(/\s*\[\p{L}[^\]]*\]\s*(?=[,.;:
 
 /** One and many of each currency, then of its hundredth. @type {Record<string, [string, string, string, string]>} */
 const MONEY = { $: ["dollar", "dollars", "cent", "cents"], "€": ["euro", "euros", "cent", "cents"], "£": ["pound", "pounds", "penny", "pence"] };
-const SHORT = /** @type {Record<string, string>} */ ({ "e.g": "for example", "i.e": "that is" });
+const SHORT = new Map([["e.g", "for example"], ["i.e", "that is"]]);
 
 /** How a written word is read, where the phonemizer would get it wrong or drop its punctuation. @param {string} w @returns {string} */
 export function spokenForm(w) {
@@ -132,7 +132,7 @@ export function spokenForm(w) {
     if (!cents) return large;
     return n === "0" ? small : `${large} and ${small}`;
   }
-  const short = SHORT[w.toLowerCase()];
+  const short = SHORT.get(w.toLowerCase());
   if (short) return short;
   if (/^\p{L}(?:\.\p{L})+$/u.test(w)) return w.toUpperCase().replace(/\./g, " ");
   return w
@@ -347,17 +347,25 @@ export function readScript(file) {
   return { beats: /** @type {string[]} */ (beats), say: /** @type {Record<string, string>} */ (spec.voice?.say ?? {}) };
 }
 
-/** Saves both files, or neither. @param {Awaited<ReturnType<typeof speak>>} take @param {string} mp3 @param {string} json */
-export function save(take, mp3, json) {
+/** Stops before a take is recorded over. @param {string[]} files */
+function keepTakes(files) {
+  const there = files.filter((f) => existsSync(f)), many = there.length > 1;
+  if (there.length) throw new Error(`${there.join(" and ")} already exist${many ? "" : "s"}; keep a copy, then add --replace to record over ${many ? "them" : "it"}.`);
+}
+
+/** Saves both files, or neither. @param {Awaited<ReturnType<typeof speak>>} take @param {string} mp3 @param {string} json @param {boolean} [replace] */
+export function save(take, mp3, json, replace = true) {
   for (const f of [mp3, json]) mkdirSync(dirname(f), { recursive: true });
   const pcm = Buffer.concat(take.audio.map((a) => Buffer.from(a.buffer, a.byteOffset, a.byteLength)));
   // Names nobody can guess: a link left at a known name in the project folder would be written through.
-  const id = randomUUID(), old = `${mp3}.${id}.old`, had = existsSync(mp3);
+  const id = randomUUID(), old = `${mp3}.${id}.old`;
   const part = (/** @type {string} */ f) => `${f}.${id}.part`;
-  let moved = false;
+  let had = false, moved = false;
   try {
     execFileSync("ffmpeg", ["-v", "error", "-n", "-f", "f32le", "-ar", String(RATE), "-ac", "1", "-i", "-", "-c:a", "libmp3lame", "-b:a", "160k", "-f", "mp3", part(mp3)], { input: pcm });
     writeFileSync(part(json), JSON.stringify({ words: take.words }, null, 1), { flag: "wx" });
+    if (!replace) keepTakes([mp3, json]); // again: another run may have saved one while this one was recording
+    had = existsSync(mp3);
     if (had) renameSync(mp3, old);
     moved = true;
     renameSync(part(mp3), mp3);
@@ -402,12 +410,11 @@ async function main(argv) {
     if (!file) { console.error(USAGE); return 2; }
     const mp3 = resolve(opt["audio"] ?? join(dirname(file), "voiceover.mp3")), json = resolve(opt["words"] ?? join(dirname(file), "words.json"));
     if (mp3 === json) { console.error("--audio and --words must be two different files."); return 2; }
-    const there = [mp3, json].filter((f) => existsSync(f));
-    if (there.length && !replace) throw new Error(`${there.join(" and ")} already exist${there.length > 1 ? "" : "s"}; keep a copy, then add --replace to record over ${there.length > 1 ? "them" : "it"}.`);
+    if (!replace) keepTakes([mp3, json]);
     const { beats, say } = readScript(file);
     beats.forEach((b, i) => { if (withoutDirections(b) !== b.trim()) console.warn(`note: beat ${i + 1} has a direction tag. It is not spoken; delete it from the script too, or the timing check will not match.`); });
     const take = await speak(beats, say, await loadVoice(dir));
-    save(take, mp3, json);
+    save(take, mp3, json, replace);
     console.log(`Voice and model: Kokoro (${VOICE}), free voice on this computer, $0\nwrote ${mp3} (${take.seconds.toFixed(1)}s)\nwrote ${json} (${take.words.length} words)`);
     return 0;
   }

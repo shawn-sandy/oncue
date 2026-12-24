@@ -62,7 +62,7 @@ Follow the [explainer-video](../explainer-video/SKILL.md) order of work, or the 
 - Each creative choice is a fork, made by the fork loop below. The forks, their stage skills and what each is compared on are in [forks.md](references/forks.md).
 - The story skill's interview is answered from the kickoff, not asked again.
 - The beat review page is still rendered and published or served, so the person can open it later; with the handover, the director approves it after checking every frame loads.
-- With Kokoro the run is free: start the ledger with `--ceiling 0`, or with the ceiling the person named, and make no paid call unless they asked for generated pictures. The cover is then the drawn one (the cover section of the [visuals](../visuals/SKILL.md) skill), and the final report says $0.
+- With Kokoro the run is free: start the ledger with `--ceiling 0`, or with the ceiling the person named, and make no paid call unless they asked for generated pictures. The cover is then the drawn one (the cover section of the [visuals](../visuals/SKILL.md) skill), and the final report says $0, or the ledger's actual spend when a picture was bought.
 - The voiceover records one take. The director cannot hear, so a second take buys nothing it can use.
 - The cover buys one picture: the winning idea. A free run buys none.
 - Music is picked from what can be read: length, license, mood words. The log says it was not chosen by ear.

@@ -60,7 +60,7 @@ When the person asks for the whole video to be made without them ("direct it", "
 
 ### A free video
 
-When the voice is Kokoro, or the person asks for a free video, the whole run costs $0 and needs no account: drawn scenes or the person's own pictures, the drawn cover, Kokoro, Openverse music and earshot sound effects. Make no paid call, even when a paid tool is connected. Offer generated pictures or clips only when the person asks for them, with their cost, and wait for a yes.
+When the voice is Kokoro, or the person asks for a free video, the whole run costs $0 and needs no account: drawn scenes or the person's own pictures, the drawn cover, Kokoro, Openverse music and earshot sound effects. Make no paid call, even when a paid tool is connected. When the project's saved voice is ElevenLabs, ask before any audio whether to use Kokoro for this one; never spend on the saved voice for a free request. Offer generated pictures or clips only when the person asks for them, with their cost, and wait for a yes.
 
 ## The beat review gate
 
