@@ -303,10 +303,14 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.64.1 (2026-12-18)
+### 2.65.1 (2026-12-18)
 
 - Importing a `.pptx` deck now works on Windows: paths inside the file are built with forward slashes.
 - A series guide written on Windows records its `Reference:` folder with forward slashes, the same as on macOS and Linux.
+
+### 2.65.0 (2026-12-23)
+
+- Cover, illustrate, visuals and html beats now decide who makes a picture by what it shows. Objects and graphics may be drawn by the model as SVG, free. A picture with any person or character goes to an image-generation engine or uses a supplied picture, and is never drawn by hand unless the person asks for that after being told it will look worse.
 
 ### 2.64.0 (2026-12-22)
 

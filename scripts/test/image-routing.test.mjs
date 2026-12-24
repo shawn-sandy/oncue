@@ -30,3 +30,10 @@ for (const skill of ["cover", "illustrate", "visuals"]) {
     assert.doesNotMatch(guide, /creative_generate_image|creative_get_generations/);
   });
 }
+// Every place the model draws by hand must point at the no-hand-drawn-people rule.
+for (const file of ["cover/SKILL.md", "visuals/SKILL.md", "storyboard/references/spec.md"]) {
+  test(file + " links the drawn-or-generated rule", () => {
+    const text = readFileSync(new URL("../../plugins/oncue/skills/" + file, import.meta.url), "utf8");
+    assert.match(text, /image-routing\.md#drawn-or-generated/);
+  });
+}
