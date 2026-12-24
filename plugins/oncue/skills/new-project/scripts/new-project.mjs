@@ -110,7 +110,7 @@ One or two lines: what the project is and who the videos are for.
 
 ## Brand
 
-Logo: \`assets/logo.png\`. Once a video is approved, copy its \`brand\` and \`theme\` blocks into the
+Logo: \`assets/logo.png\`. Once a video is approved, copy its \`brand\`, \`theme\` and \`voice\` blocks into the
 next video's \`short.json\` and name that video here as the reference.
 
 ## Videos

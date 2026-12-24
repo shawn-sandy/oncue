@@ -2,7 +2,9 @@
 
 **Explainer Shorts where every word lands on cue.**
 
-Give your assistant a topic and get a finished explainer: storyboarded beats, an ElevenLabs voiceover, a native PowerPoint deck, and an animated MP4 where every card, step and tile appears on the exact word that names it. Make it vertical (1080×1920) for YouTube Shorts, Reels and TikTok, widescreen (1920×1080) for a YouTube video, or a custom size (even sides from 320 to 4096 px, the long side at most 2.4× the short one).
+Give your assistant a topic and get a finished explainer: storyboarded beats, a voiceover, a native PowerPoint deck, and an animated MP4 where every card, step and tile appears on the exact word that names it. Make it vertical (1080×1920) for YouTube Shorts, Reels and TikTok, widescreen (1920×1080) for a YouTube video, or a custom size (even sides from 320 to 4096 px, the long side at most 2.4× the short one).
+
+It can cost nothing: a free voice runs on your own computer, with no account. See [Make it free](docs/make-it-free.md) to hear it beside the paid one.
 
 One file, `short.json`, drives the storyboard, the voiceover script, the deck and the video, so they always match. Its `format` sets the size: frames wider than tall get a landscape layout, the rest the portrait one.
 
@@ -16,7 +18,7 @@ What you need depends on how far you go:
 | Spec validation and script extraction | Node.js 22+, the bundled engine and installed dependencies |
 | The deck (an editable 9:16 or 16:9 `.pptx`) | Node.js 22+, engine dependencies and readable spec/assets; no browser or voice connector |
 | Silent preview stills, or a silent preview video | Node.js and Playwright with Chromium; the video also needs ffmpeg |
-| The voiceover (`voiceover.mp3` and `words.json`) | The ElevenLabs connector and credits, or your own files (see [Without ElevenLabs](#without-elevenlabs)) |
+| The voiceover (`voiceover.mp3` and `words.json`) | One of: the free Kokoro voice (Node.js 22+ with npm, `ffmpeg`, and a one-time download of about 350 MB); the ElevenLabs connector and credits; or [your own recording](#your-own-recording) |
 | Stills timed to the voiceover | Node.js, Playwright with Chromium, the voiceover files and `ffprobe` on `PATH` |
 | The final voiced MP4 | All of the above, with `ffmpeg` and `ffprobe` on `PATH` |
 | Sound effects (foley) | Python 3.10+ with earshot, installed from GitHub (`pip install "earshot @ git+https://github.com/Leonxlnx/earshot"`; the PyPI name `earshot` is another project), plus what the MP4 needs to mix them in |
@@ -28,7 +30,8 @@ Setting them up:
 - **Node.js 22 or newer.** Check with `node --version`.
 - **ffmpeg and ffprobe.** One package installs both: `brew install ffmpeg` on macOS, `sudo apt install ffmpeg` on Debian or Ubuntu.
 - **Playwright with Chromium.** The assistant installs it in its copy of the engine the first time it is needed (`npm install --save-dev playwright && npx playwright install chromium`; `--save-dev` keeps it installed through later installs without touching the shipped peer range, which a plain `npm install playwright` on npm 12 rewrites in `package.json`). Where Playwright is already installed, as in many sandboxes, setup reuses that one.
-- **ElevenLabs.** An ElevenLabs account with credits, connected through tools matching the documented `creative_*` workflow. In Claude Code, add the server, then run `/mcp` in a session and sign in with your ElevenLabs account (OAuth; no API key):
+- **The free voice.** Nothing to do in advance. The first time you choose Kokoro, the assistant says the download size, asks once and installs it into `~/.oncue/kokoro`. It needs no account and no Python.
+- **ElevenLabs (optional, paid).** An ElevenLabs account with credits, connected through tools matching the documented `creative_*` workflow. In Claude Code, add the server, then run `/mcp` in a session and sign in with your ElevenLabs account (OAuth; no API key):
 
   ```bash
   claude mcp add --transport http elevenlabs https://api.elevenlabs.io/v1/mcp
@@ -45,7 +48,7 @@ Run `/plugin marketplace add shawn-sandy/oncue`, then `/plugin install oncue@onc
 
 To try it locally from a clone, run `claude --plugin-dir ./plugins/oncue`.
 
-Then ask Claude to "set up OnCue" (or run `/oncue:setup`). The setup skill reports the installed version and scope, checks Node, ffmpeg and ffprobe, the engine, Playwright with Chromium and the ElevenLabs connector listed under [Requirements](#requirements), installs what it can, and tells you which outputs are ready.
+Then ask Claude to "set up OnCue" (or run `/oncue:setup`). The setup skill reports the installed version and scope, checks Node, ffmpeg and ffprobe, the engine, Playwright with Chromium, the free voice and the ElevenLabs connector listed under [Requirements](#requirements), installs what it can, and tells you which outputs are ready.
 
 OnCue's marketplace does not auto-update by default. To update, run `claude plugin update oncue@oncue` (or choose **Update now** on the **Installed** tab of `/plugin`), then `/reload-plugins` and set up again: that replaces any engine copy the old version made. To turn OnCue on for everyone in a repository, install it with `--scope project` and commit `.claude/settings.json`; each collaborator still runs the install once. Ask Claude to "share OnCue with my team" for the exact commands.
 
@@ -74,10 +77,10 @@ A workspace administrator can import `https://github.com/shawn-sandy/oncue` thro
    For YouTube rather than Shorts, ask for a widescreen or 16:9 video instead.
 
 3. The assistant copies the engine into `oncue-engine/` in that folder and installs it, once per session, then writes the storyboard.
-4. **Check-in 1: the beats.** The assistant shows the beat list with preview stills (or a Design canvas). Change, cut or reorder beats now: once the voiceover is recorded, a wording change means paying for a new recording.
-5. **Check-in 2: the voice.** The assistant names the voice it picked and gives you two takes. Pick one, or ask for another voice.
+4. **Check-in 1: the beats.** The assistant shows the beat list with preview stills (or a Design canvas). Change, cut or reorder beats now: once the voiceover is recorded, a wording change means a new recording, which ElevenLabs charges for.
+5. **Check-in 2: the voice.** Before any audio is made, the assistant asks which voice to use, unless you named one or the project has one saved: Kokoro (free), ElevenLabs (paid) or your own recording. Kokoro makes one take. With ElevenLabs, the assistant names the voice it picked and gives you two takes; pick one, or ask for another voice.
 6. The assistant builds the deck if you asked for one, checks stills against the real word timings, and renders the video in the background. Render time depends on the machine: on an Apple M4 Max the 75-second example rendered at about 30 frames a second, in 76 seconds. Slower machines take longer.
-7. You get the MP4, plus the deck if you asked for one, with the take and voice used and the ElevenLabs credits spent.
+7. You get the MP4, plus the deck if you asked for one, with the take and voice used and what it cost: $0 with the free voice and no paid pictures.
 
 Say "go ahead without stopping" to skip the check-ins.
 
@@ -87,7 +90,7 @@ Say "go ahead without stopping" to skip the check-ins.
 - **Length and audience.** Without them, the assistant aims for 45–80 seconds in 6–10 beats.
 - **The call to action:** install, follow, visit.
 - **The brand and look:** a design system, a DESIGN.md or design tokens, a reference image or site, a few words such as "light, playful, rounded", colours, or a square PNG logo. Without one, the assistant first looks for an earlier Short, a DESIGN.md, design tokens, the project's stylesheets or a host-specific Design System when its supported tool is available, and asks when it finds more than one. With nothing to use, it takes the product's logo and site, or picks a ground, one accent and one highlight from the subject and tells you. A new look can be saved as a DESIGN.md, which later Shorts find; the assistant offers once you approve the stills.
-- **The voice,** such as "a warm, unhurried narrator". Without one, the assistant picks a clear voice suited to a product explainer.
+- **The voice:** "use the free voice", or an ElevenLabs voice such as "a warm, unhurried narrator". Without one, the assistant asks; with no preference it uses the free voice.
 - **Where it will be posted.** Shorts, Reels and TikTok get 1080×1920; a YouTube video or a landscape deck gets 1920×1080; name any other size you need.
 - **The outputs,** if you want less than the whole pipeline: only the storyboard, only the deck, or a silent preview.
 
@@ -120,7 +123,7 @@ The [new-project skill](plugins/oncue/skills/new-project/SKILL.md) sets up a med
 
 `short.json` is the source of truth. To change the copy, edit it (or ask the assistant to) and rebuild; an edit made only in the `.pptx` leaves the deck and the video out of step.
 
-### Without ElevenLabs
+### Your own recording
 
 Record or generate the narration yourself and attach the MP3. Read it from the script (`node dist/cli.js script short.json`) word for word: each line is found in the transcript by its first word.
 
@@ -180,7 +183,7 @@ Each stage is its own skill, so you can stop after any of them or start from an 
 | [threejs](plugins/oncue/skills/threejs/SKILL.md) | "3D card entrances", "a subtle 3D background" | 3D effects on the cards themselves: `theme.transition` `3d` swings each scene in on a hinge and tips its cards up into place on their cue words, and `theme.backdrop` `drift` adds a quiet field of slowly turning points; no illustrations and no narration changes |
 | [depth](plugins/oncue/skills/depth/SKILL.md) | "make a 3D explainer shot", "pull the model apart" | Lit, shadowed stills of a 3D model for `picture` beats, and orbit or exploded-view MP4 clips for `clip` beats |
 | [preview](plugins/oncue/skills/preview/SKILL.md) | "preview it", "the review page is blank" | The review page with every beat's frame, time range and cue words, published for comments or served over local HTTP so the frames load |
-| [voiceover](plugins/oncue/skills/voiceover/SKILL.md) | "voice it with ElevenLabs" | Two takes as MP3, each with a word-level transcript |
+| [voiceover](plugins/oncue/skills/voiceover/SKILL.md) | "use the free voice", "voice it with ElevenLabs", "change the voice" | `voiceover.mp3` and `words.json`: one free take from Kokoro, or two ElevenLabs takes to pick from, each with word timings |
 | [music](plugins/oncue/skills/music/SKILL.md) | "add music to this Short", "find a calm track for the video" | Three CC0 or CC BY tracks from Openverse that fit the story's tone and run at least as long as the video; the one you pick is downloaded with its credit line and mixed under the voiceover, lowered while the narrator speaks |
 | [foley](plugins/oncue/skills/foley/SKILL.md) | "add sound effects", "put a whoosh on the scene changes" | A small kit rendered with earshot on your CPU (a whoosh, tick, pop, title hit and success sound), placed by the engine on every scene change and cue word, over the voiceover and any music |
 | [record](plugins/oncue/skills/record/SKILL.md) | "make a production record", "credits sheet for this video" | One page for a finished video: the original request, story, every beat with its time, voiceover, sound effects, music and credit line, and notes, built from the files beside `short.json` |
@@ -193,7 +196,7 @@ Each stage is its own skill, so you can stop after any of them or start from an 
 ## How it works
 
 1. **Storyboard.** The assistant writes the beats into `short.json`: each beat's voiceover line, a scene (`hook`, `list`, `card`, `chat`, `steps`, `grid`, `media`, `image`, `picture`, `screen`, `code`, `html` or `cta`), and for each element the word it should enter on. It also sets the look: brand colours and fonts, and an optional `theme` for corners, type size, spacing, background and header, taken from your words, a DESIGN.md, design tokens, Figma, a reference image or a site, or found in an earlier Short, the project's stylesheets or host-specific Design Systems when their supported tool is available. See [the spec reference](plugins/oncue/skills/storyboard/references/spec.md).
-2. **Voiceover.** The ElevenLabs connector reads the whole script in one take for a consistent voice, then transcribes it with word timestamps.
+2. **Voiceover.** Kokoro reads the script on your computer and reports when it says each word, or the ElevenLabs connector reads the whole script in one take for a consistent voice, then transcribes it with word timestamps.
 3. **Deck.** The engine writes real PowerPoint text and shapes in your brand colours, on a 9:16 or 16:9 slide by the spec's orientation.
 4. **Video.** Each scene is an HTML page stepped frame by frame in headless Chromium at the spec's size; a scene too big for its frame is shrunk to fit, with a warning, with entrances on cue words, a typing effect, spotlight glows, drawn lines, scene transitions and a progress bar. ffmpeg encodes the frames and lays in the voice, and a background track under it when you add one.
 
@@ -299,9 +302,16 @@ The editor previews supported layouts approximately. It does not support arbitra
 
 ## Settings pane in Claude Code
 
-In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` in the working folder, or else the most recently changed `short.json` up to four folders below it, skipping `node_modules`, `build`, `dist` and hidden folders). A pane opens beside the chat with the spec's format, all eleven theme keys, and the brand name, logo, colours and fonts. A pick or an Enter writes that one field back to `short.json` and runs the engine's `check`; Render stills runs `stills`, with `words.json` and `voiceover.mp3` when both sit beside the spec. The beats are listed by kind only: narration, beat order and cue words are neither shown nor edited. Each edit replaces the file in one step, so nothing reads it half written. If the file changed since the pane read it, the edit is refused and the pane reloads. That check is not atomic: a change that lands between the check and the write is overwritten. The pane runs the plugin's own engine; set the `enginePath` option in `/config` to use another copy, such as a workspace engine from new-project. An installed plugin's engine has no packages of its own, so when a run fails for a missing package and `oncue-engine/` in the working folder has its packages installed, the pane offers a Use workspace engine button: pressing it runs the same command again with that engine, and later runs keep it.
+In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` in the working folder, or else the most recently changed `short.json` up to four folders below it, skipping `node_modules`, `build`, `dist` and hidden folders). A pane opens beside the chat with the spec's format, all eleven theme keys, the voice, and the brand name, logo, colours and fonts. A pick or an Enter writes that one field back to `short.json` and runs the engine's `check`. Picking a voice records nothing and charges nothing; when the video already has a recording, the pane says a new voice means recording and rendering again. Render stills runs `stills`, with `words.json` and `voiceover.mp3` when both sit beside the spec. The beats are listed by kind only: narration, beat order and cue words are neither shown nor edited. Each edit replaces the file in one step, so nothing reads it half written. If the file changed since the pane read it, the edit is refused and the pane reloads. That check is not atomic: a change that lands between the check and the write is overwritten. The pane runs the plugin's own engine; set the `enginePath` option in `/config` to use another copy, such as a workspace engine from new-project. An installed plugin's engine has no packages of its own, so when a run fails for a missing package and `oncue-engine/` in the working folder has its packages installed, the pane offers a Use workspace engine button: pressing it runs the same command again with that engine, and later runs keep it.
 
 ## Changelog
+
+### 2.66.0 (2026-12-23)
+
+- New free voice: Kokoro runs on your own computer with Node alone, with no account and no charge. `skills/voiceover/scripts/kokoro.mjs` installs it once (about 350 MB, into `~/.oncue/kokoro`), then `speak` writes the same `voiceover.mp3` and `words.json` as before. Word times come from the voice model, so nothing is transcribed. Direction tags such as `[excited]` are removed, never spoken.
+- OnCue now asks which voice to use, once, before any audio is made: Kokoro, ElevenLabs or your own recording. The answer is saved in `short.json` as `voice.use`. With no preference it uses Kokoro and says so. Projects and series that already use ElevenLabs keep it, and its steps are unchanged.
+- `short.json` takes an optional `voice`: `use`, and `say` for spellings only the free voice reads. The `/oncue-settings` pane has a Voice section that writes `voice.use`.
+- A video with the free voice makes no paid call at any stage, in `explainer-video` and `director` alike, unless you ask for generated pictures. New page: [Make it free](docs/make-it-free.md).
 
 ### 2.65.0 (2026-12-23)
 

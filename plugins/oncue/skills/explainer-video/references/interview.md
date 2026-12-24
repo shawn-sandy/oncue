@@ -25,7 +25,8 @@ Every topic needs an answer. Record each in the brief.
 | Design system | Is there a brand or design system to follow? | A DESIGN.md, tokens, a Figma file, a site, an artifact link, plain words, or none (then propose a palette). Read what they give; the theme guide maps it to `theme` and `brand`. |
 | three.js | Do they want 3D: cards that swing and tip into place, a 3D background, both, or neither? | Cards: `theme.transition` `3d` (otherwise `fade` or `blur`). Background: `theme.backdrop` `drift` (subtle, the default pick), `calm` (long or landscape videos), `space` (most motion) or `none`; any backdrop renders slower. No 3D pictures or objects. |
 | Captions | Burned-in captions? | The engine does not draw captions. Record the answer, say so plainly, and offer the word timings in `words.json` for a captions tool. Never promise burned-in captions. |
-| Voiceover | Voice and tone? | ElevenLabs AI voice, their own recording, or silent. Tone in plain words. Pick the voice yourself and say which. |
+| Voiceover | Which voice? | The question, its choices and their wording are in the [voiceover](../../voiceover/SKILL.md#which-voice) skill: Kokoro (free) first, ElevenLabs (paid), or their own recording; silent is also fine when they ask for it, and then the voiceover stage is skipped. Ask it once, before any audio, and skip it when the request names a voice or the project or series has one saved. The storyboard saves the answer as `voice.use`. |
+| Tone | How should it sound? | Plain words. With Kokoro, say it reads in one steady tone. With ElevenLabs, pick the exact voice yourself and say which. |
 | Ending | How does it end? | A call to action (exact words and link), a name card, or a plain end. |
 
 ## Follow-ups

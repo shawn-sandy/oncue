@@ -1,7 +1,7 @@
 ---
 name: deck-to-video
 description: Turn a finished PowerPoint, Google Slides or Keynote deck into a narrated MP4 without changing the original file. Each slide is shown exactly as designed, narrated from its speaker notes or from a line drafted for it, and changes on the word that starts the next slide. Use when the user has a .pptx, an .odp or a PDF export and wants a video of it, such as "make a video from my deck", "narrate these slides", "turn this presentation into a video" or "add a voiceover to my Google Slides".
-compatibility: 'Node.js 22+, the bundled engine, ffmpeg and ffprobe. Rendering slides needs LibreOffice (soffice) and poppler (pdftoppm), or slide images exported from the deck. Voiceover needs ElevenLabs creative tools or supplied audio with matching word timestamps.'
+compatibility: 'Node.js 22+, the bundled engine, ffmpeg and ffprobe. Rendering slides needs LibreOffice (soffice) and poppler (pdftoppm), or slide images exported from the deck. Voiceover needs the free voice, ElevenLabs creative tools or supplied audio with matching word timestamps.'
 argument-hint: '[path to a .pptx, .odp or PDF export]'
 ---
 
@@ -90,7 +90,7 @@ This exits with an error until the file is approved. Only its output is the scri
 
 ## 5. Record the voiceover
 
-Use the voiceover skill (`../voiceover/SKILL.md`) with the script from step 4. `recording-plan.json` lists each recording in order with the file names to save: `voiceover-01.mp3` and `words-01.json` for the first, and so on. Most decks need exactly one. Use the same voice for every recording.
+Use the voiceover skill (`../voiceover/SKILL.md`) with the script from step 4. It asks which voice to use, free or paid, unless one is already chosen. `recording-plan.json` lists each recording in order with the file names to save: `voiceover-01.mp3` and `words-01.json` for the first, and so on. Most decks need exactly one. Use the same voice for every recording.
 
 ## 6. Assemble
 
@@ -108,4 +108,4 @@ ffmpeg -ss 5 -i <folder>/deck.mp4 -frames:v 1 <folder>/check-5s.png
 
 ## 7. Deliver
 
-Send the MP4 and say in a few lines: how many slides, which were narrated from notes and which from drafted lines, which voice, what it cost in credits, anything that was not verified (for example rendering fidelity on a slide), and that the original file is unchanged, with its checksum from `source-manifest.json`.
+Send the MP4 and say in a few lines: how many slides, which were narrated from notes and which from drafted lines, which voice, what it cost ($0 with the free voice, otherwise the credits), anything that was not verified (for example rendering fidelity on a slide), and that the original file is unchanged, with its checksum from `source-manifest.json`.

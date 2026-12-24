@@ -200,6 +200,15 @@ export interface Line {
 
 export interface Format { width: number; height: number }
 
+/** Who reads the script: the free voice on this computer, the paid ElevenLabs voices, or the person's own recording. */
+export const VOICES = ["kokoro", "elevenlabs", "recording"] as const;
+export interface Voice {
+  /** The person's saved answer to "which voice?". Unset means nobody has chosen yet, so the voiceover skill asks. */
+  use?: (typeof VOICES)[number];
+  /** Spellings only the free voice reads, by the written word: { "Nguyen": "win" }. Never drawn, so viewers never see them. */
+  say?: Record<string, string>;
+}
+
 export interface Spec {
   title: string;
   /**
@@ -210,6 +219,8 @@ export interface Spec {
   brand: Brand;
   /** Corners, type size, spacing, background and header, for the video and the deck alike. */
   theme?: Theme;
+  /** The saved voice choice; read by the voiceover skill, not drawn by either renderer. */
+  voice?: Voice;
   lines: Line[];
 }
 
@@ -538,6 +549,20 @@ function checkTheme(theme: unknown): void {
   }
 }
 
+/** voice is optional: a listed voice, and spellings that are all non-empty text. */
+function checkVoice(voice: unknown): void {
+  if (voice === undefined) return;
+  if (!isObj(voice)) fail("voice", 'must be an object such as { "use": "kokoro" }');
+  for (const k of Object.keys(voice)) if (k !== "use" && k !== "say") fail(`voice.${k}`, "is not a voice key; use use, say");
+  if (voice.use !== undefined && !(VOICES as readonly unknown[]).includes(voice.use)) fail("voice.use", `must be one of ${VOICES.join(", ")}`);
+  if (voice.say === undefined) return;
+  if (!isObj(voice.say)) fail("voice.say", 'must be an object such as { "Nguyen": "win" }');
+  for (const [k, v] of Object.entries(voice.say)) {
+    if (!k.trim() || /\s/.test(k)) fail("voice.say", `"${k}" must be one written word`);
+    str(v, `voice.say.${k}`);
+  }
+}
+
 /** WCAG 2 contrast ratio of two #rrggbb colours, from 1 (same) to 21 (black on white). */
 export function contrast(a: string, b: string): number {
   const lum = (hex: string): number => {
@@ -594,6 +619,7 @@ export function loadSpec(file: string): LoadedSpec {
   if (b.deckFonts.mono !== undefined) str(b.deckFonts.mono, "brand.deckFonts.mono");
   if (b.art !== undefined) checkArt(b.art, "brand.art", fail);
   checkTheme(spec.theme);
+  checkVoice(spec.voice);
   if (!Array.isArray(spec.lines) || spec.lines.length === 0) fail("lines", "needs at least one line");
   const dir = dirname(resolve(file));
   spec.lines.forEach((l, i) => {

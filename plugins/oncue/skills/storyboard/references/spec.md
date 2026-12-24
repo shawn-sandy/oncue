@@ -12,6 +12,7 @@ The full worked example is the engine's `examples/sample/short.json`.
 | `format` | `{ width, height }` | Pixels. `1080` × `1920` (9:16) for YouTube Shorts, Reels and TikTok; `1920` × `1080` (16:9) for a YouTube video or a landscape deck. Wider than tall uses the landscape layout, anything else the portrait one, so square and 4:5 sizes (`1080` × `1080`, `1080` × `1350`) keep its Shorts inset, leaving less room, so dense scenes shrink; the deck snaps to 9:16 or 16:9 the same way. Each side must be an even whole number from 320 to 4096 (H.264 needs even sizes), and the long side at most 2.4× the short side. A scene too big for its frame is shrunk to fit, with a warning, and every scene's scale is written to `build/fit.json`. |
 | `brand` | object | Colours, logo and fonts. See below. |
 | `theme` | object | Optional. Corners, type size, spacing, background, header and backdrop. See below. |
+| `voice` | object | Optional. `use` is the saved voice choice: `kokoro` (free, runs on this computer), `elevenlabs` (paid) or `recording` (the person's own). Unset means nobody has chosen, so the voiceover skill asks. `say` holds spellings only the free voice reads, by the written word, such as `{ "Nguyen": "win" }`; they are never drawn. Neither key changes a frame or a slide. |
 | `lines` | array | One entry per beat, in order. Each beat is one voiceover line and one scene. |
 
 ## brand
