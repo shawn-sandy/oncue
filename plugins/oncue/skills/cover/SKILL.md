@@ -51,8 +51,9 @@ The art is one picture, the plate, plus an optional subject cut-out layered over
 
 1. **Ask where the art comes from, every time**: generated art, the person's photos, or a mix. Do not assume.
 2. **Photos**: copy them into `images/` beside `cover.json` as PNG or JPEG.
-3. **Generated or edited art.** Follow [image routing](../visuals/references/image-routing.md) before choosing a tool. Match the project art style in `brand.art`.
-4. Use versioned names such as `images/cover-art-v2.png` and `images/cover-subject-v2.png`. Reference the chosen files in cover.json.
+3. **Drawn art**: only for a scene with no person or character (image routing, [Drawn or generated](../visuals/references/image-routing.md#drawn-or-generated)). A scene with people uses the person's photo (step 2) or generated art (step 4).
+4. **Generated or edited art.** Follow [image routing](../visuals/references/image-routing.md) before choosing a tool. Match the project art style in `brand.art`.
+5. Use versioned names such as `images/cover-art-v2.png` and `images/cover-subject-v2.png`. Reference the chosen files in cover.json.
 
 ## 5. Write and render
 

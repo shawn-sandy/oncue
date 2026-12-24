@@ -38,7 +38,7 @@ Say which beats you picked and why, in one line each, and let the person change 
 
 For each picture beat, plan the shot and write it to `shots.md` ([format](references/shot-list.md)):
 
-- **What it shows**: who, where, doing what. Draw people, places, objects and moments, never a screen's contents: no app, web page, terminal, slide or video playing on a monitor or phone. Show the person reacting, the desk, the room, the hands. The Truth rules (`../visuals/SKILL.md`, section 2) apply to every shot: no product interface, no real person, no logo.
+- **What it shows**: who, where, doing what. Show people, places, objects and moments, never a screen's contents: no app, web page, terminal, slide or video playing on a monitor or phone. Show the person reacting, the desk, the room, the hands. The Truth rules (`../visuals/SKILL.md`, section 2) apply to every shot: no product interface, no real person, no logo.
 - **The camera**: push `in` to focus, pull `out` to reveal, pan `left` or `right` to follow, tilt `up` or `down`, `still` to rest, and the word in that beat's `vo` it starts on.
 - **The words**: a short `title` and `caption`, if any. Words are real text in the beat, never inside the picture.
 

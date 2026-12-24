@@ -34,7 +34,7 @@ When a request needs one of these and no real picture was supplied, make nothing
 Use the first source that fits:
 
 1. **The person's own screenshots and photos.** Ask for one whenever the beat shows a real screen, page, product, person or place. Copy it into `images/` beside `short.json`.
-2. **A drawn diagram, chart or timeline.** Write it as SVG, or HTML with `body { margin: 0 }`, sized to the viewport, in the brand colours from `brand.colors`, with short labels only. Turn it into a PNG with Playwright from the engine folder (set up as in the explainer-video skill, `../explainer-video/SKILL.md`), using absolute paths:
+2. **A drawn diagram, chart or timeline.** Write it as SVG, or HTML with `body { margin: 0 }`, sized to the viewport, in the brand colours from `brand.colors`, with short labels only. Objects and graphics only: a picture with any person or character follows [Drawn or generated](references/image-routing.md#drawn-or-generated). Turn it into a PNG with Playwright from the engine folder (set up as in the explainer-video skill, `../explainer-video/SKILL.md`), using absolute paths:
 
    ```bash
    node - "/absolute/path/to/diagram.svg" "/absolute/path/to/images/beat-03.png" 1080 1080 <<'NODE'
