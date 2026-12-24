@@ -52,7 +52,7 @@ Before merging:
 
 **Acceptance criteria:**
 
-- [ ] A new project with no saved voice asks the voice question once, before any audio is made, with both descriptions. Choosing Kokoro, or giving no preference, leads to a finished explainer with no paid call and $0 in the record, even when ElevenLabs is connected.
+- [ ] A new project with no saved voice asks the voice question once, before any audio is made, with both descriptions. Where Kokoro can run and its download works, choosing it, or giving no preference, leads to a finished explainer with no paid call and $0 in the record, even when ElevenLabs is connected. Anywhere else, OnCue says so and offers ElevenLabs or a recording, and never switches to a paid voice by itself.
 - [ ] `check` finds every word of the sample script in the free voice's timings, and at least 9 of 10 sentence starts are within 0.1 seconds of the sound.
 - [ ] Numbers, names and "OnCue" are said correctly in a test script, or can be fixed with a spelling the viewer never sees.
 - [ ] If the download is refused or fails, OnCue says so in one line, keeps the script and storyboard, and offers ElevenLabs or a recording.
