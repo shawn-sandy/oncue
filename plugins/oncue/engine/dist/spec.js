@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.plain = exports.hasMarkup = exports.WIDE = exports.MAX_CLIP_CARDS = exports.MAX_CODE_LINES = exports.CAMERA_AMOUNTS = exports.CAMERA_MOVES = exports.MAX_SCREEN_FOCUS = exports.COVER_STYLES = exports.HTML_STYLES = exports.TRANSITIONS = exports.BACKDROPS = exports.HEADERS = exports.DEFAULTS = exports.SCALES = void 0;
+exports.plain = exports.hasMarkup = exports.WIDE = exports.VOICES = exports.MAX_CLIP_CARDS = exports.MAX_CODE_LINES = exports.CAMERA_AMOUNTS = exports.CAMERA_MOVES = exports.MAX_SCREEN_FOCUS = exports.COVER_STYLES = exports.HTML_STYLES = exports.TRANSITIONS = exports.BACKDROPS = exports.HEADERS = exports.DEFAULTS = exports.SCALES = void 0;
 exports.look = look;
 exports.checkFormat = checkFormat;
 exports.stageFor = stageFor;
@@ -77,6 +77,8 @@ exports.CAMERA_AMOUNTS = { subtle: 0.06, medium: 0.12, strong: 0.2 };
 exports.MAX_CODE_LINES = 16;
 /** The most cards that fit over a clip. */
 exports.MAX_CLIP_CARDS = 4;
+/** Who reads the script: the free voice on this computer, the paid ElevenLabs voices, or the person's own recording. */
+exports.VOICES = ["kokoro", "elevenlabs", "recording"];
 const KINDS = new Set(["hook", "list", "card", "chat", "steps", "grid", "media", "image", "picture", "screen", "code", "html", "clip", "cta"]);
 const HEX = /^#[0-9a-fA-F]{6}$/;
 function fail(path, msg) { throw new Error(`short.json ${path}: ${msg}`); }
@@ -465,6 +467,27 @@ function checkTheme(theme) {
             fail(`theme.${k}`, `must be one of ${allowed.join(", ")}`);
     }
 }
+/** voice is optional: a listed voice, and spellings that are all non-empty text. */
+function checkVoice(voice) {
+    if (voice === undefined)
+        return;
+    if (!isObj(voice))
+        fail("voice", 'must be an object such as { "use": "kokoro" }');
+    for (const k of Object.keys(voice))
+        if (k !== "use" && k !== "say")
+            fail(`voice.${k}`, "is not a voice key; use use, say");
+    if (voice.use !== undefined && !exports.VOICES.includes(voice.use))
+        fail("voice.use", `must be one of ${exports.VOICES.join(", ")}`);
+    if (voice.say === undefined)
+        return;
+    if (!isObj(voice.say))
+        fail("voice.say", 'must be an object such as { "Nguyen": "win" }');
+    for (const [k, v] of Object.entries(voice.say)) {
+        if (!k.trim() || /\s/.test(k))
+            fail("voice.say", `"${k}" must be one written word`);
+        str(v, `voice.say.${k}`);
+    }
+}
 /** WCAG 2 contrast ratio of two #rrggbb colours, from 1 (same) to 21 (black on white). */
 function contrast(a, b) {
     const lum = (hex) => {
@@ -533,6 +556,7 @@ function loadSpec(file) {
     if (b.art !== undefined)
         (0, art_1.checkArt)(b.art, "brand.art", fail);
     checkTheme(spec.theme);
+    checkVoice(spec.voice);
     if (!Array.isArray(spec.lines) || spec.lines.length === 0)
         fail("lines", "needs at least one line");
     const dir = (0, node_path_1.dirname)((0, node_path_1.resolve)(file));

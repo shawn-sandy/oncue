@@ -56,6 +56,6 @@ Without shell access or Node, create the same folders and files by hand from the
 
 ## 3. Finish setup and hand over
 
-1. If the project has a logo, put it at `projects/<project>/assets/logo.png` (square PNG). For a second video in a project, copy `brand` and `theme` from the reference video named in the project README.
+1. If the project has a logo, put it at `projects/<project>/assets/logo.png` (square PNG). For a second video in a project, copy `brand`, `theme` and `voice` from the reference video named in the project README.
 2. If the workspace is not a git repository and the person wants one, run `git init` there. Do not commit, push or create a remote unless asked.
 3. Report the video folder and the next step: the [explainer-video](../explainer-video/SKILL.md) skill, run from the workspace root with the video folder as the place to write `short.json`. Its setup makes the shared `oncue-engine/` there. Do not start the brief or storyboard unless the person asked for the video too.

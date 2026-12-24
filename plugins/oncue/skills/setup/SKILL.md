@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Get OnCue ready to run. Report the installed plugin version and installation state and how to update it or install it for collaborators, check Node, ffmpeg and ffprobe, set up the engine with Playwright and Chromium, check the ElevenLabs connector, fix what can be fixed in the session, and report which outputs (storyboard, deck, stills, voiceover, video) will work. Use when the user has just installed the plugin, asks to set up, check, update or share OnCue, asks what they need to make a Short or a widescreen landscape 16:9 YouTube video, or a stage failed because Playwright, ffmpeg or ElevenLabs is missing.
+description: Get OnCue ready to run. Report the installed plugin version and installation state and how to update it or install it for collaborators, check Node, ffmpeg and ffprobe, set up the engine with Playwright and Chromium, check the free voice and the ElevenLabs connector, fix what can be fixed in the session, and report which outputs (storyboard, deck, stills, voiceover, video) will work. Use when the user has just installed the plugin, asks to set up, check, update or share OnCue, asks what they need to make a Short or a widescreen landscape 16:9 YouTube video, or a stage failed because Playwright, ffmpeg or ElevenLabs is missing.
 compatibility: 'A shell for runtime checks and a writable workspace. Node.js 22+ for the bundled engine; Playwright Chromium for stills/video; ffmpeg for video; ffprobe for audio timing. External accounts are optional.'
 ---
 
@@ -135,7 +135,13 @@ Open a frame from `examples/sample/build/stills/`: it must show the styled scene
 
 In ChatGPT and Codex prefer the available built-in image tool for generation and reference edits unless a provider was explicitly selected. Check the specific operation. On other hosts ask for a provider. When unavailable explain and ask, including after tool failures. Follow [image routing](../visuals/references/image-routing.md). Setup only checks capability. Keep ElevenLabs voice setup independent.
 
-## 6. ElevenLabs and downloads
+## 6. Voices and downloads
+
+### The free voice
+
+Kokoro runs on this computer with Node alone: no account and no Python. Run `node <plugin>/skills/voiceover/scripts/kokoro.mjs status`: exit 0 is ready, exit 3 is not installed. Installing it downloads about 350 MB into `~/.oncue/kokoro`, never into the plugin, so say the size and ask once; on a yes run the same script with `setup` and play or send the `sample.mp3` it writes. Saving a voiceover also needs ffmpeg. Its pronunciation package contains eSpeak NG, which has its own licence, so OnCue downloads it and does not ship it. A session with no shell, or one whose network refuses the download, cannot use this voice: report it blocked and name ElevenLabs or the person's own recording. Do not choose a voice during setup; the voiceover skill asks.
+
+### ElevenLabs
 
 Discover the available tools and read their schemas. The voiceover workflow expects the `creative_*` flow, including create-flow, list-voices, generate-speech, status, attach-reference and transcription tools. Never call a generation/transcription tool during setup, invent a tool, or silently choose another provider.
 
@@ -189,7 +195,7 @@ Tell the person where the file is so they can add links later.
 
 ## 8. Report
 
-Give a short table of the host/execution surface, loaded plugin version and installation state, Node, engine install/example check, Playwright/browser render, ffmpeg, ffprobe, `soffice`, `pdftoppm`, ElevenLabs and the project `CLAUDE.md` (created, appended, left alone or skipped). Mark each **ready**, **missing**, **blocked** or **not tested** from observed evidence. Name any engine copy replaced or update waiting for a new session. Then report outputs independently:
+Give a short table of the host/execution surface, loaded plugin version and installation state, Node, engine install/example check, Playwright/browser render, ffmpeg, ffprobe, `soffice`, `pdftoppm`, the free voice, ElevenLabs and the project `CLAUDE.md` (created, appended, left alone or skipped). Mark each **ready**, **missing**, **blocked** or **not tested** from observed evidence. Name any engine copy replaced or update waiting for a new session. Then report outputs independently:
 
 | Output | Needs |
 | --- | --- |
@@ -198,7 +204,8 @@ Give a short table of the host/execution surface, loaded plugin version and inst
 | Deck | Spec-check requirements plus a writable output folder |
 | Preview stills and diagram PNGs | Engine, Playwright package and a successful Chromium launch |
 | Silent preview video | Stills requirements plus ffmpeg |
-| Generated voiceover | Connected supported ElevenLabs tools and generation authorization |
+| Free voiceover (Kokoro) | A shell, Node 22+ with npm, ffmpeg, and its one-time download of about 350 MB |
+| ElevenLabs voiceover | Connected supported ElevenLabs tools and generation authorization |
 | Supplied voiceover | MP3 and matching word timestamps; transcription tools if timestamps are absent |
 | Voice-timed stills | Stills requirements, matching audio/timestamps and ffprobe |
 | Final video with audio | Video requirements, matching audio/timestamps and ffprobe |

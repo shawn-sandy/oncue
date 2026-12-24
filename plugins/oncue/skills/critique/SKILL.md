@@ -100,7 +100,7 @@ The redo line must work in a session that has none of this conversation. Write i
 | Fix | Skill in the redo line |
 | --- | --- |
 | Scene text, a picture, an icon | [visuals](../visuals/SKILL.md), or [storyboard](../storyboard/SKILL.md) for scene text; then re-render |
-| Narration wording | [update](../update/SKILL.md) "redo its voice"; the line must say a new take is a paid call and to show the cost before recording |
+| Narration wording | [update](../update/SKILL.md) "redo its voice"; the line must say what a new take costs: nothing with Kokoro, otherwise a paid call whose cost is shown before recording |
 | A sound effect | [foley](../foley/SKILL.md), naming the role and the gain change |
 | The music | [music](../music/SKILL.md) |
 | The whole video's loudness | ffmpeg, writing a normalized copy beside the render and keeping the original; OnCue's engine has no loudness control |

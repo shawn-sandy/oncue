@@ -3,7 +3,7 @@ import type { EngineInterface, Register, RenderChildren } from 'claude-code'
 
 import type { Doc, Report } from '../types'
 
-// A pane that shows the format, brand and theme of an OnCue short.json and writes
+// A pane that shows the format, brand, theme and voice of an OnCue short.json and writes
 // each edit straight back to the file, then runs the engine's `check` on it.
 // Narration, beat order and cue words are never touched: changing them after a
 // voiceover is recorded means recording again.
@@ -21,6 +21,12 @@ const picked = atom({ plugin: 'oncue', key: 'picked' } as const, '', { shape: 'p
 const LABEL = 12
 
 const COLORS = ['ground', 'card', 'chip', 'rule', 'ink', 'muted', 'accent', 'highlight', 'you', 'panel', 'panelInk', 'panelMuted', 'panelRule'] as const
+// The voices engine/src/spec.ts accepts, as the interview offers them: the free one first.
+const VOICES = [
+  { value: 'kokoro', label: 'Kokoro (free, on this computer)' },
+  { value: 'elevenlabs', label: 'ElevenLabs (paid, needs an account)' },
+  { value: 'recording', label: 'Your own recording' },
+]
 // The theme keys and values engine/src/spec.ts accepts, default first.
 const THEME: Record<string, readonly string[]> = {
   radius: ['soft', 'sharp', 'round'],
@@ -219,7 +225,7 @@ export const register: Register = (on, options) => {
   const engine = typeof options.enginePath === 'string' ? options.enginePath.replace(/\/+$/, '') : ''
 
   on('session.start', async ($, e, next) => {
-    await $.command.register({ name: COMMAND, description: 'Show and edit an OnCue short.json (format, brand, theme) in a pane', argumentHint: '[path to short.json]' })
+    await $.command.register({ name: COMMAND, description: 'Show and edit an OnCue short.json (format, brand, theme, voice) in a pane', argumentHint: '[path to short.json]' })
     return next(e)
   })
 
@@ -270,6 +276,8 @@ export const register: Register = (on, options) => {
     const d = await read($, doc)
     const r = await read($, report)
     const open = await read($, details)
+    // A deck's or a kept take's files count too: any recording means a new voice is a new recording.
+    const isRecorded = d ? (await $.fs.list(dirOf(d.path)).catch(() => [])).some((f) => /^voiceover.*\.mp3$/.test(f.name)) : false
     // ponytail: padding aligns only in a monospace terminal; desktop lays its own labels out.
     const pad = (label: string) => (e.surface === 'terminal' ? label.padEnd(LABEL) : label)
     if (!d) return <Text dimColor>No short.json open. Run /{COMMAND} [path].</Text>
@@ -291,6 +299,7 @@ export const register: Register = (on, options) => {
     const wide = text(at(spec, ['format', 'width']))
     const tall = text(at(spec, ['format', 'height']))
     const size = `${wide}x${tall}`
+    const voice = text(at(spec, ['voice', 'use']))
     const field = (path: readonly string[], label: string, check?: (v: string) => string | null) => (
       <Box key={`pad.${path.join('.')}`} paddingBottom={1}>
       <Input
@@ -424,6 +433,25 @@ export const register: Register = (on, options) => {
             </Box>
           )
         }))}
+
+        {section('Voice', [
+          <Box key="pad.voice" paddingBottom={1}>
+          <Select
+            key="voice.use"
+            label={pad('voice')}
+            options={[{ value: UNSET, label: 'Not chosen: OnCue asks before recording' }, ...VOICES, ...(voice && !VOICES.some((v) => v.value === voice) ? [{ value: voice }] : [])]}
+            value={voice || UNSET}
+            onSelect={(v) => {
+              if (v !== (voice || UNSET)) void apply($, engine, ['voice', 'use'], v === UNSET ? undefined : v)
+            }}
+          />
+          </Box>,
+          <Text key="voice-note" dimColor>
+            {isRecorded
+              ? 'This video already has a recording. A new voice means recording and rendering it again; picking one here does neither.'
+              : 'Picking a voice here records nothing and charges nothing.'}
+          </Text>,
+        ])}
 
         {section('Brand', [
           field(['brand', 'name'], 'name'),
