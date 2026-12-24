@@ -35,7 +35,7 @@ Then start a new Claude Code session, or run `/reload-plugins`, and ask for a vi
 
 - **What the setup can do by itself:** HyperFrames, FFmpeg (the program that saves the video) and a browser for rendering, all kept in OnCam's own folder. A test on Linux on 2026-12-23 installed HyperFrames and FFmpeg this way in 13 seconds and rendered a video.
 - **What it cannot do:** install Node.js 22.19 or newer. If it is missing, setup gives one download link and carries on when the person says it is done.
-- **Size:** about 540 MB for HyperFrames and FFmpeg as tested, plus about 355 MB for Kokoro, the free default voice. Trim the first number if possible. ElevenLabs is the paid choice. Kokoro and its caption timing come from the free explainers brief, built once and shared.
+- **Size:** about 540 MB for HyperFrames and FFmpeg as tested, plus about 355 MB if the person picks Kokoro, the free voice. Trim the first number if possible. The interview asks which voice to use, Kokoro or ElevenLabs, as the free explainers brief describes. Kokoro and its caption timing come from the free explainers brief, built once and shared.
 - Nothing is installed without a yes, nothing needs an administrator password, and system programs are not changed.
 - HyperFrames sends usage data unless told not to. Setup turns that off and says so.
 - HyperFrames' version is fixed and tested before each update, because it changes often.
@@ -59,7 +59,7 @@ Before merging:
 - [ ] On a clean Mac with Node.js, the first request reaches a playing test clip after one yes and no typed commands. On a Mac that already has HyperFrames, nothing is downloaded twice.
 - [ ] With Node.js missing, a download refused or the internet off, setup stops with one plain next step, and running it again picks up where it left off.
 - [ ] Each of the four kinds gives a finished 9:16 video with voice, readable captions and graphics, `npx hyperframes check` reports no errors, and OnAir can prepare it for posting.
-- [ ] With the defaults, the estimate and the final record both show $0.
+- [ ] With the Kokoro voice, the estimate and the final record both show $0.
 - [ ] A request that is really an explainer or needs a presenter is pointed to OnCue or the hosted video, and a missing screenshot or number is asked for, never made up.
 - [ ] `npm run validate` passes, with tests for setup using fake downloads, the setup page's commands match what setup runs, and existing OnCue videos are unchanged.
 

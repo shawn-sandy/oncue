@@ -4,7 +4,7 @@ type: feature
 created: 2026-12-23
 repo: shawn-sandy/oncue
 artifact: aeeee8f1-ec53-4032-993c-bb37d3310ddb
-published: 552c2f3c7056
+published: fecc0c8389e9
 ---
 
 # Blueprint: OnCam puts a presenter in front of OnCue's graphics
@@ -40,7 +40,7 @@ A creator with one idea gets a vertical Short in which an AI presenter opens, ha
 - The host is drawn inside the page from unpacked frames, the way `clip` beats are, instead of PR 100's ffmpeg overlay, because that overlay would cover the captions and the frames keep rendering a pure function of time.
 - PRs 99 and 100 are sources, not merges: the host design steps, portrait guide, stale-clip check and roles move over. Shawn closes them once OnCam ships.
 - The engine stays in OnCue. OnCam calls OnCue's skills by name and has no engine, because a second renderer means every fix lands twice.
-- The voice is Kokoro by default, which is free, with ElevenLabs as the paid choice (decided by Shawn on 2026-12-23). The host is lip-synced to that recording either way.
+- The interview asks which voice to use, Kokoro (free) or ElevenLabs (paid), with a short description of each (decided by Shawn on 2026-12-23). The host is lip-synced to that recording either way.
 - The default model is HeyGen Avatar 6 Turbo, because it was the cheapest talking-head model priced. The better model needs its own yes.
 - The budget for an average one-minute Short with the defaults is $3 (set by Shawn), about 16,500 ElevenLabs credits at his plan's rate. A key-moments Short needs about $1.37 of it, counting OnCue's 20% reserve and an ElevenLabs voiceover and transcript. With Kokoro it needs less.
 - OnCam estimates the whole video before anything paid is made. When the estimate is over $3, it says so, shows what drives the cost and asks before going on. A full-time Turbo host is about $4.07 with the reserve, so it always asks.
@@ -68,7 +68,7 @@ A creator with one idea gets a vertical Short in which an AI presenter opens, ha
 
 ### Before starting
 
-- [ ] Approve one 15-second look test on ElevenLabs: about $0.83, or about $0.42 while the launch discount lasts, plus one set of portraits, priced first. Why you: it spends your credits. Blocks: step 1. Confirm: say "run the look test".
+- [ ] Approve one 15-second look test on ElevenLabs: about $0.83, or about $0.42 while the launch discount lasts, plus about $0.28 for a 5-second Kokoro lip-sync check if you pick the ElevenLabs voice, and one set of portraits, priced first. Why you: it spends your credits. Blocks: step 1. Confirm: say "run the look test".
 - [ ] Pick the test presenter from four generated portraits. Why you: it is your taste, and the face sets the look. Blocks: step 2. Confirm: name the portrait you chose.
 - [ ] Watch the look test and accept or reject it. Why you: only you can say whether she meets your "no AI slop" bar. Blocks: steps 3 to 15. Confirm: say "go" or what is wrong.
 
@@ -84,8 +84,8 @@ A creator with one idea gets a vertical Short in which an AI presenter opens, ha
 
 ### Lane: look-test (owns: docs/devrelay/oncam-look-test/**)
 
-1. Record about 15 seconds of host lines with Kokoro and generate four portraits with the prompt rules in PR 99's `references/portrait.md`, showing the price first. Why: moves "the presenter is accepted before the build"; the test needs a real face and voice. Verify: four portraits and one voice file exist, and the credits charged are in `docs/devrelay/oncam-look-test/notes.md`.
-2. Lip-sync the chosen portrait once with HeyGen Avatar 6 Turbo, then lay out one full-frame shot and one split-screen shot by hand with ffmpeg, captions included. Why: moves "the presenter is accepted before the build"; it proves the look and the price for under a dollar. Verify: a test MP4 plays with sound, `notes.md` records estimated and charged credits, and Shawn has said go or no-go.
+1. Record about 15 seconds of host lines with the voice Shawn picks, plus one 5-second Kokoro line if he picks ElevenLabs, and generate four portraits with the prompt rules in PR 99's `references/portrait.md`, showing the price first. Why: moves "the presenter is accepted before the build"; the test needs a real face and voice. Verify: four portraits, the chosen voice file and a Kokoro recording exist (one file if he picks Kokoro), and the credits charged are in `docs/devrelay/oncam-look-test/notes.md`.
+2. Lip-sync the chosen portrait once with HeyGen Avatar 6 Turbo, and lip-sync the 5-second Kokoro line too if ElevenLabs was picked, then lay out one full-frame shot and one split-screen shot by hand with ffmpeg, captions included. Why: moves "the presenter is accepted before the build"; it proves the look and the price for about a dollar, and Kokoro is the voice used when nobody answers, so her lips must match it whichever voice is picked. Verify: a test MP4 plays with sound, the host's lips match a Kokoro recording, `notes.md` records estimated and charged credits, and Shawn has said go or no-go.
 
 ### Lane: engine (owns: plugins/oncue/engine/**, plugins/oncue/skills/storyboard/references/spec.md; after: look-test)
 
