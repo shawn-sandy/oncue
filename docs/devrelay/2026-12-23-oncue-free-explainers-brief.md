@@ -48,7 +48,7 @@ Before starting:
 
 Before merging:
 
-- [ ] Make one free explainer on your Mac with ElevenLabs disconnected, and say where you got stuck.
+- [x] Make one free explainer on your Mac with ElevenLabs disconnected, and say where you got stuck. Confirmed by Shawn on 2026-12-24: a 23-second explainer for $0. That run used the installed OnCue 2.65.0 instructions with this branch's voice script, and ElevenLabs was connected, so it does not prove the first or fifth criterion below.
 
 **Acceptance criteria:**
 
