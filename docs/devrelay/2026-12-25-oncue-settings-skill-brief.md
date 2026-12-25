@@ -2,7 +2,7 @@
 status: approved
 issue: https://github.com/shawn-sandy/oncue/issues/165
 artifact: d29c6ba5-6030-43d7-afb7-f8d672703bff
-published: b6b639576155
+published: d9437f5e5ec8
 created: 2026-12-25
 updated: 2026-12-25
 repo: shawn-sandy/oncue
@@ -28,8 +28,8 @@ difficulty: Medium
 
 **Constraints:**
 
-- Order: chat, the video's `short.json`, a series guide, the project's `oncue.json`, what OnCue finds today (the project's newest video, then its design system), then OnCue's built-in defaults. Existing videos never change.
-- Look, brand and voice start as "not set" and stay out of the file until someone chooses them. Otherwise saving the defaults would hide the project's own design system.
+- Order: chat, the video's `short.json`, a series guide, then the project's `oncue.json`. After that, each setting falls back as it does today: the look and brand to OnCue's look search (an earlier video first, then design files), the voice to the project's newest other video and then a question, and the rest to the built-in defaults. Existing videos never change.
+- Look, brand, voice and credit limit start as "not set" and stay out of the file until someone chooses them. Otherwise saving the defaults would hide the project's own design system, or give the free voice a paid limit. With no limit set, the director keeps its own: 0 with the free voice, otherwise 2,000.
 - Not included: defaults shared by all projects, editing an existing video's settings, or changing the current settings mod.
 - A page can't write to a computer, so Claude must run where the folder is. Until then the choices wait on the page. If the button can't reach Claude, the page hides it and says what to type. Hosts without artifact pages ask for the settings in chat.
 - There is one page, showing one project at a time. Opening another project asks first when choices are waiting. The page is private, and no passwords or API keys go in it or the file.
@@ -52,7 +52,7 @@ Before merging:
 - [ ] An unknown frame or a negative credit limit is refused by name and the file stays untouched, proven by a run with bad answers.
 - [ ] With no `oncue.json`, the repository's existing evals still pass.
 - [ ] `npm run validate` passes with the new skill included, and with a test that the page's colors and fonts match the OnCue design system.
-- [ ] Start to finish: create a project, change three settings on the page, save, and a new storyboard uses all three unless chat says otherwise.
+- [ ] Start to finish: create a project, change the look, the voice and the credit limit on the page, and save. In a new video the storyboard uses the look, the voiceover the voice and the director the limit, unless chat says otherwise.
 
 **Delivery:** One pull request in devrelay-agent for the setup skill changes, with a test that the button is hidden when Claude can't be reached. Then one in OnCue, with docs, a version bump, and the December 22 settings brief marked as replaced. Ask before merging either.
 
