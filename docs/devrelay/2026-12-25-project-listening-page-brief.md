@@ -7,7 +7,7 @@ repo: shawn-sandy/oncue
 priority: Medium
 difficulty: Medium
 artifact: 75f8d9f6-e31a-4537-a7a0-5e40255cff48
-published: 7070f4f470a5
+published: ff028d5b208a
 ---
 
 # Implementation brief: A page that reads a project's stories
@@ -36,7 +36,7 @@ published: 7070f4f470a5
 - One private page per project, kept at the same address. The address is recorded in the project's README so later sessions find it. Sharing the page is left to the person.
 - It finds videos by their `story.md` and `short.json` files, so it works with OnCue's own folder layout and the older one in media-projects.
 - A video with only a story or only a script shows what it has. A file that cannot be read is listed with the reason, and the rest still work.
-- Only the Story section is read aloud, not the facts, prompts or notes around it. Direction tags are not spoken.
+- For a story, only the Story section is read aloud, not the facts, prompts or notes around it. For a script, only the voiceover lines are read. Direction tags are not spoken.
 - Changing an approved story follows the story skill's rules, so it needs approval again. A script that has a recording gets the same warning as on the review page.
 - The voice works only when the page is opened in Claude. Elsewhere the page is a readable list with no play buttons.
 - Nothing is recorded and no paid call is made.
