@@ -2,7 +2,7 @@
 status: approved
 issue: https://github.com/shawn-sandy/oncue/issues/165
 artifact: d29c6ba5-6030-43d7-afb7-f8d672703bff
-published: a3950fb1e1ea
+published: b6b639576155
 created: 2026-12-25
 updated: 2026-12-25
 repo: shawn-sandy/oncue
@@ -33,6 +33,7 @@ difficulty: Medium
 - Not included: defaults shared by all projects, editing an existing video's settings, or changing the current settings mod.
 - A page can't write to a computer, so Claude must run where the folder is. Until then the choices wait on the page. If the button can't reach Claude, the page hides it and says what to type. Hosts without artifact pages ask for the settings in chat.
 - There is one page, showing one project at a time. Opening another project asks first when choices are waiting. The page is private, and no passwords or API keys go in it or the file.
+- Working sample to follow: [Artifact Notes](https://claude.ai/artifact/NhQmRbA3ohUKTUwvosAqsu), a private page that saves entries to its own database, which Claude can read. It does not write to a folder.
 - The page is styled with the [OnCue design system](https://claude.ai/artifact/HZkvaPFwEVEbpuv6udpWiT): its light and dark colors, Georgia, DM Sans and DM Mono type, and its Button, Card and Field components. The styles and fonts ship with the plugin, because that artifact is private.
 - The skill is made with DevRelay's create-setup, which first needs the button, a way to give the page a plugin's own look, the `compatibility` line OnCue requires, and trigger phrases that don't clash with `/oncue:setup`.
 - The skills check colors and fonts, because the form accepts any text there.
