@@ -1,16 +1,20 @@
 ---
 status: approved
+issue: https://github.com/shawn-sandy/oncue/issues/168
 created: 2026-12-25
 updated: 2026-12-25
 repo: shawn-sandy/oncue
 priority: Medium
 difficulty: Medium
 artifact: 75f8d9f6-e31a-4537-a7a0-5e40255cff48
+published: 7070f4f470a5
 ---
 
 # Implementation brief: A page that reads a project's stories
 
 **View:** [artifact page](https://claude.ai/artifact/FZvj5jZqaA9TrTK3ZYjQcX)
+
+**Issue:** [#168](https://github.com/shawn-sandy/oncue/issues/168)
 
 **Prototype:** [Serve513 listening page](https://claude.ai/artifact/5oudQx1ggqiCWf3NScJD98), a private mock-up with real stories. It shows the intent and is not the build.
 
