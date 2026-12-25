@@ -1,16 +1,20 @@
 ---
 status: approved
+issue: https://github.com/shawn-sandy/oncue/issues/167
 created: 2026-12-25
 updated: 2026-12-25
 repo: shawn-sandy/oncue
 priority: Medium
 difficulty: Medium
 artifact: 10502e71-c867-4aeb-9049-306e23c3f8b6
+published: fe7d4a82bac3
 ---
 
 # Implementation brief: "Read it to me" on the review page
 
 **View:** [artifact page](https://claude.ai/artifact/31qXQReKhGGauczBCUZVhf)
+
+**Issue:** [#167](https://github.com/shawn-sandy/oncue/issues/167)
 
 **Goal:** Hear a video's script on the beat review page before any voice is recorded, so weak lines are fixed while a change is still free. Today the page shows the words but makes no sound.
 
