@@ -116,7 +116,7 @@ for (const [what, css, msg] of [
 ]) {
   test(`a custom style with ${what} fails check`, () => {
     writeFileSync(join(dir, "evil.css"), css);
-    assert.throws(() => load(`evil-${what}`, { htmlStyle: "evil.css" }), msg);
+    assert.throws(() => load(`evil-${what.replace(/\W/g, "-")}`, { htmlStyle: "evil.css" }), msg);
   });
 }
 

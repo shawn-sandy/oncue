@@ -17,9 +17,11 @@ const { soundGraph, videoName, channelsOf } = require("../dist/capture.js");
 
 const tmp = mkdtempSync(join(tmpdir(), "oncue-foley-"));
 after(() => rmSync(tmp, { recursive: true, force: true }));
+// A stuck ffmpeg fails its own call, by name, instead of hanging the whole file.
+const LIMIT = { timeout: 45_000, killSignal: /** @type {const} */ ("SIGKILL") };
 const missing = ["ffmpeg", "ffprobe"].filter((bin) => spawnSync(bin, ["-version"]).error);
 const skip = missing.length ? `${missing.join(" and ")} not installed, so the mix is unverified on this machine` : false;
-const make = (/** @type {string[]} */ args) => assert.equal(spawnSync("ffmpeg", ["-y", "-hide_banner", "-loglevel", "error", ...args]).status, 0);
+const make = (/** @type {string[]} */ args) => { const r = spawnSync("ffmpeg", ["-y", "-hide_banner", "-loglevel", "error", ...args], LIMIT); assert.equal(r.status, 0, `${r.error?.message} ffmpeg ${args.join(" ")}`); };
 
 /** Writes a kit folder with silent placeholder files (or real tones when ffmpeg is there) and returns foley.json's path. */
 function kitFolder(/** @type {string} */ name, /** @type {Record<string, unknown>} */ extra = {}) {
@@ -210,14 +212,14 @@ test("a real mix: the effects are heard under the voice, its level holds, and th
   const mixTo = (/** @type {string} */ out, /** @type {any} */ fx) => {
     const g = soundGraph(tl, vo, null, fx, channelsOf(vo));
     const r = spawnSync("ffmpeg", ["-y", "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-t", "0.1", "-i", "anullsrc", ...g.inputs,
-      "-filter_complex", g.filter, "-map", "[a]", "-t", String(tl.duration), "-c:a", "aac", "-b:a", "192k", out], { encoding: "utf8" });
-    assert.equal(r.status, 0, r.stderr);
+      "-filter_complex", g.filter, "-map", "[a]", "-t", String(tl.duration), "-c:a", "aac", "-b:a", "192k", out], { encoding: "utf8", ...LIMIT });
+    assert.equal(r.status, 0, `${r.error?.message ?? r.stderr} -filter_complex ${g.filter}`);
   };
   const plain = join(dir, "plain.m4a"), withFx = join(dir, "fx.m4a");
   mixTo(plain, null);
   mixTo(withFx, { foley, dir, placements });
   const level = (/** @type {string} */ f, /** @type {"mean"|"max"} */ kind, from = 0, len = 60) => {
-    const r = spawnSync("ffmpeg", ["-hide_banner", "-ss", String(from), "-t", String(len), "-i", f, "-af", "volumedetect", "-f", "null", "-"], { encoding: "utf8" });
+    const r = spawnSync("ffmpeg", ["-hide_banner", "-ss", String(from), "-t", String(len), "-i", f, "-af", "volumedetect", "-f", "null", "-"], { encoding: "utf8", ...LIMIT });
     const m = r.stderr.match(new RegExp(`${kind}_volume: (-?[\\d.]+) dB`));
     assert.ok(m, `no ${kind} level for ${f}`);
     return Number(m[1]);
@@ -226,6 +228,6 @@ test("a real mix: the effects are heard under the voice, its level holds, and th
   assert.ok(Math.abs(level(withFx, "mean", 1.6, 0.6) - level(plain, "mean", 1.6, 0.6)) < 1.5, "the voice keeps its level");
   assert.ok(level(withFx, "max", 4.8, 0.5) > level(plain, "max", 4.8, 0.5) + 20, "the whoosh is heard on the scene change");
   assert.ok(level(withFx, "max") <= -0.9, `peak ${level(withFx, "max")} dBFS`);
-  const d = spawnSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", withFx], { encoding: "utf8" });
+  const d = spawnSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", withFx], { encoding: "utf8", ...LIMIT });
   assert.ok(Math.abs(Number(d.stdout) - tl.duration) < 0.1, `mixed length ${d.stdout}`);
 });

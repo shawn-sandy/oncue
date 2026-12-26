@@ -36,3 +36,63 @@ jobs:
         run: npm run engine:test
         env:
           ONCUE_REQUIRE_BROWSER: "1"
+
+  # The same checks on Windows. A separate job, not a matrix, so the `validate` check keeps its name.
+  windows:
+    if: github.event_name == 'pull_request'  # not again after merging
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      # ffmpeg and Chromium, so the video rendering tests run here instead of skipping.
+      - run: choco install ffmpeg -y --no-progress
+      - run: npm ci
+      - run: npm run validate
+      - run: npm run engine:typecheck
+      - run: npx playwright install chromium
+        working-directory: plugins/oncue/engine
+      # TEMPORARY: the command finishes from a shell but not from Node. Remove once answered.
+      - name: ffmpeg probe
+        shell: bash
+        timeout-minutes: 8
+        run: |
+          cat > probe.cjs <<'JS'
+          const { spawnSync } = require("node:child_process");
+          const run = (name, args, opts = {}, bin = "ffmpeg") => {
+            const t = Date.now();
+            const r = spawnSync(bin, ["-y", "-hide_banner", "-stats_period", "5", ...args], { encoding: "utf8", timeout: 20000, killSignal: "SIGKILL", ...opts });
+            console.log(`PROBE ${name} status=${r.status} ${r.error?.code ?? ""} ${Date.now() - t}ms`);
+            console.log((r.stderr || "").split(/[\r\n]+/).filter((l) => /time=|rror/.test(l)).slice(-3).join("\n"));
+          };
+          run("make-vo", ["-f", "lavfi", "-i", "sine=f=180:d=4", "-ac", "1", "vo.wav"]);
+          const mix = (out, b = ["-b:a", "192k"]) => ["-f", "lavfi", "-t", "0.1", "-i", "anullsrc", "-i", "vo.wav",
+            "-filter_complex", "[1:a]adelay=300:all=1,apad[a]", "-map", "[a]", "-t", "8", "-c:a", "aac", ...b, out];
+          run("as-the-test", mix("a.m4a"));
+          run("nostdin", ["-nostdin", ...mix("b.m4a")]);
+          run("stdin-ignored", mix("c.m4a"), { stdio: ["ignore", "pipe", "pipe"] });
+          run("no-bitrate", mix("d.m4a", []));
+          run("real-exe", mix("e.m4a"), {}, "C:/ProgramData/chocolatey/lib/ffmpeg/tools/ffmpeg/bin/ffmpeg.exe");
+          run("quiet", ["-loglevel", "error", ...mix("f.m4a")]);
+          JS
+          node probe.cjs
+
+      # One file at a time with its own time limit: a hung test then fails by name
+      # instead of silently using up the whole job.
+      - name: engine tests
+        shell: bash
+        working-directory: plugins/oncue/engine
+        env:
+          ONCUE_REQUIRE_BROWSER: "1"
+        run: |
+          fail=0
+          for f in test/*.test.mjs; do
+            echo "::group::$f"
+            timeout 300 node --test "$f" || { echo "::error::$f failed or timed out (exit $?)"; fail=1; }
+            echo "::endgroup::"
+          done
+          exit $fail

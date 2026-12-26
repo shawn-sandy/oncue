@@ -1,5 +1,6 @@
 // @ts-check
 /** Narration becomes video timing: each slide runs from its first spoken word to the next slide's, and silent slides hold a fixed time. */
+import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -10,7 +11,7 @@ const { buildSlideTimeline, buildTimeline, estimateWords, planSlides, LEAD, TAIL
 const { layout, DWELL } = require("../dist/assemble.js");
 const { loadSpec } = require("../dist/spec.js");
 const here = (/** @type {string} */ p) => new URL(p, import.meta.url);
-const { spec } = loadSpec(here("../examples/sample/short.json").pathname);
+const { spec } = loadSpec(fileURLToPath(here("../examples/sample/short.json")));
 // The sample ships no voiceover, so the words are timed the way a silent preview times them.
 const { words, seconds: SECONDS } = estimateWords(spec);
 const near = (/** @type {number} */ a, /** @type {number} */ b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} vs ${b}`);

@@ -306,6 +306,11 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
+### 2.67.1 (2026-12-26)
+
+- Importing a `.pptx` deck now works on Windows: paths inside the file are built with forward slashes.
+- A series guide written on Windows records its `Reference:` folder with forward slashes, the same as on macOS and Linux.
+
 ### 2.67.0 (2026-12-25)
 
 - The cover skill now asks who makes the picture, once the shot is agreed: ElevenLabs, Opus 5.6 or your own photo. It recommends ElevenLabs for any person, animal or character, and Opus 5.6 for inanimate objects and graphics. Naming one in the request skips the question, and a revision keeps the last choice. The choices live in one list, `skills/cover/references/art-makers.md`, so another maker is one more entry.

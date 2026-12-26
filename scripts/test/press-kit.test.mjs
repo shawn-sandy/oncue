@@ -22,7 +22,7 @@ const kit = "# Press kit\n\n## Synopsis\nA short synopsis for readers.\n[YOUR FA
 const run = (/** @type {string[]} */ args) => spawnSync(process.execPath, [cli, ...args], { encoding: "utf8" });
 
 /** Every file under dir, as relative paths. @param {string} dir @returns {string[]} */
-const files = (dir) => readdirSync(dir, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => join(e.parentPath, e.name).slice(dir.length + 1)).sort();
+const files = (dir) => readdirSync(dir, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => join(e.parentPath, e.name).slice(dir.length + 1).replaceAll("\\", "/")).sort();
 
 test("build writes the media-kit folder, no zip, and leaves internal files and open facts out", () => {
   const dir = folder({

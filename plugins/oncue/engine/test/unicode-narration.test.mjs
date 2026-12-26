@@ -4,13 +4,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const require = createRequire(import.meta.url);
 const { buildSlideTimeline, buildTimeline, estimateWords, narrationDiff } = require("../dist/timeline.js");
 const { loadSpec } = require("../dist/spec.js");
-const sample = new URL("../examples/sample/short.json", import.meta.url).pathname;
+const sample = fileURLToPath(new URL("../examples/sample/short.json", import.meta.url));
 const { spec } = loadSpec(sample);
 const RU = ["Хотите короткое видео?", "Сначала пишем сценарий.", "Потом записываем голос.", "Затем рисуем кадры.", "Слова попадают в такт.", "Каждый кадр на своём месте.", "Готово за минуту.", "Попробуйте сами.", "Спасибо за внимание."];
 

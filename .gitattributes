@@ -1,0 +1,2 @@
+# Windows checkouts default to CRLF, which scripts/validate.mjs cannot parse.
+* text=auto eol=lf
