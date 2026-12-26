@@ -310,7 +310,6 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 - Importing a `.pptx` deck now works on Windows: paths inside the file are built with forward slashes.
 - A series guide written on Windows records its `Reference:` folder with forward slashes, the same as on macOS and Linux.
-- Mixing a voiceover no longer pads it with endless silence, which could leave ffmpeg running forever on Windows. The padding now stops at the video's length.
 
 ### 2.67.0 (2026-12-25)
 

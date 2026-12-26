@@ -56,6 +56,29 @@ jobs:
       - run: npm run engine:typecheck
       - run: npx playwright install chromium
         working-directory: plugins/oncue/engine
+      # TEMPORARY: which part of the mix command never finishes here? Remove once answered.
+      - name: ffmpeg probe
+        shell: bash
+        timeout-minutes: 8
+        run: |
+          mkdir probe && cd probe
+          which -a ffmpeg; ffmpeg -version | head -1
+          ffmpeg -y -loglevel error -f lavfi -i sine=f=180:d=4 -ac 1 vo.wav
+          try() {
+            name=$1; shift
+            timeout 20 ffmpeg -y -nostdin -hide_banner -stats_period 5 "$@" > log.txt 2>&1
+            echo "PROBE $name exit=$?"
+            tr '\r' '\n' < log.txt | grep -E 'time=|rror' | tail -3
+          }
+          sil="-f lavfi -t 0.1 -i anullsrc"
+          try original    $sil -i vo.wav -filter_complex '[1:a]adelay=300:all=1,apad[a]' -map '[a]' -t 8 -c:a aac out.m4a
+          try no-extra-in -i vo.wav -filter_complex '[0:a]adelay=300:all=1,apad[a]' -map '[a]' -t 8 -c:a aac out.m4a
+          try no-adelay   $sil -i vo.wav -filter_complex '[1:a]apad[a]' -map '[a]' -t 8 -c:a aac out.m4a
+          try no-apad     $sil -i vo.wav -filter_complex '[1:a]adelay=300:all=1[a]' -map '[a]' -t 8 -c:a aac out.m4a
+          try whole-dur   -i vo.wav -filter_complex '[0:a]apad=whole_dur=8[a]' -map '[a]' -c:a aac out.m4a
+          try wav-out     $sil -i vo.wav -filter_complex '[1:a]adelay=300:all=1,apad[a]' -map '[a]' -t 8 out.wav
+          try simple-af   -i vo.wav -af 'adelay=300:all=1,apad' -t 8 -c:a aac out.m4a
+          try atrim       $sil -i vo.wav -filter_complex '[1:a]adelay=300:all=1,apad,atrim=end=8[a]' -map '[a]' -c:a aac out.m4a
       # One file at a time with its own time limit: a hung test then fails by name
       # instead of silently using up the whole job.
       - name: engine tests

@@ -199,8 +199,6 @@ function channelsOf(file) {
  */
 function audioGraph(tl, voice, music, voiceChannels = 1) {
     const delay = `adelay=${Math.round(tl.lead * 1000)}:all=1`;
-    // Padded to the video's length, never endlessly: a bare `apad` kept ffmpeg 9.1 on Windows from ever exiting.
-    const pad = `apad=whole_dur=${tl.duration.toFixed(3)}`;
     const m = exports.MUSIC;
     const bed = (input) => `[${input}:a]aresample=44100,aformat=sample_rates=44100:channel_layouts=stereo,` +
         `loudnorm=I=${m.loudness}:TP=${m.truePeak}:LRA=11,aresample=44100,` +
@@ -208,7 +206,7 @@ function audioGraph(tl, voice, music, voiceChannels = 1) {
     const loop = (file) => ["-stream_loop", "-1", "-i", file];
     if (!music) {
         return voice
-            ? { inputs: ["-i", voice], filter: `[1:a]${delay},${pad}[a]` }
+            ? { inputs: ["-i", voice], filter: `[1:a]${delay},apad[a]` }
             : { inputs: ["-f", "lavfi", "-t", tl.duration.toFixed(3), "-i", "anullsrc=r=44100:cl=mono"], filter: "[1:a]anull[a]" };
     }
     if (!voice)
@@ -218,7 +216,7 @@ function audioGraph(tl, voice, music, voiceChannels = 1) {
         filter: 
         // A mono voice is copied to both channels with pan, not aformat: ffmpeg's default mono-to-stereo upmix lowers it
         // 3 dB. A stereo voice keeps both channels as recorded, so narration on one side is never dropped.
-        `[1:a]aresample=44100,${voiceChannels === 1 ? "pan=stereo|c0=c0|c1=c0" : "aformat=channel_layouts=stereo"},${delay},${pad},asplit=2[vo][sc];` +
+        `[1:a]aresample=44100,${voiceChannels === 1 ? "pan=stereo|c0=c0|c1=c0" : "aformat=channel_layouts=stereo"},${delay},apad,asplit=2[vo][sc];` +
             `${bed(2)}[bg];` +
             `[bg][sc]sidechaincompress=threshold=${m.duckThreshold}:ratio=${m.duckRatio}:attack=${m.attackMs}:release=${m.releaseMs}:makeup=1[ducked];` +
             `[vo][ducked]amix=inputs=2:duration=first:normalize=0,alimiter=limit=${m.limit}:level=false[a]`,
