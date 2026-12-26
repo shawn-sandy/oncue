@@ -27,7 +27,7 @@ const tl = { lead: 0.3, tail: 1.6, duration: 12.43 };
 test("voice only keeps today's graph exactly", () => {
   const g = audioGraph(tl, "/v/vo.mp3", null);
   assert.deepEqual(g.inputs, ["-i", "/v/vo.mp3"]);
-  assert.equal(g.filter, "[1:a]adelay=300:all=1,apad[a]");
+  assert.equal(g.filter, "[1:a]adelay=300:all=1,apad=whole_dur=12.430[a]");
 });
 
 test("no voice and no music keeps the silent track", () => {

@@ -180,7 +180,7 @@ test("sound graph: without foley it is exactly audioGraph's; with it, voice and 
   const path = kitFolder("sound");
   const { foley, dir } = loadFoley(path);
   const { placements } = placeFoley(tl, kinds, foley);
-  assert.equal(soundGraph(tl, "/v/vo.mp3", null, null).filter, "[1:a]adelay=300:all=1,apad[a]");
+  assert.equal(soundGraph(tl, "/v/vo.mp3", null, null).filter, "[1:a]adelay=300:all=1,apad=whole_dur=20.000[a]");
   const g = soundGraph(tl, "/v/vo.mp3", "/m/t.mp3", { foley, dir, placements });
   assert.equal(g.inputs.slice(0, 6).join(" "), "-i /v/vo.mp3 -stream_loop -1 -i /m/t.mp3");
   assert.match(g.filter, /\[3:a\]aresample/, "foley inputs come after the voice (1) and music (2)");
