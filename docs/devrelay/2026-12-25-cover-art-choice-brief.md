@@ -1,16 +1,20 @@
 ---
 status: approved
+issue: https://github.com/shawn-sandy/oncue/issues/171
 created: 2026-12-25
 updated: 2026-12-25
 repo: shawn-sandy/oncue
 priority: Medium
 difficulty: Small
 artifact: ccfb160d-833a-467e-96e5-757621a6e6d0
+published: 2c89251f4eeb
 ---
 
 # Implementation brief: Choose ElevenLabs or Opus 5.6 for cover art
 
 **View:** [artifact page](https://claude.ai/artifact/SK6FA7U4vUd55NwEiScepF)
+
+**Issue:** [#171](https://github.com/shawn-sandy/oncue/issues/171)
 
 **Goal:** When someone makes a cover, OnCue asks who makes the picture, ElevenLabs or Claude Opus 5.6, and recommends the one that suits it. Making the picture never switches the session's model, and the token cost of a drawn cover is kept small and known.
 
