@@ -20,7 +20,8 @@ if (!/\.png$/i.test(output)) fail(`the output must be a .png file, got "${output
 if (!existsSync(input)) fail(`file not found: ${input}`);
 const svg = readFileSync(input, "utf8");
 if (!/<svg[\s>]/i.test(svg)) fail(`${input} is not an SVG`);
-if (/<text[\s>]/i.test(svg)) fail("the drawing has text in it; the cover sets its words itself, so remove every <text>");
+const words = /<(?:[\w-]+:)?(text|foreignObject)[\s/>]/i.exec(svg);
+if (words) fail(`the drawing has text in it (<${words[1]}>); the cover sets its words itself, so remove it`);
 
 const capture = resolve("dist/capture.js");
 if (!existsSync(capture)) fail("run this from the engine folder: dist/capture.js is not here");
@@ -29,8 +30,15 @@ const browser = await launchBrowser();
 try {
   const context = await browser.newContext({ viewport: { width: size, height: size }, javaScriptEnabled: false, offline: true });
   const page = await context.newPage();
-  await page.setContent(`<!doctype html><style>*{margin:0}svg{display:block;width:${size}px;height:${size}px}</style>${svg.replace(/^\s*<\?xml[^>]*\?>/, "").replace(/<!DOCTYPE[^>]*>/i, "")}`);
+  // As an image, not markup: words outside the SVG, scripts and outside files have no way onto the plate.
+  const src = `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
+  await page.setContent(`<!doctype html><style>*{margin:0}img{display:block;width:${size}px;height:${size}px}</style><img src="${src}" alt="">`);
+  const drawn = await page.locator("img").evaluate((el) => /** @type {HTMLImageElement} */ (el).decode().then(() => true, () => false));
+  if (!drawn) throw new Error(`${input} could not be drawn; check that it is well-formed SVG with an xmlns`);
   mkdirSync(dirname(resolve(output)), { recursive: true });
   await page.screenshot({ path: output });
+} catch (e) {
+  console.error(`svg-to-png: ${e instanceof Error ? e.message : e}`);
+  process.exitCode = 1;
 } finally { await browser.close(); }
-console.log(`${output} (${size}x${size})`);
+if (!process.exitCode) console.log(`${output} (${size}x${size})`);

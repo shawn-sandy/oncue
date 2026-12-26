@@ -9,18 +9,18 @@ To add a maker, add one row here and one section under How each one runs. Nothin
 | Maker | Best for | Say about it | Runs as |
 | --- | --- | --- | --- |
 | ElevenLabs | Any person, animal or character, and photographic or richly lit scenes | Generated picture. Costs ElevenLabs credits; you see the estimate first | A direct tool call in this session |
-| Opus 5.6 | Inanimate objects, shapes and graphics only | Drawn as vector art. No ElevenLabs credits; uses model tokens | One helper set to Opus 5.6 |
+| Opus 5.6 | Inanimate objects, shapes and graphics only, in a flat, drawn look | Drawn as vector art. No ElevenLabs credits; uses model tokens | One helper set to Opus 5.6 |
 | Your own photo | Something real you already have a picture of | Free, placed unchanged | A copied file |
 
 ## Ask
 
 1. **Skip the question** when the request already names a maker, or this is a revision and the cover's `Cover art by:` line in `NOTES.md` names one. Say in one line which maker you are using. A named maker that does not suit the shot still gets step 3.
-2. **Look at the agreed shot and recommend one.** Any living thing in it (a person, animal, face, hand or character, even small, stylised, in silhouette or in the background) recommends ElevenLabs. Only inanimate objects, shapes or graphics recommends Opus 5.6. When unsure, treat it as living.
+2. **Look at the agreed shot and recommend one.** Any living thing in it (a person, animal, face, hand or character, even small, stylised, in silhouette or in the background) recommends ElevenLabs. So does a photographic or richly lit look. Only inanimate objects, shapes or graphics in a flat, drawn look recommends Opus 5.6. When unsure, recommend ElevenLabs.
 3. **Ask once, in one question:** "ElevenLabs or Opus 5.6?", the recommended maker first and marked as recommended, with its reason and what the table says about each, and the person's own photo as the third choice. Use the question tool when there is one. Then wait.
-4. **Opus 5.6 picked for a living thing:** say that Opus 5.6 does not draw living things well, and offer ElevenLabs, a photo, or the same idea with no living thing in it. Wait for the answer. Draw a living thing only when the person asks for it again after hearing that.
-5. **Save the answer** in the cover's `NOTES.md` as `Cover art by: ElevenLabs`, `Opus 5.6` or `own photo`. A revision reuses it until the person asks to change it.
+4. **Opus 5.6 picked for a living thing:** say that Opus 5.6 does not draw living things well, and offer ElevenLabs, a photo, or the same idea with no living thing in it. Wait for the answer. Draw a living thing only when the person asks for it again after hearing that; then the handoff's first line changes as [Opus 5.6](#opus-56) says.
+5. **Save the answer** in the cover's `NOTES.md` as `Cover art by: ElevenLabs`, `Opus 5.6`, `own photo` or `built-in image tool`. A revision reuses it until the person asks to change it.
 
-**Where the host has its own built-in image tool** as its default ([image tool defaults](../../setup/SKILL.md#image-tool-defaults)), use that tool and do not ask, unless the person names a maker.
+**Where the host has its own built-in image tool** as its default ([image tool defaults](../../setup/SKILL.md#image-tool-defaults)), use that tool and do not ask, unless the person names a maker. Save it as `Cover art by: built-in image tool`.
 
 **Never swap by yourself.** When the chosen maker is missing, refused or fails, say so in one line, offer the others and wait.
 
@@ -51,6 +51,7 @@ Read no other files. Reply with the two file names, the model you run on, and on
 ```
 
 - **Limits:** one helper per cover, one drawing, one look, at most one fix. More rounds only when the person asks.
+- **A living thing the person asked for again** after the warning in step 4: replace the first line with `Draw one picture as SVG for a poster. The person has heard that drawn living things look worse and asked for this one anyway.` Never use that line without their answer.
 - **A later change** sends the same text with one more line, `Start from <the saved svg> and change only: <what>`, and a new version number.
 - **Set `art.src`** to the PNG and `art.focus` to `[0.95, 0.12]`, which fits that box (focus places the crop between the edges, it is not a centre point), so every format keeps the whole subject and the title stays clear of it. The engine takes PNG or JPEG, never SVG; keep the SVG beside it for later changes.
 
