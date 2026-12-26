@@ -1,7 +1,7 @@
 ---
 name: cover
 description: Design a story's cover, a poster of the story built from art, a subject cut-out and a bold title in the project's own brand, rendered as PNGs for 9:16, 4:5, 1:1 and 16:9 and, when asked, as short silent loops. A cover stands on its own as a promo for the video or its topic, with or without a video, and the video can open on it. Use when the user asks for a cover, poster, thumbnail or promo graphic for a story, Short or video, such as "make a cover for this story", "design a poster for the Short", "make a YouTube thumbnail", "add motion to the cover", "start the video on the cover", "match the video to the cover" or "restyle the cover".
-compatibility: 'Read and write access to the project folder. Node.js 22+, the bundled engine with Playwright Chromium to render, and ffmpeg for motion loops. Generated art needs an image-generation tool; the person''s own photos need none.'
+compatibility: 'Read and write access to the project folder. Node.js 22+, the bundled engine with Playwright Chromium to render, and ffmpeg for motion loops. Generated art needs an image-generation tool, drawn art a session that can start a helper on Opus 5.6; the person''s own photos need neither.'
 argument-hint: '[path to the project folder or cover.json] [9:16|4:5|1:1|16:9] [motion]'
 ---
 
@@ -31,11 +31,10 @@ Ask the person to describe the cover in their own words: the moment it shows, th
 | Style | `cinematic` (the story's moment full-bleed, a heavy title at the foot). Graphic novel, photo promo and documentary diagram are planned and not yet drawn by the engine: say so if asked, and offer cinematic |
 | Main image | a person, an object, a place, or the person's own photo |
 | Mood | energetic, calm, playful, tense, serious; sets the light and colour weight of the art |
-| Art source | generated art, the person's photos, or a mix |
 | Formats | any of 9:16, 4:5, 1:1, 16:9 (all four by default). 16:9 is always kept, and 9:16 too for a Short: a full render adds them to any list, so every video has covers for both kinds of platform |
 | Motion | still only, or a loop: the art pushes in or drifts and the subject floats |
 
-Write the title, an optional kicker (series or number), tagline (one line, about 70 characters) and call to action from the brief and `story.md`. Mark one to three accent words in the title with `{braces}`. Show the words and the choices back in a few lines, and ask for changes before sourcing any art.
+Write the title, an optional kicker (series or number), tagline (one line, about 70 characters) and call to action from the brief and `story.md`. Mark one to three accent words in the title with `{braces}`. Show the words and the choices back in a few lines, and ask for changes before sourcing any art. Who makes the picture is asked later, in section 4, once the shot is agreed.
 
 ## 3. Plan the art
 
@@ -49,10 +48,10 @@ The art is one picture, the plate, plus an optional subject cut-out layered over
 
 ## 4. Source the art
 
-1. **Ask where the art comes from, every time**: generated art, the person's photos, or a mix. Do not assume.
-2. **Photos**: copy them into `images/` beside `cover.json` as PNG or JPEG.
-3. **Drawn art**: only for a scene with no person or character (image routing, [Drawn or generated](../visuals/references/image-routing.md#drawn-or-generated)). A scene with people uses the person's photo (step 2) or generated art (step 4).
-4. **Generated or edited art.** Follow [image routing](../visuals/references/image-routing.md) before choosing a tool. Match the project art style in `brand.art`.
+1. **Settle the shot first**: one sentence saying what the picture shows (section 3). The recommendation depends on it.
+2. **Ask who makes the picture**: ElevenLabs, Opus 5.6 or the person's own photo, one question with a recommendation. Read [who makes the picture](references/art-makers.md) for when to skip it, what to recommend, and how each one runs. In short: any person, animal or character recommends ElevenLabs; only inanimate objects and graphics recommends Opus 5.6. Do not assume, and make no art before the answer.
+3. **Make it the way that guide says.** ElevenLabs is a direct tool call after a yes to the estimate, never a helper. Opus 5.6 draws in one helper with a short handoff. Neither changes the session's model. [Drawn or generated](../visuals/references/image-routing.md#drawn-or-generated) applies to anything drawn.
+4. **Edits to a picture** follow [image routing](../visuals/references/image-routing.md). Match the project art style in `brand.art`.
 5. Use versioned names such as `images/cover-art-v2.png` and `images/cover-subject-v2.png`. Reference the chosen files in cover.json.
 
 ## 5. Write and render
@@ -111,14 +110,15 @@ Edit `cover.json` and render again. Only what the person names changes.
 | "only the thumbnail" | `--formats 16:9`, or `formats` in `cover.json` |
 | "add motion", "slower", "more movement" | `--motion`; `motion.seconds` (2 to 20), `motion.amount` (`subtle`, `medium`, `strong`) |
 | "pan instead of zoom", "hold the picture still" | `motion.move`: `drift` or `still` |
-| "a different picture" | back to section 3 for the art; the words and brand stay |
+| "a different picture" | back to section 3 for the art, with the same maker; the words and brand stay |
+| "draw it instead", "use ElevenLabs instead" | section 4 with the maker they named; save the new `Cover art by:` line |
 | "restyle the cover" | `style`; the layers stay, so no new art is needed. Only `cinematic` is drawn today |
 | "put the cover behind every beat", "more" or "less of the cover in the background", "take it out" | `theme.wash` in `short.json`: `faint`, `light` or `none` |
 | "match the video to the cover", "use the cover's colours" | section 7 |
 
 ## 9. Deliver
 
-Send the stills, and the loops when made. Say which file goes where: `cover-9x16.png` as the Short's thumbnail, `cover-16x9.png` as a YouTube thumbnail, `cover-4x5.png` for a feed post, `cover-1x1.png` for a square promo, and the MP4 loops for animated posts. Report the credits spent against the budget when art was generated. Note the cover's art source and any credit line in the project notes, as the record skill reads them (`../record/SKILL.md`).
+Send the stills, and the loops when made. Say which file goes where: `cover-9x16.png` as the Short's thumbnail, `cover-16x9.png` as a YouTube thumbnail, `cover-4x5.png` for a feed post, `cover-1x1.png` for a square promo, and the MP4 loops for animated posts. Report the credits spent against the budget when art was generated. Note who made the art (the `Cover art by:` line) and any credit line in the project notes, as the record skill reads them (`../record/SKILL.md`).
 
 ## What this skill does not do
 

@@ -1,5 +1,6 @@
 ---
-status: approved
+status: in-progress
+branch: feat/cover-art-choice
 issue: https://github.com/shawn-sandy/oncue/issues/171
 created: 2026-12-25
 updated: 2026-12-25
@@ -7,7 +8,7 @@ repo: shawn-sandy/oncue
 priority: Medium
 difficulty: Small
 artifact: ccfb160d-833a-467e-96e5-757621a6e6d0
-published: 2c89251f4eeb
+published: af3f554e890b
 ---
 
 # Implementation brief: Choose ElevenLabs or Opus 5.6 for cover art
@@ -41,14 +42,19 @@ published: 2c89251f4eeb
 
 **Acceptance criteria:**
 
-- [ ] A cover of an object, with no source named, gets the question with Opus 5.6 recommended, before any art is made (run in a test project).
-- [ ] A cover with a person, and one with an animal, each get ElevenLabs recommended with the reason given (two runs).
+- [x] A cover of an object, with no source named, gets the question with Opus 5.6 recommended, before any art is made (run in a test project).
+- [x] A cover with a person, and one with an animal, each get ElevenLabs recommended with the reason given (two runs).
 - [ ] Choosing Opus 5.6 renders covers in all four formats with no ElevenLabs call, exactly one subagent on Opus 5.6, and no change to the session's model (run on a session using another model, tool log and PNGs).
+  Blocked: all four formats rendered from one Opus 5.6 subagent with no ElevenLabs call, but started from an Opus 5.6 session. The Sonnet test session has no tool to start a subagent; it stopped and asked, as designed.
 - [ ] Choosing ElevenLabs shows an estimate and generates nothing until a yes; after the yes, the picture is made with no subagent started (run with one paid picture, tool log).
-- [ ] The drawing subagent's token use is measured on one object cover and recorded in the pull request, and its handoff holds only the listed items (run, subagent log).
-- [ ] The repo's validation and engine tests pass (`npm run validate`, `npm run engine:test`).
+  Blocked: the estimate and the stop were run on Sonnet with no subagent. The paid picture waits for the developer's yes.
+- [x] The drawing subagent's token use is measured on one object cover and recorded in the pull request, and its handoff holds only the listed items (run, subagent log).
+- [x] The repo's validation and engine tests pass (`npm run validate`, `npm run engine:test`).
+- [ ] After release: the installed plugin lists the `cover-artist` helper, and a cover drawn from a session on another model uses it once and keeps the session's model.
 
 **Verification:** In a test project, ask "make a cover for this story" for a story about an object. Take Opus 5.6, then open the 9:16 and 16:9 covers and check the title is readable and the colours are the brand's. Then ask for a version with a dog in it, and check that OnCue now recommends ElevenLabs.
+
+Ran: a Sonnet 5.6 session got "make a still cover for this story" for a story about a key and recommended Opus 5.6. The picture was then drawn by one Opus 5.6 subagent and rendered in all four formats; the title is clear and the colours are the brand's. The same request for stories with a dog and a runner recommended ElevenLabs.
 
 **Delivery:** One pull request on the OnCue repo with the rendered test covers attached.
 
