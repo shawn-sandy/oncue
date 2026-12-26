@@ -37,3 +37,21 @@ for (const file of ["cover/SKILL.md", "visuals/SKILL.md", "storyboard/references
     assert.match(text, /image-routing\.md#drawn-or-generated/);
   });
 }
+/** @param {string} path */
+const skillText = (path) => readFileSync(new URL("../../plugins/oncue/skills/" + path, import.meta.url), "utf8");
+test("cover asks who makes the picture and keeps the choices in one list", () => {
+  const makers = skillText("cover/references/art-makers.md");
+  for (const maker of ["ElevenLabs", "Opus 5.6", "Your own photo"]) {
+    assert.ok(makers.includes(`| ${maker} |`), `${maker} has no row in the list`);
+    assert.ok(makers.includes(`### ${maker}\n`), `${maker} does not say how it runs`);
+  }
+  assert.match(makers, /Never start a helper for it/);
+  assert.match(makers, /never switches the session's model/);
+  assert.match(skillText("cover/SKILL.md"), /references\/art-makers\.md/);
+  assert.match(skillText("director/SKILL.md"), /\| Cover picture \|/);
+});
+test("the drawing handoff carries no story, conversation or skill text", () => {
+  const handoff = /```text\n([\s\S]*?)```/.exec(skillText("cover/references/art-makers.md"))?.[1] ?? "";
+  assert.ok(handoff.length > 0 && handoff.length < 1500, `handoff is ${handoff.length} characters`);
+  assert.doesNotMatch(handoff, /story\.md|SKILL\.md|short\.json/);
+});

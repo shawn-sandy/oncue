@@ -306,10 +306,19 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.66.2 (2026-12-24)
+### 2.67.1 (2026-12-26)
 
 - Importing a `.pptx` deck now works on Windows: paths inside the file are built with forward slashes.
 - A series guide written on Windows records its `Reference:` folder with forward slashes, the same as on macOS and Linux.
+
+### 2.67.0 (2026-12-25)
+
+- The cover skill now asks who makes the picture, once the shot is agreed: ElevenLabs, Opus 5.6 or your own photo. It recommends ElevenLabs for any person, animal or character, and Opus 5.6 for inanimate objects and graphics. Naming one in the request skips the question, and a revision keeps the last choice. The choices live in one list, `skills/cover/references/art-makers.md`, so another maker is one more entry.
+- Opus 5.6 draws in one helper with a short handoff, so the session keeps its own model and the drawing stays out of the conversation. It uses model tokens and no ElevenLabs credits. ElevenLabs stays a direct tool call after a yes to the estimate.
+- New `cover-artist` helper with only the four tools a drawing needs. In one measured run a drawing took about 12,000 tokens, while starting a general helper took about 65,000 and a helper with few tools about 14,000.
+- New `skills/cover/scripts/svg-to-png.mjs` turns the drawn SVG into the PNG a cover takes.
+- Animals now follow the same rule as people: they are never drawn by hand unless the person asks for that after being told it will look worse.
+- Director asks who makes the cover's picture at kickoff, never midway.
 
 ### 2.66.1 (2026-12-24)
 

@@ -27,6 +27,7 @@ Ask everything the run needs in one round, before anything runs. Read the reques
 | Series | Only when the project has a series (`guide.mjs list`, series skill): is it an episode of one of them? List them by name, plus "No, a one-off" | No series |
 | Voice | Which voice? The [voiceover](../voiceover/SKILL.md#which-voice) skill has the question and says when to skip it. Check first whether the free voice is installed (`kokoro.mjs status`); when it is not, ask for a yes to its 350 MB download in this same round | Kokoro, the free voice; say so in the plan. Without a yes to a download it needs, make everything up to the voice, then stop and report that |
 | Ceiling | How many credits may it spend? Skip it when the voice is Kokoro, unless they want generated pictures | 0 with Kokoro, otherwise 2,000 |
+| Cover picture | Who makes the cover's picture: ElevenLabs, Opus 5.6 (inanimate objects and graphics only) or their own photo? Skip it in a free run, unless they want generated pictures, and where [who makes the picture](../cover/references/art-makers.md) says the host's own image tool is used | The host's own image tool where that guide says it is the default; otherwise ElevenLabs, within the ceiling. A free run keeps the drawn cover |
 | Approval handover | May the director approve the story and beats on your behalf for this video? | No: the run stops at the story and at the beats |
 | Facts | Any fact, link or call to action it must use? | None; open facts are marked, never invented |
 
@@ -64,7 +65,7 @@ Follow the [explainer-video](../explainer-video/SKILL.md) order of work, or the 
 - The beat review page is still rendered and published or served, so the person can open it later; with the handover, the director approves it after checking every frame loads.
 - With Kokoro the run is free: start the ledger with `--ceiling 0`, or with the ceiling the person named, and make no paid call unless they asked for generated pictures. The cover is then the drawn one (the cover section of the [visuals](../visuals/SKILL.md) skill), and the final report says it cost nothing, or the ledger's actual spend when a picture was bought.
 - The voiceover records one take. The director cannot hear, so a second take buys nothing it can use.
-- The cover buys one picture: the winning idea. A free run buys none.
+- The cover's maker is the one the person named at kickoff, or else that row's default, with the host's own image tool before ElevenLabs. It is never asked midway: write it as `Cover art by:` in `NOTES.md`. With ElevenLabs the cover buys one picture, the winning idea. With Opus 5.6 every cover idea shows inanimate things only, it is drawn as the cover skill says, and nothing goes through the ledger. The host's own image tool makes one picture, the winning idea. With their own photo it buys none. A free run buys none.
 - Music is picked from what can be read: length, license, mood words. The log says it was not chosen by ear.
 
 ### The fork loop
