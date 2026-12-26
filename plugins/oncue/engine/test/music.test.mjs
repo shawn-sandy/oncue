@@ -17,6 +17,8 @@ const { audioGraph, channelsOf, videoName } = createRequire(import.meta.url)("..
 const tmp = mkdtempSync(join(tmpdir(), "oncue-music-"));
 after(() => rmSync(tmp, { recursive: true, force: true }));
 
+// A stuck ffmpeg fails its own call, by name, instead of hanging the whole file.
+const LIMIT = { timeout: 45_000, killSignal: /** @type {const} */ ("SIGKILL") };
 const missing = ["ffmpeg", "ffprobe"].filter((bin) => spawnSync(bin, ["-version"]).error);
 const skip = missing.length ? `${missing.join(" and ")} not installed, so the mix is unverified on this machine` : false;
 
@@ -74,7 +76,7 @@ test("default output names: short.mp4, preview-music.mp4 or preview-silent.mp4",
 
 /** Mean or peak level in dB of `file` between `from` and `from + len` seconds. */
 function level(/** @type {string} */ file, /** @type {"mean"|"max"} */ kind, from = 0, len = 60) {
-  const r = spawnSync("ffmpeg", ["-hide_banner", "-ss", String(from), "-t", String(len), "-i", file, "-af", "volumedetect", "-f", "null", "-"], { encoding: "utf8" });
+  const r = spawnSync("ffmpeg", ["-hide_banner", "-ss", String(from), "-t", String(len), "-i", file, "-af", "volumedetect", "-f", "null", "-"], { encoding: "utf8", ...LIMIT });
   const m = r.stderr.match(new RegExp(`${kind}_volume: (-?[\\d.]+) dB`));
   assert.ok(m, `no ${kind} level for ${file}`);
   return Number(m[1]);
@@ -85,13 +87,13 @@ function mixTo(/** @type {string} */ out, /** @type {string|null} */ voice, /** 
   const g = audioGraph(tl, voice, music, voice ? channelsOf(voice) : 1);
   // renderVideo's input 0 is the video pipe; a silent stand-in keeps the input numbering the same.
   const r = spawnSync("ffmpeg", ["-y", "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-t", "0.1", "-i", "anullsrc", ...g.inputs,
-    "-filter_complex", g.filter, "-map", "[a]", "-t", tl.duration.toFixed(3), "-c:a", "aac", "-b:a", "192k", out], { encoding: "utf8" });
-  assert.equal(r.status, 0, r.stderr);
+    "-filter_complex", g.filter, "-map", "[a]", "-t", tl.duration.toFixed(3), "-c:a", "aac", "-b:a", "192k", out], { encoding: "utf8", ...LIMIT });
+  assert.equal(r.status, 0, `${r.error?.message ?? r.stderr} -filter_complex ${g.filter}`);
 }
 
 test("a real mix keeps the voice level, sits the music under it and stays below -1 dBFS", { skip }, () => {
   const vo = join(tmp, "vo.wav"), loudVo = join(tmp, "vo-loud.wav"), music = join(tmp, "music.wav");
-  const make = (/** @type {string[]} */ args) => assert.equal(spawnSync("ffmpeg", ["-y", "-hide_banner", "-loglevel", "error", ...args]).status, 0);
+  const make = (/** @type {string[]} */ args) => { const r = spawnSync("ffmpeg", ["-y", "-hide_banner", "-loglevel", "error", ...args], LIMIT); assert.equal(r.status, 0, `${r.error?.message} ffmpeg ${args.join(" ")}`); };
   // A stand-in narrator: 0.8 s bursts with 0.4 s gaps for 10.5 s, then silence; mono like a real voiceover.
   make(["-f", "lavfi", "-i", "sine=f=180:d=10.5", "-af", "volume='if(lt(mod(t,1.2),0.8),1,0)':eval=frame,volume=10dB", "-ac", "1", vo]);
   make(["-i", vo, "-af", "volume=7.5dB", loudVo]);
@@ -111,13 +113,13 @@ test("a real mix keeps the voice level, sits the music under it and stays below 
   assert.ok(level(loud, "max") <= -0.9, `loud voice peak ${level(loud, "max")} dBFS`);
   const bed = level(only, "mean", 1.6, 0.6);
   assert.ok(bed < speech(ref) - 6, `music alone (${bed} dB) should sit well under the voice (${speech(ref)} dB)`);
-  const d = spawnSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", mixed], { encoding: "utf8" });
+  const d = spawnSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", mixed], { encoding: "utf8", ...LIMIT });
   assert.ok(Math.abs(Number(d.stdout) - tl.duration) < 0.1, `mixed length ${d.stdout}`);
 });
 
 test("a stereo voice recorded only on the right channel is still heard with music", { skip }, () => {
   const right = join(tmp, "right.wav"), out = join(tmp, "right-mixed.m4a"), music = join(tmp, "music-r.wav");
-  const make = (/** @type {string[]} */ args) => assert.equal(spawnSync("ffmpeg", ["-y", "-hide_banner", "-loglevel", "error", ...args]).status, 0);
+  const make = (/** @type {string[]} */ args) => { const r = spawnSync("ffmpeg", ["-y", "-hide_banner", "-loglevel", "error", ...args], LIMIT); assert.equal(r.status, 0, `${r.error?.message} ffmpeg ${args.join(" ")}`); };
   make(["-f", "lavfi", "-i", "sine=f=180:d=10.5", "-af", "volume=10dB,pan=stereo|c0=0*c0|c1=c0", right]);
   make(["-f", "lavfi", "-i", "sine=f=220:d=14", "-ac", "2", music]);
   assert.equal(channelsOf(right), 2);
