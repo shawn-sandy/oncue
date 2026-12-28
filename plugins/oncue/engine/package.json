@@ -10,6 +10,7 @@
   },
   "scripts": {
     "build": "tsc -p .",
+    "setup:browser": "npm install --save-dev playwright@^1.48.0 && playwright install chromium",
     "typecheck": "tsc -p . --noEmit",
     "test": "node --test \"test/*.test.mjs\"",
     "example:check": "node dist/cli.js check examples/sample/short.json",
@@ -43,7 +44,7 @@
     "image-size": "^2.0.3"
   },
   "peerDependencies": {
-    "playwright": ">=1.40.0"
+    "playwright": ">=1.48.0"
   },
   "peerDependenciesMeta": {
     "playwright": {

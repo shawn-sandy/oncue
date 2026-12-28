@@ -1,6 +1,6 @@
 ---
 name: effects
-description: Add or change effects in an OnCue explainer, a vertical Short or a 16:9 YouTube video, by editing short.json - scene transitions, a moving 3D backdrop, glowing background light, entrance motion, spotlight glows, hand-drawn arrows and notes, typing text, and timing an element to a word. Effects change no narration, so they are safe after the voiceover is recorded. Use when the user asks to add effects, transitions, animation, motion, a backdrop, glow, arrows or annotations, or to make a beat or the video more dynamic.
+description: Add or change effects in an OnCue explainer, a vertical Short or a 16:9 YouTube video, by editing short.json - scene transitions, a moving 3D backdrop, glowing background light, entrance motion, spotlight glows, hand-drawn arrows and notes, typing text, and timing an element to a word. Effects change no narration, so they are safe after the voiceover is recorded. Use when the user asks to add effects, transitions, animation, motion, a backdrop, glow, arrows or annotations, or to make a beat or the video more dynamic. A new scene that keeps moving (flow, count-up, camera, morph) is motion.
 compatibility: 'Write access to short.json. Node.js 22+ and the bundled engine to check the spec; the preview skill (Playwright and launchable Chromium) to show the result; ffmpeg to re-render the video.'
 argument-hint: '[effect, beat number, or path to short.json]'
 ---

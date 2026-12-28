@@ -1,0 +1,294 @@
+{
+ "words": [
+  {
+   "text": "How",
+   "start": 0.35,
+   "end": 0.5
+  },
+  {
+   "text": "does",
+   "start": 0.525,
+   "end": 0.625
+  },
+  {
+   "text": "a",
+   "start": 0.65,
+   "end": 0.675
+  },
+  {
+   "text": "change",
+   "start": 0.725,
+   "end": 1.05
+  },
+  {
+   "text": "ship?",
+   "start": 1.1,
+   "end": 1.575
+  },
+  {
+   "text": "It",
+   "start": 2.22,
+   "end": 2.295
+  },
+  {
+   "text": "takes",
+   "start": 2.345,
+   "end": 2.62
+  },
+  {
+   "text": "one",
+   "start": 2.67,
+   "end": 2.845
+  },
+  {
+   "text": "path.",
+   "start": 2.895,
+   "end": 3.545
+  },
+  {
+   "text": "First",
+   "start": 3.72,
+   "end": 3.92
+  },
+  {
+   "text": "you",
+   "start": 3.945,
+   "end": 4.02
+  },
+  {
+   "text": "write",
+   "start": 4.07,
+   "end": 4.295
+  },
+  {
+   "text": "it,",
+   "start": 4.345,
+   "end": 4.47
+  },
+  {
+   "text": "then",
+   "start": 4.52,
+   "end": 4.62
+  },
+  {
+   "text": "a",
+   "start": 4.645,
+   "end": 4.67
+  },
+  {
+   "text": "test",
+   "start": 4.72,
+   "end": 4.97
+  },
+  {
+   "text": "checks",
+   "start": 5.02,
+   "end": 5.295
+  },
+  {
+   "text": "it,",
+   "start": 5.345,
+   "end": 5.495
+  },
+  {
+   "text": "and",
+   "start": 5.595,
+   "end": 5.67
+  },
+  {
+   "text": "then",
+   "start": 5.695,
+   "end": 5.795
+  },
+  {
+   "text": "you",
+   "start": 5.845,
+   "end": 5.92
+  },
+  {
+   "text": "ship",
+   "start": 5.995,
+   "end": 6.195
+  },
+  {
+   "text": "it.",
+   "start": 6.27,
+   "end": 6.645
+  },
+  {
+   "text": "Look",
+   "start": 7.29,
+   "end": 7.44
+  },
+  {
+   "text": "closer.",
+   "start": 7.49,
+   "end": 8.115
+  },
+  {
+   "text": "Here",
+   "start": 8.29,
+   "end": 8.44
+  },
+  {
+   "text": "is",
+   "start": 8.465,
+   "end": 8.565
+  },
+  {
+   "text": "the",
+   "start": 8.59,
+   "end": 8.64
+  },
+  {
+   "text": "code,",
+   "start": 8.69,
+   "end": 9.065
+  },
+  {
+   "text": "here",
+   "start": 9.14,
+   "end": 9.29
+  },
+  {
+   "text": "are",
+   "start": 9.315,
+   "end": 9.39
+  },
+  {
+   "text": "the",
+   "start": 9.415,
+   "end": 9.465
+  },
+  {
+   "text": "tests,",
+   "start": 9.515,
+   "end": 10.015
+  },
+  {
+   "text": "and",
+   "start": 10.09,
+   "end": 10.165
+  },
+  {
+   "text": "here",
+   "start": 10.24,
+   "end": 10.415
+  },
+  {
+   "text": "is",
+   "start": 10.465,
+   "end": 10.565
+  },
+  {
+   "text": "the",
+   "start": 10.59,
+   "end": 10.64
+  },
+  {
+   "text": "release.",
+   "start": 10.69,
+   "end": 11.39
+  },
+  {
+   "text": "Each",
+   "start": 12.035,
+   "end": 12.26
+  },
+  {
+   "text": "run",
+   "start": 12.31,
+   "end": 12.535
+  },
+  {
+   "text": "checks",
+   "start": 12.585,
+   "end": 12.885
+  },
+  {
+   "text": "four",
+   "start": 12.96,
+   "end": 13.11
+  },
+  {
+   "text": "hundred",
+   "start": 13.16,
+   "end": 13.435
+  },
+  {
+   "text": "tests",
+   "start": 13.51,
+   "end": 13.985
+  },
+  {
+   "text": "in",
+   "start": 14.035,
+   "end": 14.085
+  },
+  {
+   "text": "about",
+   "start": 14.11,
+   "end": 14.285
+  },
+  {
+   "text": "ninety",
+   "start": 14.335,
+   "end": 14.585
+  },
+  {
+   "text": "seconds.",
+   "start": 14.635,
+   "end": 15.335
+  },
+  {
+   "text": "That",
+   "start": 15.98,
+   "end": 16.13
+  },
+  {
+   "text": "is",
+   "start": 16.18,
+   "end": 16.255
+  },
+  {
+   "text": "how",
+   "start": 16.305,
+   "end": 16.455
+  },
+  {
+   "text": "a",
+   "start": 16.505,
+   "end": 16.555
+  },
+  {
+   "text": "rough",
+   "start": 16.63,
+   "end": 16.83
+  },
+  {
+   "text": "idea",
+   "start": 16.905,
+   "end": 17.455
+  },
+  {
+   "text": "becomes",
+   "start": 17.505,
+   "end": 17.805
+  },
+  {
+   "text": "a",
+   "start": 17.83,
+   "end": 17.88
+  },
+  {
+   "text": "finished",
+   "start": 17.955,
+   "end": 18.28
+  },
+  {
+   "text": "feature.",
+   "start": 18.33,
+   "end": 19.005
+  }
+ ]
+}
