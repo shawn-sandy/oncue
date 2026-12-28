@@ -7,7 +7,7 @@ priority: Medium
 difficulty: Medium
 issue: https://github.com/shawn-sandy/oncue/issues/180
 artifact: 6288f495-60bf-4b40-a85e-674dcc5b2658
-published: 07429ffdf269
+published: eaf2430e2170
 ---
 
 # Implementation brief: OnCam 3: Videos without a presenter
@@ -29,7 +29,7 @@ published: 07429ffdf269
 **Constraints:**
 
 - OnCue's own setup is the only setup. There is no HyperFrames install, and a missing browser is handled by the shared search in "OnCue: Moving scenes".
-- **Build first:** "OnCue: Moving scenes" (`2026-12-28-oncue-motion-skill-brief.md`), and the captions in step 6 of "OnCam 1: Videos with a presenter". If this comes before the host, build that captions step with it, and create the OnCam plugin itself: its manifest, README and changelog.
+- **Build first:** "OnCue: Moving scenes" (`2026-12-28-oncue-motion-skill-brief.md`), and the captions in step 6 of "OnCam 1: Videos with a presenter". Those captions need no host, so they do not wait for the presenter's look test. If this comes before the host, build them with it, and create the OnCam plugin itself: its manifest, README and changelog.
 - The interview asks which voice to use, Kokoro or ElevenLabs. Kokoro comes from the free explainers brief, built once and shared.
 - A site that needs a sign-in is not captured; OnCam asks for screenshots or a recording.
 - Real screens and real numbers only: no invented product screens or results.
