@@ -1,0 +1,29 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>svg{display:block;width:100vw;height:100vh;font-family:"Sans";font-weight:800}</style>
+<svg id="art"></svg>
+<script>
+// One shape changing into another: a rough idea tightens into a finished tile, then gets its check mark.
+const { portrait } = SCENE;
+const W = portrait ? 1080 : 1920, H = portrait ? 1920 : 1080;
+const svg = document.getElementById("art");
+svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+const x = W / 2, y = portrait ? 760 : 450, r = portrait ? 340 : 280;
+const at = (dx, dy) => `${x + dx * r} ${y + dy * r}`;
+const rough = `M${at(0, -1)} C${at(0.3, -0.5)} ${at(1.1, -0.9)} ${at(0.8, -0.1)} S${at(1, 0.9)} ${at(0.2, 0.7)} S${at(-0.8, 1.2)} ${at(-0.7, 0.2)} S${at(-1.1, -0.6)} ${at(-0.4, -0.6)} S${at(-0.1, -1.2)} ${at(0, -1)} Z`;
+const tile = `M${at(0, -0.9)} L${at(0.7, -0.9)} Q${at(0.9, -0.9)} ${at(0.9, -0.7)} L${at(0.9, 0.7)} Q${at(0.9, 0.9)} ${at(0.7, 0.9)} L${at(-0.7, 0.9)} Q${at(-0.9, 0.9)} ${at(-0.9, 0.7)} L${at(-0.9, -0.7)} Q${at(-0.9, -0.9)} ${at(-0.7, -0.9)} Z`;
+const ly = y + r * 1.35;
+svg.innerHTML = `<path id="shape" fill="var(--card)" stroke="var(--accent)" stroke-width="14" stroke-linejoin="round"/>` +
+  `<path id="check" d="M${at(-0.4, 0)} L${at(-0.1, 0.3)} L${at(0.45, -0.3)}" fill="none" stroke="var(--accent)" stroke-width="42" stroke-linecap="round" stroke-linejoin="round"/>` +
+  `<text id="from" x="${x}" y="${ly}" text-anchor="middle" font-size="84" fill="var(--ink)">A rough idea</text>` +
+  `<text id="to" x="${x}" y="${ly}" text-anchor="middle" font-size="84" fill="var(--accent)">A finished feature</text>`;
+const el = (id) => document.getElementById(id);
+window.renderAt = (t) => {
+  const p = M.p(t, "feature", 1);
+  el("shape").setAttribute("d", M.morph(rough, tile, p));
+  el("shape").style.opacity = M.p(t, "idea", 0.3);
+  el("from").style.opacity = p < 0.5 ? M.p(t, "idea", 0.3) : 0;
+  el("to").style.opacity = p < 0.5 ? 0 : 1;
+  M.draw(el("check"), M.p(t, SCENE.cues.feature + 0.9, 0.5));
+};
+</script>

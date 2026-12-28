@@ -1,0 +1,24 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>svg{display:block;width:100vw;height:100vh;font-family:"Sans";font-weight:800}</style>
+<svg id="art"></svg>
+<script>
+// Numbers counting up: each starts on its word and lands before the next.
+const { portrait } = SCENE;
+const W = portrait ? 1080 : 1920, H = portrait ? 1920 : 1080;
+const svg = document.getElementById("art");
+svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+const spots = portrait ? [[540, 620], [540, 1130]] : [[560, 560], [1360, 560]];
+const items = [["tests", 400, "tests in every run"], ["seconds", 90, "seconds to finish"]];
+svg.innerHTML = items.map(([id, , label], i) => {
+  const [x, y] = spots[i];
+  return `<g id="g${i}"><text id="n${i}" x="${x}" y="${y}" text-anchor="middle" font-size="280" fill="var(--accent)">0</text>` +
+    `<text x="${x}" y="${y + 120}" text-anchor="middle" font-size="60" fill="var(--ink)">${label}</text></g>`;
+}).join("") + `<text x="${W / 2}" y="${portrait ? 1480 : 900}" text-anchor="middle" font-size="40" fill="var(--muted)">Sample numbers</text>`;
+window.renderAt = (t) => {
+  items.forEach(([id, to], i) => {
+    document.getElementById(`g${i}`).style.opacity = M.p(t, id, 0.25);
+    document.getElementById(`n${i}`).textContent = M.count(0, to, M.p(t, id, 1));
+  });
+};
+</script>

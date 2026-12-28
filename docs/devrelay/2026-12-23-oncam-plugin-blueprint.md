@@ -2,14 +2,20 @@
 status: approved
 type: feature
 created: 2026-12-23
+updated: 2026-12-28
 repo: shawn-sandy/oncue
+priority: Medium
+difficulty: High
+issue: https://github.com/shawn-sandy/oncue/issues/178
 artifact: aeeee8f1-ec53-4032-993c-bb37d3310ddb
-published: fecc0c8389e9
+published: afb96b520c15
 ---
 
-# Blueprint: OnCam puts a presenter in front of OnCue's graphics
+# Blueprint: OnCam 1: Videos with a presenter
 
 **View:** [published page](https://claude.ai/artifact/NbtTMcDPY3hgNXMBUq21wQ)
+
+**Issue:** [#178](https://github.com/shawn-sandy/oncue/issues/178)
 
 ## Objective
 
@@ -26,7 +32,7 @@ A creator with one idea gets a vertical Short in which an AI presenter opens, ha
   - HeyGen Avatar 6: twice that.
   - A generated 5-second cinematic clip (Seedance 2.5, 720p): about 16,800 credits ($3.06).
 - **Risks:**
-  - The presenter looks fake. Mitigation: the look test runs first, and nothing else is built until Shawn accepts it.
+  - The presenter looks fake. Mitigation: the look test runs first, and nothing else is built until Shawn accepts it, except the captions that need no host.
   - Lips drift from the voice. Mitigation: a recorded map ties each stretch of the clip to the voiceover, and a changed voiceover makes the clip stale.
   - Existing videos change. Mitigation: every new field is optional, and a test compares output without them.
   - Scenes do not fit the top panel. Mitigation: the existing fit guard measures them there, and stills are checked.
@@ -70,7 +76,7 @@ A creator with one idea gets a vertical Short in which an AI presenter opens, ha
 
 - [ ] Approve one 15-second look test on ElevenLabs: about $0.83, or about $0.42 while the launch discount lasts, plus about $0.28 for a 5-second Kokoro lip-sync check if you pick the ElevenLabs voice, and one set of portraits, priced first. Why you: it spends your credits. Blocks: step 1. Confirm: say "run the look test".
 - [ ] Pick the test presenter from four generated portraits. Why you: it is your taste, and the face sets the look. Blocks: step 2. Confirm: name the portrait you chose.
-- [ ] Watch the look test and accept or reject it. Why you: only you can say whether she meets your "no AI slop" bar. Blocks: steps 3 to 15. Confirm: say "go" or what is wrong.
+- [ ] Watch the look test and accept or reject it. Why you: only you can say whether she meets your "no AI slop" bar. Blocks: steps 3 to 15, except the captions that need no host. Confirm: say "go" or what is wrong.
 
 ### Before merging
 
@@ -92,7 +98,7 @@ A creator with one idea gets a vertical Short in which an AI presenter opens, ha
 3. Add optional `host` (`clip`, `map`), per-line `role` (`host` or `split`) and `captions` (`word`) to `src/spec.ts`, with validation in `loadSpec` and rows in `spec.md`. Why: moves "existing videos are unchanged"; `short.json` is the contract between the skills and the engine. Verify: `npm test` passes new cases for a missing clip, a role with no host and a beat the map does not cover, each naming the field.
 4. Unpack the host clip in `src/clips.ts` by its map: each host beat gets the frames for its own words, holding the first and last frame around them. Why: moves "her lips match the voice"; the clip holds only her lines, so its time is not the video's time. Verify: a test clip with a visible frame counter shows the expected number at the first and last word of two separate host beats.
 5. Draw the host in `src/scenes.ts` and `src/render.ts`: full frame for `host`, and for `split` the scene in a top panel of about 38% with the host below. Why: moves "one Short holds full-frame, split and graphics-only beats". Verify: stills of `list`, `clip`, `screen` and `html` beats in the panel all report `fits: true`, and two runs produce identical frames.
-6. Draw word captions from `words.json` above every other layer, two or three words at a time: on the seam in split beats, and above the platform's button area elsewhere. Why: moves "each caption shows on its word". Verify: stills at ten word times show the right word, inside the safe area, over both light and dark scenes.
+6. Draw word captions from `words.json` above every other layer, two or three words at a time: on the seam in split beats, and above the platform's button area elsewhere. The `captions` field from step 3 and every caption outside a split beat need no host, so they can be built before the look test, with "OnCam 3: Videos without a presenter". Why: moves "each caption shows on its word". Verify: stills at ten word times show the right word, inside the safe area, over both light and dark scenes.
 7. Mark host beats in the deck's speaker notes in `src/deck.ts`, rebuild `dist/`, and measure render time with and without a host. Why: moves "existing videos are unchanged" and the ship gates. Verify: `npm run engine:typecheck`, `npm run engine:test`, `example:deck` and `example:stills` pass, the sample's frames match those from `main`, and the two render times are in the pull request.
 
 ### Lane: skills (owns: plugins/oncam/skills/**, plugins/oncam/scripts/**, scripts/test/oncam-*.test.mjs; after: look-test)
@@ -114,7 +120,7 @@ A creator with one idea gets a vertical Short in which an AI presenter opens, ha
 
 ## Acceptance Criteria
 
-- [ ] The presenter is accepted before the build: Shawn's go is recorded in `notes.md` before step 3 starts.
+- [ ] The presenter is accepted before the build: Shawn's go is recorded in `notes.md` before any work on the host starts.
 - [ ] One sentence in, one Short out: `produce` turns an idea into a finished 9:16 MP4 after one interview, the price approvals and a review.
 - [ ] Key moments is the default: with no mention of screen time, the host is on screen for 20 seconds or less of a 60-second Short.
 - [ ] Full-time only on request: it is never offered, and asking for it shows its own price before anything is made.

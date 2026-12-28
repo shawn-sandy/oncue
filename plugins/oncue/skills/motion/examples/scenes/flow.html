@@ -1,0 +1,42 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>svg{display:block;width:100vw;height:100vh;font-family:"Sans";font-weight:700}</style>
+<svg id="art"></svg>
+<script>
+// Flow along a path: a change travels Write, Test, Ship, and each box lights as it arrives.
+const { portrait, width, height } = SCENE;
+const W = portrait ? 1080 : 1920, H = portrait ? 1920 : 1080;
+const svg = document.getElementById("art");
+svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+const boxes = portrait
+  ? [[240, 300, 600, 210], [240, 750, 600, 210], [240, 1200, 600, 210]]
+  : [[140, 440, 420, 220], [750, 440, 420, 220], [1360, 440, 420, 220]];
+const links = portrait
+  ? ["M540 510 L540 750", "M540 960 L540 1200"]
+  : ["M560 550 L750 550", "M1170 550 L1360 550"];
+const names = ["Write", "Test", "Ship"], ids = ["write", "test", "ship"];
+svg.innerHTML =
+  `<text x="${W / 2}" y="${portrait ? 190 : 200}" text-anchor="middle" font-size="84" fill="var(--ink)">One path</text>` +
+  links.map((d, i) => `<path d="${d}" stroke="var(--rule)" stroke-width="10" fill="none"/><path id="l${i}" d="${d}" stroke="var(--accent)" stroke-width="10" fill="none"/>`).join("") +
+  boxes.map(([x, y, w, h], i) =>
+    `<rect id="b${i}" x="${x}" y="${y}" width="${w}" height="${h}" rx="36" fill="var(--card)" stroke="var(--rule)" stroke-width="6"/>` +
+    `<text id="t${i}" x="${x + w / 2}" y="${y + h / 2 + 26}" text-anchor="middle" font-size="76" fill="var(--ink)">${names[i]}</text>`).join("") +
+  `<circle id="dot" r="24" fill="var(--highlight)"/>`;
+const el = (id) => document.getElementById(id);
+window.renderAt = (t) => {
+  ids.forEach((id, i) => {
+    const lit = M.p(t, id, 0.4);
+    el(`b${i}`).style.stroke = lit > 0.5 ? "var(--accent)" : "var(--rule)";
+    el(`b${i}`).style.strokeWidth = String(6 + 6 * lit);
+    el(`t${i}`).style.fill = lit > 0.5 ? "var(--accent)" : "var(--ink)";
+  });
+  const a = M.p(t, "test", 0.6), b = M.p(t, "ship", 0.6);
+  M.draw(el("l0"), a);
+  M.draw(el("l1"), b);
+  const on = b > 0 ? el("l1") : el("l0"), p = b > 0 ? b : a;
+  const at = M.along(on, p);
+  el("dot").setAttribute("cx", at.x);
+  el("dot").setAttribute("cy", at.y);
+  el("dot").style.opacity = p > 0 && p < 1 ? "1" : "0";
+};
+</script>

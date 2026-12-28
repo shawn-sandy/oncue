@@ -59,39 +59,51 @@ test("default browser succeeds before probing PATH", async (t) => {
   assert.deepEqual(calls, [{}]);
 });
 
-test("missing Playwright browser tries PATH candidates in order, preserving WebGL flags", async (t) => {
+/** The launches that happen before PATH is searched: Playwright's own, then installed Chrome, then Edge. */
+const installed = (base = {}) => [base, { ...base, channel: "chrome" }, { ...base, channel: "msedge" }];
+
+test("missing Playwright browser falls back to installed Chrome", async () => {
+  const calls = [], browser = {};
+  const actual = await capture.launchChromium({ launch: async (opts) => {
+    calls.push(opts);
+    if (opts.channel !== "chrome") throw missing;
+    return browser;
+  } }, { PATH: "" });
+  assert.equal(actual, browser);
+  assert.deepEqual(calls, installed().slice(0, 2));
+});
+
+test("with no installed channel, PATH candidates are tried in order, preserving WebGL flags", async (t) => {
   const a = candidate(t, "broken"), b = candidate(t, "working");
   const calls = [], browser = {};
   const actual = await capture.launchChromium({ launch: async (opts) => {
     calls.push(opts);
-    if (!opts.executablePath) throw missing;
-    if (opts.executablePath === a.path) throw new Error("broken wrapper");
+    if (opts.executablePath !== b.path) throw new Error("broken wrapper");
     return browser;
   } }, { PATH: [a.dir, a.dir, b.dir].join(delimiter) }, true);
   assert.equal(actual, browser);
-  assert.deepEqual(calls, [{ args: WEBGL }, { args: WEBGL, executablePath: a.path }, { args: WEBGL, executablePath: b.path }]);
+  assert.deepEqual(calls, [...installed({ args: WEBGL }), { args: WEBGL, executablePath: a.path }, { args: WEBGL, executablePath: b.path }]);
+});
+
+test("a Playwright browser that crashes also falls back", async () => {
+  const browser = {};
+  const actual = await capture.launchChromium({ launch: async (opts) => { if (!opts.channel) throw new Error("browser crashed"); return browser; } }, { PATH: "" });
+  assert.equal(actual, browser);
 });
 
 test("invalid explicit browser fails without fallback", async (t) => {
   const a = candidate(t, "available");
   const calls = [], explicit = join(a.dir, "invalid");
-  await assert.rejects(capture.launchChromium({ launch: async (opts) => { calls.push(opts); throw missing; } }, { PATH: a.dir, ONCUE_CHROMIUM_PATH: explicit }), /ONCUE_CHROMIUM_PATH/);
+  await assert.rejects(capture.launchChromium({ launch: async (opts) => { calls.push(opts); throw missing; } }, { PATH: a.dir, ONCUE_CHROMIUM_PATH: explicit }), /ONCUE_CHROMIUM_PATH.*Next step/s);
   assert.deepEqual(calls, [{ executablePath: explicit }]);
 });
 
-test("non-missing default browser errors are not hidden by fallback", async (t) => {
-  const a = candidate(t, "available");
-  const calls = [], crash = new Error("browser crashed");
-  await assert.rejects(capture.launchChromium({ launch: async (opts) => { calls.push(opts); throw crash; } }, { PATH: a.dir }), (err) => err === crash);
-  assert.deepEqual(calls, [{}]);
-});
-
-test("missing browser gives actionable diagnostics when all candidates fail", async (t) => {
+test("no browser at all: the error lists what was tried and gives one next step", async (t) => {
   const a = candidate(t, "broken");
-  await assert.rejects(capture.launchChromium({ launch: async (opts) => { throw opts.executablePath ? new Error("broken wrapper") : missing; } }, { PATH: a.dir }), (err) => {
-    assert.match(err.message, /No launchable Chromium found/);
-    assert.ok(err.message.includes(a.path));
-    assert.match(err.message, /ONCUE_CHROMIUM_PATH/);
+  await assert.rejects(capture.launchChromium({ launch: async () => { throw missing; } }, { PATH: a.dir }), (err) => {
+    for (const tried of ["Playwright's Chromium", "installed Chrome", "installed Edge", a.path]) assert.ok(err.message.includes(tried), tried);
+    assert.equal(err.message.match(/Next step:/g)?.length, 1);
+    assert.match(err.message, /npm run setup:browser/);
     return true;
   });
 });

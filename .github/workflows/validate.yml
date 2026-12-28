@@ -32,6 +32,9 @@ jobs:
           sudo apt-get install -y ffmpeg
           ffmpeg -version
           ffprobe -version
+      - name: Build the depth skill so its browser search is tested
+        working-directory: plugins/oncue/skills/depth/scripts
+        run: npm ci && npm run build
       - name: Test engine including required browser smoke tests
         run: npm run engine:test
         env:
@@ -72,12 +75,11 @@ jobs:
           run("make-vo", ["-f", "lavfi", "-i", "sine=f=180:d=4", "-ac", "1", "vo.wav"]);
           const mix = (out, b = ["-b:a", "192k"]) => ["-f", "lavfi", "-t", "0.1", "-i", "anullsrc", "-i", "vo.wav",
             "-filter_complex", "[1:a]adelay=300:all=1,apad[a]", "-map", "[a]", "-t", "8", "-c:a", "aac", ...b, out];
-          run("as-the-test", mix("a.m4a"));
-          run("nostdin", ["-nostdin", ...mix("b.m4a")]);
-          run("stdin-ignored", mix("c.m4a"), { stdio: ["ignore", "pipe", "pipe"] });
-          run("no-bitrate", mix("d.m4a", []));
-          run("real-exe", mix("e.m4a"), {}, "C:/ProgramData/chocolatey/lib/ffmpeg/tools/ffmpeg/bin/ffmpeg.exe");
-          run("quiet", ["-loglevel", "error", ...mix("f.m4a")]);
+          const exe = "C:/ProgramData/chocolatey/lib/ffmpeg/tools/ffmpeg/bin/ffmpeg.exe";
+          for (const [name, extra] of [["192k", ["-b:a", "192k"]], ["160k", ["-b:a", "160k"]], ["128k", ["-b:a", "128k"]],
+            ["192k-fast-coder", ["-b:a", "192k", "-aac_coder", "fast"]], ["192k-stereo", ["-b:a", "192k", "-ac", "2"]]]) {
+            run(name, mix(name + ".m4a", extra), { timeout: 10000 }, exe);
+          }
           JS
           node probe.cjs
 

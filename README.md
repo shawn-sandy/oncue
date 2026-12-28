@@ -29,7 +29,7 @@ Setting them up:
 
 - **Node.js 22 or newer.** Check with `node --version`.
 - **ffmpeg and ffprobe.** One package installs both: `brew install ffmpeg` on macOS, `sudo apt install ffmpeg` on Debian or Ubuntu.
-- **Playwright with Chromium.** The assistant installs it in its copy of the engine the first time it is needed (`npm install --save-dev playwright && npx playwright install chromium`; `--save-dev` keeps it installed through later installs without touching the shipped peer range, which a plain `npm install playwright` on npm 12 rewrites in `package.json`). Where Playwright is already installed, as in many sandboxes, setup reuses that one.
+- **Playwright 1.48 or newer, with Chromium.** A one-time step: `/oncue:setup` runs `npm run setup:browser` in its copy of the engine, which installs Playwright there and downloads Chromium, so nothing is installed in the middle of a render. You can run the same command yourself. Where Playwright is already installed, as in many sandboxes, setup reuses it if it is new enough.
 - **The free voice.** Nothing to do in advance. The first time you choose Kokoro, the assistant says the download size, asks once and installs it into `~/.oncue/kokoro`. It needs no account and no Python.
 - **ElevenLabs (optional, paid).** An ElevenLabs account with credits, connected through tools matching the documented `creative_*` workflow. In Claude Code, add the server, then run `/mcp` in a session and sign in with your ElevenLabs account (OAuth; no API key):
 
@@ -180,6 +180,7 @@ Each stage is its own skill, so you can stop after any of them or start from an 
 | [illustrate](plugins/oncue/skills/illustrate/SKILL.md) | "illustrate this short", "make an illustrated short", "reshoot beat 4" | `shots.md` and full-frame `picture` beats the camera moves across, from generated art within a credit budget or your photos; only when asked, and never changes the narration |
 | [visuals](plugins/oncue/skills/visuals/SKILL.md) | "add a diagram of how it works to beat 3", "use my screenshot in beat 4" | `image` beats from your screenshots, drawn diagrams, a generation tool or licensed pictures, with alt text, a cue word and credits; safe after the voiceover |
 | [effects](plugins/oncue/skills/effects/SKILL.md) | "blur between scenes", "add a space backdrop", "make the arrow in beat 4 draw itself" | The edit in `short.json` (theme transitions, backdrop and glow, or `data-fx` motion and cue timing in html beats), checked; no narration changes, so safe after the voiceover |
+| [motion](plugins/oncue/skills/motion/SKILL.md) | "show the steps flowing through a diagram", "count the numbers up" | A scene that keeps moving on the narrator's words (flow along a path, a camera through a diagram, count-up, one shape morphing into another), approved from stills and a preview, rendered to MP4 and played by a `clip` beat |
 | [threejs](plugins/oncue/skills/threejs/SKILL.md) | "3D card entrances", "a subtle 3D background" | 3D effects on the cards themselves: `theme.transition` `3d` swings each scene in on a hinge and tips its cards up into place on their cue words, and `theme.backdrop` `drift` adds a quiet field of slowly turning points; no illustrations and no narration changes |
 | [depth](plugins/oncue/skills/depth/SKILL.md) | "make a 3D explainer shot", "pull the model apart" | Lit, shadowed stills of a 3D model for `picture` beats, and orbit or exploded-view MP4 clips for `clip` beats |
 | [preview](plugins/oncue/skills/preview/SKILL.md) | "preview it", "the review page is blank" | The review page with every beat's frame, time range and cue words, published for comments or served over local HTTP so the frames load |
@@ -306,10 +307,18 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 
 ## Changelog
 
-### 2.67.1 (2026-12-26)
+### 2.68.1 (2026-12-28)
 
 - Importing a `.pptx` deck now works on Windows: paths inside the file are built with forward slashes.
 - A series guide written on Windows records its `Reference:` folder with forward slashes, the same as on macOS and Linux.
+
+### 2.68.0 (2026-12-28)
+
+- New `motion` skill: a scene that keeps moving as the narrator speaks, such as steps flowing through a diagram, a camera moving through it, numbers counting up or one shape changing into another. It is a small web page photographed frame by frame into an MP4 that a `clip` beat plays, with stills, a preview with the voiceover and an estimated render time before the full render, and a layout check for text off the frame, crossed by a line or where the Shorts buttons sit. Needs nothing new installed.
+- `motion`, `update` and `animate-short` name each motion scene that no longer matches after new word times, another size or new brand colors, before rendering.
+- One browser search for the engine, `motion` and `depth`: `ONCUE_CHROMIUM_PATH` if set, then Playwright's browser, then the installed Chrome or Edge. A Playwright browser that is present but cannot start now falls back too, and the error lists what was tried and the one next step.
+- `depth` clips now name their color standard, so their colors look the same in every player.
+- One-time browser setup: `npm run setup:browser` in the engine folder installs Playwright and downloads Chromium, and the setup skill runs it, so nothing is installed in the middle of a render. Playwright 1.48 or newer is now required.
 
 ### 2.67.0 (2026-12-25)
 

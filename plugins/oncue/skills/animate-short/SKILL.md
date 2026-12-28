@@ -18,6 +18,8 @@ Set up the engine as in `../explainer-video/SKILL.md`. Video needs Playwright wi
 
 ## 1. Check stills first
 
+When the folder has a `motion/` folder, first run `node <skills>/motion/scripts/motion.mjs check <folder> --engine <workspace's oncue-engine folder>`, with `--words` and `--audio` when the chosen take has other names. When it exits 1, name each motion scene that no longer matches and remake it with the [motion](../motion/SKILL.md) skill before rendering anything.
+
 ```bash
 node dist/cli.js stills <folder>/short.json --words <folder>/words.json --audio <folder>/voiceover.mp3
 ```

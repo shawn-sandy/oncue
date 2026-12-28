@@ -1,0 +1,15 @@
+{
+  "beat": 3,
+  "page": "../../../scenes/camera.html",
+  "cues": {
+    "code": {
+      "word": "code"
+    },
+    "tests": {
+      "word": "tests"
+    },
+    "release": {
+      "word": "release"
+    }
+  }
+}

@@ -14,7 +14,9 @@ interface Page {
   on(event: "pageerror", fn: (e: Error) => void): void;
 }
 interface Browser { newPage(o: { viewport: { width: number; height: number } }): Promise<Page>; close(): Promise<void> }
-interface Playwright { chromium: { launch(o: { args: string[] }): Promise<Browser> } }
+interface Playwright { chromium: unknown }
+/** The engine's browser search (engine/src/browser.ts): ONCUE_CHROMIUM_PATH, Playwright's browser, then installed Chrome or Edge. */
+interface Finder { launchChromium(chromium: unknown, env: NodeJS.ProcessEnv, args: string[]): Promise<Browser> }
 
 const require = createRequire(import.meta.url);
 const here = dirname(fileURLToPath(import.meta.url));
@@ -58,7 +60,8 @@ async function main(): Promise<void> {
   const address = server.address();
   if (address === null || typeof address === "string") throw new Error("no local port");
 
-  const browser = await loadPlaywright().chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+  const { launchChromium } = require(join(here, "../../../../engine/dist/browser.js")) as Finder;
+  const browser = await launchChromium(loadPlaywright().chromium, process.env, ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]);
   try {
     const page = await browser.newPage({ viewport: { width: spec.width, height: spec.height } });
     const errors: Error[] = [];
@@ -76,7 +79,9 @@ async function main(): Promise<void> {
       mkdirSync(frames, { recursive: true });
       const count = Math.round(spec.duration * spec.fps);
       for (let i = 0; i < count; i++) await shot(i / spec.fps, join(frames, `${String(i).padStart(5, "0")}.png`));
-      execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", String(spec.fps), "-i", join(frames, "%05d.png"), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", join(out, "clip.mp4")]);
+      execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", String(spec.fps), "-i", join(frames, "%05d.png"), // Name the color standard in the file, so every player shows the same colors (BT.601: what the engine's clip unpacking keeps).
+        "-vf", "scale=out_color_matrix=bt601:out_range=tv,format=yuv420p,setparams=colorspace=bt470bg:color_primaries=bt709:color_trc=bt709:range=tv",
+        "-c:v", "libx264", "-crf", "18", join(out, "clip.mp4")]);
       rmSync(frames, { recursive: true });
     }
     if (errors[0]) throw errors[0];
@@ -84,4 +89,5 @@ async function main(): Promise<void> {
   console.log(`Rendered to ${out}`);
 }
 
-await main();
+// The message alone: a stack trace would bury the one next step.
+await main().catch((e: unknown) => { console.error(e instanceof Error ? e.message : e); process.exit(1); });

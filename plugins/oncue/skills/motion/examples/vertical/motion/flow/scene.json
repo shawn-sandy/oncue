@@ -1,0 +1,15 @@
+{
+  "beat": 2,
+  "page": "../../../scenes/flow.html",
+  "cues": {
+    "write": {
+      "word": "write"
+    },
+    "test": {
+      "word": "test"
+    },
+    "ship": {
+      "word": "ship"
+    }
+  }
+}

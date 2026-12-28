@@ -18,6 +18,7 @@ Run the whole pipeline. Each stage has its own skill; this one sets up the engin
 | Visuals (optional, any stage) | [visuals](../visuals/SKILL.md) | `images/` and `image` beats (the person's screenshots, drawn diagrams or licensed pictures), plus two `html` lanes: a self-drawing diagram for grid, list and steps beats, and full-frame art behind a hook or cta; safe to add after the voiceover |
 | Interactive editing (optional) | [storyboard-editor](../storyboard-editor/SKILL.md) | Browser editor and exported `short.json`; validate and render stills before approval |
 | Effects (optional, any stage) | [effects](../effects/SKILL.md) | Transitions, backdrop, glow and per-element motion in `short.json`; no `vo` changes, safe after the voiceover |
+| Motion (optional, after the voiceover) | [motion](../motion/SKILL.md) | `motion/<name>/`: one or two scenes that keep moving (flow along a path, a camera through a diagram, count-up, morph), played by `clip` beats; no `vo` changes. Offer it when a beat says a process, a path, a number or a change |
 | Preview (any stage) | [preview](../preview/SKILL.md) | The review page, `build/stills/index.html`, published or served over HTTP so its frames load |
 | 2. Voiceover | [voiceover](../voiceover/SKILL.md) | `voiceover.mp3`, `words.json` (word timings) |
 | Music (optional, after the voiceover) | [music](../music/SKILL.md) | `music.mp3` and `music.json`: one of three CC0 or CC BY Openverse tracks the person picks, with its credit line; mixed under the voiceover with `video --music` |
