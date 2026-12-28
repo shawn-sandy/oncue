@@ -7,10 +7,10 @@ priority: Medium
 difficulty: Medium
 issue: https://github.com/shawn-sandy/oncue/issues/174
 artifact: 3e7e6b54-1b31-43e3-83f1-afb415b291c2
-published: e91dfd11124d
+published: 11d21f4fbf43
 ---
 
-# Implementation brief: a motion skill for OnCue
+# Implementation brief: OnCue: Moving scenes
 
 **View:** [published page](https://claude.ai/artifact/8ib15TtTk38sW2aqH2nxQy)
 
