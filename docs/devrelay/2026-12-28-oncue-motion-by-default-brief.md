@@ -5,12 +5,16 @@ updated: 2026-12-28
 repo: shawn-sandy/oncue
 priority: Medium
 difficulty: Medium
+issue: https://github.com/shawn-sandy/oncue/issues/182
 artifact: C4EoCB1zsAvkEeAMza3iKj
+published: 950d1fedd988
 ---
 
 # Implementation brief: OnCue: Motion in every video
 
 **View:** [published page](https://claude.ai/artifact/C4EoCB1zsAvkEeAMza3iKj)
+
+**Issue:** [#182](https://github.com/shawn-sandy/oncue/issues/182)
 
 **Goal:** A new OnCue video feels like a real video instead of a slideshow, because its key moments keep moving. Claude picks those moments, the person can change them, and it costs no extra money. This makes OnCue more appealing to people who want explainers.
 
