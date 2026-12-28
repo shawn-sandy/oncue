@@ -9,7 +9,7 @@
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -239,4 +239,14 @@ test("a brand color survives the motion clip and the engine's unpacking", { skip
   const { data } = await sharp(join(folder, "scenes-out/clips/beat-2/00001.jpg")).removeAlpha().raw().toBuffer({ resolveWithObject: true });
   const want = [1, 3, 5].map((i) => parseInt(facts.colors.accent.slice(i, i + 2), 16));
   for (const [i, v] of want.entries()) assert.ok(Math.abs((data[i] ?? 0) - v) <= 3, `channel ${i}: ${data[i]} is not ${v}`);
+});
+
+test("a render that fails keeps the last good clip", async () => {
+  const folder = join(dir, `keep${n++}`);
+  mkdirSync(folder, { recursive: true });
+  const out = join(folder, "clip.mp4");
+  writeFileSync(out, "good");
+  await assert.rejects(encode(out, 30, 3, async () => { throw new Error("frame failed"); }), /frame failed/);
+  assert.equal(readFileSync(out, "utf8"), "good");
+  assert.deepEqual(readdirSync(folder), ["clip.mp4"]);
 });

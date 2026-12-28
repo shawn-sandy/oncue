@@ -36,11 +36,11 @@ Cue words must be in that beat's `vo`. No cue may land in the first 0.4 seconds 
 
 ## 3. Show it before rendering
 
-`<motion>` is `<skills>/motion/scripts/motion.mjs`. Pass `--engine <folder>` for the workspace's `oncue-engine/` (default: the plugin's engine).
+`<motion>` is `<skills>/motion/scripts/motion.mjs`. Pass `--engine <workspace's oncue-engine folder>` to every command below: the plugin's own engine has no packages installed. When the chosen take is not `words.json` and `voiceover.mp3`, pass the same `--words <file> --audio <file>` to every command too, or the scene is timed to the wrong recording.
 
 ```bash
-node <motion> stills <video folder> <name>
-node <motion> preview <video folder> <name>
+node <motion> stills <video folder> <name> --engine <engine>
+node <motion> preview <video folder> <name> --engine <engine>
 ```
 
 Fix every `layout:` line (text off the frame, crossed by a line, or where the Shorts captions and buttons sit, or movement that has not settled). Show the person the stills, the half-size preview with its voiceover (`motion/<name>/preview.mp4`) and the estimated render time, and wait for their yes. Without a voiceover the times are estimates; say so.
@@ -48,7 +48,7 @@ Fix every `layout:` line (text off the frame, crossed by a line, or where the Sh
 ## 4. Render and put it in the video
 
 ```bash
-node <motion> render <video folder> <name>
+node <motion> render <video folder> <name> --engine <engine>
 ```
 
 It writes `motion/<name>/clip.mp4` and `record.json` (the beat length, size, colors, fonts and cue times it was made for). Set the beat's scene, and change no `vo`:
@@ -64,7 +64,7 @@ Give it no `startCue`, title or cards: the clip is the whole picture, and the en
 A new recording, another size or new brand colors leave a scene timed or colored for the old video. Before any render:
 
 ```bash
-node <motion> check <video folder>
+node <motion> check <video folder> --engine <engine>
 ```
 
 It names each scene that no longer matches and exits 1. Render those again (after their stills) before the video.

@@ -17,7 +17,7 @@
  * "page" in scene.json names another HTML file to draw, relative to scene.json (the samples share theirs).
  */
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -202,9 +202,11 @@ async function problems(/** @type {any} */ engine, /** @type {Awaited<ReturnType
  * @param {string} out @param {number} fps @param {number} frames @param {(i: number) => Promise<Buffer>} frame @param {string[]} [audio]
  */
 export async function encode(out, fps, frames, frame, audio = []) {
+  // Written beside the file and moved over it at the end, so a failed render keeps the last good clip.
+  const part = out.replace(/\.mp4$/, ".part.mp4");
   const ff = spawn("ffmpeg", ["-y", "-hide_banner", "-loglevel", "error", "-f", "image2pipe", "-framerate", String(fps), "-c:v", "png", "-i", "-", ...audio,
     "-vf", "scale=out_color_matrix=bt601:out_range=tv,format=yuv420p,setparams=colorspace=bt470bg:color_primaries=bt709:color_trc=bt709:range=tv",
-    "-c:v", "libx264", "-preset", "veryfast", "-crf", "16", ...(audio.length ? ["-c:a", "aac"] : []), "-t", (frames / fps).toFixed(3), "-movflags", "+faststart", out],
+    "-c:v", "libx264", "-preset", "veryfast", "-crf", "16", ...(audio.length ? ["-c:a", "aac"] : []), "-t", (frames / fps).toFixed(3), "-movflags", "+faststart", part],
     { stdio: ["pipe", "inherit", "inherit"] });
   const ended = new Promise((done, fail) => {
     ff.once("error", fail);
@@ -219,7 +221,11 @@ export async function encode(out, fps, frames, frame, audio = []) {
     }
     ff.stdin.end();
     await ended;
-  } finally { if (ff.exitCode === null) ff.kill("SIGKILL"); }
+    renameSync(part, out);
+  } finally {
+    if (ff.exitCode === null) ff.kill("SIGKILL");
+    rmSync(part, { force: true });
+  }
 }
 
 async function main() {
