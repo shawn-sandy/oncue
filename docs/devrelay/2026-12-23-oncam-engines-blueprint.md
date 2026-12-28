@@ -8,7 +8,7 @@ priority: Medium
 difficulty: High
 issue: https://github.com/shawn-sandy/oncue/issues/179
 artifact: 8a3130c0-5645-4804-8f18-8f6f33507bdc
-published: 960f60331bbb
+published: 9ad69d2e5c5d
 ---
 
 # Blueprint: OnCam 2: Choosing voice and video tools
@@ -124,15 +124,17 @@ A creator making an OnCam Short picks a voice, Kokoro or ElevenLabs, and can kee
 - [ ] Every engine gives a cost estimate, including those that cannot quote a price.
 - [ ] Every price is in dollars before spending, saying no spends nothing, and a total over $3 across all engines asks first.
 - [ ] OnCue's engine draws every video unless HyperFrames is named, and the first release installs nothing for HyperFrames.
-- [ ] HyperFrames makes a music-led or footage edit at no charge, unless Shawn skips it.
+- [ ] HyperFrames makes a music-led or footage edit at no charge, when HyperFrames is in the release.
 - [ ] A video with no host can cost nothing: asking for no presenter and picking Kokoro gives a finished Short with voice, captions and graphics, and no paid call. Choosing the ElevenLabs voice charges only the voice, after its price and a yes.
-- [ ] HeyGen makes a host with matching lips from our own voice file, unless Shawn skips it.
-- [ ] Higgsfield makes a hook clip that OnCam places with words over it, unless Shawn skips it.
+- [ ] HeyGen makes a host with matching lips from our own voice file, when HeyGen is in the release.
+- [ ] Higgsfield makes a hook clip that OnCam places with words over it, when Higgsfield is in the release.
 - [ ] A realistic clip from any engine makes OnAir answer Yes to YouTube's altered-content question.
 - [ ] A missing or failed engine stops with a clear message; OnCam never switches engine or retries a paid call on its own.
 - [ ] Ship gates pass: `npm run validate`, `npm run engine:typecheck` and `npm run engine:test` exit 0.
 
 ## Verification
+
+Steps that name HyperFrames, HeyGen or Higgsfield apply only when that tool is in the release. For one that is waiting or skipped, confirm instead that OnCam says it is not available, installs nothing and charges nothing.
 
 1. Make a Short, name no engine and pick Kokoro when asked. Confirm the question came before any audio, Kokoro made the voice, ElevenLabs made the host, and OnCue rendered it.
 2. Say "cut this footage to this song". If HyperFrames was built, confirm it asks before installing and the cuts land on the beat. If it was skipped, confirm OnCam says it is not available and installs nothing.
