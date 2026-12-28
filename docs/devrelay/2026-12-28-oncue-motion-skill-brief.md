@@ -1,5 +1,6 @@
 ---
-status: approved
+status: built
+branch: feat/oncue-motion-skill
 created: 2026-12-28
 updated: 2026-12-28
 repo: shawn-sandy/oncue
@@ -55,14 +56,16 @@ Before merging:
 
 **Acceptance criteria:**
 
-- [ ] With Playwright's browser missing and Chrome installed, the engine, `motion` and `depth` each render a still. With no browser at all, each stops with one clear next step. Proven by tests.
-- [ ] A sample scene for each of the four movements renders at 1080×1920 and 1920×1080, passes the engine's `check`, and plays in a `clip` beat with a finished last frame.
-- [ ] In a sample with a real voiceover, frames just before and just after each cue word show that word's movement starting on it.
-- [ ] After changed word times, size or brand colors, `update` and `animate-short` name each motion scene that no longer matches before rendering. A cue in the first 0.4 seconds is refused. Proven by tests.
-- [ ] Test requests reach the right skill: "make the cards pop in" goes to `effects`, and "show the steps flowing through a diagram" goes to `motion`.
-- [ ] The layout check catches a line through a label and text set too low, a brand color measured in the finished MP4 matches the brand, and `npm run validate`, `npm run engine:typecheck` and `npm run engine:test` pass.
+- [x] With Playwright's browser missing and Chrome installed, the engine, `motion` and `depth` each render a still. With no browser at all, each stops with one clear next step. Proven by tests.
+- [x] A sample scene for each of the four movements renders at 1080×1920 and 1920×1080, passes the engine's `check`, and plays in a `clip` beat with a finished last frame.
+- [x] In a sample with a real voiceover, frames just before and just after each cue word show that word's movement starting on it.
+- [x] After changed word times, size or brand colors, `update` and `animate-short` name each motion scene that no longer matches before rendering. A cue in the first 0.4 seconds is refused. Proven by tests.
+- [x] Test requests reach the right skill: "make the cards pop in" goes to `effects`, and "show the steps flowing through a diagram" goes to `motion`.
+- [x] The layout check catches a line through a label and text set too low, a brand color measured in the finished MP4 matches the brand, and `npm run validate`, `npm run engine:typecheck` and `npm run engine:test` pass.
 
 **Verification:** In a new project, ask for a short explainer about a three-step process and accept a motion scene for the middle beat. Watch the preview with sound, approve it, render the video, and play it: the scene moves on the narrator's words and matches the video's colors. Then record the voiceover again and ask for a new render: the scene is named as out of date first. Anyone can repeat it with the sample's saved files.
+
+Ran: 2026-12-28, on the saved samples with the free Kokoro voice (macOS, Apple M4 Max). Rendered both samples; frames just before and after all 10 cue words show each movement starting on its word. Re-recorded a copy of the vertical sample: the motion check, and live `update` and `animate-short` runs, named the `flow` scene as out of date before rendering. Not run: asking for a brand-new explainer from scratch, and watching with sound (the developer task above).
 
 **Delivery:** A branch and pull request in the OnCue repository, with both samples, their measured render times, and the README, version and changelog updated. You decide the merge.
 
