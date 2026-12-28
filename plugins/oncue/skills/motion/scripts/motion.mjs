@@ -138,7 +138,9 @@ export async function openScene(/** @type {any} */ engine, /** @type {string} */
     const errors = [];
     await context.route(/^(?!file:|data:|about:)/, (/** @type {any} */ route) => { errors.push(`a scene loads nothing from the internet: ${route.request().url()}`); return route.abort(); });
     // route() does not see WebSockets, and WebRTC goes around both.
-    await context.routeWebSocket(/.*/, (/** @type {any} */ ws) => { errors.push(`a scene loads nothing from the internet: ${ws.url()}`); ws.close(); });
+    if (context.routeWebSocket) await context.routeWebSocket(/.*/, (/** @type {any} */ ws) => { errors.push(`a scene loads nothing from the internet: ${ws.url()}`); ws.close(); });
+    // Playwright 1.40 to 1.47 has no routeWebSocket: the scene's own page gets no WebSocket at all.
+    else await context.addInitScript(`window.WebSocket = class { constructor(url) { throw new Error("a scene loads nothing from the internet: " + url); } };`);
     await context.addInitScript("delete window.RTCPeerConnection; delete window.webkitRTCPeerConnection;");
     const page = await context.newPage();
     page.on("pageerror", (/** @type {Error} */ e) => errors.push(e.message));
