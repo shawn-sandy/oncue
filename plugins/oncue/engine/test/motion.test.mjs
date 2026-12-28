@@ -143,6 +143,14 @@ test("a scene gets no workers, whose sockets nothing would see", { skip: unavail
   await assert.rejects(openScene(engine, page, facts), /Worker is not defined/);
 });
 
+test("a scene has no WebTransport or WebSocketStream", { skip: unavailable || false }, async () => {
+  const folder = video();
+  const { facts } = sceneFacts(engine, folder, "flow");
+  const page = join(folder, "transport.html");
+  writeFileSync(page, '<script>window.renderAt=()=>{};if (window.WebTransport || window.WebSocketStream) throw new Error("open");new WebTransport("https://127.0.0.1:9/x");</script>');
+  await assert.rejects(openScene(engine, page, facts), /WebTransport is not defined/);
+});
+
 test("with Playwright's browser missing, the engine renders stills with the installed Chrome", { skip: !chrome && "no installed Chrome" }, () => {
   const folder = join(dir, "engine-stills");
   cpSync(join(engineDir, "examples/sample"), folder, { recursive: true, filter: (p) => !p.includes("build") });

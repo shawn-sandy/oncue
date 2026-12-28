@@ -133,14 +133,14 @@ export async function openScene(/** @type {any} */ engine, /** @type {string} */
   const scene = { ...facts, settle: facts.seconds - SETTLE, portrait: facts.width <= facts.height, safe };
   const browser = await engine.capture.launchBrowser();
   try {
-    const context = await browser.newContext({ viewport: { width: facts.width, height: facts.height }, deviceScaleFactor: scale, offline: true });
+    const context = await browser.newContext({ viewport: { width: facts.width, height: facts.height }, deviceScaleFactor: scale, offline: true, proxy: { server: "http://127.0.0.1:9", bypass: "<-loopback>" } });
     /** @type {string[]} */
     const errors = [];
     await context.route(/^(?!file:|data:|about:)/, (/** @type {any} */ route) => { errors.push(`a scene loads nothing from the internet: ${route.request().url()}`); return route.abort(); });
-    // route() does not see WebSockets, and WebRTC and workers go around both. Older Playwright cannot block the first, so no scene runs on it.
+    // The dead proxy catches what is not named here (DNS lookups too). route() does not see WebSockets, and WebRTC and workers go around both. Older Playwright cannot block the first, so no scene runs on it.
     if (!context.routeWebSocket) throw new Error(`motion needs Playwright 1.48 or newer, to keep scenes offline. Next step: run "npm i playwright@latest" in the engine folder.`);
     await context.routeWebSocket(/.*/, (/** @type {any} */ ws) => { errors.push(`a scene loads nothing from the internet: ${ws.url()}`); ws.close(); });
-    await context.addInitScript("delete window.RTCPeerConnection; delete window.webkitRTCPeerConnection; delete window.Worker; delete window.SharedWorker;");
+    await context.addInitScript("delete window.RTCPeerConnection; delete window.webkitRTCPeerConnection; delete window.Worker; delete window.SharedWorker; delete window.WebTransport; delete window.WebSocketStream;");
     const page = await context.newPage();
     page.on("pageerror", (/** @type {Error} */ e) => errors.push(e.message));
     const faces = [["Sans", facts.fonts.sans, [400, 700, 800]], ["Mono", facts.fonts.mono, [400, 600]]].flatMap(([family, pkg, weights]) =>
