@@ -1,11 +1,12 @@
 /** Steps the scenes page frame by frame in headless Chromium and encodes the frames with ffmpeg. */
 import { spawn, spawnSync } from "node:child_process";
-import { accessSync, constants, readFileSync, statSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
-import { delimiter, join, resolve } from "node:path";
+import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { foleyGraph, inputCount, withFoley, type Foley, type Placement } from "./foley";
-import type { Browser, BrowserType, Page } from "playwright";
+import type { Browser, Page } from "playwright";
+import { launchChromium } from "./browser";
 import type { Timeline } from "./timeline";
 
 interface RenderWindow { renderAt: (t: number) => unknown; ready?: boolean; FIT?: Fit[]; bootError?: string }
@@ -13,52 +14,11 @@ export interface Size { width: number; height: number }
 /** The fit guard's result per scene (render.ts): scale < 1 means the scene was shrunk to fit its frame; fill (portrait html beats only) is the share of the safe area's height its content spans; covers (html beats only) is set when the beat hides the cover wash. */
 export interface Fit { scene: number; scale: number; fits: boolean; fill?: number; covers?: boolean }
 
-/**
- * Select a host-provided browser without changing Playwright's default when no override is set. webgl adds the two
- * flags a Three.js backdrop needs: three's ES modules load from file:// only with file access, and GPU-less hosts
- * need software WebGL. Pages without a backdrop launch exactly as before.
- */
-export function launchOptions(env: NodeJS.ProcessEnv = process.env, webgl = false): { executablePath?: string; args?: string[] } {
-  const executablePath = env.ONCUE_CHROMIUM_PATH;
-  return { ...(executablePath ? { executablePath } : {}), ...(webgl ? { args: ["--allow-file-access-from-files", "--enable-unsafe-swiftshader"] } : {}) };
-}
+export { chromiumCandidates, launchChromium, launchOptions } from "./browser";
 
 export async function loadPlaywright(): Promise<typeof import("playwright")> {
   try { return await import("playwright"); } catch {
     throw new Error("Playwright is not installed. Run npm install --save-dev playwright in the engine folder, then use ONCUE_CHROMIUM_PATH for an installed Chromium or run npx playwright install chromium.");
-  }
-}
-
-/** Find existing browser executables on the session PATH; never install or download a browser here. */
-export function chromiumCandidates(env: NodeJS.ProcessEnv = process.env): string[] {
-  const names = process.platform === "win32" ? ["chromium.exe", "chrome.exe"] : ["chromium", "chromium-browser", "google-chrome", "google-chrome-stable"];
-  const paths = (env.PATH ?? env.Path ?? "").split(delimiter).filter(Boolean);
-  const candidates = new Set<string>();
-  for (const dir of paths) for (const name of names) {
-    const file = resolve(dir, name);
-    try {
-      accessSync(file, constants.X_OK);
-      if (statSync(file).isFile()) candidates.add(file);
-    } catch { /* absent or not executable */ }
-  }
-  return [...candidates];
-}
-
-/** Preserve Playwright's matched default first. Only a missing default binary permits automatic fallback. */
-export async function launchChromium(chromium: Pick<BrowserType, "launch">, env: NodeJS.ProcessEnv = process.env, webgl = false): Promise<Browser> {
-  const opts = launchOptions(env, webgl);
-  try { return await chromium.launch(opts); } catch (error) {
-    if (opts.executablePath) {
-      throw new Error(`ONCUE_CHROMIUM_PATH="${opts.executablePath}" could not launch. Fix the path or unset the override: ${String(error)}`, { cause: error });
-    }
-    // Other failures (permissions, crashes, incompatible launch flags) are not missing-browser errors.
-    if (!/Executable doesn't exist at/i.test(String(error))) throw error;
-    const failures: string[] = [];
-    for (const executablePath of chromiumCandidates(env)) {
-      try { return await chromium.launch({ ...opts, executablePath }); }
-      catch (e) { failures.push(`${executablePath}: ${String(e).split("\n")[0]}`); }
-    }
-    throw new Error(`No launchable Chromium found: Playwright's browser is missing.${failures.length ? " Tried " + failures.join("; ") + "." : " No executable found on PATH."} Set ONCUE_CHROMIUM_PATH to a verified installed browser, or install Playwright Chromium where permitted. Text planning and decks do not require Chromium.`, { cause: error });
   }
 }
 

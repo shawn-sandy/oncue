@@ -113,7 +113,7 @@ Run subsequent engine commands from this writable copy. The engine is bundled an
 
 Stills, video and diagram PNGs need the Playwright package plus a browser it can launch. The deck does not. Check `node -p "require('playwright/package.json').version"` from the engine copy: reuse 1.40.0+ when available. Otherwise run `npm install --save-dev playwright` in that copy if network installation is permitted. Saving it keeps the optional peer installed during later font installs; do not change the cached plugin.
 
-Try the actual browser using the stills command below. The engine prefers Playwright's matched browser; if its executable is missing, it tries installed Chromium or Chrome executables on PATH without downloading anything. A browser crash or permission failure is not a missing executable. Where downloads are permitted, `npx playwright install chromium` installs Playwright's matched browser. For an installed browser outside PATH or to select one explicitly, set its verified absolute executable path:
+Try the actual browser using the stills command below. The engine, the motion skill and the depth skill find a browser the same way: `ONCUE_CHROMIUM_PATH` if set, then Playwright's matched browser, then the Chrome or Edge already on the computer, without downloading anything. When none starts, the error lists what was tried and the one next step. Where downloads are permitted, `npx playwright install chromium` installs Playwright's matched browser. For an installed browser outside PATH or to select one explicitly, set its verified absolute executable path:
 
 ```bash
 export ONCUE_CHROMIUM_PATH="/absolute/path/to/chromium"

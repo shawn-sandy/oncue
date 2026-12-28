@@ -1,0 +1,38 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>svg{display:block;width:100vw;height:100vh;font-family:"Sans";font-weight:700}</style>
+<svg id="art"></svg>
+<script>
+// A camera moving through a diagram: it visits each part as the narrator names it, then pulls back to show all three.
+const { portrait } = SCENE;
+const W = portrait ? 1080 : 1920, H = portrait ? 1920 : 1080;
+const svg = document.getElementById("art");
+const nodes = portrait
+  ? [["Code", 110, 260], ["Tests", 470, 760], ["Release", 130, 1260]]
+  : [["Code", 130, 180], ["Tests", 720, 560], ["Release", 1310, 180]];
+const NW = 480, NH = 260;
+const mid = ([, x, y]) => [x + NW / 2, y + NH / 2];
+const [a, b, c] = nodes.map(mid);
+const edge = portrait
+  ? `M${a[0]} ${a[1] + NH / 2} C ${a[0]} ${b[1]}, ${a[0]} ${b[1]}, ${b[0] - NW / 2} ${b[1]} M${b[0]} ${b[1] + NH / 2} C ${b[0]} ${c[1]}, ${b[0]} ${c[1]}, ${c[0] + NW / 2} ${c[1]}`
+  : `M${a[0]} ${a[1] + NH / 2} C ${a[0]} ${b[1]}, ${a[0]} ${b[1]}, ${b[0] - NW / 2} ${b[1]} M${b[0] + NW / 2} ${b[1]} C ${c[0]} ${b[1]}, ${c[0]} ${b[1]}, ${c[0]} ${c[1] + NH / 2}`;
+svg.innerHTML = `<g data-camera><path d="${edge}" fill="none" stroke="var(--accent)" stroke-width="10"/>` +
+  nodes.map(([name, x, y], i) =>
+    `<rect id="b${i}" x="${x}" y="${y}" width="${NW}" height="${NH}" rx="40" fill="var(--card)" stroke="var(--rule)" stroke-width="6"/>` +
+    `<text x="${x + NW / 2}" y="${y + NH / 2 + 28}" text-anchor="middle" font-size="84" fill="var(--ink)">${name}</text>`).join("") + `</g>`;
+const all = [0, 0, W, H];
+// A close view of a node: 1.5 times nearer, centred on it.
+const near = (n) => { const [x, y] = mid(n); return [x - W / 3, y - H / 3, (2 * W) / 3, (2 * H) / 3]; };
+const ids = ["code", "tests", "release"];
+window.renderAt = (t) => {
+  let view = all;
+  const mix = (to, p) => view.map((v, i) => M.lerp(v, to[i], p));
+  ids.forEach((id, i) => {
+    const p = M.p(t, id, 0.7);
+    view = mix(near(nodes[i]), p);
+    document.getElementById(`b${i}`).style.stroke = p > 0.5 ? "var(--accent)" : "var(--rule)";
+  });
+  view = mix(all, M.p(t, SCENE.settle - 0.8, 0.8));
+  svg.setAttribute("viewBox", view.map((v) => v.toFixed(2)).join(" "));
+};
+</script>

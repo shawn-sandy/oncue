@@ -1,0 +1,12 @@
+{
+  "beat": 4,
+  "page": "../../../scenes/count.html",
+  "cues": {
+    "tests": {
+      "word": "four"
+    },
+    "seconds": {
+      "word": "ninety"
+    }
+  }
+}

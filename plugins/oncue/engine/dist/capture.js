@@ -33,11 +33,8 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.MUSIC = void 0;
-exports.launchOptions = launchOptions;
+exports.MUSIC = exports.launchOptions = exports.launchChromium = exports.chromiumCandidates = void 0;
 exports.loadPlaywright = loadPlaywright;
-exports.chromiumCandidates = chromiumCandidates;
-exports.launchChromium = launchChromium;
 exports.launchBrowser = launchBrowser;
 exports.capturePages = capturePages;
 exports.captureInOrder = captureInOrder;
@@ -54,15 +51,11 @@ const node_os_1 = require("node:os");
 const node_path_1 = require("node:path");
 const node_url_1 = require("node:url");
 const foley_1 = require("./foley");
-/**
- * Select a host-provided browser without changing Playwright's default when no override is set. webgl adds the two
- * flags a Three.js backdrop needs: three's ES modules load from file:// only with file access, and GPU-less hosts
- * need software WebGL. Pages without a backdrop launch exactly as before.
- */
-function launchOptions(env = process.env, webgl = false) {
-    const executablePath = env.ONCUE_CHROMIUM_PATH;
-    return { ...(executablePath ? { executablePath } : {}), ...(webgl ? { args: ["--allow-file-access-from-files", "--enable-unsafe-swiftshader"] } : {}) };
-}
+const browser_1 = require("./browser");
+var browser_2 = require("./browser");
+Object.defineProperty(exports, "chromiumCandidates", { enumerable: true, get: function () { return browser_2.chromiumCandidates; } });
+Object.defineProperty(exports, "launchChromium", { enumerable: true, get: function () { return browser_2.launchChromium; } });
+Object.defineProperty(exports, "launchOptions", { enumerable: true, get: function () { return browser_2.launchOptions; } });
 async function loadPlaywright() {
     try {
         return await Promise.resolve().then(() => __importStar(require("playwright")));
@@ -71,52 +64,10 @@ async function loadPlaywright() {
         throw new Error("Playwright is not installed. Run npm install --save-dev playwright in the engine folder, then use ONCUE_CHROMIUM_PATH for an installed Chromium or run npx playwright install chromium.");
     }
 }
-/** Find existing browser executables on the session PATH; never install or download a browser here. */
-function chromiumCandidates(env = process.env) {
-    const names = process.platform === "win32" ? ["chromium.exe", "chrome.exe"] : ["chromium", "chromium-browser", "google-chrome", "google-chrome-stable"];
-    const paths = (env.PATH ?? env.Path ?? "").split(node_path_1.delimiter).filter(Boolean);
-    const candidates = new Set();
-    for (const dir of paths)
-        for (const name of names) {
-            const file = (0, node_path_1.resolve)(dir, name);
-            try {
-                (0, node_fs_1.accessSync)(file, node_fs_1.constants.X_OK);
-                if ((0, node_fs_1.statSync)(file).isFile())
-                    candidates.add(file);
-            }
-            catch { /* absent or not executable */ }
-        }
-    return [...candidates];
-}
-/** Preserve Playwright's matched default first. Only a missing default binary permits automatic fallback. */
-async function launchChromium(chromium, env = process.env, webgl = false) {
-    const opts = launchOptions(env, webgl);
-    try {
-        return await chromium.launch(opts);
-    }
-    catch (error) {
-        if (opts.executablePath) {
-            throw new Error(`ONCUE_CHROMIUM_PATH="${opts.executablePath}" could not launch. Fix the path or unset the override: ${String(error)}`, { cause: error });
-        }
-        // Other failures (permissions, crashes, incompatible launch flags) are not missing-browser errors.
-        if (!/Executable doesn't exist at/i.test(String(error)))
-            throw error;
-        const failures = [];
-        for (const executablePath of chromiumCandidates(env)) {
-            try {
-                return await chromium.launch({ ...opts, executablePath });
-            }
-            catch (e) {
-                failures.push(`${executablePath}: ${String(e).split("\n")[0]}`);
-            }
-        }
-        throw new Error(`No launchable Chromium found: Playwright's browser is missing.${failures.length ? " Tried " + failures.join("; ") + "." : " No executable found on PATH."} Set ONCUE_CHROMIUM_PATH to a verified installed browser, or install Playwright Chromium where permitted. Text planning and decks do not require Chromium.`, { cause: error });
-    }
-}
 /** Shared launch route for stills, video, covers and diagram screenshots. */
 async function launchBrowser(webgl = false) {
     const { chromium } = await loadPlaywright();
-    return launchChromium(chromium, process.env, webgl);
+    return (0, browser_1.launchChromium)(chromium, process.env, webgl);
 }
 /**
  * How many browser pages draw video frames at once. renderAt(t) is a pure function of time, so any page can draw any

@@ -1,0 +1,13 @@
+{
+  "beat": 5,
+  "page": "../../../scenes/morph.html",
+  "cues": {
+    "idea": {
+      "word": "idea",
+      "offset": -0.3
+    },
+    "feature": {
+      "word": "feature"
+    }
+  }
+}
