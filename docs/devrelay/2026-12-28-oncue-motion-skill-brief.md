@@ -8,7 +8,7 @@ priority: Medium
 difficulty: Medium
 issue: https://github.com/shawn-sandy/oncue/issues/174
 artifact: 3e7e6b54-1b31-43e3-83f1-afb415b291c2
-published: 7078f05ff6c8
+published: 08553a5c02e3
 ---
 
 # Implementation brief: OnCue: Moving scenes
@@ -69,4 +69,4 @@ Ran: 2026-12-28, on the saved samples with the free Kokoro voice (macOS, Apple M
 
 **Delivery:** A branch and pull request in the OnCue repository, with both samples, their measured render times, and the README, version and changelog updated. You decide the merge.
 
-**Approval:** Approved by Shawn on 2026-12-28. Revised and approved again the same day, after the comparison: Playwright replaces HyperFrames, and the browser search, color fix and five review gaps were added.
+**Approval:** Approved by Shawn on 2026-12-28. Revised and approved again the same day, after the comparison: Playwright replaces HyperFrames, and the browser search, color fix and five review gaps were added. Added by Shawn on 2026-12-28, after the build: a one-time `npm run setup:browser` installs Playwright 1.48 or newer and downloads Chromium during setup, so neither is installed in the middle of a test or render.
