@@ -5,12 +5,16 @@ updated: 2026-12-28
 repo: shawn-sandy/oncue
 priority: Medium
 difficulty: Medium
+issue: https://github.com/shawn-sandy/oncue/issues/174
 artifact: 3e7e6b54-1b31-43e3-83f1-afb415b291c2
+published: 96270258e4a5
 ---
 
 # Implementation brief: a motion skill for OnCue
 
 **View:** [published page](https://claude.ai/artifact/8ib15TtTk38sW2aqH2nxQy)
+
+**Issue:** [#174](https://github.com/shawn-sandy/oncue/issues/174)
 
 **Goal:** An OnCue explainer can include a scene that keeps moving, such as steps flowing through a diagram, with each movement starting on the word the narrator says. Today OnCue only animates things as they enter.
 
