@@ -111,9 +111,15 @@ Run subsequent engine commands from this writable copy. The engine is bundled an
 
 ## 5. Playwright and Chromium
 
-Stills, video and diagram PNGs need the Playwright package plus a browser it can launch. The deck does not. Check `node -p "require('playwright/package.json').version"` from the engine copy: reuse 1.40.0+ when available. Otherwise run `npm install --save-dev playwright` in that copy if network installation is permitted. Saving it keeps the optional peer installed during later font installs; do not change the cached plugin.
+Stills, video and diagram PNGs need the Playwright package, 1.48 or newer, plus a browser it can launch. The deck does not. Install both here, during setup, so that nothing has to install them in the middle of a test or a render. Check `node -p "require('playwright/package.json').version"` from the engine copy and reuse 1.48.0+ when a still renders with it. Otherwise, if network installation is permitted, run this once in that copy:
 
-Try the actual browser using the stills command below. The engine, the motion skill and the depth skill find a browser the same way: `ONCUE_CHROMIUM_PATH` if set, then Playwright's matched browser, then the Chrome or Edge already on the computer, without downloading anything. When none starts, the error lists what was tried and the one next step. Where downloads are permitted, `npx playwright install chromium` installs Playwright's matched browser. For an installed browser outside PATH or to select one explicitly, set its verified absolute executable path:
+```bash
+npm run setup:browser
+```
+
+It saves Playwright to the copy, so later font installs keep it, and downloads Chromium into Playwright's cache on this computer, where other engine copies find it. The download takes a few minutes: run it in the background and wait for it to finish. Do not change the cached plugin. If a render later reports that Playwright or a browser is missing, stop and run this step before rendering again.
+
+Try the actual browser using the stills command below. The engine, the motion skill and the depth skill find a browser the same way: `ONCUE_CHROMIUM_PATH` if set, then Playwright's matched browser, then the Chrome or Edge already on the computer, without downloading anything. When none starts, the error lists what was tried and the one next step. For an installed browser outside PATH or to select one explicitly, set its verified absolute executable path:
 
 ```bash
 export ONCUE_CHROMIUM_PATH="/absolute/path/to/chromium"
@@ -179,7 +185,7 @@ First ask the person, in one message, for links to the design system, brand guid
 
 Explainer videos are made with the OnCue plugin. Each video is a folder with a `short.json` spec beside its voiceover and `build/` output.
 
-- Engine: `oncue-engine/` (shared copy; run `npm run example:check` there to test it). Do not edit its source or bundled files; setup and the skills install packages there (Playwright, `@fontsource/*`).
+- Engine: `oncue-engine/` (shared copy; run `npm run example:check` there to test it). Do not edit its source or bundled files; setup installs Playwright there once (`npm run setup:browser`), and the skills add `@fontsource/*` packages.
 - Skills: `/oncue:explainer-video` runs the whole flow; `/oncue:setup` rechecks the tools.
 - `short.json` is the source of truth. Do not change narration after the voiceover is recorded without asking.
 

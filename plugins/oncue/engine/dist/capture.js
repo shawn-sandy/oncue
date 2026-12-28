@@ -61,7 +61,7 @@ async function loadPlaywright() {
         return await Promise.resolve().then(() => __importStar(require("playwright")));
     }
     catch {
-        throw new Error("Playwright is not installed. Run npm install --save-dev playwright in the engine folder, then use ONCUE_CHROMIUM_PATH for an installed Chromium or run npx playwright install chromium.");
+        throw new Error("Playwright is not installed. Next step: run \"npm run setup:browser\" in the engine folder, once.");
     }
 }
 /** Shared launch route for stills, video, covers and diagram screenshots. */

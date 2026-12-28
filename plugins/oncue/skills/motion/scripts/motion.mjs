@@ -138,7 +138,7 @@ export async function openScene(/** @type {any} */ engine, /** @type {string} */
     const errors = [];
     await context.route(/^(?!file:|data:|about:)/, (/** @type {any} */ route) => { errors.push(`a scene loads nothing from the internet: ${route.request().url()}`); return route.abort(); });
     // The dead proxy catches what is not named here (DNS lookups too). route() does not see WebSockets, and WebRTC and workers go around both. Older Playwright cannot block the first, so no scene runs on it.
-    if (!context.routeWebSocket) throw new Error(`motion needs Playwright 1.48 or newer, to keep scenes offline. Next step: run "npm i playwright@latest" in the engine folder.`);
+    if (!context.routeWebSocket) throw new Error(`motion needs Playwright 1.48 or newer, to keep scenes offline. Next step: run "npm run setup:browser" in the engine folder.`);
     await context.routeWebSocket(/.*/, (/** @type {any} */ ws) => { errors.push(`a scene loads nothing from the internet: ${ws.url()}`); ws.close(); });
     await context.addInitScript("delete window.RTCPeerConnection; delete window.webkitRTCPeerConnection; delete window.Worker; delete window.SharedWorker; delete window.WebTransport; delete window.WebSocketStream;");
     const page = await context.newPage();

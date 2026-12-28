@@ -18,7 +18,7 @@ export { chromiumCandidates, launchChromium, launchOptions } from "./browser";
 
 export async function loadPlaywright(): Promise<typeof import("playwright")> {
   try { return await import("playwright"); } catch {
-    throw new Error("Playwright is not installed. Run npm install --save-dev playwright in the engine folder, then use ONCUE_CHROMIUM_PATH for an installed Chromium or run npx playwright install chromium.");
+    throw new Error("Playwright is not installed. Next step: run \"npm run setup:browser\" in the engine folder, once.");
   }
 }
 

@@ -29,7 +29,7 @@ Setting them up:
 
 - **Node.js 22 or newer.** Check with `node --version`.
 - **ffmpeg and ffprobe.** One package installs both: `brew install ffmpeg` on macOS, `sudo apt install ffmpeg` on Debian or Ubuntu.
-- **Playwright with Chromium.** The assistant installs it in its copy of the engine the first time it is needed (`npm install --save-dev playwright && npx playwright install chromium`; `--save-dev` keeps it installed through later installs without touching the shipped peer range, which a plain `npm install playwright` on npm 12 rewrites in `package.json`). Where Playwright is already installed, as in many sandboxes, setup reuses that one.
+- **Playwright 1.48 or newer, with Chromium.** A one-time step: `/oncue:setup` runs `npm run setup:browser` in its copy of the engine, which installs Playwright there and downloads Chromium, so nothing is installed in the middle of a render. You can run the same command yourself. Where Playwright is already installed, as in many sandboxes, setup reuses it if it is new enough.
 - **The free voice.** Nothing to do in advance. The first time you choose Kokoro, the assistant says the download size, asks once and installs it into `~/.oncue/kokoro`. It needs no account and no Python.
 - **ElevenLabs (optional, paid).** An ElevenLabs account with credits, connected through tools matching the documented `creative_*` workflow. In Claude Code, add the server, then run `/mcp` in a session and sign in with your ElevenLabs account (OAuth; no API key):
 
@@ -313,6 +313,7 @@ In Claude Code, run `/oncue-settings path/to/short.json` (no path: `short.json` 
 - `motion`, `update` and `animate-short` name each motion scene that no longer matches after new word times, another size or new brand colors, before rendering.
 - One browser search for the engine, `motion` and `depth`: `ONCUE_CHROMIUM_PATH` if set, then Playwright's browser, then the installed Chrome or Edge. A Playwright browser that is present but cannot start now falls back too, and the error lists what was tried and the one next step.
 - `depth` clips now name their color standard, so their colors look the same in every player.
+- One-time browser setup: `npm run setup:browser` in the engine folder installs Playwright and downloads Chromium, and the setup skill runs it, so nothing is installed in the middle of a render. Playwright 1.48 or newer is now required.
 
 ### 2.67.0 (2026-12-25)
 

@@ -103,7 +103,7 @@ test("no browser at all: the error lists what was tried and gives one next step"
   await assert.rejects(capture.launchChromium({ launch: async () => { throw missing; } }, { PATH: a.dir }), (err) => {
     for (const tried of ["Playwright's Chromium", "installed Chrome", "installed Edge", a.path]) assert.ok(err.message.includes(tried), tried);
     assert.equal(err.message.match(/Next step:/g)?.length, 1);
-    assert.match(err.message, /npx playwright install chromium/);
+    assert.match(err.message, /npm run setup:browser/);
     return true;
   });
 });

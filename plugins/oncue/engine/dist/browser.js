@@ -65,5 +65,5 @@ async function launchChromium(chromium, env = process.env, webgl = false) {
             failures.push(`${name}: ${first(e)}`);
         }
     }
-    throw new Error(`No browser could start. Tried ${failures.join("; ")}. Next step: run "npx playwright install chromium" in the engine folder. Text planning and decks do not need a browser.`);
+    throw new Error(`No browser could start. Tried ${failures.join("; ")}. Next step: run "npm run setup:browser" in the engine folder. Text planning and decks do not need a browser.`);
 }
