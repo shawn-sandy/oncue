@@ -212,7 +212,7 @@ test("a real mix: the effects are heard under the voice, its level holds, and th
   const mixTo = (/** @type {string} */ out, /** @type {any} */ fx) => {
     const g = soundGraph(tl, vo, null, fx, channelsOf(vo));
     const r = spawnSync("ffmpeg", ["-y", "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-t", "0.1", "-i", "anullsrc", ...g.inputs,
-      "-filter_complex", g.filter, "-map", "[a]", "-t", String(tl.duration), "-c:a", "aac", "-b:a", "192k", out], { encoding: "utf8", ...LIMIT });
+      "-filter_complex", g.filter, "-map", "[a]", "-t", String(tl.duration), "-c:a", "aac", "-b:a", "160k", out], { encoding: "utf8", ...LIMIT });
     assert.equal(r.status, 0, `${r.error?.message ?? r.stderr} -filter_complex ${g.filter}`);
   };
   const plain = join(dir, "plain.m4a"), withFx = join(dir, "fx.m4a");

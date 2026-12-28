@@ -157,7 +157,7 @@ export async function assemble(dir: string, out?: string, fade = FADE): Promise<
   execFileSync("ffmpeg", [
     "-y", "-hide_banner", "-loglevel", "error", ...inputs, "-filter_complex", filters.join(";"), "-map", "[v]", "-map", "[a]",
     "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-r", String(FPS),
-    "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", file,
+    "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", file,
   ], { stdio: ["ignore", "inherit", "inherit"] });
   console.log(`wrote ${file}: ${plan.video.length} slides, ${plan.duration.toFixed(1)}s, ${w}×${h}${silent ? ", silent preview with estimated timing" : ""}`);
   return file;

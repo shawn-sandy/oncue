@@ -87,7 +87,7 @@ function mixTo(/** @type {string} */ out, /** @type {string|null} */ voice, /** 
   const g = audioGraph(tl, voice, music, voice ? channelsOf(voice) : 1);
   // renderVideo's input 0 is the video pipe; a silent stand-in keeps the input numbering the same.
   const r = spawnSync("ffmpeg", ["-y", "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-t", "0.1", "-i", "anullsrc", ...g.inputs,
-    "-filter_complex", g.filter, "-map", "[a]", "-t", tl.duration.toFixed(3), "-c:a", "aac", "-b:a", "192k", out], { encoding: "utf8", ...LIMIT });
+    "-filter_complex", g.filter, "-map", "[a]", "-t", tl.duration.toFixed(3), "-c:a", "aac", "-b:a", "160k", out], { encoding: "utf8", ...LIMIT });
   assert.equal(r.status, 0, `${r.error?.message ?? r.stderr} -filter_complex ${g.filter}`);
 }
 

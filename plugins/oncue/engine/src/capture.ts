@@ -150,12 +150,13 @@ export async function renderVideo(scenesHtml: string, tl: Timeline, size: Size, 
   const { pages, fit, close } = await open(scenesHtml, tl, size, count);
   const frames = Math.ceil(tl.duration * fps);
   const sound = soundGraph(tl, audio, music, fx, audio && (music || fx) ? channelsOf(audio) : 1);
+  // 160k, not 192k: ffmpeg 9.1 on Windows never finishes encoding mono AAC at 192k.
   const ff = spawn("ffmpeg", [
     "-y", "-hide_banner", "-loglevel", "error",
     "-f", "image2pipe", "-framerate", String(fps), "-c:v", "mjpeg", "-i", "-",
     ...sound.inputs, "-filter_complex", `[0:v]format=yuv420p[v];${sound.filter}`, "-map", "[v]", "-map", "[a]", "-t", tl.duration.toFixed(3),
     "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-r", String(fps),
-    "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out,
+    "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", out,
   ], { stdio: ["pipe", "inherit", "inherit"] });
   // ffmpeg that exits early (a bad input, a full disk) never sends "drain", so every write races `ended`, as
   // encodeLoop in cover.ts does: the render fails with ffmpeg's exit instead of waiting forever.
