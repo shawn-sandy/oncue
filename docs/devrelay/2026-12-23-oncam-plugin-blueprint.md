@@ -2,12 +2,13 @@
 status: approved
 type: feature
 created: 2026-12-23
+updated: 2026-12-28
 repo: shawn-sandy/oncue
 artifact: aeeee8f1-ec53-4032-993c-bb37d3310ddb
-published: fecc0c8389e9
+published: 48c14928da74
 ---
 
-# Blueprint: OnCam puts a presenter in front of OnCue's graphics
+# Blueprint: OnCam 1: Videos with a presenter
 
 **View:** [published page](https://claude.ai/artifact/NbtTMcDPY3hgNXMBUq21wQ)
 

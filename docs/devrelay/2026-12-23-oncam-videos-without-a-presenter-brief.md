@@ -4,10 +4,10 @@ created: 2026-12-23
 updated: 2026-12-28
 repo: shawn-sandy/oncue
 artifact: 6288f495-60bf-4b40-a85e-674dcc5b2658
-published: 49b377043471
+published: b16a71e89026
 ---
 
-# Implementation brief: general videos with no presenter
+# Implementation brief: OnCam 3: Videos without a presenter
 
 **View:** [published page](https://claude.ai/artifact/DAiY6Zw18YiPyMQZASkPkT)
 
@@ -23,15 +23,15 @@ published: 49b377043471
 
 **Constraints:**
 
-- OnCue's own setup is the only setup. There is no HyperFrames install, and a missing browser is handled by the shared search in the motion brief.
-- **Build first:** the motion skill (`2026-12-28-oncue-motion-skill-brief.md`), and the captions in step 6 of the OnCam plugin blueprint. If this comes before the host, build that captions step with it, and create the OnCam plugin itself: its manifest, README and changelog.
+- OnCue's own setup is the only setup. There is no HyperFrames install, and a missing browser is handled by the shared search in "OnCue: Moving scenes".
+- **Build first:** "OnCue: Moving scenes" (`2026-12-28-oncue-motion-skill-brief.md`), and the captions in step 6 of "OnCam 1: Videos with a presenter". If this comes before the host, build that captions step with it, and create the OnCam plugin itself: its manifest, README and changelog.
 - The interview asks which voice to use, Kokoro or ElevenLabs. Kokoro comes from the free explainers brief, built once and shared.
 - A site that needs a sign-in is not captured; OnCam asks for screenshots or a recording.
 - Real screens and real numbers only: no invented product screens or results.
 - Every video also writes the script, word timings and credits files that OnAir reads, so it can be published the same way as an OnCue video.
 - Assumed: videos are vertical unless the person asks for widescreen.
-- The $3 budget and estimate rules from the OnCam blueprints apply. This brief is step 3 of the engines blueprint.
-- Not included: presenters, 3D, music-led edits, and editing the person's own footage. The last two are the optional HyperFrames steps in the engines blueprint, because OnCue's clips are silent and it does not find beats.
+- The $3 budget and estimate rules from OnCam 1 and 2 apply. This brief is step 3 of "OnCam 2: Choosing voice and video tools".
+- Not included: presenters, 3D, music-led edits, and editing the person's own footage. The last two are the optional HyperFrames steps in OnCam 2, because OnCue's clips are silent and it does not find beats.
 
 **Developer handoff:**
 

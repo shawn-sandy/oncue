@@ -5,10 +5,10 @@ created: 2026-12-23
 updated: 2026-12-28
 repo: shawn-sandy/oncue
 artifact: 8a3130c0-5645-4804-8f18-8f6f33507bdc
-published: 6e6059fd4da6
+published: f526a5678d11
 ---
 
-# Blueprint: OnCam picks the right engine for each job
+# Blueprint: OnCam 2: Choosing voice and video tools
 
 **View:** [published page](https://claude.ai/artifact/J4kAcwqQyPFVchjCsTqcbV)
 
@@ -30,9 +30,9 @@ A creator making an OnCam Short picks a voice, Kokoro or ElevenLabs, and can kee
   - Two renders matched by eye but not exactly, because the fast capture mode was not available.
   - Its own word timing could not be tested, because its download was blocked where the test ran. A later test got exact word timings from the free voice itself, so it is not needed.
 - **HyperFrames and OnCue were compared on 2026-12-28.** The same moving scene looked the same from both, because each photographs a web page in Chrome frame by frame. Speed was close: 35 seconds with Playwright and 45 to 49 with HyperFrames, which caught up when it used two browsers. This was one small Linux computer, with no real person in the footage.
-- **Why OnCue is the default:** the OnCam plugin blueprint already adds the host, split screen and captions to OnCue's engine. Building them again in HyperFrames would mean every fix lands twice. HyperFrames also changes often, with 77 releases in the 30 days before the comparison.
+- **Why OnCue is the default:** "OnCam 1: Videos with a presenter" already adds the host, split screen and captions to OnCue's engine. Building them again in HyperFrames would mean every fix lands twice. HyperFrames also changes often, with 77 releases in the 30 days before the comparison.
 - **About these prices:** read on 2026-12-23, for one take. The HeyGen and Higgsfield figures are worked out from published rates, not quoted. The Higgsfield clip assumes 5 seconds costs half of 10.
-- **Builds on:** the OnCam plugin blueprint of the same date. It adds choices to OnCam's `perform`, `b-roll` and `assemble` skills, so those come first.
+- **Builds on:** "OnCam 1: Videos with a presenter", of the same date. It adds choices to OnCam's `perform`, `b-roll` and `assemble` skills, so those come first.
 - **Four jobs, not one:** a Short needs a voice, a host, clips and a layout. Kokoro or ElevenLabs makes the voice, and ElevenLabs the host and clips. OnCue's own renderer does the layout by default, because ElevenLabs only makes the pieces.
 - **How each is reached:** Kokoro through a script on the person's computer. ElevenLabs through its connector. HyperFrames through `npx hyperframes` (Apache 2.0, needs Node 22.19+ and FFmpeg). HeyGen through its own command line, which can use plan credits after `heygen auth login --oauth`. Higgsfield through its command line or connector, on plan credits.
 - **Risks:**
@@ -64,9 +64,10 @@ A creator making an OnCam Short picks a voice, Kokoro or ElevenLabs, and can kee
 
 - plugins/oncam/engines/*.json (new) — one file per engine: jobs, best use, limits, dated prices
 - plugins/oncam/scripts/engines.mjs (new) — picks the engine for a job, converts prices to dollars, writes the record
-- plugins/oncam/skills/general-video/** (new) — videos with no host, from the general video brief
-- plugins/oncam/skills/setup/SKILL.md (new) — how to connect and check each engine, HyperFrames included when it is built
+- plugins/oncam/skills/general-video/** (new) — videos with no host, from "OnCam 3: Videos without a presenter"
+- plugins/oncam/skills/setup/SKILL.md (new) — how to connect and check each engine
 - plugins/oncam/skills/** (modified) — `perform`, `b-roll` and `assemble` ask for an engine instead of naming ElevenLabs
+- plugins/oncam/skills/hyperframes/** (new, optional) — the two HyperFrames jobs and their own setup
 - scripts/test/oncam-engine*.test.mjs (new) — tests with no paid calls
 
 ## Developer Handoff
@@ -90,7 +91,7 @@ A creator making an OnCam Short picks a voice, Kokoro or ElevenLabs, and can kee
 
 ### Lane: no-host (owns: plugins/oncam/skills/general-video/**, scripts/test/oncam-general-video.test.mjs; after: contract)
 
-3. Add the no-host mode by building the approved brief `2026-12-23-hyperframes-general-video-brief.md`, which has the full scope: website tours, top-five lists and results stories, drawn by OnCue's engine with Kokoro or ElevenLabs. Why: moves "a video with no host can cost nothing". Verify: one website tour and one results story render with the free voice and word captions, the ledger shows $0, and nothing beyond OnCue's own setup was installed.
+3. Add the no-host mode by building "OnCam 3: Videos without a presenter" (`2026-12-23-oncam-videos-without-a-presenter-brief.md`), which has the full scope: website tours, top-five lists and results stories, drawn by OnCue's engine with Kokoro or ElevenLabs. Start it only when "OnCue: Moving scenes" and the captions in step 6 of "OnCam 1: Videos with a presenter" are built. Why: moves "a video with no host can cost nothing". Verify: one website tour, one top-five list and one results story render with the free voice and word captions, the ledger shows $0, and nothing beyond OnCue's own setup was installed.
 
 ### Lane: hyperframes (owns: plugins/oncam/engines/hyperframes.json, plugins/oncam/skills/hyperframes/**, scripts/test/oncam-engine-hyperframes.test.mjs; after: contract)
 
@@ -109,7 +110,7 @@ A creator making an OnCam Short picks a voice, Kokoro or ElevenLabs, and can kee
 
 ### Lane: lead (after: contract, no-host, hyperframes, heygen, higgsfield)
 
-10. Add the best-use list to OnCam's README, update its changelog and version, have OnAir read the realistic flag from every clip record, and make the same short script once with the defaults and once per kept engine. Why: moves "same script, every engine" and the ship gates. Verify: `npm run validate` exits 0 and each sample is listed with its engine and real price.
+10. Add the best-use list to OnCam's README, update its changelog and version, have OnAir read the realistic flag from every clip record, and make the same short script once with the defaults and once per kept engine. A lane that is waiting or skipped does not hold this step up: run it for the lanes that are built, and again as each is added. Why: moves "same script, every engine" and the ship gates. Verify: `npm run validate` exits 0 and each sample is listed with its engine and real price.
 
 ## Acceptance Criteria
 
