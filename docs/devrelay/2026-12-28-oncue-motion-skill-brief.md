@@ -8,7 +8,7 @@ priority: Medium
 difficulty: Medium
 issue: https://github.com/shawn-sandy/oncue/issues/174
 artifact: 3e7e6b54-1b31-43e3-83f1-afb415b291c2
-published: 11d21f4fbf43
+published: 7078f05ff6c8
 ---
 
 # Implementation brief: OnCue: Moving scenes
