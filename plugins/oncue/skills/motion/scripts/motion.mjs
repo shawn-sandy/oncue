@@ -133,10 +133,13 @@ export async function openScene(/** @type {any} */ engine, /** @type {string} */
   const scene = { ...facts, settle: facts.seconds - SETTLE, portrait: facts.width <= facts.height, safe };
   const browser = await engine.capture.launchBrowser();
   try {
-    const context = await browser.newContext({ viewport: { width: facts.width, height: facts.height }, deviceScaleFactor: scale });
+    const context = await browser.newContext({ viewport: { width: facts.width, height: facts.height }, deviceScaleFactor: scale, offline: true });
     /** @type {string[]} */
     const errors = [];
     await context.route(/^(?!file:|data:|about:)/, (/** @type {any} */ route) => { errors.push(`a scene loads nothing from the internet: ${route.request().url()}`); return route.abort(); });
+    // route() does not see WebSockets, and WebRTC goes around both.
+    await context.routeWebSocket(/.*/, (/** @type {any} */ ws) => { errors.push(`a scene loads nothing from the internet: ${ws.url()}`); ws.close(); });
+    await context.addInitScript("delete window.RTCPeerConnection; delete window.webkitRTCPeerConnection;");
     const page = await context.newPage();
     page.on("pageerror", (/** @type {Error} */ e) => errors.push(e.message));
     const faces = [["Sans", facts.fonts.sans, [400, 700, 800]], ["Mono", facts.fonts.mono, [400, 600]]].flatMap(([family, pkg, weights]) =>

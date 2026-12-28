@@ -113,6 +113,21 @@ test("with no browser at all, motion stops with one next step", async () => {
   await assert.rejects(openScene(stub, join(samples, "scenes/flow.html"), facts), (e) => e instanceof Error && e.message.match(/Next step:/g)?.length === 1);
 });
 
+test("a scene that opens a WebSocket is refused", { skip: unavailable || false }, async () => {
+  const folder = video();
+  const { facts } = sceneFacts(engine, folder, "flow");
+  const page = join(folder, "socket.html");
+  writeFileSync(page, '<script>const s=new WebSocket("ws://127.0.0.1:9/x");const gone=new Promise(r=>s.onclose=r);window.renderAt=()=>gone;</script>');
+  await assert.rejects(openScene(engine, page, facts), /nothing from the internet/);
+});
+
+test("with Playwright's browser missing, the engine renders stills with the installed Chrome", { skip: !chrome && "no installed Chrome" }, () => {
+  const folder = join(dir, "engine-stills");
+  cpSync(join(engineDir, "examples/sample"), folder, { recursive: true, filter: (p) => !p.includes("build") });
+  const run = spawnSync(process.execPath, [join(engineDir, "dist/cli.js"), "stills", join(folder, "short.json")], { encoding: "utf8", env: bare() });
+  assert.equal(run.status, 0, run.stderr);
+});
+
 test("with Playwright's browser missing, motion renders stills with the installed Chrome", { skip: !chrome && "no installed Chrome" }, () => {
   const folder = video();
   const run = spawnSync(process.execPath, [script, "stills", folder, "flow"], { encoding: "utf8", env: bare() });
