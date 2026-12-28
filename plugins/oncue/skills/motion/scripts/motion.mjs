@@ -137,11 +137,10 @@ export async function openScene(/** @type {any} */ engine, /** @type {string} */
     /** @type {string[]} */
     const errors = [];
     await context.route(/^(?!file:|data:|about:)/, (/** @type {any} */ route) => { errors.push(`a scene loads nothing from the internet: ${route.request().url()}`); return route.abort(); });
-    // route() does not see WebSockets, and WebRTC goes around both.
-    if (context.routeWebSocket) await context.routeWebSocket(/.*/, (/** @type {any} */ ws) => { errors.push(`a scene loads nothing from the internet: ${ws.url()}`); ws.close(); });
-    // Playwright 1.40 to 1.47 has no routeWebSocket: the scene's own page gets no WebSocket at all.
-    else await context.addInitScript(`window.WebSocket = class { constructor(url) { throw new Error("a scene loads nothing from the internet: " + url); } };`);
-    await context.addInitScript("delete window.RTCPeerConnection; delete window.webkitRTCPeerConnection;");
+    // route() does not see WebSockets, and WebRTC and workers go around both. Older Playwright cannot block the first, so no scene runs on it.
+    if (!context.routeWebSocket) throw new Error(`motion needs Playwright 1.48 or newer, to keep scenes offline. Next step: run "npm i playwright@latest" in the engine folder.`);
+    await context.routeWebSocket(/.*/, (/** @type {any} */ ws) => { errors.push(`a scene loads nothing from the internet: ${ws.url()}`); ws.close(); });
+    await context.addInitScript("delete window.RTCPeerConnection; delete window.webkitRTCPeerConnection; delete window.Worker; delete window.SharedWorker;");
     const page = await context.newPage();
     page.on("pageerror", (/** @type {Error} */ e) => errors.push(e.message));
     const faces = [["Sans", facts.fonts.sans, [400, 700, 800]], ["Mono", facts.fonts.mono, [400, 600]]].flatMap(([family, pkg, weights]) =>

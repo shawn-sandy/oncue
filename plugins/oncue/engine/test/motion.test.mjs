@@ -121,7 +121,7 @@ test("a scene that opens a WebSocket is refused", { skip: unavailable || false }
   await assert.rejects(openScene(engine, page, facts), /nothing from the internet/);
 });
 
-test("a WebSocket is refused on a Playwright with no routeWebSocket", { skip: unavailable || false }, async () => {
+test("a Playwright with no routeWebSocket runs no scene", { skip: unavailable || false }, async () => {
   const folder = video();
   const { facts } = sceneFacts(engine, folder, "flow");
   const page = join(folder, "old.html");
@@ -132,7 +132,15 @@ test("a WebSocket is refused on a Playwright with no routeWebSocket", { skip: un
     browser.newContext = async (/** @type {any} */ o) => Object.assign(await newContext(o), { routeWebSocket: undefined });
     return browser;
   };
-  await assert.rejects(openScene({ ...engine, capture: { launchBrowser: old } }, page, facts), /nothing from the internet/);
+  await assert.rejects(openScene({ ...engine, capture: { launchBrowser: old } }, page, facts), /Playwright 1\.48 or newer/);
+});
+
+test("a scene gets no workers, whose sockets nothing would see", { skip: unavailable || false }, async () => {
+  const folder = video();
+  const { facts } = sceneFacts(engine, folder, "flow");
+  const page = join(folder, "worker.html");
+  writeFileSync(page, '<script>window.renderAt=()=>{};new Worker("data:text/javascript,new WebSocket(\'ws://127.0.0.1:9/x\')");</script>');
+  await assert.rejects(openScene(engine, page, facts), /Worker is not defined/);
 });
 
 test("with Playwright's browser missing, the engine renders stills with the installed Chrome", { skip: !chrome && "no installed Chrome" }, () => {
