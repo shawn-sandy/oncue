@@ -4,13 +4,18 @@ type: feature
 created: 2026-12-23
 updated: 2026-12-28
 repo: shawn-sandy/oncue
+priority: Medium
+difficulty: High
+issue: https://github.com/shawn-sandy/oncue/issues/178
 artifact: aeeee8f1-ec53-4032-993c-bb37d3310ddb
-published: 48c14928da74
+published: d794798a44e3
 ---
 
 # Blueprint: OnCam 1: Videos with a presenter
 
 **View:** [published page](https://claude.ai/artifact/NbtTMcDPY3hgNXMBUq21wQ)
+
+**Issue:** [#178](https://github.com/shawn-sandy/oncue/issues/178)
 
 ## Objective
 

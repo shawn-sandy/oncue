@@ -3,13 +3,18 @@ status: approved
 created: 2026-12-23
 updated: 2026-12-28
 repo: shawn-sandy/oncue
+priority: Medium
+difficulty: Medium
+issue: https://github.com/shawn-sandy/oncue/issues/180
 artifact: 6288f495-60bf-4b40-a85e-674dcc5b2658
-published: b16a71e89026
+published: 07429ffdf269
 ---
 
 # Implementation brief: OnCam 3: Videos without a presenter
 
 **View:** [published page](https://claude.ai/artifact/DAiY6Zw18YiPyMQZASkPkT)
+
+**Issue:** [#180](https://github.com/shawn-sandy/oncue/issues/180)
 
 **Goal:** Someone says what they want a video about, and OnCam makes it with OnCue's engine: no presenter, no paid engine, no terminal and nothing extra to install. It fills the gap between OnCue's explainers, which teach a topic, and OnCam's hosted videos, which have a person talking.
 

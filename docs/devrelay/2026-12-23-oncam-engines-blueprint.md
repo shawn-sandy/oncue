@@ -4,13 +4,18 @@ type: feature
 created: 2026-12-23
 updated: 2026-12-28
 repo: shawn-sandy/oncue
+priority: Medium
+difficulty: High
+issue: https://github.com/shawn-sandy/oncue/issues/179
 artifact: 8a3130c0-5645-4804-8f18-8f6f33507bdc
-published: f526a5678d11
+published: 960f60331bbb
 ---
 
 # Blueprint: OnCam 2: Choosing voice and video tools
 
 **View:** [published page](https://claude.ai/artifact/J4kAcwqQyPFVchjCsTqcbV)
+
+**Issue:** [#179](https://github.com/shawn-sandy/oncue/issues/179)
 
 ## Objective
 
