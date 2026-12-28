@@ -7,7 +7,7 @@ priority: Medium
 difficulty: Medium
 issue: https://github.com/shawn-sandy/oncue/issues/182
 artifact: C4EoCB1zsAvkEeAMza3iKj
-published: 950d1fedd988
+published: 78f44605073d
 ---
 
 # Implementation brief: OnCue: Motion in every video
@@ -28,13 +28,6 @@ published: 950d1fedd988
 
 **Constraints:**
 
-- **The first six shapes:**
-  - **Flow:** steps travel along a path. For a process or a handoff.
-  - **Journey:** the camera moves through a bigger picture. For a system or an overview.
-  - **Count:** a number climbs and its chart fills. For results and amounts.
-  - **Change:** one thing becomes another. For before and after.
-  - **Loop:** steps go around and start again. For habits and cycles.
-  - **Compare:** two sides grow or shift against each other. For choices and trade-offs.
 - **Build first:** "OnCue: Moving scenes" (`2026-12-28-oncue-motion-skill-brief.md`, issue 174). Its scene rules, layout check, preview with sound and out-of-date check all apply here. This brief adds the default, the picks, the shapes and the changes.
 - The shapes share a small set of drawing parts, such as paths, counters, the camera and timing. Claude reuses those instead of writing them again, which is what keeps its work down.
 - **Telling people the cost:** OnCue cannot see how someone pays, so everyone gets the same line, and it names no exact price. Before drawing "most of the video", it shows a rough estimate and waits for a yes. If the person says they pay per use, the estimate is also given in dollars, from the model's published price and its date. `director` never picks "most" on its own.
@@ -46,6 +39,15 @@ published: 950d1fedd988
 - Existing videos and decks turned into videos do not change unless the person asks. Any new field in `short.json` is optional.
 - Changing motion never changes the narration or records the voice again. The old video is kept.
 - Not included: a visual motion editor, sound effects for motion, and motion in OnCam.
+
+**The first six shapes:**
+
+- **Flow:** steps travel along a path. For a process or a handoff.
+- **Journey:** the camera moves through a bigger picture. For a system or an overview.
+- **Count:** a number climbs and its chart fills. For results and amounts.
+- **Change:** one thing becomes another. For before and after.
+- **Loop:** steps go around and start again. For habits and cycles.
+- **Compare:** two sides grow or shift against each other. For choices and trade-offs.
 
 **Cost, tested on 2026-12-28:** Estimates for a one-minute Short, on a small Linux computer with no graphics card.
 
